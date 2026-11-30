@@ -1,0 +1,140 @@
+import { useCallback } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { Body, Card, Eyebrow, Loadable, Screen, Title, styles as ui } from "../../components/ui";
+import { api } from "../../lib/api";
+import { useLoad } from "../../lib/useLoad";
+import { useSession } from "../../lib/session";
+import { colors } from "../../theme";
+
+function Avatar({ initials }) {
+  return (
+    <View style={styles.avatar}>
+      <Text style={styles.avatarText}>{initials}</Text>
+    </View>
+  );
+}
+
+/** The advisor console: today's pre-brief, schedule, updates and alumni radar. */
+export default function AdvisorConsole() {
+  const { session } = useSession();
+  const load = useCallback(() => api.advisorDashboard(session.profileId), [session.profileId]);
+  const { data, error, loading, reload } = useLoad(load);
+
+  return (
+    <Screen refreshing={loading && !!data} onRefresh={reload}>
+      <Loadable loading={loading} error={error} data={data} onRetry={reload}>
+        {(d) => (
+          <>
+            <View style={[ui.row, { gap: 10 }]}>
+              <Stat label="Students" value={d.advisor.studentCount} />
+              <Stat label="Appointments" value={d.advisor.appointmentCount} />
+            </View>
+
+            {d.nextStudent && d.nextAppointment && (
+              <Card>
+                <Eyebrow>Pre-brief · {d.nextAppointment.time}</Eyebrow>
+                <Title>{d.nextStudent.name}</Title>
+                <Body muted>
+                  {d.nextStudent.year} · {d.nextStudent.major} · GPA {d.nextStudent.gpa}
+                </Body>
+                <View style={ui.divider} />
+                <View style={ui.row}>
+                  <Text style={[styles.itemTitle, { flex: 1 }]}>{d.nextStudent.targetRole}</Text>
+                  <Text style={styles.match}>{d.nextStudent.matchPercent}% match</Text>
+                </View>
+                <Body muted style={{ marginTop: 6, fontSize: 13 }}>{d.nextStudent.matchBasis}</Body>
+                {d.nextStudent.concerns?.length > 0 && (
+                  <>
+                    <Eyebrow style={{ marginTop: 12 }}>Concerns</Eyebrow>
+                    {d.nextStudent.concerns.map((c) => (
+                      <View key={c.title} style={{ paddingVertical: 4 }}>
+                        <Text style={styles.itemTitle}>{c.title}</Text>
+                        <Body muted style={{ fontSize: 13 }}>{c.detail}</Body>
+                      </View>
+                    ))}
+                  </>
+                )}
+              </Card>
+            )}
+
+            <Card>
+              <Eyebrow>Today&apos;s schedule</Eyebrow>
+              {d.schedule.map((a, i) => (
+                <View key={a.id}>
+                  {i > 0 && <View style={ui.divider} />}
+                  <View style={ui.row}>
+                    <Avatar initials={a.initials} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.itemTitle}>{a.studentName}</Text>
+                      <Body muted style={{ fontSize: 13 }}>
+                        {a.year} · {a.track}
+                      </Body>
+                    </View>
+                    <Text style={styles.time}>{a.time}</Text>
+                  </View>
+                </View>
+              ))}
+            </Card>
+
+            {d.updates?.length > 0 && (
+              <Card>
+                <Eyebrow>Updates</Eyebrow>
+                {d.updates.map((u) => (
+                  <View key={u.title} style={{ paddingVertical: 6 }}>
+                    <Text style={styles.itemTitle}>{u.title}</Text>
+                    <Body muted style={{ fontSize: 13 }}>{u.detail}</Body>
+                    <Text style={styles.meta}>{u.time}</Text>
+                  </View>
+                ))}
+              </Card>
+            )}
+
+            {d.alumniRadar?.length > 0 && (
+              <Card>
+                <Eyebrow>Alumni radar</Eyebrow>
+                {d.alumniRadar.map((r) => (
+                  <View key={r.name} style={[ui.row, { paddingVertical: 6 }]}>
+                    <Avatar initials={r.initials} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.itemTitle}>{r.name}</Text>
+                      <Body muted style={{ fontSize: 13 }}>
+                        {r.newRole} · {r.city}
+                      </Body>
+                    </View>
+                    <Text style={styles.meta}>{r.matchLabel}</Text>
+                  </View>
+                ))}
+              </Card>
+            )}
+          </>
+        )}
+      </Loadable>
+    </Screen>
+  );
+}
+
+function Stat({ label, value }) {
+  return (
+    <Card style={{ flex: 1 }}>
+      <Eyebrow>{label}</Eyebrow>
+      <Text style={styles.stat}>{value}</Text>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  stat: { fontSize: 28, fontWeight: "700", color: colors.ink },
+  itemTitle: { fontSize: 14.5, fontWeight: "600", color: colors.ink },
+  match: { fontSize: 14, fontWeight: "700", color: colors.green },
+  time: { fontSize: 13, fontWeight: "600", color: colors.burgundy },
+  meta: { fontSize: 11.5, color: colors.muted2, marginTop: 2 },
+  avatar: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: "#d7d2c8",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: { fontSize: 12, fontWeight: "700", color: "#3d3a35" },
+});
