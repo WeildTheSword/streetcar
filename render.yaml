@@ -23,10 +23,15 @@ services:
         sync: false
       - key: DB_PASSWORD
         sync: false
-      - key: JWT_SECRET
-        sync: false
       # The Supabase project URL, e.g. https://<project-ref>.supabase.co
       - key: SUPABASE_URL
+        sync: false
+      # Sign-up and sign-in go through Supabase Auth with the anon key.
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      # Links seeded accounts to Supabase users. It bypasses every rule in the
+      # project, so it belongs only here, never in Vercel or the frontend.
+      - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
       - key: ALLOWED_ORIGINS
         sync: false

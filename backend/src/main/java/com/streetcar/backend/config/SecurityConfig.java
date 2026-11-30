@@ -81,7 +81,7 @@ public class SecurityConfig {
         return new JwtClaimValidator<Instant>(JwtClaimNames.EXP, Objects::nonNull);
     }
 
-    /** Accounts come from JWTs, so this only stops Spring generating a default user and password. */
+    /** Accounts come from Supabase tokens, so this only stops Spring generating a default user and password. */
     @Bean
     UserDetailsService noPasswordLogin() {
         return new InMemoryUserDetailsManager();

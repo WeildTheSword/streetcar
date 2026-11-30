@@ -7,71 +7,94 @@ import com.streetcar.backend.model.DemoUser;
 import com.streetcar.backend.model.Identity;
 import com.streetcar.backend.model.SessionInfo;
 import com.streetcar.backend.model.SignupRequest;
+import com.streetcar.backend.model.SupabaseSession;
 import com.streetcar.backend.model.User;
 import com.streetcar.backend.repository.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
 import java.util.Optional;
-import java.util.stream.Stream;
 
 /**
- * Sign-up and sign-in against the "users" table. Passwords are stored as
- * BCrypt hashes, and a successful sign-in returns a signed JWT carrying the
- * user's id and role.
+ * Sign-up and sign-in, both through Supabase Auth. A successful one returns
+ * Supabase's own access token, so every request afterwards goes through the
+ * same token check however the person signed in. The "users" row adds what
+ * Supabase does not know: the role and the name.
  *
  * <p>Accounts are real, but the dashboards are still the demo's: each role
  * points at its fixture profile, and the signed-in user's name is worn over it.
  */
 @Service
 public class AuthService {
+    /** The widths of users.display_name and users.email. */
+    private static final int MAX_NAME = 120;
+    private static final int MAX_EMAIL = 255;
 
     private final UserRepository users;
+    private final SupabaseAuthClient supabase;
+    private final SupabaseUserService accounts;
     private final PasswordEncoder passwords;
-    private final JwtIssuer tokens;
     private final DemoFixtures fixtures;
     private final DemoSessionState session;
 
-    public AuthService(UserRepository users, PasswordEncoder passwords, JwtIssuer tokens,
-                       DemoFixtures fixtures, DemoSessionState session) {
+    public AuthService(UserRepository users, SupabaseAuthClient supabase, SupabaseUserService accounts,
+                       PasswordEncoder passwords, DemoFixtures fixtures, DemoSessionState session) {
         this.users = users;
+        this.supabase = supabase;
+        this.accounts = accounts;
         this.passwords = passwords;
-        this.tokens = tokens;
         this.fixtures = fixtures;
         this.session = session;
     }
 
-    /** Creates an account and signs it in, or returns empty if a field is blank or the email is taken. */
+    /**
+     * Creates an account and signs it in, or returns empty if a field is blank or the email is taken.
+     *
+     * @throws EmailNotConfirmedException if the account was created but its email must be confirmed first
+     */
     public Optional<AuthResponse> signUp(SignupRequest request) {
         if (!isComplete(request)) {
             return Optional.empty();
         }
         String email = normalize(request.email());
+        String name = request.name().trim();
+        // Checked before Supabase keeps a user whose row could then not be saved.
+        if (name.length() > MAX_NAME || email.length() > MAX_EMAIL) {
+            throw new IllegalArgumentException("Use a shorter name or email address.");
+        }
         if (users.existsByEmail(email)) {
             return Optional.empty();
         }
         AccountRole role = AccountRole.fromRequest(request.role());
+        SupabaseSession created;
         User user;
         try {
-            user = users.save(new User(email, passwords.encode(request.password()),
-                role.name(), request.name().trim()));
-        } catch (DataIntegrityViolationException takenMeanwhile) {
-            // Another sign-up claimed the email between the check and the insert.
+            created = supabase.signUp(email, request.password(), name);
+            user = users.saveAndFlush(User.fromSupabase(created.userId(), email, role.name(), name));
+        } catch (ConflictException | DataIntegrityViolationException taken) {
+            // By a Supabase user, or by another sign-up between the check and the insert.
             return Optional.empty();
         }
-        return Optional.of(startSession(user));
+        if (created.accessToken() == null) {
+            throw new EmailNotConfirmedException();
+        }
+        return Optional.of(startSession(created.accessToken(), user));
     }
 
-    /** Signs in with an email and password, or returns empty if they don't match an account. */
+    /**
+     * Signs in with an email and password, or returns empty if they don't match an account. The
+     * account is the one linked to the Supabase user, never the one with the same email: anyone
+     * can sign up with someone else's address.
+     */
     public Optional<AuthResponse> signIn(AuthRequest request) {
         if (request == null || request.email() == null || request.password() == null) {
             return Optional.empty();
         }
-        return users.findByEmail(normalize(request.email()))
-            .filter(user -> passwords.matches(request.password(), user.getPasswordHash()))
-            .map(this::startSession);
+        return supabase.signIn(normalize(request.email()), request.password())
+            .flatMap(found -> accounts.userFor(found.userId().toString(), found.claims())
+                .flatMap(who -> users.findById(who.id()))
+                .map(user -> startSession(found.accessToken(), user)));
     }
 
     /** The signed-in user's role and profile, for a token that carries neither. */
@@ -79,7 +102,10 @@ public class AuthService {
         return users.findById(who.id()).map(this::wearProfile);
     }
 
-    /** Adds the built-in demo accounts from {@link DemoFixtures} if they are missing. */
+    /**
+     * Adds the built-in demo accounts from {@link DemoFixtures} if they are missing. They are stored
+     * with a BCrypt hash only so that {@link SupabaseAccountLinker} can hand it to Supabase.
+     */
     public void ensureDemoAccounts() {
         for (DemoUser demo : fixtures.users()) {
             if (!users.existsByEmail(demo.email())) {
@@ -89,10 +115,9 @@ public class AuthService {
         }
     }
 
-
-    private AuthResponse startSession(User user) {
+    private AuthResponse startSession(String token, User user) {
         SessionInfo session = wearProfile(user);
-        return new AuthResponse(tokens.issue(user), session.role(), session.profileId(), session.displayName(),
+        return new AuthResponse(token, session.role(), session.profileId(), session.displayName(),
             session.initials(), session.subtitle(), session.onboarded());
     }
 

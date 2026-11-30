@@ -44,11 +44,12 @@ public class TestTokens {
         database = jdbc;
     }
 
-    /** Sets supabase.url before auto-configuration reads it. Registered in the test META-INF/spring.factories. */
+    /** Sets supabase.url before auto-configuration reads it, with no keys whatever the shell has. Registered in the test META-INF/spring.factories. */
     static class Url implements EnvironmentPostProcessor {
         @Override
         public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
-            environment.getPropertySources().addFirst(new MapPropertySource("test-supabase", Map.of("supabase.url", URL)));
+            environment.getPropertySources().addFirst(new MapPropertySource("test-supabase", Map.of(
+                    "supabase.url", URL, "supabase.anon-key", "", "supabase.service-role-key", "")));
         }
     }
 
