@@ -1,0 +1,157 @@
+import {
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { colors, radius } from "../theme";
+
+/** A scrolling page with pull-to-refresh. */
+export function Screen({ children, refreshing = false, onRefresh }) {
+  return (
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.screenContent}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={
+        onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} /> : undefined
+      }
+    >
+      {children}
+    </ScrollView>
+  );
+}
+
+export function Card({ children, style }) {
+  return <View style={[styles.card, style]}>{children}</View>;
+}
+
+export function Eyebrow({ children, style }) {
+  return <Text style={[styles.eyebrow, style]}>{children}</Text>;
+}
+
+export function Title({ children, style }) {
+  return <Text style={[styles.title, style]}>{children}</Text>;
+}
+
+export function Body({ children, style, muted }) {
+  return <Text style={[styles.body, muted && styles.muted, style]}>{children}</Text>;
+}
+
+export function Button({ title, onPress, variant = "primary", disabled, busy, style }) {
+  const secondary = variant === "secondary";
+  const danger = variant === "danger";
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      disabled={disabled || busy}
+      style={({ pressed }) => [
+        styles.button,
+        secondary && styles.buttonSecondary,
+        danger && styles.buttonDanger,
+        (pressed || disabled) && { opacity: 0.7 },
+        style,
+      ]}
+    >
+      {busy ? (
+        <ActivityIndicator color={secondary ? colors.ink : "#fff"} />
+      ) : (
+        <Text style={[styles.buttonText, secondary && { color: colors.ink }]}>{title}</Text>
+      )}
+    </Pressable>
+  );
+}
+
+export function Field({ label, style, ...input }) {
+  return (
+    <View style={{ marginBottom: 14 }}>
+      <Text style={styles.label}>{label}</Text>
+      <TextInput placeholderTextColor={colors.muted2} style={[styles.input, style]} {...input} />
+    </View>
+  );
+}
+
+export function ErrorText({ children }) {
+  if (!children) return null;
+  return <Text style={styles.error}>{children}</Text>;
+}
+
+/** Spinner, then error with retry, then the content. */
+export function Loadable({ loading, error, data, onRetry, children }) {
+  if (error && !data) {
+    return (
+      <Card>
+        <ErrorText>{error}</ErrorText>
+        <Button title="Try again" variant="secondary" onPress={onRetry} style={{ marginTop: 12 }} />
+      </Card>
+    );
+  }
+  if (loading && !data) {
+    return (
+      <View style={{ paddingVertical: 40, alignItems: "center" }}>
+        <ActivityIndicator color={colors.ink} />
+        <Body muted style={{ marginTop: 10, textAlign: "center" }}>
+          Loading. The server can take up to a minute to wake.
+        </Body>
+      </View>
+    );
+  }
+  return data ? children(data) : null;
+}
+
+export const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.canvas },
+  screenContent: { padding: 16, paddingBottom: 40, gap: 12 },
+  card: {
+    backgroundColor: colors.surface,
+    borderColor: colors.hairline,
+    borderWidth: 1,
+    borderRadius: radius,
+    padding: 16,
+  },
+  eyebrow: {
+    fontSize: 11,
+    fontWeight: "600",
+    letterSpacing: 1.4,
+    textTransform: "uppercase",
+    color: colors.muted2,
+    marginBottom: 6,
+  },
+  title: { fontSize: 22, fontWeight: "700", color: colors.ink, letterSpacing: -0.3 },
+  body: { fontSize: 14.5, lineHeight: 21, color: colors.ink2 },
+  muted: { color: colors.muted },
+  label: { fontSize: 13, fontWeight: "600", color: colors.ink2, marginBottom: 6 },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.hairlineStrong,
+    borderRadius: radius,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    fontSize: 15,
+    color: colors.ink,
+  },
+  button: {
+    backgroundColor: colors.ink,
+    borderRadius: radius,
+    paddingVertical: 13,
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 46,
+  },
+  buttonSecondary: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.hairlineStrong,
+  },
+  buttonDanger: { backgroundColor: colors.danger },
+  buttonText: { color: "#fff", fontSize: 15, fontWeight: "600" },
+  error: { color: colors.danger, fontSize: 14, lineHeight: 20 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12 },
+  divider: { height: 1, backgroundColor: colors.hairline, marginVertical: 12 },
+});

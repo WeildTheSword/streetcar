@@ -159,6 +159,22 @@ None. All three families (Playfair Display v40, Cormorant Garamond v21, Cinzel v
 
 ---
 
+## Mobile
+
+The phone app lives in [`mobile/`](mobile/) — an Expo Router app that talks to the same Spring Boot API as the web app. It signs in through `POST /auth/login`, keeps the token in the device keychain (SecureStore), and opens the student or advisor home for the signed-in role. Any 401 on a data request signs the user out and clears the stored token.
+
+**Run it in Expo Go**
+
+1. Install **Expo Go** on your phone (App Store or Google Play).
+2. Copy `mobile/.env.example` to `mobile/.env` and set `EXPO_PUBLIC_API_URL` to the live Render backend, with no trailing slash.
+3. From `mobile/`, run `npm install`, then `npm start` (or `npm run tunnel` when the phone is not on the same network).
+4. Scan the QR code the terminal prints — the Camera app on iOS, the Expo Go app on Android.
+5. Sign in with one of the accounts in [`DEMO.md`](DEMO.md).
+
+The QR code is generated per session, so none is committed here. The team demos the app live on its own phones at the Final Presentation.
+
+---
+
 ## Design pattern register
 
 Design patterns used in the app (`backend/` and `frontend/`), where each one lives, and why it was chosen. Add a row whenever a pattern is introduced.

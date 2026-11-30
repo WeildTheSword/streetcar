@@ -4,6 +4,7 @@ import { TransitionProvider } from "@/transition/TransitionProvider";
 import { RequireAuth } from "@/auth/RequireAuth";
 import { sessionRole } from "@/auth/sessionRole";
 import { useAuth } from "@/auth/useAuth";
+import { ConnectionNotice } from "@/components/ConnectionNotice";
 import { AccountPage } from "@/pages/AccountPage";
 import { AdvisorAppointmentsPage } from "@/pages/AdvisorAppointmentsPage";
 import { AdvisorDashboard } from "@/pages/AdvisorDashboard";
@@ -40,6 +41,7 @@ function App() {
   return (
     <AuthProvider>
       <TransitionProvider>
+        <ConnectionNotice />
         <BrowserRouter>
         <Routes>
           <Route path="/" element={<LandingRedirect />} />
