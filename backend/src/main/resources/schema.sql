@@ -13,6 +13,12 @@ CREATE TABLE IF NOT EXISTS users (
 ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
 ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('STUDENT', 'ADVISOR', 'ALUMNI'));
 
+-- The "sub" of the account's Supabase tokens. Null until the account has one, and
+-- such an account keeps no password here, so the hash becomes optional.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS supabase_id UUID;
+CREATE UNIQUE INDEX IF NOT EXISTS users_supabase_id_key ON users (supabase_id);
+ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
+
 CREATE TABLE IF NOT EXISTS submissions (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     gpa NUMERIC(3,2) NOT NULL CHECK (gpa BETWEEN 0 AND 4),

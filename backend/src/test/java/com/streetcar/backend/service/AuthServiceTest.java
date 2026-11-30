@@ -2,6 +2,8 @@ package com.streetcar.backend.service;
 
 import com.streetcar.backend.model.AuthRequest;
 import com.streetcar.backend.model.AuthResponse;
+import com.streetcar.backend.model.AuthenticatedUser;
+import com.streetcar.backend.model.SessionInfo;
 import com.streetcar.backend.model.SignupRequest;
 import com.streetcar.backend.model.User;
 import com.streetcar.backend.repository.UserRepository;
@@ -215,4 +217,30 @@ class AuthServiceTest {
         assertTrue(passwords.matches("streetcar", saved.getValue().getPasswordHash()));
     }
 
+
+    @Test
+    void anAccountSupabaseSignsInHasNoPasswordToMatch() {
+        // Arrange
+        User google = User.fromSupabase(java.util.UUID.randomUUID(), "alex@tulane.edu", "STUDENT", "Alex Rivera");
+        when(users.findByEmail("alex@tulane.edu")).thenReturn(Optional.of(google));
+
+        // Act + Assert
+        assertTrue(service.signIn(new AuthRequest("alex@tulane.edu", "")).isEmpty());
+    }
+
+    @Test
+    void theCurrentSessionIsTheAccountsRoleAndProfile() {
+        // Arrange
+        User bill = new User("bill@tulane.edu", null, "ADVISOR", "Bill Hudlow");
+        when(users.findById(3L)).thenReturn(Optional.of(bill));
+
+        // Act
+        SessionInfo session = service.currentSession(new AuthenticatedUser(3, "ADVISOR")).orElseThrow();
+
+        // Assert
+        assertEquals("ADVISOR", session.role());
+        assertEquals(DemoFixtures.BILL_ID, session.profileId());
+        assertEquals("BH", session.initials());
+        assertTrue(session.onboarded());
+    }
 }
