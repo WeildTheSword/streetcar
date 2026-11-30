@@ -171,6 +171,8 @@ The phone app lives in [`mobile/`](mobile/) — an Expo Router app that talks to
 4. Scan the QR code the terminal prints — the Camera app on iOS, the Expo Go app on Android.
 5. Sign in with one of the accounts in [`DEMO.md`](DEMO.md).
 
+Run `npm test` from `mobile/` to run the app's tests once (jest-expo and React Native Testing Library); they never contact a real API.
+
 The QR code is generated per session, so none is committed here. The team demos the app live on its own phones at the Final Presentation.
 
 ---
