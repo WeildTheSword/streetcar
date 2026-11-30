@@ -28,4 +28,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     long countByRole(String role);
 
+    /** Accounts whose password is still here, waiting to be linked to a Supabase user. */
+    List<User> findBySupabaseIdIsNullAndPasswordHashIsNotNull();
+
+    /** Points a row at its Supabase user and clears its hash. Returns 0 if it already has one. */
+    @Transactional
+    @Modifying
+    @Query("update User u set u.supabaseId = :supabaseId, u.passwordHash = null where u.id = :id and u.supabaseId is null")
+    int linkToSupabase(@Param("id") long id, @Param("supabaseId") UUID supabaseId);
 }

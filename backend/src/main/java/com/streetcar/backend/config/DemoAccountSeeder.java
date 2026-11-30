@@ -2,6 +2,7 @@ package com.streetcar.backend.config;
 
 import com.streetcar.backend.service.AuthService;
 import com.streetcar.backend.service.DirectorySeeder;
+import com.streetcar.backend.service.SupabaseAccountLinker;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -12,7 +13,8 @@ import org.springframework.stereotype.Component;
 /**
  * Makes sure the two demo accounts in DEMO.md exist once the app has started,
  * then the seeded directory around them: alumni, more students, Morgan's
- * conversations and Bill's appointments for the day.
+ * conversations and Bill's appointments for the day. Then every one of those
+ * accounts is linked to a Supabase user, so it can sign in.
  */
 @Component
 public class DemoAccountSeeder implements ApplicationRunner {
@@ -21,10 +23,12 @@ public class DemoAccountSeeder implements ApplicationRunner {
 
     private final AuthService auth;
     private final DirectorySeeder directory;
+    private final SupabaseAccountLinker linker;
 
-    public DemoAccountSeeder(AuthService auth, DirectorySeeder directory) {
+    public DemoAccountSeeder(AuthService auth, DirectorySeeder directory, SupabaseAccountLinker linker) {
         this.auth = auth;
         this.directory = directory;
+        this.linker = linker;
     }
 
     @Override
@@ -37,5 +41,6 @@ public class DemoAccountSeeder implements ApplicationRunner {
             // The app still runs; deleting backend/data lets schema.sql recreate it.
             log.warn("Could not seed the alumni and appointments directory: {}", failed.getMostSpecificCause().getMessage());
         }
+        linker.linkAll();
     }
 }
