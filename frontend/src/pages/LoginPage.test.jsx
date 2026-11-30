@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { LoginPage } from "./LoginPage";
+import { SessionError } from "@/auth/sessionError";
 import { useAuth } from "@/auth/useAuth";
 import { useStageTransition } from "@/transition/useStageTransition";
 
@@ -23,6 +24,13 @@ const renderAs = (roleTitle) => {
     .map((element) => element.closest("button"))
     .find(Boolean);
   fireEvent.click(card);
+};
+
+const fillSignUpForm = () => {
+  fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Alex Rivera" } });
+  fireEvent.change(screen.getByLabelText("Tulane email"), { target: { value: "alex@tulane.edu" } });
+  fireEvent.change(screen.getByLabelText("Password"), { target: { value: "streetcar" } });
+  fireEvent.change(screen.getByLabelText("Confirm"), { target: { value: "streetcar" } });
 };
 
 describe("LoginPage", () => {
@@ -104,6 +112,40 @@ describe("LoginPage", () => {
       "That email and password combination is not recognized.",
     );
     expect(auth.login).toHaveBeenCalledWith("morgan@tulane.edu", "wrong");
+    expect(transition.run).not.toHaveBeenCalled();
+  });
+
+  test("a sign-in whose account could not be loaded does not blame the password", async () => {
+    // Arrange
+    auth.login.mockRejectedValue(new SessionError());
+    renderAs("Student");
+    fireEvent.click(screen.getByRole("button", { name: "Already have an account? Sign in" }));
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "morgan@tulane.edu" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "streetcar" } });
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    // Assert
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "We could not load your account. Please sign in again.",
+    );
+    expect(transition.run).not.toHaveBeenCalled();
+  });
+
+  test("a sign-up whose account could not be loaded does not blame the email", async () => {
+    // Arrange
+    auth.register.mockRejectedValue(new SessionError());
+    renderAs("Student");
+    fillSignUpForm();
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+
+    // Assert
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "We could not load your account. Please sign in again.",
+    );
     expect(transition.run).not.toHaveBeenCalled();
   });
 

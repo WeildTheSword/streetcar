@@ -105,6 +105,14 @@ export function signUp({ name, email, password, role }) {
   );
 }
 
+/**
+ * Who the current token belongs to: role and profile. It has no offline
+ * fallback, because a token the API has not vouched for must not sign anyone in.
+ */
+export function fetchSession() {
+  return request("/auth/me");
+}
+
 export function fetchStudent(id) {
   return withFallback(
     () => request(`/students/${id}`),

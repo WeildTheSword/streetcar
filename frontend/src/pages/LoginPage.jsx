@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Loader2, ShieldCheck } from "lucide-react";
 import { LoginBackdrop } from "@/components/LoginBackdrop";
 import { RoleChooser } from "@/components/RoleChooser";
+import { SessionError } from "@/auth/sessionError";
 import { useAuth } from "@/auth/useAuth";
 import { useStageTransition } from "@/transition/useStageTransition";
 import { Button } from "@/components/ui/button";
@@ -87,6 +88,11 @@ function wrongAccountMessage(chosen, actual) {
   return `That is ${account.kind} account. Choose ${account.label}, or use ${ROLE_COPY[chosen].noun} credentials.`;
 }
 
+/** Keeps a failure to load the account from being blamed on what was typed. */
+function messageFor(failure, rejected) {
+  return failure instanceof SessionError ? failure.message : rejected;
+}
+
 /** Where each role lands after signing in. */
 function homeFor(session) {
   if (session.role === "ADVISOR") return "/advisor";
@@ -122,8 +128,8 @@ export function LoginPage() {
       await run(ROLE_COPY[session.role]?.signingIn ?? "Signing you in", () => {
         navigate(homeFor(session), { replace: true });
       });
-    } catch {
-      setError("That email and password combination is not recognized.");
+    } catch (failure) {
+      setError(messageFor(failure, "That email and password combination is not recognized."));
       setPending(false);
     }
   }
@@ -141,8 +147,8 @@ export function LoginPage() {
       await run(ROLE_COPY[role].signingUp, () => {
         navigate("/welcome", { replace: true });
       });
-    } catch {
-      setError("That email is already registered. Try signing in instead.");
+    } catch (failure) {
+      setError(messageFor(failure, "That email is already registered. Try signing in instead."));
       setPending(false);
     }
   }
