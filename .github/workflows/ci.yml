@@ -118,6 +118,7 @@ jobs:
           docker run -d --name streetcar-backend -p 9000:9000
           -e PORT=9000
           -e JWT_SECRET=ci-only-dummy-secret-0123456789abcdef0123456789
+          -e SUPABASE_URL=https://ci-only.supabase.co
           streetcar-backend
       - name: Wait for the API to answer 401 on /courses
         run: |

@@ -70,12 +70,12 @@ Layering is `controller/` → `service/` → `repository/` / `model/`, with `con
 
 **Accounts are real; the profiles behind them are not.** `AuthService` stores users in the `users` table with BCrypt password hashes, and a successful `/auth/login` or `/auth/signup` returns a JWT from `JwtIssuer`: HS256-signed with `JWT_SECRET`, with the numeric user id as `sub`, the role as `role`, and an 8-hour `exp`. `DemoAccountSeeder` adds the two `DEMO.md` accounts at startup. Each role still points at its fixture profile, with the signed-in user's name worn over it.
 
-**Every endpoint outside `/auth/**` needs a valid JWT**, checked by `JwtVerifier` and `SecurityConfig`; deleting a submission also needs the ADVISOR role. A token is HS256-signed with `JWT_SECRET`, expires, and carries the numeric user id as `sub` and the role as `role`.
+**Every endpoint outside `/auth/login` and `/auth/signup` needs a valid Supabase token**, checked once, by Spring's OAuth2 resource server against the project's JWKS (`SUPABASE_URL`); deleting a submission also needs the ADVISOR role. `SupabaseUserService` finds the `users` row by the token's `sub` (`supabase_id`), creating a STUDENT on first sight, and never by email. The role comes from that row, never from the token; the frontend reads it from `GET /auth/me`. `/auth/login` still issues an HS256 token nothing accepts until SCRUM-119 moves sign-in to Supabase Auth, so the two must merge together.
 
 ### Constraints worth knowing before you change things
 
 - **Ports must stay in sync between the frontend and the backend.** Every frontend call goes through `services/httpClient.js`, which reads `VITE_API_URL` and falls back to `http://localhost:8080`; `config/CorsConfig.java` allows exactly `http://localhost:5173` and `http://localhost:5174`, for GET, POST, PUT and DELETE. There is no Vite proxy.
-- **Env vars are documented by example files**, `backend/.env.example` (`JWT_SECRET`, which is required, plus the optional `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` for Supabase, and `SERVER_ADDRESS`) and `frontend/.env.example` (`VITE_API_URL`). Spring does not load `.env` files; export the variables yourself.
+- **Env vars are documented by example files**, `backend/.env.example` (`JWT_SECRET` and `SUPABASE_URL`, which are required, plus the optional `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` for Supabase, and `SERVER_ADDRESS`) and `frontend/.env.example` (`VITE_API_URL`). Spring does not load `.env` files; export the variables yourself.
 - **Coverage is gated.** JaCoCo requires 70% line coverage on `com.streetcar.backend.service`, checked in the `verify` phase. Adding service code without tests fails the build.
 - **Model classes are immutable** — records or getter-only POJOs, serialized by Jackson.
 
