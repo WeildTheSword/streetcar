@@ -107,6 +107,7 @@ export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
+  const [notice, setNotice] = useState(null);
   const [pending, setPending] = useState(false);
   const [role, setRole] = useState(null);
   const [mode, setMode] = useState("signup");
@@ -137,13 +138,19 @@ export function LoginPage() {
   async function handleSignUp(event) {
     event.preventDefault();
     setError(null);
+    setNotice(null);
     if (password !== confirm) {
       setError("Those passwords do not match.");
       return;
     }
     setPending(true);
     try {
-      await register({ name, email, password, role });
+      const session = await register({ name, email, password, role });
+      if (!session.token) {
+        setNotice(session.message);
+        setPending(false);
+        return;
+      }
       await run(ROLE_COPY[role].signingUp, () => {
         navigate("/welcome", { replace: true });
       });
@@ -295,6 +302,12 @@ export function LoginPage() {
               {error && (
                 <p role="alert" className="text-[12.5px] text-rose">
                   {error}
+                </p>
+              )}
+
+              {notice && (
+                <p role="status" className="text-[12.5px] text-ink-2">
+                  {notice}
                 </p>
               )}
 

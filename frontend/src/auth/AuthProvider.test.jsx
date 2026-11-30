@@ -161,6 +161,22 @@ describe("AuthProvider", () => {
     expect(callsTo("/auth/me")).toHaveLength(0);
   });
 
+  test("a sign-up that must be confirmed by email signs nobody in and never asks /auth/me", async () => {
+    // Arrange
+    serve({ "/auth/signup": [202, { message: "Check your email." }] });
+    renderProbe();
+
+    // Act
+    await click("Sign up");
+
+    // Assert
+    expect(callsTo("/auth/signup")).toHaveLength(1);
+    expect(callsTo("/auth/me")).toHaveLength(0);
+    expect(screen.getByTestId("role")).toHaveTextContent("signed out");
+    expect(storedSession()).toBeNull();
+    expect(await headersOfNextCall()).toBeUndefined();
+  });
+
   test("a stored session's token is sent again after a reload", async () => {
     // Arrange
     sessionStorage.setItem("streetcar.session", JSON.stringify({ ...ADVISOR_PROFILE, token: SUPABASE_JWT }));

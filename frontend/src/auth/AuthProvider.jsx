@@ -77,7 +77,11 @@ export function AuthProvider({ children }) {
     [open],
   );
 
-  const register = useCallback(async (details) => open(await signUp(details)), [open]);
+  // A sign-up waiting on email confirmation comes back as a message with no token.
+  const register = useCallback(async (details) => {
+    const response = await signUp(details);
+    return response.token ? open(response) : response;
+  }, [open]);
 
   const logout = useCallback(() => {
     remember(null);

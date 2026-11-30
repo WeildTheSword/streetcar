@@ -149,6 +149,40 @@ describe("LoginPage", () => {
     expect(transition.run).not.toHaveBeenCalled();
   });
 
+  test("a sign-up that must be confirmed by email shows the message and goes nowhere", async () => {
+    // Arrange
+    auth.register.mockResolvedValue({ message: "Check your email to confirm your account." });
+    renderAs("Student");
+    fillSignUpForm();
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+
+    // Assert
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Check your email to confirm your account.",
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Create account" })).toBeEnabled();
+    expect(transition.run).not.toHaveBeenCalled();
+  });
+
+  test("a sign-up that signs in plays the role's transition", async () => {
+    // Arrange
+    auth.register.mockResolvedValue({ token: "header.payload.signature", role: "STUDENT" });
+    renderAs("Student");
+    fillSignUpForm();
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+
+    // Assert
+    await waitFor(() =>
+      expect(transition.run).toHaveBeenCalledWith("Setting up your account", expect.any(Function)),
+    );
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
   test("a matching sign-in plays the role's transition", async () => {
     // Arrange
     auth.login.mockResolvedValue({ role: "ADVISOR", onboarded: true });
