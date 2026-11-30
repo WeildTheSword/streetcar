@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "Streetcar",
+    "slug": "streetcar",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.streetcar.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#c9c0b7",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "package": "com.streetcar.app"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-router"
+    ],
+    "scheme": "streetcar",
+    "backgroundColor": "#fafaf9"
+  }
+}
