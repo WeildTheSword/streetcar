@@ -23,6 +23,7 @@ These steps need dashboard access and are done once by a person.
 1. **Create the Render service.** In Render, choose **New > Blueprint**, connect this GitHub repository, and select `render.yaml`. Render asks for each `sync: false` value:
    - `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`: the Supabase Session pooler JDBC URL, user and password.
    - `JWT_SECRET`: at least 32 random bytes, e.g. `openssl rand -base64 48`. Do not reuse a local one.
+   - `SUPABASE_URL`: the Supabase project URL, `https://<project-ref>.supabase.co`. Tokens are checked against its public keys.
    - `ALLOWED_ORIGINS`: the Vercel production URL, e.g. `https://streetcar.vercel.app` (comma-separate several).
 
    Note the service URL, e.g. `https://streetcar-backend.onrender.com`.

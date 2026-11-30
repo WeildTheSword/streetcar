@@ -11,11 +11,15 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 public interface UserRepository extends JpaRepository<User, Long> {
 
     /** Emails are stored trimmed and lower-cased, so look them up the same way. */
     Optional<User> findByEmail(String email);
+
+    /** The account a Supabase token's subject belongs to. */
+    Optional<User> findBySupabaseId(UUID supabaseId);
 
     boolean existsByEmail(String email);
 

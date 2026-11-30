@@ -2,8 +2,10 @@ package com.streetcar.backend.service;
 
 import com.streetcar.backend.model.AuthRequest;
 import com.streetcar.backend.model.AuthResponse;
+import com.streetcar.backend.model.AuthenticatedUser;
 import com.streetcar.backend.model.DemoUser;
 import com.streetcar.backend.model.Identity;
+import com.streetcar.backend.model.SessionInfo;
 import com.streetcar.backend.model.SignupRequest;
 import com.streetcar.backend.model.User;
 import com.streetcar.backend.repository.UserRepository;
@@ -72,6 +74,11 @@ public class AuthService {
             .map(this::startSession);
     }
 
+    /** The signed-in user's role and profile, for a token that carries neither. */
+    public Optional<SessionInfo> currentSession(AuthenticatedUser who) {
+        return users.findById(who.id()).map(this::wearProfile);
+    }
+
     /** Adds the built-in demo accounts from {@link DemoFixtures} if they are missing. */
     public void ensureDemoAccounts() {
         for (DemoUser demo : fixtures.users()) {
@@ -83,16 +90,21 @@ public class AuthService {
     }
 
 
-    /** Wears the user's name over their role's fixture profile and builds the signed-in session. */
     private AuthResponse startSession(User user) {
+        SessionInfo session = wearProfile(user);
+        return new AuthResponse(tokens.issue(user), session.role(), session.profileId(), session.displayName(),
+            session.initials(), session.subtitle(), session.onboarded());
+    }
+
+    /** Wears the user's name over their role's fixture profile and describes the signed-in session. */
+    private SessionInfo wearProfile(User user) {
         AccountRole role = AccountRole.valueOf(user.getRole());
         String profileId = role.fixtureProfileId();
         Identity who = new Identity(user.getDisplayName(), Names.initials(user.getDisplayName()));
         if (profileId != null) {
             session.setIdentity(profileId, who);
         }
-        return new AuthResponse(
-            tokens.issue(user),
+        return new SessionInfo(
             role.name(),
             profileId,
             who.name(),

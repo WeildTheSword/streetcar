@@ -25,5 +25,8 @@ services:
         sync: false
       - key: JWT_SECRET
         sync: false
+      # The Supabase project URL, e.g. https://<project-ref>.supabase.co
+      - key: SUPABASE_URL
+        sync: false
       - key: ALLOWED_ORIGINS
         sync: false

@@ -1,6 +1,5 @@
 package com.streetcar.backend.config;
 
-import com.streetcar.backend.service.JwtVerifier;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
@@ -14,15 +13,35 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtClaimNames;
+import org.springframework.security.oauth2.jwt.JwtClaimValidator;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import java.io.IOException;
+import java.time.Instant;
+import java.util.Objects;
 
 @Configuration
 public class SecurityConfig {
+    /** Where a token is asked for, so one that has gone stale must not stop the request. */
+    private static final RequestMatcher SIGN_IN = new OrRequestMatcher(
+            PathPatternRequestMatcher.withDefaults().matcher("/auth/login"),
+            PathPatternRequestMatcher.withDefaults().matcher("/auth/signup"));
+    private static final AuthenticationEntryPoint SIGN_IN_FIRST = (request, response, denied) ->
+            reject(response, HttpStatus.UNAUTHORIZED, "Please sign in to continue.");
+    private static final AccessDeniedHandler NOT_ALLOWED = (request, response, denied) ->
+            reject(response, HttpStatus.FORBIDDEN, "You do not have permission to do that.");
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, JwtVerifier verifier) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, SupabaseTokenConverter accounts) throws Exception {
         return http
                 // Tokens travel in a header, not a cookie, so there is no session for CSRF to ride on.
                 .csrf(AbstractHttpConfigurer::disable)
@@ -32,7 +51,7 @@ public class SecurityConfig {
                         // Lets Spring's own error page render instead of turning a 404 into a 401.
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         // Restarting the demo is for someone using it, not anyone on the public URL.
-                        .requestMatchers("/auth/reset").authenticated()
+                        .requestMatchers("/auth/reset", "/auth/me").authenticated()
                         .requestMatchers("/auth/**").permitAll()
                         .requestMatchers(HttpMethod.DELETE, "/submissions/**").hasRole("ADVISOR")
                         .requestMatchers("/advisor/**").hasRole("ADVISOR")
@@ -40,12 +59,26 @@ public class SecurityConfig {
                         .requestMatchers("/me/**").hasRole("STUDENT")
                         .anyRequest().authenticated())
                 .exceptionHandling(errors -> errors
-                        .authenticationEntryPoint((request, response, denied) -> reject(response,
-                                HttpStatus.UNAUTHORIZED, "Please sign in to continue."))
-                        .accessDeniedHandler((request, response, denied) -> reject(response,
-                                HttpStatus.FORBIDDEN, "You do not have permission to do that.")))
-                .addFilterBefore(new JwtAuthenticationFilter(verifier), UsernamePasswordAuthenticationFilter.class)
+                        .authenticationEntryPoint(SIGN_IN_FIRST)
+                        .accessDeniedHandler(NOT_ALLOWED))
+                // The one token check, whichever way the user signed in: Supabase's JWKS, set in application.properties.
+                .oauth2ResourceServer(tokens -> tokens
+                        .bearerTokenResolver(tokenExceptWhenSigningIn())
+                        .authenticationEntryPoint(SIGN_IN_FIRST)
+                        .accessDeniedHandler(NOT_ALLOWED)
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(accounts)))
                 .build();
+    }
+
+    private static BearerTokenResolver tokenExceptWhenSigningIn() {
+        BearerTokenResolver header = new DefaultBearerTokenResolver();
+        return request -> SIGN_IN.matches(request) ? null : header.resolve(request);
+    }
+
+    /** Spring checks an expiry only if the token has one; a token without one must not last forever. */
+    @Bean
+    OAuth2TokenValidator<Jwt> tokensMustExpire() {
+        return new JwtClaimValidator<Instant>(JwtClaimNames.EXP, Objects::nonNull);
     }
 
     /** Accounts come from JWTs, so this only stops Spring generating a default user and password. */

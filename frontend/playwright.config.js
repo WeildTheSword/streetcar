@@ -8,6 +8,7 @@ import { defineConfig, devices } from "@playwright/test";
  * e2e run never touches Supabase or the local H2 file under backend/data.
  */
 const E2E_ENV = {
+  SUPABASE_URL: "https://e2e-only.supabase.co",
   JWT_SECRET: "e2e-only-secret-not-for-real-use-0123456789",
   DB_URL: "jdbc:h2:mem:e2e;DB_CLOSE_DELAY=-1",
   DB_USERNAME: "sa",
