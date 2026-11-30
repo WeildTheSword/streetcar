@@ -1,0 +1,70 @@
+import * as SecureStore from "expo-secure-store";
+import { renderRouter } from "expo-router/testing-library";
+
+const STORAGE_KEY = "streetcar.session";
+
+export const STUDENT = {
+  token: "student-token",
+  role: "STUDENT",
+  profileId: "morgan",
+  displayName: "Morgan Lee",
+  initials: "ML",
+  subtitle: "Finance + CS · Junior",
+  onboarded: true,
+};
+
+export const ADVISOR = { ...STUDENT, token: "advisor-token", role: "ADVISOR", profileId: "bill" };
+
+export const ALUMNI = {
+  ...STUDENT,
+  token: "alumni-token",
+  role: "ALUMNI",
+  profileId: null,
+  subtitle: "Tulane alum",
+};
+
+/** A fetch response with a JSON body. */
+export const json = (body, status = 200) => ({
+  ok: status < 400,
+  status,
+  json: async () => body,
+});
+
+/**
+ * Replaces fetch. Each key is "METHOD /path" and each value is a response, or a
+ * function returning one. A request no test expected is refused.
+ */
+export function mockApi(routes) {
+  return jest.spyOn(globalThis, "fetch").mockImplementation(async (url, { method }) => {
+    const answer = routes[`${method} ${url.replace("http://api.test", "")}`];
+    if (!answer) throw new Error(`Unexpected request: ${method} ${url}`);
+    return typeof answer === "function" ? answer() : answer;
+  });
+}
+
+/**
+ * A redirect loop never settles, so a test that meets one would hang instead of
+ * failing. React reports it through console.error; throwing there ends the loop.
+ */
+function failOnRenderLoop() {
+  const report = console.error;
+  jest.spyOn(console, "error").mockImplementation((...args) => {
+    if (String(args[0]).startsWith("Maximum update depth exceeded")) {
+      throw new Error("The app is stuck in a redirect loop.");
+    }
+    report(...args);
+  });
+}
+
+/** Opens the real app at `url` with `session` already in the keychain, as on a relaunch. */
+export async function renderApp({ session = null, url = "/" } = {}) {
+  if (session) await SecureStore.setItemAsync(STORAGE_KEY, JSON.stringify(session));
+  else await SecureStore.deleteItemAsync(STORAGE_KEY);
+  failOnRenderLoop();
+  return renderRouter("./src/app", { initialUrl: url });
+}
+
+/** The session the keychain holds now, or null. */
+export async function savedSession() {
+  return JSON.parse((await SecureStore.getItemAsync(STORAGE_KEY)) ?? "null");
+}
