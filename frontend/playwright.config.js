@@ -4,12 +4,14 @@ import { defineConfig, devices } from "@playwright/test";
  * End-to-end tests against the full stack: the Spring Boot API on :8080 and the
  * Vite dev server on :5173, which is one of the two origins CorsConfig allows.
  *
- * The backend runs on an in-memory H2 database and a throwaway JWT secret, so an
- * e2e run never touches Supabase or the local H2 file under backend/data.
+ * The backend runs on an in-memory H2 database and signs in against a fake
+ * Supabase Auth on :9998, with made-up keys, so an e2e run never touches Supabase
+ * or the local H2 file under backend/data.
  */
 const E2E_ENV = {
-  SUPABASE_URL: "https://e2e-only.supabase.co",
-  JWT_SECRET: "e2e-only-secret-not-for-real-use-0123456789",
+  SUPABASE_URL: "http://127.0.0.1:9998",
+  SUPABASE_ANON_KEY: "e2e-only-anon-key",
+  SUPABASE_SERVICE_ROLE_KEY: "e2e-only-service-role-key",
   DB_URL: "jdbc:h2:mem:e2e;DB_CLOSE_DELAY=-1",
   DB_USERNAME: "sa",
   DB_PASSWORD: "",
@@ -17,6 +19,7 @@ const E2E_ENV = {
 
 export default defineConfig({
   testDir: "./e2e",
+  globalSetup: "./e2e/support/accounts-ready.mjs",
   // The demo's onboarding state lives in one backend's memory and is shared by
   // every student account, so the specs run one at a time against it.
   fullyParallel: false,
@@ -33,6 +36,14 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
+    {
+      // First, because the backend gives its seeded accounts Supabase users as it starts.
+      command: "node e2e/support/fake-supabase.mjs",
+      env: E2E_ENV,
+      url: "http://127.0.0.1:9998/auth/v1/.well-known/jwks.json",
+      reuseExistingServer: !process.env.CI,
+      timeout: 30_000,
+    },
     {
       command: "./mvnw -q spring-boot:run",
       cwd: "../backend",
