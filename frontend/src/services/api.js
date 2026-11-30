@@ -3,6 +3,7 @@ import {
   FALLBACK_STUDENT,
   FALLBACK_USERS,
 } from "@/data/fallback";
+import { setLive } from "./connectionStatus";
 import { HttpError, request as send } from "./httpClient";
 
 /** Thrown when the API answered but rejected the request. */
@@ -13,16 +14,11 @@ export class ApiError extends Error {
   }
 }
 
-/**
- * Tracks whether the last call reached the backend, so the UI can show that
- * the demo is running on fixtures rather than silently looking identical.
- */
-export const connection = { live: true };
-
 async function request(path, options) {
   try {
     const data = await send(path, options);
-    connection.live = true;
+    // Tells ConnectionNotice whether the demo is on live data or the fixtures.
+    setLive(true);
     return data;
   } catch (error) {
     if (error instanceof HttpError) {
@@ -44,7 +40,7 @@ async function withFallback(call, fallback) {
     if (error instanceof ApiError) {
       throw error;
     }
-    connection.live = false;
+    setLive(false);
     return fallback();
   }
 }
