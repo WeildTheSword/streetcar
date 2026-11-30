@@ -5,6 +5,7 @@ import com.streetcar.backend.TestTokens;
 import com.streetcar.backend.model.User;
 import com.streetcar.backend.repository.SubmissionRepository;
 import com.streetcar.backend.repository.UserRepository;
+import com.streetcar.backend.service.SupabaseAuthClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,9 +13,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.Optional;
+
 import static org.hamcrest.Matchers.containsString;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
@@ -35,6 +40,9 @@ class SecurityConfigTest {
 
     @Autowired
     private UserRepository users;
+
+    @MockitoBean
+    private SupabaseAuthClient supabase;
 
     private String student;
     private String advisor;
@@ -97,7 +105,8 @@ class SecurityConfigTest {
 
     @Test
     void authEndpointsStayOpenEvenWithAStaleToken() throws Exception {
-        // Arrange
+        // Arrange: Supabase answers, and turns the password down
+        when(supabase.signIn("nobody@example.com", "wrong")).thenReturn(Optional.empty());
         String body = "{\"email\":\"nobody@example.com\",\"password\":\"wrong\"}";
 
         // Act + Assert: 401 from the login check itself would still prove the request got through,
