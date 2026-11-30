@@ -36,7 +36,7 @@ These steps need dashboard access and are done once by a person.
 
 ## Known gap: CORS
 
-`config/CorsConfig.java` still allows only `http://localhost:5173` and `http://localhost:5174`. Until **SCRUM-99** makes it read `ALLOWED_ORIGINS`, the browser blocks the deployed frontend's calls to the API, and the app falls back to its offline fixtures. Setting `ALLOWED_ORIGINS` on Render now means SCRUM-99 needs no further dashboard change.
+`config/CorsConfig.java` reads `ALLOWED_ORIGINS` (comma-separated, defaulting to the two Vite dev ports) and always adds the Capacitor app origins (`capacitor://localhost`, `https://localhost`, `http://localhost`).
 
 ## Notes
 
