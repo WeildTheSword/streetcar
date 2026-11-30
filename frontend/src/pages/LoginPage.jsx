@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Loader2, ShieldCheck } from "lucide-react";
+import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { LoginBackdrop } from "@/components/LoginBackdrop";
 import { RoleChooser } from "@/components/RoleChooser";
 import { SessionError } from "@/auth/sessionError";
@@ -217,6 +218,7 @@ export function LoginPage() {
             onClick={() => {
               setRole(null);
               setError(null);
+              setNotice(null);
             }}
             className="flex items-center gap-1.5 text-[12px] font-medium text-muted-ink transition-colors hover:text-ink"
           >
@@ -394,6 +396,8 @@ export function LoginPage() {
             </form>
           )}
 
+          <GoogleSignInButton />
+
           <div className="mt-6 border-t border-hairline pt-5">
             {!roleCopy.signInOnly && (
               <button
@@ -401,6 +405,7 @@ export function LoginPage() {
                 onClick={() => {
                   setMode(modeCopy.switchTo);
                   setError(null);
+                  setNotice(null);
                 }}
                 className="text-[12.5px] font-medium text-burgundy hover:underline"
               >

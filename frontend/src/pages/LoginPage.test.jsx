@@ -36,6 +36,7 @@ const fillSignUpForm = () => {
 describe("LoginPage", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.unstubAllEnvs();
     useAuth.mockReturnValue(auth);
     useStageTransition.mockReturnValue(transition);
   });
@@ -167,6 +168,22 @@ describe("LoginPage", () => {
     expect(transition.run).not.toHaveBeenCalled();
   });
 
+  test("the confirm-your-email message does not follow into another mode", async () => {
+    // Arrange
+    auth.register.mockResolvedValue({ message: "Check your email to confirm your account." });
+    renderAs("Student");
+    fillSignUpForm();
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+    await screen.findByRole("status");
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Already have an account? Sign in" }));
+    fireEvent.click(screen.getByRole("button", { name: "Need an account? Create one" }));
+
+    // Assert
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
   test("a sign-up that signs in plays the role's transition", async () => {
     // Arrange
     auth.register.mockResolvedValue({ token: "header.payload.signature", role: "STUDENT" });
@@ -200,6 +217,17 @@ describe("LoginPage", () => {
     await waitFor(() =>
       expect(transition.run).toHaveBeenCalledWith("Opening your console", expect.any(Function)),
     );
+  });
+
+  test.each(["Student", "Advisor", "Alumni"])("the %s door offers Google when Supabase is configured", (door) => {
+    // Arrange
+    vi.stubEnv("VITE_SUPABASE_URL", "https://project.supabase.test");
+
+    // Act
+    renderAs(door);
+
+    // Assert
+    expect(screen.getByRole("button", { name: "Continue with Google" })).toBeInTheDocument();
   });
 
   test("the alumni door opens straight on sign-in, with no sign-up offered", () => {
