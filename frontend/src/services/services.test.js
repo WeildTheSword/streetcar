@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { ApiError, connection, fetchStudent, signIn } from "./api";
+import { ApiError, fetchStudent, signIn } from "./api";
+import { getConnectionStatus } from "./connectionStatus";
 import { fetchCourses } from "./courseService";
 import { deleteSubmission, fetchSubmissions } from "./submissionService";
 
@@ -23,7 +24,7 @@ describe("api.js through the HTTP client", () => {
 
     // Assert
     expect(student.onboarded).toBe(true);
-    expect(connection.live).toBe(true);
+    expect(getConnectionStatus().live).toBe(true);
   });
 
   test("a rejection from the API is rethrown as ApiError, not hidden by the fallback", async () => {
@@ -47,7 +48,7 @@ describe("api.js through the HTTP client", () => {
 
     // Assert
     expect(session.profileId).toBe("morgan-thibodaux");
-    expect(connection.live).toBe(false);
+    expect(getConnectionStatus().live).toBe(false);
   });
 });
 

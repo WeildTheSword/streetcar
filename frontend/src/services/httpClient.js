@@ -4,6 +4,8 @@
 //
 // The base URL comes from VITE_API_URL and falls back to localhost:8080, which
 // must stay in sync with backend/.../config/CorsConfig.java.
+import { startRequest } from "./connectionStatus";
+
 export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
 /** The API answered, but with an error status. `body` is its JSON, or {} if it had none. */
@@ -56,6 +58,8 @@ export function onUnauthorized(listener) {
  */
 export async function request(path, { method = "GET", body } = {}) {
   const hasBody = body !== undefined;
+  // A slow request flags the server as waking up until it settles.
+  const finish = startRequest();
   let response;
   try {
     response = await fetch(`${API_URL}${path}`, {
@@ -65,6 +69,8 @@ export async function request(path, { method = "GET", body } = {}) {
     });
   } catch (error) {
     throw new NetworkError(error);
+  } finally {
+    finish();
   }
   if (!response.ok) {
     // A 401 from /auth/ is a wrong password, not an expired session.
