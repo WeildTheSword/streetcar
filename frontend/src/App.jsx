@@ -15,6 +15,7 @@ import { AdvisorReportsPage } from "@/pages/AdvisorReportsPage";
 import { AdvisorStudentsPage } from "@/pages/AdvisorStudentsPage";
 import { AdvisorTrendsPage } from "@/pages/AdvisorTrendsPage";
 import { AlumniDirectoryPage } from "@/pages/AlumniDirectoryPage";
+import { AuthCallbackPage } from "@/pages/AuthCallbackPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { OnboardingPage } from "@/pages/OnboardingPage";
 import { StudentAlumniPage } from "@/pages/StudentAlumniPage";
@@ -46,6 +47,7 @@ function App() {
         <Routes>
           <Route path="/" element={<LandingRedirect />} />
           <Route path="/sign-in" element={<LoginPage />} />
+          <Route path="/auth/callback" element={<AuthCallbackPage />} />
 
           <Route element={<RequireAuth />}>
             <Route path="/welcome" element={<WelcomePage />} />

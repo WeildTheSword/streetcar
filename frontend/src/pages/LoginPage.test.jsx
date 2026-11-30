@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { LoginPage } from "./LoginPage";
+import { SessionError } from "@/auth/sessionError";
 import { useAuth } from "@/auth/useAuth";
 import { useStageTransition } from "@/transition/useStageTransition";
 
@@ -25,9 +26,17 @@ const renderAs = (roleTitle) => {
   fireEvent.click(card);
 };
 
+const fillSignUpForm = () => {
+  fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Alex Rivera" } });
+  fireEvent.change(screen.getByLabelText("Tulane email"), { target: { value: "alex@tulane.edu" } });
+  fireEvent.change(screen.getByLabelText("Password"), { target: { value: "streetcar" } });
+  fireEvent.change(screen.getByLabelText("Confirm"), { target: { value: "streetcar" } });
+};
+
 describe("LoginPage", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.unstubAllEnvs();
     useAuth.mockReturnValue(auth);
     useStageTransition.mockReturnValue(transition);
   });
@@ -107,6 +116,90 @@ describe("LoginPage", () => {
     expect(transition.run).not.toHaveBeenCalled();
   });
 
+  test("a sign-in whose account could not be loaded does not blame the password", async () => {
+    // Arrange
+    auth.login.mockRejectedValue(new SessionError());
+    renderAs("Student");
+    fireEvent.click(screen.getByRole("button", { name: "Already have an account? Sign in" }));
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "morgan@tulane.edu" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "streetcar" } });
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    // Assert
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "We could not load your account. Please sign in again.",
+    );
+    expect(transition.run).not.toHaveBeenCalled();
+  });
+
+  test("a sign-up whose account could not be loaded does not blame the email", async () => {
+    // Arrange
+    auth.register.mockRejectedValue(new SessionError());
+    renderAs("Student");
+    fillSignUpForm();
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+
+    // Assert
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "We could not load your account. Please sign in again.",
+    );
+    expect(transition.run).not.toHaveBeenCalled();
+  });
+
+  test("a sign-up that must be confirmed by email shows the message and goes nowhere", async () => {
+    // Arrange
+    auth.register.mockResolvedValue({ message: "Check your email to confirm your account." });
+    renderAs("Student");
+    fillSignUpForm();
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+
+    // Assert
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Check your email to confirm your account.",
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Create account" })).toBeEnabled();
+    expect(transition.run).not.toHaveBeenCalled();
+  });
+
+  test("the confirm-your-email message does not follow into another mode", async () => {
+    // Arrange
+    auth.register.mockResolvedValue({ message: "Check your email to confirm your account." });
+    renderAs("Student");
+    fillSignUpForm();
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+    await screen.findByRole("status");
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Already have an account? Sign in" }));
+    fireEvent.click(screen.getByRole("button", { name: "Need an account? Create one" }));
+
+    // Assert
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  test("a sign-up that signs in plays the role's transition", async () => {
+    // Arrange
+    auth.register.mockResolvedValue({ token: "header.payload.signature", role: "STUDENT" });
+    renderAs("Student");
+    fillSignUpForm();
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+
+    // Assert
+    await waitFor(() =>
+      expect(transition.run).toHaveBeenCalledWith("Setting up your account", expect.any(Function)),
+    );
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
   test("a matching sign-in plays the role's transition", async () => {
     // Arrange
     auth.login.mockResolvedValue({ role: "ADVISOR", onboarded: true });
@@ -124,6 +217,17 @@ describe("LoginPage", () => {
     await waitFor(() =>
       expect(transition.run).toHaveBeenCalledWith("Opening your console", expect.any(Function)),
     );
+  });
+
+  test.each(["Student", "Advisor", "Alumni"])("the %s door offers Google when Supabase is configured", (door) => {
+    // Arrange
+    vi.stubEnv("VITE_SUPABASE_URL", "https://project.supabase.test");
+
+    // Act
+    renderAs(door);
+
+    // Assert
+    expect(screen.getByRole("button", { name: "Continue with Google" })).toBeInTheDocument();
   });
 
   test("the alumni door opens straight on sign-in, with no sign-up offered", () => {
