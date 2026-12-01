@@ -54,7 +54,7 @@ public class SecurityConfig {
                         .requestMatchers("/auth/reset", "/auth/me").authenticated()
                         .requestMatchers("/auth/**").permitAll()
                         .requestMatchers(HttpMethod.DELETE, "/submissions/**").hasRole("ADVISOR")
-                        .requestMatchers("/advisor/**").hasRole("ADVISOR")
+                        .requestMatchers("/advisor/**", "/advisors/**").hasRole("ADVISOR")
                         // A student's own tabs: advisors and alumni have none.
                         .requestMatchers("/me/**").hasRole("STUDENT")
                         .anyRequest().authenticated())

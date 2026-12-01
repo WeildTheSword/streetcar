@@ -95,6 +95,19 @@ class SecurityConfigTest {
     }
 
     @Test
+    void onlyAnAdvisorReadsTheAdvisorDashboard() throws Exception {
+        // Arrange
+        String dashboard = "/advisors/bill-hudlow/dashboard";
+
+        // Act + Assert
+        mvc.perform(get(dashboard).header(HttpHeaders.AUTHORIZATION, student))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").isNotEmpty());
+        mvc.perform(get(dashboard).header(HttpHeaders.AUTHORIZATION, advisor))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void aValidTokenReachesAProtectedEndpoint() throws Exception {
         // Arrange: a student token
 
