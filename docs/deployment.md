@@ -24,7 +24,7 @@ These steps need dashboard access and are done once by a person.
    - `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`: the Supabase Session pooler JDBC URL, user and password.
    - `SUPABASE_URL`: the Supabase project URL, `https://<project-ref>.supabase.co`. Tokens are checked against its public keys.
    - `SUPABASE_ANON_KEY`: the project's anon key. Sign-up and sign-in go through Supabase Auth with it.
-   - `SUPABASE_SERVICE_ROLE_KEY`: the project's service role key, which links seeded accounts to Supabase users at startup. It bypasses every rule in the project: set it on Render only, never in Vercel, the frontend or a commit.
+   - `SUPABASE_SERVICE_ROLE_KEY`: the project's service role key, which links the accounts the app seeds, and no others, to Supabase users at startup. It bypasses every rule in the project: set it on Render only, never in Vercel, the frontend or a commit.
    - `ALLOWED_ORIGINS`: the Vercel production URL, e.g. `https://streetcar.vercel.app` (comma-separate several).
 
    Note the service URL, e.g. `https://streetcar-backend.onrender.com`.
@@ -37,12 +37,14 @@ These steps need dashboard access and are done once by a person.
 
 ## Moving accounts to Supabase Auth
 
-The first start with `SUPABASE_SERVICE_ROLE_KEY` set gives every `users` row that still has a password hash a Supabase user with the same password, saves its id and clears the hash. Accounts that fail are logged by row id and tried again at the next start. One warning needs a person: "Did not link users row" means someone else already signed up to Supabase with that email, and that row stays unlinked until the Supabase user is removed.
+The first start with `SUPABASE_SERVICE_ROLE_KEY` set gives each account the app seeds itself (the `DEMO.md` accounts and the directory) a Supabase user with the same password, saves its id and clears the hash. Accounts that fail are logged by row id and tried again at the next start. One warning needs a person: "Did not link users row" means someone else already signed up to Supabase with that email, and that row stays unlinked until the Supabase user is removed.
 
+- Self-registered accounts are not linked. Linking marks an email as confirmed in Supabase, and nobody verified theirs. A row is linked only while its email, role, name and password are all still the seeded ones, so a sign-up that took a seeded email with other details is left alone too. The start logs how many rows it left, without their emails, and those accounts cannot sign in.
+- Turn email confirmation on in Supabase (**Authentication > Sign In / Providers > Email > Confirm email**) before enabling Google. Supabase signs a Google user into an existing user with the same confirmed email, and with confirmation off every sign-up counts as confirmed, including one under someone else's address.
 - Link only against the shared database. A backend on a local H2 file with the real service role key would create the demo users for its own row ids, and the shared rows could then not be linked.
 - With email confirmation on in Supabase, `/auth/signup` answers 202 and the person confirms before signing in.
 - Clearing the hashes is one-way: a version from before this change cannot sign a linked account in.
-- `users.password_hash` is still in `schema.sql`. Drop it only once no row has a hash.
+- `users.password_hash` is still in `schema.sql`. Drop it only once no row has a hash, which self-registered rows from before this change keep.
 
 ## Known gap: CORS
 
