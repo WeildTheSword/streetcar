@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { LoginPage } from "./LoginPage";
+import { ApiError } from "@/services/api";
 import { SessionError } from "@/auth/sessionError";
 import { useAuth } from "@/auth/useAuth";
 import { useStageTransition } from "@/transition/useStageTransition";
@@ -114,6 +115,89 @@ describe("LoginPage", () => {
     );
     expect(auth.login).toHaveBeenCalledWith("morgan@tulane.edu", "wrong");
     expect(transition.run).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    [400, "That email or password was not accepted."],
+    [403, "Confirm your email address, then sign in."],
+    [503, "Sign-in is unavailable right now. Please try again."],
+  ])("a sign-in answered %i shows the server's message", async (status, message) => {
+    // Arrange
+    auth.login.mockRejectedValue(new ApiError(status, `Request failed: ${status}`, message));
+    renderAs("Student");
+    fireEvent.click(screen.getByRole("button", { name: "Already have an account? Sign in" }));
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "morgan@tulane.edu" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "streetcar" } });
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    // Assert
+    expect((await screen.findByRole("alert")).textContent).toBe(message);
+    expect(transition.run).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    [400, "Use a shorter name or email address."],
+    [403, "Confirm your email address, then sign in."],
+    [503, "Sign-in is unavailable right now. Please try again."],
+  ])("a sign-up answered %i shows the server's message", async (status, message) => {
+    // Arrange
+    auth.register.mockRejectedValue(new ApiError(status, `Request failed: ${status}`, message));
+    renderAs("Student");
+    fillSignUpForm();
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+
+    // Assert
+    expect((await screen.findByRole("alert")).textContent).toBe(message);
+    expect(transition.run).not.toHaveBeenCalled();
+  });
+
+  test.each([400, 403, 503])("a sign-up answered %i with no message does not blame the email", async (status) => {
+    // Arrange
+    auth.register.mockRejectedValue(new ApiError(status, `Request failed: ${status}`));
+    renderAs("Student");
+    fillSignUpForm();
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+
+    // Assert
+    expect((await screen.findByRole("alert")).textContent).toBe("Something went wrong. Please try again.");
+  });
+
+  test("a sign-up answered 409 says the email is registered, whatever the server adds", async () => {
+    // Arrange
+    auth.register.mockRejectedValue(new ApiError(409, "Request failed: 409", "Conflict"));
+    renderAs("Student");
+    fillSignUpForm();
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+
+    // Assert
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "That email is already registered. Try signing in instead.",
+    );
+  });
+
+  test("a sign-in answered 401 says it is not recognized, whatever the server adds", async () => {
+    // Arrange
+    auth.login.mockRejectedValue(new ApiError(401, "Request failed: 401", "Unauthorized"));
+    renderAs("Student");
+    fireEvent.click(screen.getByRole("button", { name: "Already have an account? Sign in" }));
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "morgan@tulane.edu" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "wrong" } });
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    // Assert
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "That email and password combination is not recognized.",
+    );
   });
 
   test("a sign-in whose account could not be loaded does not blame the password", async () => {

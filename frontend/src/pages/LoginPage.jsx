@@ -89,9 +89,16 @@ function wrongAccountMessage(chosen, actual) {
   return `That is ${account.kind} account. Choose ${account.label}, or use ${ROLE_COPY[chosen].noun} credentials.`;
 }
 
-/** Keeps a failure to load the account from being blamed on what was typed. */
+/** Refusals that are not about the credentials being wrong or the email taken; the server says why. */
+const EXPLAINED_STATUSES = [400, 403, 503];
+
+/** Keeps a failure that has another cause from being blamed on what was typed. */
 function messageFor(failure, rejected) {
-  return failure instanceof SessionError ? failure.message : rejected;
+  if (failure instanceof SessionError) return failure.message;
+  if (EXPLAINED_STATUSES.includes(failure.status)) {
+    return failure.serverMessage || "Something went wrong. Please try again.";
+  }
+  return rejected;
 }
 
 /** Where each role lands after signing in. */
