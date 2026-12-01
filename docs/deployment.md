@@ -8,7 +8,7 @@ Browser ──> Vercel (React SPA, frontend/) ──> Render (Spring Boot API, b
 
 - **Vercel** serves the static build of `frontend/`. `frontend/vercel.json` sets the Vite build, rewrites every path to `/index.html` so deep links like `/student` work, and turns off Git auto-deploys.
 - **Render** runs the backend from `backend/Dockerfile`, described by the Blueprint in `render.yaml`. Render sets `PORT`; the image sets `SERVER_ADDRESS=0.0.0.0`. Auto-deploy is off.
-- **Supabase** holds the database. The backend reaches it through `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` (see `backend/.env.example` for the Session pooler format).
+- **Supabase** holds the database and, through Supabase Auth, the passwords. The backend signs people up and in there and checks its tokens. The backend reaches it through `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` (see `backend/.env.example` for the Session pooler format).
 
 ## How a deploy happens
 
@@ -22,7 +22,9 @@ These steps need dashboard access and are done once by a person.
 
 1. **Create the Render service.** In Render, choose **New > Blueprint**, connect this GitHub repository, and select `render.yaml`. Render asks for each `sync: false` value:
    - `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`: the Supabase Session pooler JDBC URL, user and password.
-   - `JWT_SECRET`: at least 32 random bytes, e.g. `openssl rand -base64 48`. Do not reuse a local one.
+   - `SUPABASE_URL`: the Supabase project URL, `https://<project-ref>.supabase.co`. Tokens are checked against its public keys.
+   - `SUPABASE_ANON_KEY`: the project's anon key. Sign-up and sign-in go through Supabase Auth with it.
+   - `SUPABASE_SERVICE_ROLE_KEY`: the project's service role key, which links the accounts the app seeds, and no others, to Supabase users at startup. It bypasses every rule in the project: set it on Render only, never in Vercel, the frontend or a commit.
    - `ALLOWED_ORIGINS`: the Vercel production URL, e.g. `https://streetcar.vercel.app` (comma-separate several).
 
    Note the service URL, e.g. `https://streetcar-backend.onrender.com`.
@@ -33,6 +35,17 @@ These steps need dashboard access and are done once by a person.
 6. **Add both hooks as GitHub secrets.** Repository **Settings > Secrets and variables > Actions**: `RENDER_DEPLOY_HOOK_URL` and `VERCEL_DEPLOY_HOOK_URL`. A deploy hook URL is a credential: anyone holding it can trigger a deploy, so never commit or paste it anywhere else.
 7. **Check it.** Push to `main` (or re-run CI on `main`) and confirm both deploy jobs log "deploy triggered" and a new deploy appears on each host. Confirm Vercel did not also start a Git deploy.
 
+## Moving accounts to Supabase Auth
+
+The first start with `SUPABASE_SERVICE_ROLE_KEY` set gives each account the app seeds itself (the `DEMO.md` accounts and the directory) a Supabase user with the same password, saves its id and clears the hash. Accounts that fail are logged by row id and tried again at the next start. One warning needs a person: "Did not link users row" means someone else already signed up to Supabase with that email, and that row stays unlinked until the Supabase user is removed.
+
+- Self-registered accounts are not linked. Linking marks an email as confirmed in Supabase, and nobody verified theirs. A row is linked only while its email, role, name and password are all still the seeded ones, so a sign-up that took a seeded email with other details is left alone too. The start logs how many rows it left, without their emails, and those accounts cannot sign in.
+- Turn email confirmation on in Supabase (**Authentication > Sign In / Providers > Email > Confirm email**) before enabling Google. Supabase signs a Google user into an existing user with the same confirmed email, and with confirmation off every sign-up counts as confirmed, including one under someone else's address.
+- Link only against the shared database. A backend on a local H2 file with the real service role key would create the demo users for its own row ids, and the shared rows could then not be linked.
+- With email confirmation on in Supabase, `/auth/signup` answers 202 and the person confirms before signing in.
+- Clearing the hashes is one-way: a version from before this change cannot sign a linked account in.
+- `users.password_hash` is still in `schema.sql`. Drop it only once no row has a hash, which self-registered rows from before this change keep.
+
 ## Known gap: CORS
 
 `config/CorsConfig.java` reads `ALLOWED_ORIGINS` (comma-separated, defaulting to the two Vite dev ports) and always adds the Capacitor app origins (`capacitor://localhost`, `https://localhost`, `http://localhost`).
@@ -41,4 +54,4 @@ These steps need dashboard access and are done once by a person.
 
 - The Render free plan sleeps after inactivity; the first request after a sleep takes up to a minute. Open the API URL shortly before a demo.
 - Without `DB_URL` the container falls back to an H2 file inside the container, which Render discards on every deploy. Always set the Supabase values.
-- To build the image locally: `docker build -t streetcar-backend backend`, then `docker run -p 9000:9000 -e PORT=9000 -e JWT_SECRET=<32+ bytes> streetcar-backend`.
+- To build the image locally: `docker build -t streetcar-backend backend`, then `docker run -p 9000:9000 -e PORT=9000 -e SUPABASE_URL=<project URL> -e SUPABASE_ANON_KEY streetcar-backend`. The last one is passed through from your shell.

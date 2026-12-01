@@ -1,15 +1,17 @@
 package com.streetcar.backend.controller;
 
-import com.streetcar.backend.TestTokens;
 import com.jayway.jsonpath.JsonPath;
+import com.streetcar.backend.TestTokens;
 import com.streetcar.backend.model.Submission;
+import com.streetcar.backend.model.SupabaseSession;
 import com.streetcar.backend.model.User;
 import com.streetcar.backend.repository.SubmissionRepository;
 import com.streetcar.backend.repository.UserRepository;
 import com.streetcar.backend.service.AuthService;
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
+import com.streetcar.backend.service.ConflictException;
+import com.streetcar.backend.service.EmailNotConfirmedException;
+import com.streetcar.backend.service.SupabaseAuthClient;
+import com.streetcar.backend.service.SupabaseUnavailableException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,27 +19,36 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Sign-up and sign-in through the real controller, users table and token signing. */
+/** Sign-up and sign-in through the real controller, users table and token check. Only Supabase's answers are faked. */
 @SpringBootTest
 @AutoConfigureMockMvc
 class AuthApiTest {
-    /** The jwt.secret in the test application.properties. */
-    private static final String SECRET = "test-only-secret-at-least-32-bytes-long";
+    private static final String ALEX =
+            "{\"name\":\"Alex Rivera\",\"email\":\"alex@tulane.edu\",\"password\":\"s3cret\",\"role\":\"STUDENT\"}";
+    private static final String ALEX_SIGN_IN = "{\"email\":\"alex@tulane.edu\",\"password\":\"s3cret\"}";
 
     @Autowired
     private MockMvc mvc;
@@ -50,6 +61,9 @@ class AuthApiTest {
 
     @Autowired
     private SubmissionRepository submissions;
+
+    @MockitoBean
+    private SupabaseAuthClient supabase;
 
     // Other test classes share this database and may have deleted every user,
     // so start from no accounts and put the demo ones back.
@@ -64,17 +78,24 @@ class AuthApiTest {
         return mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
-    private static Claims claimsOf(String token) {
-        return Jwts.parser()
-                .verifyWith(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8)))
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
+    /** What Supabase answers for this user: a token the app's own JWKS check accepts. */
+    private static SupabaseSession session(UUID id, String email) {
+        return new SupabaseSession(id, TestTokens.sign(TestTokens.claims(id.toString(), email).build()),
+                Map.of("email", email));
+    }
+
+    /** Supabase signs this person up, and back in with the same password. */
+    private UUID supabaseKnows(String email, String password) {
+        UUID id = UUID.randomUUID();
+        when(supabase.signUp(any(), any(), any())).thenReturn(session(id, email));
+        when(supabase.signIn(email, password)).thenReturn(Optional.of(session(id, email)));
+        return id;
     }
 
     @Test
-    void signUpThenLoginReturnsAJwtCarryingTheUsersIdAndRole() throws Exception {
+    void signUpThenLoginReturnsATokenEveryEndpointAccepts() throws Exception {
         // Arrange
+        UUID id = supabaseKnows("cher@tulane.edu", "s3cret");
         postJson("/auth/signup", "{\"name\":\"Cher Vail\",\"email\":\"cher@tulane.edu\",\"password\":\"s3cret\",\"role\":\"ADVISOR\"}")
                 .andExpect(status().isOk());
 
@@ -85,66 +106,130 @@ class AuthApiTest {
                 .andReturn().getResponse().getContentAsString();
 
         // Assert
-        Claims claims = claimsOf(JsonPath.read(body, "$.token"));
-        User cher = users.findByEmail("cher@tulane.edu").orElseThrow();
-        assertEquals("ADVISOR", claims.get("role", String.class));
-        assertEquals(String.valueOf(cher.getId()), claims.getSubject());
-        assertTrue(claims.getExpiration().getTime() > System.currentTimeMillis());
+        mvc.perform(get("/auth/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + JsonPath.read(body, "$.token")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("ADVISOR"))
+                .andExpect(jsonPath("$.displayName").value("Cher Vail"));
+        User cher = users.findBySupabaseId(id).orElseThrow();
+        assertEquals("cher@tulane.edu", cher.getEmail());
     }
 
     @Test
     void aWrongPasswordGets401AndNoToken() throws Exception {
         // Arrange
-        postJson("/auth/signup", "{\"name\":\"Alex Rivera\",\"email\":\"alex@tulane.edu\",\"password\":\"s3cret\",\"role\":\"STUDENT\"}")
-                .andExpect(status().isOk());
+        when(supabase.signIn("alex@tulane.edu", "s3cret")).thenReturn(Optional.empty());
 
         // Act + Assert
-        postJson("/auth/login", "{\"email\":\"alex@tulane.edu\",\"password\":\"wrong\"}")
+        postJson("/auth/login", ALEX_SIGN_IN)
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().string(""));
     }
 
     @Test
-    void theDatabaseHoldsABcryptHashNotThePassword() throws Exception {
-        // Arrange + Act
-        postJson("/auth/signup", "{\"name\":\"Alex Rivera\",\"email\":\"alex@tulane.edu\",\"password\":\"s3cret\",\"role\":\"STUDENT\"}")
-                .andExpect(status().isOk());
+    void theDatabaseHoldsNoPasswordForANewSignUp() throws Exception {
+        // Arrange
+        supabaseKnows("alex@tulane.edu", "s3cret");
+
+        // Act
+        postJson("/auth/signup", ALEX).andExpect(status().isOk());
 
         // Assert
-        String stored = users.findByEmail("alex@tulane.edu").orElseThrow().getPasswordHash();
-        assertNotEquals("s3cret", stored);
-        assertTrue(stored.startsWith("$2"), "expected a BCrypt hash");
+        assertNull(users.findByEmail("alex@tulane.edu").orElseThrow().getPasswordHash());
     }
 
     @Test
-    void theDemoAccountsSignInWithTheirDocumentedPassword() throws Exception {
-        // Arrange: DemoAccountSeeder adds them at startup
+    void aSupabaseUserWithNoRowBecomesAStudentAtSignIn() throws Exception {
+        // Arrange
+        UUID id = supabaseKnows("alex@tulane.edu", "s3cret");
 
         // Act
-        String body = postJson("/auth/login", "{\"email\":\"morgan@tulane.edu\",\"password\":\"streetcar\"}")
+        postJson("/auth/login", ALEX_SIGN_IN)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.profileId").value("morgan-thibodaux"))
-                .andReturn().getResponse().getContentAsString();
+                .andExpect(jsonPath("$.role").value("STUDENT"));
 
         // Assert
-        assertEquals("STUDENT", claimsOf(JsonPath.read(body, "$.token")).get("role", String.class));
+        assertTrue(users.findBySupabaseId(id).isPresent());
+    }
+
+    @Test
+    void aSupabaseUserWithTheAdvisorsEmailDoesNotSignInAsTheAdvisor() throws Exception {
+        // Arrange: Bill's row exists, but is not linked to this Supabase user
+        supabaseKnows("bill.hudlow@tulane.edu", "s3cret");
+
+        // Act + Assert
+        postJson("/auth/login", "{\"email\":\"bill.hudlow@tulane.edu\",\"password\":\"s3cret\"}")
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().string(""));
+        assertNull(users.findByEmail("bill.hudlow@tulane.edu").orElseThrow().getSupabaseId());
     }
 
     @Test
     void signingUpWithATakenEmailGets409() throws Exception {
         // Arrange
-        String alex = "{\"name\":\"Alex Rivera\",\"email\":\"alex@tulane.edu\",\"password\":\"s3cret\",\"role\":\"STUDENT\"}";
-        postJson("/auth/signup", alex).andExpect(status().isOk());
+        when(supabase.signUp(any(), any(), any())).thenThrow(new ConflictException("taken"));
+
+        // Act + Assert: one only Supabase knows, then one in the users table
+        postJson("/auth/signup", ALEX).andExpect(status().isConflict());
+        postJson("/auth/signup", ALEX.replace("alex@", "morgan@")).andExpect(status().isConflict());
+    }
+
+    @Test
+    void signingUpWithDetailsSupabaseRefusesGets400WithAMessage() throws Exception {
+        // Arrange
+        when(supabase.signUp(any(), any(), any())).thenThrow(new IllegalArgumentException("Choose a longer password."));
 
         // Act + Assert
-        postJson("/auth/signup", alex).andExpect(status().isConflict());
+        postJson("/auth/signup", ALEX)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Choose a longer password."));
+        assertFalse(users.existsByEmail("alex@tulane.edu"));
+    }
+
+    @Test
+    void signingUpWithAnEmailToConfirmGets202WithAMessageAndNoToken() throws Exception {
+        // Arrange
+        when(supabase.signUp(any(), any(), any()))
+                .thenReturn(new SupabaseSession(UUID.randomUUID(), null, Map.of("email", "alex@tulane.edu")));
+
+        // Act + Assert
+        postJson("/auth/signup", ALEX)
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.message").isNotEmpty())
+                .andExpect(jsonPath("$.token").doesNotExist());
+        assertTrue(users.existsByEmail("alex@tulane.edu"));
+    }
+
+    @Test
+    void signingInBeforeConfirmingTheEmailGets403WithAMessage() throws Exception {
+        // Arrange
+        when(supabase.signIn(anyString(), anyString())).thenThrow(new EmailNotConfirmedException());
+
+        // Act + Assert
+        postJson("/auth/login", ALEX_SIGN_IN)
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").isNotEmpty());
+    }
+
+    @Test
+    void withSupabaseUnavailableBothGet503WithAMessage() throws Exception {
+        // Arrange
+        when(supabase.signIn(anyString(), anyString())).thenThrow(new SupabaseUnavailableException());
+        when(supabase.signUp(any(), any(), any())).thenThrow(new SupabaseUnavailableException());
+
+        // Act + Assert
+        postJson("/auth/login", ALEX_SIGN_IN)
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").isNotEmpty());
+        postJson("/auth/signup", ALEX)
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").isNotEmpty());
     }
 
     @Test
     void resettingTheDemoKeepsASignUpsAccountAndTheSubmissionsItMade() throws Exception {
         // Arrange: a sign-up that has saved a submission, so the submission points at the account
-        postJson("/auth/signup", "{\"name\":\"Alex Rivera\",\"email\":\"alex@tulane.edu\",\"password\":\"s3cret\",\"role\":\"STUDENT\"}")
-                .andExpect(status().isOk());
+        supabaseKnows("alex@tulane.edu", "s3cret");
+        postJson("/auth/signup", ALEX).andExpect(status().isOk());
         User alex = users.findByEmail("alex@tulane.edu").orElseThrow();
         Submission saved = submissions.save(new Submission(null, new BigDecimal("3.20"), "CMPS 1500", "Computer Science",
                 "Software Engineer", null).withIdentity(null, OffsetDateTime.now(), alex));

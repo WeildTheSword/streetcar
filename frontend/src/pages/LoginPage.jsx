@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Loader2, ShieldCheck } from "lucide-react";
+import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { LoginBackdrop } from "@/components/LoginBackdrop";
 import { RoleChooser } from "@/components/RoleChooser";
+import { SessionError } from "@/auth/sessionError";
 import { useAuth } from "@/auth/useAuth";
 import { useStageTransition } from "@/transition/useStageTransition";
 import { Button } from "@/components/ui/button";
@@ -87,6 +89,18 @@ function wrongAccountMessage(chosen, actual) {
   return `That is ${account.kind} account. Choose ${account.label}, or use ${ROLE_COPY[chosen].noun} credentials.`;
 }
 
+/** Refusals that are not about the credentials being wrong or the email taken; the server says why. */
+const EXPLAINED_STATUSES = [400, 403, 503];
+
+/** Keeps a failure that has another cause from being blamed on what was typed. */
+function messageFor(failure, rejected) {
+  if (failure instanceof SessionError) return failure.message;
+  if (EXPLAINED_STATUSES.includes(failure.status)) {
+    return failure.serverMessage || "Something went wrong. Please try again.";
+  }
+  return rejected;
+}
+
 /** Where each role lands after signing in. */
 function homeFor(session) {
   if (session.role === "ADVISOR") return "/advisor";
@@ -101,6 +115,7 @@ export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
+  const [notice, setNotice] = useState(null);
   const [pending, setPending] = useState(false);
   const [role, setRole] = useState(null);
   const [mode, setMode] = useState("signup");
@@ -122,8 +137,8 @@ export function LoginPage() {
       await run(ROLE_COPY[session.role]?.signingIn ?? "Signing you in", () => {
         navigate(homeFor(session), { replace: true });
       });
-    } catch {
-      setError("That email and password combination is not recognized.");
+    } catch (failure) {
+      setError(messageFor(failure, "That email and password combination is not recognized."));
       setPending(false);
     }
   }
@@ -131,18 +146,24 @@ export function LoginPage() {
   async function handleSignUp(event) {
     event.preventDefault();
     setError(null);
+    setNotice(null);
     if (password !== confirm) {
       setError("Those passwords do not match.");
       return;
     }
     setPending(true);
     try {
-      await register({ name, email, password, role });
+      const session = await register({ name, email, password, role });
+      if (!session.token) {
+        setNotice(session.message);
+        setPending(false);
+        return;
+      }
       await run(ROLE_COPY[role].signingUp, () => {
         navigate("/welcome", { replace: true });
       });
-    } catch {
-      setError("That email is already registered. Try signing in instead.");
+    } catch (failure) {
+      setError(messageFor(failure, "That email is already registered. Try signing in instead."));
       setPending(false);
     }
   }
@@ -204,6 +225,7 @@ export function LoginPage() {
             onClick={() => {
               setRole(null);
               setError(null);
+              setNotice(null);
             }}
             className="flex items-center gap-1.5 text-[12px] font-medium text-muted-ink transition-colors hover:text-ink"
           >
@@ -292,6 +314,12 @@ export function LoginPage() {
                 </p>
               )}
 
+              {notice && (
+                <p role="status" className="text-[12.5px] text-ink-2">
+                  {notice}
+                </p>
+              )}
+
               <Button
                 type="submit"
                 disabled={pending}
@@ -375,6 +403,8 @@ export function LoginPage() {
             </form>
           )}
 
+          <GoogleSignInButton />
+
           <div className="mt-6 border-t border-hairline pt-5">
             {!roleCopy.signInOnly && (
               <button
@@ -382,6 +412,7 @@ export function LoginPage() {
                 onClick={() => {
                   setMode(modeCopy.switchTo);
                   setError(null);
+                  setNotice(null);
                 }}
                 className="text-[12.5px] font-medium text-burgundy hover:underline"
               >

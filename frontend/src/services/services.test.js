@@ -39,6 +39,20 @@ describe("api.js through the HTTP client", () => {
     expect(error.status).toBe(401);
   });
 
+  test("a rejection carries the server's message, and none when the body has none", async () => {
+    // Arrange
+    vi.stubGlobal("fetch", respond(503, { message: "Sign-in is unavailable right now." }));
+
+    // Act
+    const explained = await signIn("morgan@tulane.edu", "streetcar").catch((caught) => caught);
+    vi.stubGlobal("fetch", respond(503));
+    const silent = await signIn("morgan@tulane.edu", "streetcar").catch((caught) => caught);
+
+    // Assert
+    expect(explained.serverMessage).toBe("Sign-in is unavailable right now.");
+    expect(silent.serverMessage).toBeUndefined();
+  });
+
   test("an unreachable API falls back to the local fixtures and marks the connection offline", async () => {
     // Arrange
     vi.stubGlobal("fetch", unreachable());

@@ -5,7 +5,11 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-/** Hashes passwords with BCrypt, so the database never holds a plain-text one. */
+/**
+ * BCrypt is here only for seeding: a demo account is stored with a hash, which
+ * SupabaseAccountLinker then hands to Supabase and clears. Sign-up and sign-in
+ * never hash or check a password here; Supabase Auth does both.
+ */
 @Configuration
 public class PasswordConfig {
 

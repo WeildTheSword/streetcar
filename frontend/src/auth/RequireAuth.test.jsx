@@ -4,8 +4,8 @@ import { describe, expect, test } from "vitest";
 import { AuthContext } from "@/auth/authContext";
 import { RequireAuth } from "@/auth/RequireAuth";
 
-const base64Url = (value) => btoa(JSON.stringify(value)).replace(/=+$/, "");
-const jwtWithRole = (role) => `${base64Url({ alg: "HS256" })}.${base64Url({ sub: "1", role })}.signature`;
+// Supabase's tokens all claim the role "authenticated", so only the session's own role counts.
+const TOKEN = `e30.${btoa(JSON.stringify({ sub: "1", role: "authenticated" })).replace(/=+$/, "")}.signature`;
 
 const renderAt = (path, session) =>
   render(
@@ -40,15 +40,15 @@ describe("RequireAuth", () => {
 
   test("lets any signed-in user through when no role is required", () => {
     // Arrange + Act
-    renderAt("/profiles", { token: jwtWithRole("STUDENT"), onboarded: true });
+    renderAt("/profiles", { token: TOKEN, role: "STUDENT", onboarded: true });
 
     // Assert
     expect(screen.getByText("Profiles page")).toBeInTheDocument();
   });
 
-  test("routes by the role in the token, not the one stored beside it", () => {
+  test("routes by the session's role, not the one its token claims", () => {
     // Arrange
-    const session = { token: jwtWithRole("STUDENT"), role: "ADVISOR", onboarded: true };
+    const session = { token: TOKEN, role: "STUDENT", onboarded: true };
 
     // Act
     renderAt("/advisor", session);
@@ -57,9 +57,9 @@ describe("RequireAuth", () => {
     expect(screen.getByText("Student page")).toBeInTheDocument();
   });
 
-  test("lets an advisor token reach the advisor page", () => {
+  test("lets an advisor reach the advisor page", () => {
     // Arrange + Act
-    renderAt("/advisor", { token: jwtWithRole("ADVISOR") });
+    renderAt("/advisor", { token: TOKEN, role: "ADVISOR" });
 
     // Assert
     expect(screen.getByText("Advisor page")).toBeInTheDocument();
@@ -67,15 +67,15 @@ describe("RequireAuth", () => {
 
   test("holds a student who has not onboarded at onboarding", () => {
     // Arrange + Act
-    renderAt("/student", { token: jwtWithRole("STUDENT"), onboarded: false });
+    renderAt("/student", { token: TOKEN, role: "STUDENT", onboarded: false });
 
     // Assert
     expect(screen.getByText("Onboarding page")).toBeInTheDocument();
   });
 
-  test("sends an alumni token that reaches the advisor page to its account page", () => {
+  test("sends an alum who reaches the advisor page to their account page", () => {
     // Arrange + Act
-    renderAt("/advisor", { token: jwtWithRole("ALUMNI"), onboarded: true });
+    renderAt("/advisor", { token: TOKEN, role: "ALUMNI", onboarded: true });
 
     // Assert
     expect(screen.getByText("Account page")).toBeInTheDocument();

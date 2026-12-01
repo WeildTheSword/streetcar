@@ -138,7 +138,7 @@ public class DirectorySeeder {
         }
     }
 
-    /** The account with this email, created with the demo password if it is missing. */
+    /** The account with this email, created with the demo password's BCrypt hash, for linking to Supabase, if it is missing. */
     private User account(String email, String name, AccountRole role) {
         return users.findByEmail(email).orElseGet(() ->
                 users.save(new User(email, passwords.encode(DirectorySeedData.PASSWORD), role.name(), name)));

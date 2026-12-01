@@ -2,8 +2,8 @@ package com.streetcar.backend.model;
 
 /**
  * A built-in demo account, as listed in DEMO.md. The password here is only the
- * seed: {@code AuthService.ensureDemoAccounts} stores its BCrypt hash in the
- * "users" table, and sign-in checks against that.
+ * seed: {@code AuthService.ensureDemoAccounts} stores its BCrypt hash, which
+ * {@code SupabaseAccountLinker} hands to Supabase Auth to sign in against.
  */
 public record DemoUser(
         String email,

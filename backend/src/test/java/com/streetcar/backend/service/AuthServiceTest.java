@@ -2,7 +2,10 @@ package com.streetcar.backend.service;
 
 import com.streetcar.backend.model.AuthRequest;
 import com.streetcar.backend.model.AuthResponse;
+import com.streetcar.backend.model.AuthenticatedUser;
+import com.streetcar.backend.model.SessionInfo;
 import com.streetcar.backend.model.SignupRequest;
+import com.streetcar.backend.model.SupabaseSession;
 import com.streetcar.backend.model.User;
 import com.streetcar.backend.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,24 +14,32 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import java.util.List;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class AuthServiceTest {
-    private static final String TOKEN = "signed.jwt.token";
+    private static final String TOKEN = "supabase.access.token";
+    private static final UUID SUB = UUID.fromString("6f1d4a0e-58a5-4c55-9d7e-0a1b2c3d4e5f");
 
     private UserRepository users;
-    private JwtIssuer tokens;
+    private SupabaseAuthClient supabase;
+    private SupabaseUserService accounts;
     // A real encoder, at the lowest cost so the tests stay fast: hashing is the behaviour under test.
     private final PasswordEncoder passwords = new BCryptPasswordEncoder(4);
     private DemoSessionState session;
@@ -37,22 +48,37 @@ class AuthServiceTest {
     @BeforeEach
     void setUp() {
         users = mock(UserRepository.class);
-        tokens = mock(JwtIssuer.class);
-        when(tokens.issue(any())).thenReturn(TOKEN);
-        when(users.save(any())).thenAnswer(call -> call.getArgument(0));
+        supabase = mock(SupabaseAuthClient.class);
+        accounts = mock(SupabaseUserService.class);
+        when(users.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
         session = new DemoSessionState();
-        service = new AuthService(users, passwords, tokens, new DemoFixtures(), session);
+        service = new AuthService(users, supabase, accounts, passwords, new DemoFixtures(), session);
     }
 
-    private User stored(String email, String password, String role, String name) {
-        User user = new User(email, passwords.encode(password), role, name);
-        when(users.findByEmail(email)).thenReturn(Optional.of(user));
+    private static SupabaseSession supabaseSession(String token, String email) {
+        return new SupabaseSession(SUB, token, Map.of("email", email));
+    }
+
+    private void supabaseSignsUp() {
+        when(supabase.signUp(anyString(), anyString(), anyString()))
+                .thenAnswer(call -> supabaseSession(TOKEN, call.getArgument(0)));
+    }
+
+    /** Supabase accepts this password, and the users row for its user is this one. */
+    private User signsInAs(String email, String password, String role, String name) {
+        User user = User.fromSupabase(SUB, email, role, name);
+        ReflectionTestUtils.setField(user, "id", 7L);
+        SupabaseSession found = supabaseSession(TOKEN, email);
+        when(supabase.signIn(email, password)).thenReturn(Optional.of(found));
+        when(accounts.userFor(SUB.toString(), found.claims())).thenReturn(Optional.of(new AuthenticatedUser(7, role)));
+        when(users.findById(7L)).thenReturn(Optional.of(user));
         return user;
     }
 
     @Test
-    void signUpStoresAHashNotThePassword() {
+    void signUpSavesTheSupabaseIdNameAndRoleAndNoPassword() {
         // Arrange
+        supabaseSignsUp();
         SignupRequest request = new SignupRequest(" Alex Rivera ", "Alex@Tulane.edu", "secret", "student");
         ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
 
@@ -60,13 +86,14 @@ class AuthServiceTest {
         Optional<AuthResponse> created = service.signUp(request);
 
         // Assert
-        verify(users).save(saved.capture());
+        verify(supabase).signUp("alex@tulane.edu", "secret", "Alex Rivera");
+        verify(users).saveAndFlush(saved.capture());
         User user = saved.getValue();
+        assertEquals(SUB, user.getSupabaseId());
         assertEquals("alex@tulane.edu", user.getEmail());
         assertEquals("STUDENT", user.getRole());
         assertEquals("Alex Rivera", user.getDisplayName());
-        assertNotEquals("secret", user.getPasswordHash());
-        assertTrue(passwords.matches("secret", user.getPasswordHash()));
+        assertNull(user.getPasswordHash());
         assertTrue(created.isPresent());
         assertEquals(TOKEN, created.get().token());
         assertEquals("AR", created.get().initials());
@@ -76,6 +103,7 @@ class AuthServiceTest {
     @Test
     void signUpCreatesAdvisorAccountWithSingleNameInitial() {
         // Arrange
+        supabaseSignsUp();
         SignupRequest request = new SignupRequest("Cher", "cher@tulane.edu", "secret", "ADVISOR");
 
         // Act
@@ -90,7 +118,7 @@ class AuthServiceTest {
     }
 
     @Test
-    void signUpRejectsBlankFieldsAndTakenEmail() {
+    void signUpRejectsBlankFieldsAndTakenEmailWithoutAskingSupabase() {
         // Arrange
         when(users.existsByEmail("morgan@tulane.edu")).thenReturn(true);
         SignupRequest blankName = new SignupRequest(" ", "new@tulane.edu", "secret", "STUDENT");
@@ -100,13 +128,41 @@ class AuthServiceTest {
         assertTrue(service.signUp(null).isEmpty());
         assertTrue(service.signUp(blankName).isEmpty());
         assertTrue(service.signUp(takenEmail).isEmpty());
-        verify(users, never()).save(any());
+        verifyNoInteractions(supabase);
+        verify(users, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void signUpRejectsDetailsTooLongToStoreWithoutAskingSupabase() {
+        // Arrange: Supabase would keep a user whose row could then not be saved
+        SignupRequest longName = new SignupRequest("x".repeat(121), "new@tulane.edu", "secret", "STUDENT");
+        SignupRequest longEmail = new SignupRequest("Alex", "x".repeat(250) + "@tulane.edu", "secret", "STUDENT");
+
+        // Act + Assert
+        assertThrows(IllegalArgumentException.class, () -> service.signUp(longName));
+        assertThrows(IllegalArgumentException.class, () -> service.signUp(longEmail));
+        verifyNoInteractions(supabase);
+    }
+
+    @Test
+    void signUpTreatsAnEmailSupabaseAlreadyHasAsTaken() {
+        // Arrange
+        when(supabase.signUp(anyString(), anyString(), anyString())).thenThrow(new ConflictException("taken"));
+
+        // Act
+        Optional<AuthResponse> created = service.signUp(
+            new SignupRequest("Alex Rivera", "alex@tulane.edu", "secret", "STUDENT"));
+
+        // Assert
+        assertTrue(created.isEmpty());
+        verify(users, never()).saveAndFlush(any());
     }
 
     @Test
     void signUpTreatsAnEmailClaimedMeanwhileAsTaken() {
         // Arrange
-        when(users.save(any())).thenThrow(new DataIntegrityViolationException("duplicate email"));
+        supabaseSignsUp();
+        when(users.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("duplicate email"));
 
         // Act
         Optional<AuthResponse> created = service.signUp(
@@ -117,9 +173,24 @@ class AuthServiceTest {
     }
 
     @Test
-    void signInReturnsASignedTokenForTheMatchingPassword() {
+    void signUpWithAnEmailToConfirmSavesTheRowButStartsNoSession() {
         // Arrange
-        User morgan = stored("morgan@tulane.edu", "streetcar", "STUDENT", "Morgan A. Thibodaux");
+        when(supabase.signUp(anyString(), anyString(), anyString())).thenReturn(supabaseSession(null, "cher@tulane.edu"));
+        ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
+
+        // Act + Assert
+        assertThrows(EmailNotConfirmedException.class, () -> service.signUp(
+            new SignupRequest("Cher Vail", "cher@tulane.edu", "secret", "ADVISOR")));
+        verify(users).saveAndFlush(saved.capture());
+        assertEquals("ADVISOR", saved.getValue().getRole());
+        assertEquals(SUB, saved.getValue().getSupabaseId());
+        assertEquals("Bill Hudlow", session.identityOr(DemoFixtures.BILL_ID, DemoFixtures.BILL).name());
+    }
+
+    @Test
+    void signInReturnsSupabasesTokenForTheMatchingPassword() {
+        // Arrange
+        signsInAs("morgan@tulane.edu", "streetcar", "STUDENT", "Morgan A. Thibodaux");
 
         // Act
         Optional<AuthResponse> response = service.signIn(new AuthRequest("  Morgan@Tulane.edu ", "streetcar"));
@@ -132,13 +203,29 @@ class AuthServiceTest {
         assertEquals("Morgan A. Thibodaux", response.get().displayName());
         assertEquals("MT", response.get().initials());
         assertFalse(response.get().onboarded());
-        verify(tokens).issue(morgan);
+    }
+
+    @Test
+    void signInNeverFindsTheAccountByEmail() {
+        // Arrange: an advisor's row, and a Supabase user with the advisor's email that is not linked to it
+        User bill = new User("bill.hudlow@tulane.edu", "hash", "ADVISOR", "Bill Hudlow");
+        when(users.findByEmail("bill.hudlow@tulane.edu")).thenReturn(Optional.of(bill));
+        SupabaseSession impostor = supabaseSession(TOKEN, "bill.hudlow@tulane.edu");
+        when(supabase.signIn("bill.hudlow@tulane.edu", "secret")).thenReturn(Optional.of(impostor));
+        when(accounts.userFor(SUB.toString(), impostor.claims())).thenReturn(Optional.empty());
+
+        // Act
+        Optional<AuthResponse> response = service.signIn(new AuthRequest("bill.hudlow@tulane.edu", "secret"));
+
+        // Assert
+        assertTrue(response.isEmpty());
+        verify(users, never()).findByEmail(any());
     }
 
     @Test
     void signInMarksAdvisorAsOnboarded() {
         // Arrange
-        stored("bill.hudlow@tulane.edu", "streetcar", "ADVISOR", "Bill Hudlow");
+        signsInAs("bill.hudlow@tulane.edu", "streetcar", "ADVISOR", "Bill Hudlow");
 
         // Act
         Optional<AuthResponse> response = service.signIn(new AuthRequest("bill.hudlow@tulane.edu", "streetcar"));
@@ -152,7 +239,7 @@ class AuthServiceTest {
     @Test
     void signInWearsTheSignedInNameOverTheFixtureProfile() {
         // Arrange
-        stored("alex@tulane.edu", "secret", "STUDENT", "Alex Rivera");
+        signsInAs("alex@tulane.edu", "secret", "STUDENT", "Alex Rivera");
 
         // Act
         service.signIn(new AuthRequest("alex@tulane.edu", "secret"));
@@ -162,28 +249,16 @@ class AuthServiceTest {
     }
 
     @Test
-    void signInRejectsWrongPasswordWithoutIssuingAToken() {
+    void signInRejectsAPasswordSupabaseDoesNotAccept() {
         // Arrange
-        stored("morgan@tulane.edu", "streetcar", "STUDENT", "Morgan A. Thibodaux");
+        when(supabase.signIn("morgan@tulane.edu", "wrong")).thenReturn(Optional.empty());
 
         // Act
         Optional<AuthResponse> response = service.signIn(new AuthRequest("morgan@tulane.edu", "wrong"));
 
         // Assert
         assertTrue(response.isEmpty());
-        verify(tokens, never()).issue(any());
-    }
-
-    @Test
-    void signInRejectsUnknownEmail() {
-        // Arrange
-        when(users.findByEmail("nobody@tulane.edu")).thenReturn(Optional.empty());
-
-        // Act
-        Optional<AuthResponse> response = service.signIn(new AuthRequest("nobody@tulane.edu", "streetcar"));
-
-        // Assert
-        assertTrue(response.isEmpty());
+        verifyNoInteractions(accounts);
     }
 
     @Test
@@ -196,6 +271,7 @@ class AuthServiceTest {
         assertTrue(service.signIn(null).isEmpty());
         assertTrue(service.signIn(noEmail).isEmpty());
         assertTrue(service.signIn(noPassword).isEmpty());
+        verifyNoInteractions(supabase);
     }
 
     @Test
@@ -215,4 +291,19 @@ class AuthServiceTest {
         assertTrue(passwords.matches("streetcar", saved.getValue().getPasswordHash()));
     }
 
+    @Test
+    void theCurrentSessionIsTheAccountsRoleAndProfile() {
+        // Arrange
+        User bill = new User("bill@tulane.edu", null, "ADVISOR", "Bill Hudlow");
+        when(users.findById(3L)).thenReturn(Optional.of(bill));
+
+        // Act
+        SessionInfo session = service.currentSession(new AuthenticatedUser(3, "ADVISOR")).orElseThrow();
+
+        // Assert
+        assertEquals("ADVISOR", session.role());
+        assertEquals(DemoFixtures.BILL_ID, session.profileId());
+        assertEquals("BH", session.initials());
+        assertTrue(session.onboarded());
+    }
 }

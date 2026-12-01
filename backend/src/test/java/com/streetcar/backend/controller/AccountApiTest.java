@@ -123,10 +123,13 @@ class AccountApiTest {
     }
 
     @Test
-    void anAccountThatNoLongerExistsIsNotFound() throws Exception {
+    void someoneSupabaseSignsInForTheFirstTimeGetsAnEmptyStudentAccount() throws Exception {
         // Act and Assert
         mvc.perform(get("/account").header(HttpHeaders.AUTHORIZATION, TestTokens.bearer(999_999, "STUDENT")))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("STUDENT"))
+                .andExpect(jsonPath("$.submissionCount").value(0))
+                .andExpect(jsonPath("$.appointments", hasSize(0)));
     }
 
     @Test
