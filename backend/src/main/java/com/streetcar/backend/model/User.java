@@ -17,8 +17,8 @@ import java.util.UUID;
 
 /**
  * A sign-in account, stored in the "users" table. Supabase
- * Auth keeps the password. A seeded account, or one older than that, holds a
- * BCrypt hash here until it is linked to its Supabase user.
+ * Auth keeps the password. A seeded account holds a BCrypt hash here until it is
+ * linked to its Supabase user; a sign-up older than that keeps its hash, unlinked.
  * A Supabase token's subject is the supabaseId; everything else here points at
  * the numeric id.
  */

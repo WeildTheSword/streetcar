@@ -28,7 +28,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     long countByRole(String role);
 
-    /** Accounts whose password is still here, waiting to be linked to a Supabase user. */
+    /** Accounts whose password is still here: seeded ones waiting to be linked, and old sign-ups that never are. */
     List<User> findBySupabaseIdIsNullAndPasswordHashIsNotNull();
 
     /** Points a row at its Supabase user and clears its hash. Returns 0 if it already has one. */

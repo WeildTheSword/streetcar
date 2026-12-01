@@ -8,6 +8,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.util.List;
@@ -35,6 +36,8 @@ class SupabaseAccountLinkingTest {
     private UserRepository users;
     @Autowired
     private SubmissionRepository submissions;
+    @Autowired
+    private PasswordEncoder passwords;
     @MockitoBean
     private SupabaseAuthClient supabase;
 
@@ -76,6 +79,29 @@ class SupabaseAccountLinkingTest {
         // Assert
         verify(supabase, never()).createUser(any(), any(), anyLong());
         assertEquals(bill, users.findByEmail("bill.hudlow@tulane.edu").orElseThrow().getSupabaseId());
+    }
+
+    @Test
+    void aSelfRegisteredRowKeepsItsHashAndGetsNoSupabaseUser() {
+        // Arrange: one under its own email, one that took a seeded email before the seeder ran
+        User own = selfRegistered("someone@tulane.edu", "Someone");
+        User taken = selfRegistered("diego.ramirez@tulane.edu", "Diego Ramirez");
+
+        // Act
+        startup.run(null);
+
+        // Assert
+        for (User before : List.of(own, taken)) {
+            User after = users.findById(before.getId()).orElseThrow();
+            assertNull(after.getSupabaseId(), after.getEmail());
+            assertEquals(before.getPasswordHash(), after.getPasswordHash(), after.getEmail());
+            verify(supabase, never()).createUser(eq(after.getEmail()), any(), anyLong());
+        }
+        assertNotNull(users.findByEmail("alex.park@tulane.edu").orElseThrow().getSupabaseId());
+    }
+
+    private User selfRegistered(String email, String name) {
+        return users.save(new User(email, passwords.encode("a password of their own"), "STUDENT", name));
     }
 
     @Test
