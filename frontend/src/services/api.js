@@ -6,11 +6,12 @@ import {
 import { setLive } from "./connectionStatus";
 import { HttpError, request as send } from "./httpClient";
 
-/** Thrown when the API answered but rejected the request. */
+/** Thrown when the API answered but rejected the request. `serverMessage` is its explanation, if it gave one. */
 export class ApiError extends Error {
-  constructor(status, message) {
+  constructor(status, message, serverMessage) {
     super(message);
     this.status = status;
+    this.serverMessage = serverMessage;
   }
 }
 
@@ -22,7 +23,7 @@ async function request(path, options) {
     return data;
   } catch (error) {
     if (error instanceof HttpError) {
-      throw new ApiError(error.status, error.message);
+      throw new ApiError(error.status, error.message, error.body?.message);
     }
     throw error;
   }
