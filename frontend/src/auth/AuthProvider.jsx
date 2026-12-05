@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AuthContext } from "@/auth/authContext";
-import { roleFromToken } from "@/auth/tokenClaims";
-import { completeFingerprint, resetDemo, signIn, signUp } from "@/services/api";
+import { SessionError } from "@/auth/sessionError";
+import { completeFingerprint, fetchSession, resetDemo, signIn, signUp } from "@/services/api";
 import { onUnauthorized, setAuthToken } from "@/services/httpClient";
 
 const STORAGE_KEY = "streetcar.session";
@@ -27,14 +27,9 @@ function writeStoredSession(session) {
   }
 }
 
-/**
- * The session the app keeps: what the API returned, with the role taken from
- * the JWT when there is one. Offline fixture sessions carry a label instead of
- * a JWT, so they keep the role the response named.
- */
-function fromResponse(response) {
-  return { ...response, role: roleFromToken(response.token) ?? response.role };
-}
+// The offline fixtures in api.js issue a label instead of a JWT, and there is
+// no API to ask about it, so those sessions are kept exactly as they came.
+const isOffline = (response) => Boolean(response.token?.startsWith("demo-"));
 
 // Restores a stored session, and hands its token to the HTTP client before any
 // page mounts and makes a request.
@@ -57,17 +52,36 @@ export function AuthProvider({ children }) {
     writeStoredSession(next);
   }, []);
 
-  const login = useCallback(async (email, password) => {
-    const next = fromResponse(await signIn(email, password));
-    remember(next);
-    return next;
+  // Supabase's tokens carry no role of ours, so the API says who one is for.
+  // A token it will not answer for signs out whoever was signed in before.
+  const loginWithToken = useCallback(async (token) => {
+    setAuthToken(token);
+    try {
+      const next = { ...(await fetchSession()), token };
+      remember(next);
+      return next;
+    } catch (error) {
+      remember(null);
+      throw new SessionError(error);
+    }
   }, [remember]);
 
+  const open = useCallback(async (response) => {
+    if (!isOffline(response)) return loginWithToken(response.token);
+    remember(response);
+    return response;
+  }, [loginWithToken, remember]);
+
+  const login = useCallback(
+    async (email, password) => open(await signIn(email, password)),
+    [open],
+  );
+
+  // A sign-up waiting on email confirmation comes back as a message with no token.
   const register = useCallback(async (details) => {
-    const next = fromResponse(await signUp(details));
-    remember(next);
-    return next;
-  }, [remember]);
+    const response = await signUp(details);
+    return response.token ? open(response) : response;
+  }, [open]);
 
   const logout = useCallback(() => {
     remember(null);
@@ -89,8 +103,8 @@ export function AuthProvider({ children }) {
   }, [remember]);
 
   const value = useMemo(
-    () => ({ session, login, register, logout, finishOnboarding, restartDemo }),
-    [session, login, register, logout, finishOnboarding, restartDemo],
+    () => ({ session, login, loginWithToken, register, logout, finishOnboarding, restartDemo }),
+    [session, login, loginWithToken, register, logout, finishOnboarding, restartDemo],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

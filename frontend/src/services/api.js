@@ -6,11 +6,12 @@ import {
 import { setLive } from "./connectionStatus";
 import { HttpError, request as send } from "./httpClient";
 
-/** Thrown when the API answered but rejected the request. */
+/** Thrown when the API answered but rejected the request. `serverMessage` is its explanation, if it gave one. */
 export class ApiError extends Error {
-  constructor(status, message) {
+  constructor(status, message, serverMessage) {
     super(message);
     this.status = status;
+    this.serverMessage = serverMessage;
   }
 }
 
@@ -22,7 +23,7 @@ async function request(path, options) {
     return data;
   } catch (error) {
     if (error instanceof HttpError) {
-      throw new ApiError(error.status, error.message);
+      throw new ApiError(error.status, error.message, error.body?.message);
     }
     throw error;
   }
@@ -103,6 +104,14 @@ export function signUp({ name, email, password, role }) {
       };
     },
   );
+}
+
+/**
+ * Who the current token belongs to: role and profile. It has no offline
+ * fallback, because a token the API has not vouched for must not sign anyone in.
+ */
+export function fetchSession() {
+  return request("/auth/me");
 }
 
 export function fetchStudent(id) {

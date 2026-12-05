@@ -1,24 +1,21 @@
 import { describe, expect, test } from "vitest";
 import { sessionRole } from "./sessionRole";
 
-const base64Url = (value) =>
-  btoa(JSON.stringify(value)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-
-const jwtWithRole = (role) => `${base64Url({ alg: "HS256" })}.${base64Url({ sub: "1", role })}.signature`;
+const jwtWithRole = (role) => `e30.${btoa(JSON.stringify({ sub: "1", role })).replace(/=+$/, "")}.signature`;
 
 describe("sessionRole", () => {
-  test("reads the role from the JWT, even if the session says otherwise", () => {
+  test.each(["STUDENT", "ADVISOR", "ALUMNI"])("gives the session's role, %s, whatever its token claims", (kept) => {
     // Arrange
-    const session = { token: jwtWithRole("STUDENT"), role: "ADVISOR" };
+    const session = { token: jwtWithRole("authenticated"), role: kept };
 
     // Act
     const role = sessionRole(session);
 
     // Assert
-    expect(role).toBe("STUDENT");
+    expect(role).toBe(kept);
   });
 
-  test("falls back to the session's role for an offline label token", () => {
+  test("gives an offline label session the role it was given", () => {
     // Arrange
     const session = { token: "demo-bill-hudlow", role: "ADVISOR" };
 
@@ -27,17 +24,6 @@ describe("sessionRole", () => {
 
     // Assert
     expect(role).toBe("ADVISOR");
-  });
-
-  test("falls back when the token's payload is not JSON", () => {
-    // Arrange
-    const session = { token: "a.not-json.c", role: "STUDENT" };
-
-    // Act
-    const role = sessionRole(session);
-
-    // Assert
-    expect(role).toBe("STUDENT");
   });
 
   test("no session has no role", () => {

@@ -80,7 +80,7 @@ jobs:
   # -------------------------------------------------------------------------------------------
   # END-TO-END SECTION: Playwright drives the real app against the real API.
   # playwright.config.js starts both servers itself. The backend runs on an in-memory
-  # H2 database with a throwaway JWT secret, so this job needs no Supabase credentials.
+  # H2 database and a fake Supabase Auth, so this job needs no Supabase credentials.
   e2e:
     runs-on: ubuntu-latest
     defaults:
@@ -108,7 +108,7 @@ jobs:
   # -------------------------------------------------------------------------------------------
   # DOCKER SECTION (SCRUM-97): build the backend image Render deploys and prove it starts.
   # A 401 from /courses means the app is up, reachable from outside the container on PORT,
-  # and enforcing auth. The secret here is a throwaway value for this check only.
+  # and enforcing auth. It needs no Supabase keys to start, and the URL is never called.
   docker:
     runs-on: ubuntu-latest
     steps:
@@ -117,7 +117,7 @@ jobs:
       - run: >-
           docker run -d --name streetcar-backend -p 9000:9000
           -e PORT=9000
-          -e JWT_SECRET=ci-only-dummy-secret-0123456789abcdef0123456789
+          -e SUPABASE_URL=https://ci-only.supabase.co
           streetcar-backend
       - name: Wait for the API to answer 401 on /courses
         run: |

@@ -13,10 +13,14 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 /**
- * A sign-in account, stored in the "users" table. The password is kept only as
- * a BCrypt hash. The numeric id is what a JWT carries as its subject.
+ * A sign-in account, stored in the "users" table. Supabase
+ * Auth keeps the password. A seeded account holds a BCrypt hash here until it is
+ * linked to its Supabase user; a sign-up older than that keeps its hash, unlinked.
+ * A Supabase token's subject is the supabaseId; everything else here points at
+ * the numeric id.
  */
 @Entity
 @Table(name = "users")
@@ -28,8 +32,12 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
-    @Column(name = "password_hash", nullable = false)
+    @Column(name = "password_hash")
     private String passwordHash;
+
+    /** The "sub" of this person's Supabase tokens, or null until they have signed in with one. */
+    @Column(name = "supabase_id", unique = true)
+    private UUID supabaseId;
 
     /** STUDENT or ADVISOR, the name of an {@code AccountRole}. */
     @Column(nullable = false)
@@ -60,7 +68,15 @@ public class User {
         this.displayName = displayName;
     }
 
+    /** An account Supabase signs in, so no password is kept here. */
+    public static User fromSupabase(UUID supabaseId, String email, String role, String displayName) {
+        User user = new User(email, null, role, displayName);
+        user.supabaseId = supabaseId;
+        return user;
+    }
+
     public Long getId() { return id; }
+    public UUID getSupabaseId() { return supabaseId; }
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }
     public String getRole() { return role; }
