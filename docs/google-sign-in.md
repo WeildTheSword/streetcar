@@ -20,3 +20,35 @@ role it keeps only decides what to show.
 
 Setup: list each app origin's `/auth/callback` under Redirect URLs in Supabase, and set
 `VITE_SUPABASE_URL` (see `frontend/.env.example`).
+
+## Configuration (SCRUM-116)
+
+What is configured outside the repository, and where. No client secret or key is committed; each lives
+only in the dashboard named.
+
+**Google Cloud Console** (Google Auth Platform)
+- An OAuth client of type **Web application**, named "StreetCar Supabase Auth".
+- Authorized redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`, the callback Supabase
+  shows under its Google provider. No JavaScript origins are needed: the browser only ever talks to
+  Supabase, never to Google directly.
+- The consent screen is in **Testing**, so only the accounts listed under **Audience > Test users** can
+  sign in with Google (up to 100). Add a demo account there before showing Google sign-in to someone new.
+
+**Supabase** (Authentication)
+- **Sign In / Providers > Google**: enabled with that client's ID and secret. The secret is stored in
+  Supabase only.
+- **Sign In / Providers > Confirm email**: on. See "Moving accounts to Supabase Auth" in
+  `docs/deployment.md` for why it must be on before Google is.
+- **URL Configuration**: Site URL `https://streetcar-nola.vercel.app`; Redirect URLs
+  `https://streetcar-nola.vercel.app/auth/callback`, `http://localhost:5173/auth/callback` and
+  `http://localhost:5174/auth/callback`. A `redirect_to` that is not listed falls back to the Site URL.
+- **JWT signing keys**: the project signs with an asymmetric ES256 key, so the JWKS endpoint lists a
+  public key. Check it with `curl https://<project-ref>.supabase.co/auth/v1/.well-known/jwks.json`; an
+  empty `keys` array means the project is still on the legacy shared secret and every token is rejected.
+- **Access-token lifetime**: Supabase's default of one hour. A request with an expired token gets a 401,
+  which signs the user out, so a demo longer than an hour signs in again.
+
+**Hosts**
+- Vercel (Production): `VITE_SUPABASE_URL`, which turns the "Continue with Google" button on.
+- Render: `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` (see
+  `backend/.env.example` and `docs/deployment.md`).
