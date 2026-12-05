@@ -159,6 +159,27 @@ None. All three families (Playfair Display v40, Cormorant Garamond v21, Cinzel v
 
 ---
 
+## Live app and deployment
+
+- **Site:** https://streetcar-nola.vercel.app (sign in with the accounts in [`DEMO.md`](DEMO.md))
+- **API:** https://streetcar-backend.onrender.com (every route outside `/auth/**` answers 401 without a token)
+
+| Piece | Host | Configured with (names only) |
+|---|---|---|
+| React SPA (`frontend/`) | Vercel, project `streetcar-nola` | `VITE_API_URL`, `VITE_SUPABASE_URL` |
+| Spring Boot API (`backend/Dockerfile`, [`render.yaml`](render.yaml)) | Render, web service `streetcar-backend` | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ALLOWED_ORIGINS` |
+| Database and sign-in | Supabase (PostgreSQL and Supabase Auth, with Google as a provider) | set in the Supabase dashboard |
+
+**How a deploy happens.** Neither host deploys on its own. A push to `main` runs [`ci.yml`](.github/workflows/ci.yml); once the backend tests and coverage gate, the frontend lint, tests and build, the Docker image check and the Playwright run all pass, the `deploy-backend` and `deploy-frontend` jobs POST the Render and Vercel deploy hooks, kept as the GitHub secrets `RENDER_DEPLOY_HOOK_URL` and `VERCEL_DEPLOY_HOOK_URL`. A red check means nothing ships.
+
+**Checked on the live site, 2026-12-05.** Signed in through Supabase Auth as the demo student, a submission was created and then edited, and the student's list showed only their own submissions, with no Delete. Signed in as the demo advisor, the list showed every submission with Delete, and deleting the test submission removed it from Supabase. "Continue with Google" appears on the sign-in page.
+
+**Coverage.** `./mvnw verify` on 2026-12-05, with Supabase sign-in merged: service line coverage 99.8% (898 of 900 lines in `com.streetcar.backend.service`), against the 70% gate.
+
+[`docs/deployment.md`](docs/deployment.md) has the one-time setup and what was checked on the live services; [`docs/google-sign-in.md`](docs/google-sign-in.md) covers the Google and Supabase Auth configuration.
+
+---
+
 ## Mobile
 
 The phone app lives in [`mobile/`](mobile/) — an Expo Router app that talks to the same Spring Boot API as the web app. It signs in through `POST /auth/login`, keeps the token in the device keychain (SecureStore), and opens the student or advisor home for the signed-in role. Any 401 on a data request signs the user out and clears the stored token.
