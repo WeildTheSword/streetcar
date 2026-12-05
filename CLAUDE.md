@@ -7,7 +7,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Two things live side by side in one repo:
 
 1. **A design system** (repo root) — the StreetCar brand: heritage New Orleans / playbill identity, CSS tokens, local TTF fonts, brand art, static HTML prototypes and a pitch deck. Documented in `README.md`, packaged as a Claude Code skill in `SKILL.md`.
-2. **A working full-stack app** (`backend/` + `frontend/`) — a Spring Boot API and a React SPA. It implements the course-recommendation MVP from `docs/requirements.md` plus a pitch demo that deliberately goes past it.
+2. **A working full-stack app** (`backend/` + `frontend/`) — a Spring Boot API and a React SPA. It implements the course-recommendation MVP from `docs/requirements.md` plus a pitch demo that deliberately goes past it. `mobile/` is an Expo Router phone app on the same API (Sprint 6 extra credit); it has its own `CLAUDE.md` and `AGENTS.md`.
+
+It is live: the site at https://streetcar-nola.vercel.app (Vercel) and the API at https://streetcar-backend.onrender.com (Render, Docker, free plan that sleeps when idle), both on Supabase. `docs/deployment.md` has the hosts, environment variable names and checks.
 
 **The React app does not use the heritage playbill brand, and that is on purpose.** It follows the `ui_kits/` product language instead — Tailwind v4 and shadcn/ui, with the mockups' own tokens (Inter, 10px radius, cream and brass) lifted into `frontend/src/index.css`. `colors_and_type.css` and the `.sc-*` utilities belong to the static pages at the repo root, not to the SPA. `DEMO.md` records the divergence; do not "fix" it by applying playbill styling to the app.
 
@@ -37,7 +39,19 @@ npm run lint     # oxlint
 npm run build    # production build to dist/
 npm run preview  # serve the built output
 npm test         # Vitest + React Testing Library, single run
+npm run e2e      # Playwright, against a backend and a fake Supabase it starts itself
 ```
+
+### Mobile (`mobile/`, Expo)
+
+```bash
+cd mobile
+npm install
+npm start        # Expo dev server; scan the QR code with Expo Go
+npm test         # jest-expo + React Native Testing Library
+```
+
+It reads `EXPO_PUBLIC_API_URL` from `mobile/.env` (see `mobile/.env.example`).
 
 ### Both at once
 
@@ -45,7 +59,7 @@ VS Code `.vscode/launch.json` defines a **Full Stack** compound launch config th
 
 ### CI
 
-Two workflows run on every push and pull request. `.github/workflows/ci.yml` has a **backend** job (`./mvnw -B verify`, which includes the coverage gate, uploading the JaCoCo report as an artifact) and a **frontend** job (`npm ci`, `npm run lint`, `npm run build`). `.github/workflows/frontend.yml` runs the frontend tests (`npm ci`, `npm test`) as its own check. Both have status badges in `README.md`.
+Two workflows run on every push and pull request. `.github/workflows/ci.yml` has four checks: **backend** (`./mvnw -B verify`, which includes the coverage gate, uploading the JaCoCo report as an artifact), **frontend** (`npm ci`, `npm run lint`, `npm test`, `npm run build`), **e2e** (Playwright against the full stack, uploading its report) and **docker** (builds the backend image and waits for it to answer 401 on `/courses`). On a push to `main`, once all four pass, **deploy-backend** and **deploy-frontend** call the Render and Vercel deploy hooks; nothing else deploys. `.github/workflows/frontend.yml` also runs the frontend tests as its own check. Both workflows have status badges in `README.md`.
 
 ### Static design-system pages
 
@@ -55,13 +69,13 @@ Two workflows run on every push and pull request. `.github/workflows/ci.yml` has
 
 ### Frontend
 
-`App.jsx` wraps everything in `AuthProvider` and `TransitionProvider` and routes with `react-router-dom`: `/sign-in`, `/welcome`, `/onboarding`, `/student`, `/advisor`, and `/profiles`. `RequireAuth` gates routes by role (`STUDENT` / `ADVISOR`); `/profiles` sits behind it for any signed-in role. The role comes from the JWT via `auth/sessionRole.js`, for display only; the backend enforces every rule. A 401 from the API signs the user out.
+`App.jsx` wraps everything in `AuthProvider` and `TransitionProvider` and routes with `react-router-dom`: `/sign-in`, `/welcome`, `/onboarding`, `/student`, `/advisor`, and `/profiles`. `RequireAuth` gates routes by role (`STUDENT` / `ADVISOR`); `/profiles` sits behind it for any signed-in role. The role comes from `GET /auth/me`, read through `auth/sessionRole.js`, for display only; the backend enforces every rule. Google sign-in (`GoogleSignInButton`, `AuthCallbackPage`, `auth/googleMarker.js`) is described in `docs/google-sign-in.md`. A 401 from the API signs the user out.
 
 All `fetch` calls go through `services/httpClient.js` (the Facade in the pattern register); the services on top of it are `api.js` (auth, student, advisor), `courseService.js` and `submissionService.js`. `api.js` falls back to the generated fixtures in `src/data/fallback.js` when the backend is unreachable, so a dead API degrades the demo rather than ending it.
 
 ### Backend
 
-Layering is `controller/` → `service/` → `repository/` / `model/`, with `config/` for cross-cutting Spring config. Endpoints: `/auth/login`, `/auth/signup`, `/auth/reset`, `/students/{id}`, `/students/{id}/fingerprint`, `/advisors/{id}/dashboard`, `/courses`, and full CRUD on `/submissions`.
+Layering is `controller/` → `service/` → `repository/` / `model/`, with `config/` for cross-cutting Spring config. Endpoints: `/auth/login`, `/auth/signup`, `/auth/me`, `/auth/reset`, `/students/{id}`, `/students/{id}/fingerprint`, `/advisors/{id}/dashboard`, `/courses`, and full CRUD on `/submissions`, plus the account, student-workspace, student-directory and advisor-workspace and insights endpoints in the controllers of the same names (`AccountController`, `StudentWorkspaceController`, `StudentDirectoryController`, `AdvisorWorkspaceController`, `AdvisorInsightsController`).
 
 **Two kinds of data live here, and they behave differently:**
 
@@ -169,7 +183,7 @@ The reference for code smells is **[refactoring.guru/refactoring/smells](https:/
 
 These are graded across the whole semester, not per sprint: authentication and authorization with at least two roles enforced in both layers; full CRUD on a core resource through the API and the UI; a PostgreSQL database via JPA; **≥70% line coverage on service classes**; a CI pipeline running tests on every push; class, package and sequence diagrams kept **updated each module**; a refactoring log with at least five before/after entries and commit links; and a design-pattern register of at least three patterns documented in `README.md` with rationale.
 
-Test conventions the course grades: every test is written **Arrange-Act-Assert**, backend service tests isolate the service (Mockito mocks where a dependency would otherwise be real), and frontend components get **Vitest** plus React Testing Library — one render test and one interaction test each, in a `*.test.jsx` file beside the component, run by an `npm test` script and by their own `.github/workflows/frontend.yml`. The frontend tooling is in place, but only `pages/SubmissionsPage` has tests so far (`SubmissionsPage.form.test.jsx` and `SubmissionsPage.list.test.jsx`). Other components still need theirs.
+Test conventions the course grades: every test is written **Arrange-Act-Assert**, backend service tests isolate the service (Mockito mocks where a dependency would otherwise be real), and frontend components get **Vitest** plus React Testing Library — one render test and one interaction test each, in a `*.test.jsx` file beside the component, run by an `npm test` script and by their own `.github/workflows/frontend.yml`. Every page in `pages/` except `CoursesPage` and `WelcomePage` has its tests, as do `auth/` and a few components (`ConnectionNotice`, `GoogleSignInButton`, `SubmissionFields`). The dashboard section components under `components/student/` and `components/advisor/` are covered only through their pages' tests. End-to-end tests live in `frontend/e2e/`, one spec per person (`student.michael.spec.js`, `advisor.qixuan.spec.js`).
 
 Two knowing divergences from the course guides, both fine but worth not "correcting" by accident: the course toolchain guide specifies **Java 21** while this project targets **Java 17** in both `pom.xml` and CI, and the course expects **PostgreSQL** while local runs and tests without `DB_URL` fall back to **H2**. Supabase PostgreSQL is the real database; H2 keeps the demo and CI working without credentials.
 
