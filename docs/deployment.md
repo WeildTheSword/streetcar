@@ -10,6 +10,23 @@ Browser ──> Vercel (React SPA, frontend/) ──> Render (Spring Boot API, b
 - **Render** runs the backend from `backend/Dockerfile`, described by the Blueprint in `render.yaml`. Render sets `PORT`; the image sets `SERVER_ADDRESS=0.0.0.0`. Auto-deploy is off.
 - **Supabase** holds the database and, through Supabase Auth, the passwords. The backend signs people up and in there and checks its tokens. The backend reaches it through `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` (see `backend/.env.example` for the Session pooler format).
 
+## Live services
+
+| Piece | Where | URL |
+|---|---|---|
+| API | Render web service `streetcar-backend` (Docker, Oregon, free plan, Blueprint managed, auto-deploy off) | https://streetcar-backend.onrender.com |
+| Site | Vercel project `streetcar-nola` (Git deploys off) | https://streetcar-nola.vercel.app |
+| Database and auth | Supabase project `streetcar` | the Supabase dashboard |
+
+Render's environment holds `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` (the Supabase Session pooler), `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and `ALLOWED_ORIGINS`. Its deploy hook is the GitHub secret `RENDER_DEPLOY_HOOK_URL`. None of these values is in the repository.
+
+**Checked on 2026-12-05 (SCRUM-98)**
+
+- `GET https://streetcar-backend.onrender.com/courses` with no token answers 401: the service is up and the security filter is in front of it.
+- Supabase's Table Editor lists all nine tables `schema.sql` creates (`users`, `submissions`, `courses`, `student_profiles`, `alumni_profiles`, `appointments`, `conversations`, `applications`, `resumes`), and `users` holds both `DEMO.md` accounts.
+- Submission 9 ("Sprint 6 UI check", edited in the live UI) was written through the deployed app and is still in Supabase after the Render deploys of Dec 1 and Dec 5, so rows survive a restart.
+- A search of the whole Git history finds no Supabase password or key, JWT secret, Google client secret or deploy hook URL.
+
 ## How a deploy happens
 
 Every push and pull request runs `.github/workflows/ci.yml`: the `backend` job (tests and coverage gate), the `frontend` job (lint, tests, build) and the `docker` job (builds the image, runs it, and expects `GET /courses` to answer 401). On a push to `main`, once all three pass, `deploy-backend` and `deploy-frontend` POST the Render and Vercel deploy hooks. Neither host deploys on its own, so nothing reaches production without green checks.
