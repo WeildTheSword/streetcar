@@ -1,8 +1,10 @@
-import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Redirect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, ErrorText, Field, Title } from "../components/ui";
+import { Crowd } from "../components/Crowd";
+import { TextRoll } from "../components/TextRoll";
+import { Button, ErrorText, Field } from "../components/ui";
 import { useSession } from "../lib/session";
 import { colors } from "../theme";
 
@@ -11,13 +13,25 @@ const DEMO = [
   { label: "Advisor demo", email: "bill.hudlow@tulane.edu" },
 ];
 
-/** Sign-in, kept to the form: the welcome screen does the introducing. */
+/** Sign-in, kept to the form, with the crowd walking by underneath it. */
 export default function SignIn() {
   const { session, signIn } = useSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  /* the crowd steps aside while typing: on Android the keyboard shrinks
+     the window, which would bring the walkers up over the form */
+  const [typing, setTyping] = useState(false);
+
+  useEffect(() => {
+    const shown = Keyboard.addListener("keyboardDidShow", () => setTyping(true));
+    const hidden = Keyboard.addListener("keyboardDidHide", () => setTyping(false));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
 
   if (session) return <Redirect href="/" />;
 
@@ -39,9 +53,11 @@ export default function SignIn() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.canvas }}>
+      {/* behind the form, along the bottom: people walking by */}
+      {!typing && <Crowd count={11} height={260} style={styles.crowd} />}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Title style={styles.title}>Sign in</Title>
+          <TextRoll lines={["Your career", "starts today"]} style={styles.headline} />
 
           <Field
             label="Tulane email"
@@ -92,8 +108,11 @@ export default function SignIn() {
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, justifyContent: "center", padding: 24 },
-  title: { fontSize: 28, marginBottom: 24 },
+  content: { flexGrow: 1, justifyContent: "center", padding: 24, paddingBottom: 330 },
+  headline: { marginBottom: 28 },
+  /* tall enough that the highest-walking head (power2.in puts a few up
+     about 120 pt) still clears the top of the strip */
+  crowd: { position: "absolute", left: 0, right: 0, bottom: 0, height: 390 },
   demo: { flexDirection: "row", justifyContent: "center", gap: 14, marginTop: 28 },
   demoLabel: { fontSize: 13, color: colors.muted2 },
   demoLink: { fontSize: 13, fontWeight: "600", color: colors.burgundy },

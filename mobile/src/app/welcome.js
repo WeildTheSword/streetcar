@@ -1,4 +1,4 @@
-import { Redirect, router } from "expo-router";
+import { Redirect, router, useIsFocused } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StreetcarWake } from "../components/StreetcarWake";
@@ -11,6 +11,8 @@ import { colors } from "../theme";
  */
 export default function Welcome() {
   const { session } = useSession();
+  /* under sign-in this screen stays mounted: the streetcar rests there */
+  const focused = useIsFocused();
   if (session) return <Redirect href="/" />;
 
   return (
@@ -22,7 +24,7 @@ export default function Welcome() {
         accessibilityLabel="Continue to sign in"
       >
         <View style={styles.middle}>
-          <StreetcarWake ringOnPress={false} />
+          <StreetcarWake ringOnPress={false} paused={!focused} />
           <Text style={styles.title}>Welcome to Streetcar</Text>
         </View>
         <Text style={styles.hint}>Tap to continue</Text>

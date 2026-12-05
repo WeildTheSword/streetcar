@@ -15,7 +15,8 @@ export default function RootLayout() {
       >
         <Stack.Screen name="index" />
         <Stack.Screen name="welcome" />
-        <Stack.Screen name="sign-in" />
+        {/* from the welcome, sign-in fades up in place rather than sliding over */}
+        <Stack.Screen name="sign-in" options={{ animation: "fade" }} />
         <Stack.Screen name="student" />
         <Stack.Screen name="advisor" />
         <Stack.Screen

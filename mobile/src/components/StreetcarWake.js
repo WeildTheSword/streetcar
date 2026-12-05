@@ -41,6 +41,9 @@ export const RAMPS = {
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
+/* where the four wheels sit along the car: two trucks of two */
+const WHEELS = [0.14, 0.27, 0.73, 0.86];
+
 /* the face is the system's own monospace — nothing downloaded */
 const MONO = Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" });
 /* Menlo's advance is 0.602 of its size; rows sit at the size itself */
@@ -75,11 +78,15 @@ function scene(x, y, carX, H, L, cw, ch) {
   const u = x - carX; /* along the car, 0 at its back */
 
   /* the headlight, standing just proud of the car's nose */
-  if (Math.hypot(x - (carX + L + cw * 0.6), y - 0.68 * H) < ch * 0.5) return 1;
+  /* distances are compared squared: scene() runs once per cell per frame */
+  const hx = x - (carX + L + cw * 0.6), hy = y - 0.68 * H;
+  if (hx * hx + hy * hy < ch * ch * 0.25) return 1;
 
   /* the wheels: two trucks of two, sitting on the rail */
-  for (const f of [0.14, 0.27, 0.73, 0.86]) {
-    if (Math.hypot(u - f * L, y - wheelY) < r) return 0.95;
+  const wy = y - wheelY;
+  for (let w = 0; w < WHEELS.length; w++) {
+    const wx = u - WHEELS[w] * L;
+    if (wx * wx + wy * wy < r * r) return 0.95;
   }
 
   /* the trolley pole: from the roof near the back, trailing up to the
@@ -91,18 +98,15 @@ function scene(x, y, carX, H, L, cw, ch) {
   const along = clamp(((x - px0) * vx + (y - py0) * vy) / (vx * vx + vy * vy), 0, 1);
   if (Math.hypot(x - (px0 + along * vx), y - (py0 + along * vy)) < ch * 0.5) return 0.9;
 
-  /* the ends round over at the top: a cell is inside the body only if
-     it clears a corner of radius rr at each upper end */
+  /* the radius the body's upper ends round over (see inBody) */
   const rr = ch * 1.4;
-  const inBody = (yy) => {
-    if (u < 0 || u > L || yy < bodyTop || yy > bodyBottom) return false;
-    const cx = u < rr ? rr : u > L - rr ? L - rr : u;
-    return yy >= bodyTop + rr || Math.hypot(u - cx, yy - (bodyTop + rr)) <= rr;
-  };
-  if (inBody(y)) {
+  if (inBody(u, y, L, bodyTop, bodyBottom, rr)) {
     /* the outline: a cell whose neighbour across a half cell is outside */
     const edge =
-      !inBody(y - ch * 0.6) || !inBody(y + ch * 0.6) || u < cw * 0.9 || L - u < cw * 0.9;
+      !inBody(u, y - ch * 0.6, L, bodyTop, bodyBottom, rr) ||
+      !inBody(u, y + ch * 0.6, L, bodyTop, bodyBottom, rr) ||
+      u < cw * 0.9 ||
+      L - u < cw * 0.9;
     if (edge) return 1;
     /* the letter board over the windows */
     if (y < 0.35 * H) return 0.45;
@@ -133,6 +137,16 @@ function scene(x, y, carX, H, L, cw, ch) {
   if (Math.abs(y - wireY) < ch * 0.55) return 0.32;
 
   return 0;
+}
+
+/* the ends round over at the top: a point is inside the body only if
+   it clears a corner of radius rr at each upper end */
+function inBody(u, y, L, bodyTop, bodyBottom, rr) {
+  if (u < 0 || u > L || y < bodyTop || y > bodyBottom) return false;
+  if (y >= bodyTop + rr) return true;
+  const cx = u < rr ? rr : u > L - rr ? L - rr : u;
+  const dx = u - cx, dy = y - (bodyTop + rr);
+  return dx * dx + dy * dy <= rr * rr;
 }
 
 /* where the car stands at time t: in from the left, easing to a stop
@@ -233,16 +247,23 @@ export function StreetcarWake({
   glyphs = "Classic",
   /* whether a press rings the bell; off where the press means something else */
   ringOnPress = true,
+  /* stop drawing, keeping the last frame: for a screen that is covered.
+     Each frame is a fresh block of text to lay out, and that layout runs
+     on the UI thread, where it would take frames from other animations. */
+  paused = false,
 }) {
   const [width, setWidth] = useState(null);
   /* null until the system says whether to hold still */
   const [reduceMotion, setReduceMotion] = useState(null);
-  const [lines, setLines] = useState([]);
+  /* one string per frame: an identical frame is the same string, and
+     React skips the render */
+  const [text, setText] = useState("");
   const st = useRef({ heat: new Float32Array(0), rings: [], t: 0, deal: 0, tick: 0, last: NaN });
 
   const cw = size * ADVANCE;
   const ch = size;
-  const cols = width ? Math.max(20, Math.floor(width / cw)) : 60;
+  /* one column spare, so a rounding up in layout cannot wrap a row */
+  const cols = width ? Math.max(20, Math.floor(width / cw) - 1) : 60;
 
   useEffect(() => {
     let alive = true;
@@ -257,7 +278,7 @@ export function StreetcarWake({
   }, []);
 
   useEffect(() => {
-    if (reduceMotion === null) return undefined;
+    if (reduceMotion === null || paused) return undefined;
     const s = st.current;
     const H = rows * ch;
     const L = H * 1.3;
@@ -297,19 +318,19 @@ export function StreetcarWake({
            barely moving does not pile heat up in one spot */
         const share = (carX - from) / n / (cw * 0.5);
         /* sparks where the wheels meet the rail */
-        for (const f of [0.14, 0.27, 0.73, 0.86]) {
+        for (const f of WHEELS) {
           stamp(s.heat, cols, rows, cw, ch, x + f * L, RAIL * H - ch * 0.6, ch * 0.9, 0.22 * share);
         }
         /* and where the pole's shoe runs along the wire */
         stamp(s.heat, cols, rows, cw, ch, x + 0.02 * L, 0.05 * H, ch * 0.9, 0.3 * share);
       }
       s.last = carX;
-      setLines(drawStreetcar({ cols, rows, size, glyphs, carX, heat: s.heat, rings: s.rings, deal: s.deal }));
+      setText(drawStreetcar({ cols, rows, size, glyphs, carX, heat: s.heat, rings: s.rings, deal: s.deal }).join("\n"));
     };
     step();
     const timer = setInterval(step, FRAME_MS);
     return () => clearInterval(timer);
-  }, [reduceMotion, cols, rows, size, cw, ch, period, trail, glyphs]);
+  }, [reduceMotion, paused, cols, rows, size, cw, ch, period, trail, glyphs]);
 
   /* holding still: the car stands in the middle of the line, cold */
   const stillLines = useMemo(
@@ -335,7 +356,9 @@ export function StreetcarWake({
             }
           : undefined
       }
-      accessible
+      /* inside something pressable it is decoration, not a stop of its own */
+      accessible={ringOnPress}
+      importantForAccessibility={ringOnPress ? "auto" : "no-hide-descendants"}
       accessibilityRole="image"
       accessibilityLabel="Streetcar logo: a streetcar drawn in characters, riding its tracks under the wire"
       style={[styles.block, { height: rows * ch }]}
@@ -345,7 +368,7 @@ export function StreetcarWake({
         allowFontScaling={false}
         style={[styles.rows, { fontSize: size, lineHeight: ch }]}
       >
-        {(stillLines ?? lines).join("\n")}
+        {stillLines ? stillLines.join("\n") : text}
       </Text>
     </Block>
   );

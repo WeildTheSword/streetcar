@@ -85,4 +85,20 @@ describe("StreetcarWake", () => {
     // Assert
     expect(frame()).toBe(first);
   });
+
+  test("holds its frame while paused, as under a covering screen", async () => {
+    // Arrange
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+    await render(<StreetcarWake paused />);
+    await act(async () => {});
+    const first = frame();
+
+    // Act
+    await act(async () => {
+      jest.advanceTimersByTime(1500);
+    });
+
+    // Assert
+    expect(frame()).toBe(first);
+  });
 });

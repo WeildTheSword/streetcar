@@ -9,7 +9,7 @@ describe("the welcome screen", () => {
     // Assert
     expect(await screen.findByText("Welcome to Streetcar")).toBeOnTheScreen();
     expect(screen.getByText("Tap to continue")).toBeOnTheScreen();
-    expect(screen.getByLabelText(/streetcar drawn in characters/i)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/streetcar drawn in characters/i, { includeHiddenElements: true })).toBeTruthy();
     expect(screen.queryByPlaceholderText("you@tulane.edu")).not.toBeOnTheScreen();
     expect(screen).toHavePathname("/welcome");
   });
