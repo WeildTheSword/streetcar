@@ -172,6 +172,8 @@ None. All three families (Playfair Display v40, Cormorant Garamond v21, Cinzel v
 
 **How a deploy happens.** Neither host deploys on its own. A push to `main` runs [`ci.yml`](.github/workflows/ci.yml); once the backend tests and coverage gate, the frontend lint, tests and build, the Docker image check and the Playwright run all pass, the `deploy-backend` and `deploy-frontend` jobs POST the Render and Vercel deploy hooks, kept as the GitHub secrets `RENDER_DEPLOY_HOOK_URL` and `VERCEL_DEPLOY_HOOK_URL`. A red check means nothing ships.
 
+**Coverage.** `./mvnw verify` on 2026-12-05, with Supabase sign-in merged: service line coverage 99.8% (898 of 900 lines in `com.streetcar.backend.service`), against the 70% gate.
+
 [`docs/deployment.md`](docs/deployment.md) has the one-time setup and what was checked on the live services; [`docs/google-sign-in.md`](docs/google-sign-in.md) covers the Google and Supabase Auth configuration.
 
 ---
