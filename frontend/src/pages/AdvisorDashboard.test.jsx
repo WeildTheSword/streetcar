@@ -102,4 +102,28 @@ describe("AdvisorDashboard", () => {
       screen.queryByRole("heading", { name: "Your next upcoming appointment" }),
     ).not.toBeInTheDocument();
   });
+
+  test("every console action is a link, and the controls with nowhere to go are gone", async () => {
+    // Arrange
+    const { nextAppointment, alumniRadar } = FALLBACK_ADVISOR_DASHBOARD;
+    await renderDashboard();
+    const matched = alumniRadar.filter((row) => row.matches > 0).length;
+
+    // Act — nothing to act on; this checks where each action leads
+    // Assert
+    expect(screen.getByRole("link", { name: "View full schedule →" })).toHaveAttribute(
+      "href",
+      "/advisor/appointments",
+    );
+    expect(screen.getByRole("link", { name: "See Student View" })).toHaveAttribute(
+      "href",
+      `/advisor/students?student=${nextAppointment.studentId}`,
+    );
+    const intros = screen.getAllByRole("link", { name: "Draft intro →" });
+    expect(intros).toHaveLength(matched);
+    for (const intro of intros) expect(intro).toHaveAttribute("href", "/advisor/alumni");
+    for (const gone of ["Customize My Dashboard", "Open full playbook →", "Archive →", "24h", "90d"]) {
+      expect(screen.queryByText(gone)).not.toBeInTheDocument();
+    }
+  });
 });

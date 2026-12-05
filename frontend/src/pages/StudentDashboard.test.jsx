@@ -90,4 +90,27 @@ describe("StudentDashboard", () => {
     expect(screen.queryByText("The match score, and its alternatives")).not.toBeInTheDocument();
     expect(screen.getByText("2 of 4")).toBeInTheDocument();
   });
+
+  test("every dashboard action is a link to the page it names", async () => {
+    // Arrange
+    await renderDashboard();
+    const destinations = {
+      "Log a move": "/student/applications",
+      "Book with Bill": "/student/appointments",
+      "View fingerprint →": "/student/fingerprint",
+      "See all 8 →": "/student/courses",
+      "Inbox →": "/student/alumni",
+      "Open Sarah's reply": "/student/alumni",
+      "Send Rachel's draft": "/student/alumni",
+      "Articulate your concerns →": "/student/appointments",
+      "Refine your target list →": "/student/applications",
+    };
+
+    // Act — nothing to act on; this checks where each action leads
+    // Assert
+    for (const [name, href] of Object.entries(destinations)) {
+      expect(screen.getByRole("link", { name })).toHaveAttribute("href", href);
+    }
+    expect(screen.queryByText("Open full playbook →")).not.toBeInTheDocument();
+  });
 });

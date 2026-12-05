@@ -36,7 +36,7 @@ export function ConcernsCard({ concerns }) {
           </li>
         ))}
       </ul>
-      <CardCta>Articulate your concerns →</CardCta>
+      <CardCta to="/student/appointments">Articulate your concerns →</CardCta>
     </SectionCard>
   );
 }

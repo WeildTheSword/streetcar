@@ -62,9 +62,14 @@ export function AlumniRadar({ alumniRadar }) {
                 </span>
               </td>
               <td className="py-3 text-right">
-                <button className="text-[12.5px] font-medium text-ink hover:underline">
-                  {row.matches > 0 ? "Draft intro →" : "Archive →"}
-                </button>
+                {row.matches > 0 && (
+                  <Link
+                    to="/advisor/alumni"
+                    className="text-[12.5px] font-medium text-ink hover:underline"
+                  >
+                    Draft intro →
+                  </Link>
+                )}
               </td>
             </tr>
           ))}
