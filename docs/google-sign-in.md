@@ -26,13 +26,19 @@ Setup: list each app origin's `/auth/callback` under Redirect URLs in Supabase, 
 What is configured outside the repository, and where. No client secret or key is committed; each lives
 only in the dashboard named.
 
-**Google Cloud Console** (Google Auth Platform)
+**Google Cloud Console** (Google Auth Platform, in a Google Cloud project of its own named "StreetCar")
 - An OAuth client of type **Web application**, named "StreetCar Supabase Auth".
 - Authorized redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`, the callback Supabase
   shows under its Google provider. No JavaScript origins are needed: the browser only ever talks to
   Supabase, never to Google directly.
-- The consent screen is in **Testing**, so only the accounts listed under **Audience > Test users** can
-  sign in with Google (up to 100). Add a demo account there before showing Google sign-in to someone new.
+- The app is published (**Audience > Publishing status: In production**, user type External), so any
+  Google account can sign in. Publishing needed the Branding page to link a home page
+  (`https://streetcar-nola.vercel.app`) and a privacy policy (`/privacy.html`, served from
+  `frontend/public/privacy.html`), with `streetcar-nola.vercel.app` and the Supabase project's domain as
+  authorized domains.
+- It asks only for `email` and `profile`, so it needs no Google review. Google's account picker says
+  "continue to `<project-ref>.supabase.co`" rather than "StreetCar"; showing the app name needs brand
+  verification, and uploading a logo would require a review. Leave both alone unless that is worth it.
 
 **Supabase** (Authentication)
 - **Sign In / Providers > Google**: enabled with that client's ID and secret. The secret is stored in

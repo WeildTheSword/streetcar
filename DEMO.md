@@ -27,8 +27,8 @@ Nothing to install. Open https://streetcar-nola.vercel.app and use the accounts 
 - **Wake the API first.** The Render free plan sleeps when idle and takes up to a minute to answer the
   first request. Open https://streetcar-backend.onrender.com/courses a minute before the demo; a 401
   page means it is awake. Until then the site shows a notice that it is waking the server.
-- **Google sign-in** works only for the accounts listed as test users on the Google consent screen (see
-  [`docs/google-sign-in.md`](docs/google-sign-in.md)). Use a demo account for anyone else.
+- **Google sign-in** works for any Google account. A first Google sign-in creates a new student account
+  with the Google name worn over the student fixture profile (see [`docs/google-sign-in.md`](docs/google-sign-in.md)).
 - **Data is shared.** The live site writes to the team's Supabase database, so anything created in a
   demo stays there. Delete test submissions afterwards as the advisor.
 
