@@ -20,7 +20,19 @@ out of scope, and none of which should be read back into the MVP.
    for the upcoming 11:30 appointment, what the student is worried about, who they are talking
    to, today's schedule, and an alumni radar.
 
-## Running it
+## Running it on the live site
+
+Nothing to install. Open https://streetcar-nola.vercel.app and use the accounts in the table below.
+
+- **Wake the API first.** The Render free plan sleeps when idle and takes up to a minute to answer the
+  first request. Open https://streetcar-backend.onrender.com/courses a minute before the demo; a 401
+  page means it is awake. Until then the site shows a notice that it is waking the server.
+- **Google sign-in** works only for the accounts listed as test users on the Google consent screen (see
+  [`docs/google-sign-in.md`](docs/google-sign-in.md)). Use a demo account for anyone else.
+- **Data is shared.** The live site writes to the team's Supabase database, so anything created in a
+  demo stays there. Delete test submissions afterwards as the advisor.
+
+## Running it locally
 
 ```bash
 # From the Supabase project. SUPABASE_URL is required, or the backend will not start.
