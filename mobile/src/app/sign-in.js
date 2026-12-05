@@ -1,9 +1,8 @@
 import { useState } from "react";
-import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Redirect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Body, Button, ErrorText, Eyebrow, Field, Title } from "../components/ui";
-import { API_URL } from "../lib/api";
+import { Button, ErrorText, Field, Title } from "../components/ui";
 import { useSession } from "../lib/session";
 import { colors } from "../theme";
 
@@ -12,6 +11,7 @@ const DEMO = [
   { label: "Advisor demo", email: "bill.hudlow@tulane.edu" },
 ];
 
+/** Sign-in, kept to the form: the welcome screen does the introducing. */
 export default function SignIn() {
   const { session, signIn } = useSession();
   const [email, setEmail] = useState("");
@@ -41,12 +41,7 @@ export default function SignIn() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.canvas }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Image source={require("../../assets/splash-icon.png")} style={styles.logo} />
-          <Eyebrow>Tulane University Pilot</Eyebrow>
-          <Title style={{ fontSize: 28 }}>Sign in to Streetcar</Title>
-          <Body muted style={{ marginTop: 6, marginBottom: 24 }}>
-            NOLA roots. Global hustle. Bringing students to their destination.
-          </Body>
+          <Title style={styles.title}>Sign in</Title>
 
           <Field
             label="Tulane email"
@@ -70,24 +65,26 @@ export default function SignIn() {
           <ErrorText>{error}</ErrorText>
           <Button title="Sign in" onPress={() => submit()} busy={busy} style={{ marginTop: 8 }} />
 
+          {/* the demo accounts as two quiet links, not two more buttons */}
           <View style={styles.demo}>
-            <Eyebrow>Demo accounts</Eyebrow>
+            <Text style={styles.demoLabel}>Try a demo:</Text>
             {DEMO.map((account) => (
-              <Button
+              <Pressable
                 key={account.email}
-                variant="secondary"
-                title={`${account.label} · ${account.email}`}
                 disabled={busy}
+                accessibilityRole="button"
+                accessibilityLabel={account.label}
+                hitSlop={8}
                 onPress={() => {
                   setEmail(account.email);
                   setPassword("streetcar");
                   submit(account.email, "streetcar");
                 }}
-                style={{ marginTop: 8 }}
-              />
+              >
+                <Text style={styles.demoLink}>{account.label.replace(" demo", "")}</Text>
+              </Pressable>
             ))}
           </View>
-          <Text style={styles.server}>Server: {API_URL || "not set"}</Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -95,8 +92,9 @@ export default function SignIn() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 24, paddingTop: 32 },
-  logo: { width: 96, height: 96, borderRadius: 18, marginBottom: 20 },
-  demo: { marginTop: 28, paddingTop: 20, borderTopWidth: 1, borderTopColor: colors.hairline },
-  server: { marginTop: 24, fontSize: 11.5, color: colors.muted2, textAlign: "center" },
+  content: { flexGrow: 1, justifyContent: "center", padding: 24 },
+  title: { fontSize: 28, marginBottom: 24 },
+  demo: { flexDirection: "row", justifyContent: "center", gap: 14, marginTop: 28 },
+  demoLabel: { fontSize: 13, color: colors.muted2 },
+  demoLink: { fontSize: 13, fontWeight: "600", color: colors.burgundy },
 });

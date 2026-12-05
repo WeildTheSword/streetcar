@@ -41,7 +41,7 @@ describe("a role with no mobile side", () => {
     expect(screen).toHavePathname("/");
   });
 
-  test("Sign out clears the saved session and opens sign-in", async () => {
+  test("Sign out clears the saved session and opens the welcome screen", async () => {
     // Arrange
     await renderApp({ session: ALUMNI });
 
@@ -49,7 +49,7 @@ describe("a role with no mobile side", () => {
     await fireEvent.press(await screen.findByRole("button", { name: "Sign out" }));
 
     // Assert
-    expect(await screen.findByText("Sign in to Streetcar")).toBeOnTheScreen();
+    expect(await screen.findByText("Welcome to Streetcar")).toBeOnTheScreen();
     expect(screen.queryByText(NO_MOBILE_SIDE)).not.toBeOnTheScreen();
     expect(await savedSession()).toBeNull();
   });
