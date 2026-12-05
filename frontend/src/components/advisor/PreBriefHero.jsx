@@ -1,4 +1,5 @@
 import { Eye } from "lucide-react";
+import { Link } from "react-router-dom";
 import { BankerPortrait } from "@/components/advisor/BankerPortrait";
 import { Button } from "@/components/ui/button";
 
@@ -43,11 +44,20 @@ export function PreBriefHero({ nextStudent, nextAppointment }) {
 
         <div className="border-l border-hairline pl-7">
           <Button
+            asChild
             variant="outline"
             className="h-8 rounded-lg border-hairline-strong bg-white text-[12.5px] font-medium"
           >
-            <Eye className="size-3.5" />
-            See Student View
+            <Link
+              to={
+                nextAppointment?.studentId != null
+                  ? `/advisor/students?student=${nextAppointment.studentId}`
+                  : "/advisor/students"
+              }
+            >
+              <Eye className="size-3.5" />
+              See Student View
+            </Link>
           </Button>
           <div className="mt-6 text-[10.5px] font-medium tracking-[0.1em] text-muted-ink-2 uppercase">
             Adjacent paths

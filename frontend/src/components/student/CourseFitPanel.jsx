@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/student/Panel";
 
@@ -10,10 +11,11 @@ export function CourseFitPanel({ courses }) {
       sub="Ranked by fit to your target — not by what's popular."
       action={
         <Button
+          asChild
           variant="outline"
           className="h-7 rounded-lg border-hairline-strong bg-white text-[12px]"
         >
-          See all 8 →
+          <Link to="/student/courses">See all 8 →</Link>
         </Button>
       }
     >

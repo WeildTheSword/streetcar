@@ -1,7 +1,6 @@
 import { Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
 /** Today's appointments, with the next student's card outlined in brass. */
@@ -13,19 +12,6 @@ export function TodaySchedule({ schedule, nextStudentId }) {
           Today&apos;s Schedule
         </h3>
         <div className="flex items-center gap-2">
-          <Tabs defaultValue="24h">
-            <TabsList className="h-7 rounded-lg bg-hairline/60 p-0.5">
-              {["24h", "7d", "30d", "90d"].map((range) => (
-                <TabsTrigger
-                  key={range}
-                  value={range}
-                  className="h-6 rounded-md px-2.5 text-[11.5px] data-[state=active]:bg-ink data-[state=active]:text-white"
-                >
-                  {range}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
           <Button asChild className="h-7 rounded-lg bg-ink text-[11.5px] hover:bg-ink-2">
             <Link to="/advisor/appointments">
               <Plus className="size-3.5" />

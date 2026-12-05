@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/student/Panel";
 import { cn } from "@/lib/utils";
@@ -17,10 +18,11 @@ export function AlumniConversationsPanel({ conversations }) {
       sub="4 active · sorted by most recent"
       action={
         <Button
+          asChild
           variant="outline"
           className="h-7 rounded-lg border-hairline-strong bg-white text-[12px]"
         >
-          Inbox →
+          <Link to="/student/alumni">Inbox →</Link>
         </Button>
       }
     >
@@ -69,14 +71,15 @@ export function AlumniConversationsPanel({ conversations }) {
         ))}
       </div>
       <div className="mt-3.5 flex gap-2 border-t border-hairline pt-3.5">
-        <Button className="h-8 flex-1 rounded-lg bg-ink text-[12.5px] hover:bg-ink-2">
-          Open Sarah&apos;s reply
+        <Button asChild className="h-8 flex-1 rounded-lg bg-ink text-[12.5px] hover:bg-ink-2">
+          <Link to="/student/alumni">Open Sarah&apos;s reply</Link>
         </Button>
         <Button
+          asChild
           variant="outline"
           className="h-8 flex-1 rounded-lg border-hairline-strong bg-white text-[12.5px]"
         >
-          Send Rachel&apos;s draft
+          <Link to="/student/alumni">Send Rachel&apos;s draft</Link>
         </Button>
       </div>
     </Panel>

@@ -1,4 +1,5 @@
 import { CalendarDays, Plus } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 
 /** The page head with its two actions, and the welcome line under it. */
@@ -10,15 +11,20 @@ export function PathHeader({ firstName }) {
         <h1 className="text-[19px] font-semibold tracking-[-0.015em] text-ink">My Path</h1>
         <div className="flex items-center gap-2">
           <Button
+            asChild
             variant="outline"
             className="h-8 rounded-lg border-hairline-strong bg-white text-[12.5px] font-medium"
           >
-            <Plus className="size-3.5" />
-            Log a move
+            <Link to="/student/applications">
+              <Plus className="size-3.5" />
+              Log a move
+            </Link>
           </Button>
-          <Button className="h-8 rounded-lg bg-ink text-[12.5px] font-medium hover:bg-ink-2">
-            <CalendarDays className="size-3.5" />
-            Book with Bill
+          <Button asChild className="h-8 rounded-lg bg-ink text-[12.5px] font-medium hover:bg-ink-2">
+            <Link to="/student/appointments">
+              <CalendarDays className="size-3.5" />
+              Book with Bill
+            </Link>
           </Button>
         </div>
       </div>
@@ -38,9 +44,12 @@ export function PathHeader({ firstName }) {
             you don&apos;t.
           </p>
         </div>
-        <button className="shrink-0 text-[12.5px] font-medium text-burgundy hover:underline">
+        <Link
+          to="/student/fingerprint"
+          className="shrink-0 text-[12.5px] font-medium text-burgundy hover:underline"
+        >
           View fingerprint →
-        </button>
+        </Link>
       </div>
     </>
   );

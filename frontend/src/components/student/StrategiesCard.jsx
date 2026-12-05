@@ -1,4 +1,4 @@
-import { CardCta, SectionCard } from "@/components/student/SectionCard";
+import { SectionCard } from "@/components/student/SectionCard";
 
 /** The numbered strategies recommended for this student. */
 export function StrategiesCard({ strategies }) {
@@ -17,7 +17,6 @@ export function StrategiesCard({ strategies }) {
           </li>
         ))}
       </ul>
-      <CardCta>Open full playbook →</CardCta>
     </SectionCard>
   );
 }

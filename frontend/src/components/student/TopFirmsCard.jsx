@@ -37,7 +37,7 @@ export function TopFirmsCard({ firms }) {
           </li>
         ))}
       </ul>
-      <CardCta>Refine your target list →</CardCta>
+      <CardCta to="/student/applications">Refine your target list →</CardCta>
     </SectionCard>
   );
 }

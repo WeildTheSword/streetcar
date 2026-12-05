@@ -1,8 +1,7 @@
 import { Sparkles } from "lucide-react";
 import { SnapshotCard } from "@/components/advisor/SnapshotCard";
-import { Button } from "@/components/ui/button";
 
-/** The suggested plays for the session, with a link to the full playbook. */
+/** The suggested plays for the session. */
 export function StrategiesCard({ firstName, strategies }) {
   return (
     <SnapshotCard
@@ -23,9 +22,6 @@ export function StrategiesCard({ firstName, strategies }) {
           </li>
         ))}
       </ul>
-      <Button className="mt-3 h-7 rounded-lg bg-ink text-[11.5px] hover:bg-ink-2">
-        Open full playbook →
-      </Button>
     </SnapshotCard>
   );
 }
