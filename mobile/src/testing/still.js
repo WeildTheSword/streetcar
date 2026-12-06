@@ -1,0 +1,8 @@
+import { AccessibilityInfo } from "react-native";
+
+// Tests run as if Reduce Motion were on: animations hold still, and a screen
+// that waits for its entrance (sign-in) is usable from its first render. A
+// test about motion turns it off for itself with its own spy.
+beforeEach(() => {
+  jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+});

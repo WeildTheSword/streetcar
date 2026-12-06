@@ -1,8 +1,12 @@
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import * as Linking from "expo-linking";
 import * as SecureStore from "expo-secure-store";
+import * as WebBrowser from "expo-web-browser";
 import { api, ApiError, setAuthToken, setUnauthorizedHandler } from "./api";
+import { authorizeUrl, isProviderNotEnabled, providerRefusal, tokensFromRedirect } from "./googleSignIn";
 
 const STORAGE_KEY = "streetcar.session";
+const PROVIDER_NAMES = { google: "Google", apple: "Apple" };
 const SessionContext = createContext(null);
 
 /** Holds the signed-in session and keeps it in the device keychain across launches. */
@@ -54,9 +58,48 @@ export function SessionProvider({ children }) {
     [save],
   );
 
+  // Opens "google" or "apple" through Supabase and waits for it to come back.
+  // The redirect goes only to this call, never through the app's links, so
+  // unlike the web there is no need for a marker proving the sign-in was
+  // started here. Resolves false when the user closes the browser, true once
+  // signed in.
+  const signInWithProvider = useCallback(async (provider) => {
+    const redirect = Linking.createURL("auth/callback");
+    const start = authorizeUrl(redirect, provider);
+    // A provider switched off in Supabase is a setup gap, not the user's
+    // mistake, and Supabase reports it either before the trip or after it.
+    const plain = (error) =>
+      isProviderNotEnabled(error)
+        ? `${PROVIDER_NAMES[provider] ?? "That"} sign-in is not set up yet.`
+        : error;
+    const refused = await providerRefusal(start);
+    if (refused) throw new Error(plain(refused));
+
+    const result = await WebBrowser.openAuthSessionAsync(start, redirect);
+    if (result.type !== "success") return false;
+
+    const { accessToken, error } = tokensFromRedirect(result.url);
+    if (error) throw new Error(plain(error));
+
+    // Supabase's token carries no role of ours, so the API says who it is for.
+    // As on the web, a token it will not answer for leaves nobody signed in.
+    setAuthToken(accessToken);
+    let me;
+    try {
+      me = await api.me();
+    } catch (failure) {
+      await save(null);
+      throw new Error(failure.message || "Sign-in did not go through. Please try again.");
+    }
+    await save({ ...me, token: accessToken });
+    return true;
+  }, [save]);
+
+  const signInWithGoogle = useCallback(() => signInWithProvider("google"), [signInWithProvider]);
+
   const value = useMemo(
-    () => ({ session, restoring, signIn, signOut }),
-    [session, restoring, signIn, signOut],
+    () => ({ session, restoring, signIn, signInWithProvider, signInWithGoogle, signOut }),
+    [session, restoring, signIn, signInWithProvider, signInWithGoogle, signOut],
   );
   return createElement(SessionContext.Provider, { value }, children);
 }

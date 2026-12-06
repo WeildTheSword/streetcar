@@ -29,3 +29,44 @@ describe("Crowd", () => {
     expect(screen.getByTestId("crowd", { includeHiddenElements: true })).toBeTruthy();
   });
 });
+
+describe("the sign-in entrance", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  test("the headline comes in alone, then the form rises in under it", async () => {
+    // Arrange
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+    await renderApp({ url: "/sign-in" });
+    await act(async () => {});
+    const form = () => screen.getByTestId("sign-in-form", { includeHiddenElements: true });
+    // while the headline has the screen, the form is unseen, untouchable and unread
+    expect(form()).toHaveStyle({ opacity: 0 });
+    expect(form().props.pointerEvents).toBe("none");
+    expect(screen.queryByRole("button", { name: "Sign in" })).not.toBeOnTheScreen();
+
+    // Act
+    await act(async () => {
+      jest.advanceTimersByTime(3000);
+    });
+
+    // Assert
+    expect(form().props.pointerEvents).toBe("auto");
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeOnTheScreen();
+  });
+
+  test("with Reduce Motion on, the form is there from the start", async () => {
+    // Arrange
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+
+    // Act
+    await renderApp({ url: "/sign-in" });
+    await act(async () => {});
+
+    // Assert
+    expect(screen.getByTestId("sign-in-form")).toHaveStyle({ opacity: 1 });
+  });
+});
