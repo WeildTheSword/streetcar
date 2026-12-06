@@ -136,8 +136,11 @@ describe("the deck of paths at the top of the portal", () => {
     await screen.findByTestId("path-card-top");
 
     // Assert
-    const firms = within(screen.getByTestId("path-firms")).getAllByRole("image").map((logo) => logo.props.accessibilityLabel);
-    expect(firms).toEqual(["Goldman Sachs", "Morgan Stanley", "Stifel"]);
+    const pile = screen.getByTestId("path-firms");
+    expect(within(pile).getByRole("image", { name: "Goldman Sachs" })).toBeOnTheScreen();
+    expect(pile.props.accessibilityLabel).toBe(
+      "Most likely to take you: Goldman Sachs, 5 Freeman alumni; then Morgan Stanley, 3 Freeman alumni; then Stifel, Freeman pipeline",
+    );
   });
 
   test("each swipe brings up the path next closest to it in match, and after the last comes the target again", async () => {
@@ -221,7 +224,7 @@ describe("this week, as a stack", () => {
 });
 
 describe("top firms", () => {
-  test("in the card, a firm with a logo shows its logo and one without shows its name, each once", async () => {
+  test("in the card, the likeliest firm shows its logo on top of the pile, and the rest are read out after it", async () => {
     // Arrange
     mockApi({
       "GET /students/morgan": json({
@@ -238,10 +241,9 @@ describe("top firms", () => {
     await screen.findByTestId("path-firms");
 
     // Assert
-    const firms = within(screen.getByTestId("path-firms"));
-    expect(firms.getByRole("image", { name: "Goldman Sachs" })).toBeOnTheScreen();
-    expect(firms.getByText("Evercore")).toBeOnTheScreen();
-    expect(screen.getAllByText("Evercore")).toHaveLength(1);
+    const pile = screen.getByTestId("path-firms");
+    expect(within(pile).getByRole("image", { name: "Goldman Sachs" })).toBeOnTheScreen();
+    expect(pile.props.accessibilityLabel).toContain("then Evercore");
   });
 });
 
