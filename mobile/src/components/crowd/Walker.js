@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
-import { Animated, Easing, Image, StyleSheet } from "react-native";
+import { Animated, Easing, Image, StyleSheet, View } from "react-native";
 import { turnToWalk } from "./cast";
 import { PICTURE_H, PICTURE_W } from "./people";
 import { crossSeconds, strideCurves, strideSeconds } from "./walkCycle";
 
 /* ══ Walker ═══════════════════════════════════════════════
    One person crossing the stage, `height` points tall, along `top`.
-   The outer view carries them across and turns them to face the way
-   they walk; the inner one walks them, swaying about the waist (the
+   The outer view carries them across; the middle one turns them to face
+   the way they walk; the inner one walks them, swaying about the waist (the
    bottom of the picture) so the head moves most and the waist least.
+   The turn is kept out of the native-driven transform on purpose: a
+   still value beside an animated one is fixed when the native animation
+   is first attached, so when a slot was recast to walk the other way,
+   the new walker kept the old one's mirror and walked backwards.
    With `still` (Reduce Motion) they stand where the walk starts, in
    an ordinary pose. When they reach the far side, `onArrive` asks the
    crowd for someone new in its `slot`. */
@@ -64,17 +68,20 @@ export function Walker({ walk, slot, phase, stageW, top, height, still, onArrive
       testID="walker"
       style={[
         styles.walker,
-        { top, width, height, transform: [{ translateX: x }, { scaleX: turnToWalk(walk.person, walk.dir) }] },
+        { top, width, height, transform: [{ translateX: x }] },
       ]}
     >
-      <Animated.View testID="walker-body" style={[styles.body, !still && { transform: pose }]}>
-        <Image testID="walker-picture" source={walk.person.picture} style={{ width, height }} resizeMode="contain" />
-      </Animated.View>
+      <View testID="walker-facing" style={[styles.fill, { transform: [{ scaleX: turnToWalk(walk.person, walk.dir) }] }]}>
+        <Animated.View testID="walker-body" style={[styles.body, !still && { transform: pose }]}>
+          <Image testID="walker-picture" source={walk.person.picture} style={{ width, height }} resizeMode="contain" />
+        </Animated.View>
+      </View>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   walker: { position: "absolute", left: 0 },
+  fill: { flex: 1 },
   body: { flex: 1, transformOrigin: "bottom" },
 });

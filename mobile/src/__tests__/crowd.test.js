@@ -52,9 +52,23 @@ describe("Crowd", () => {
     await act(async () => {});
 
     // Assert
-    const walkers = screen.getAllByTestId("walker", hidden);
+    const walkers = screen.getAllByTestId("walker-facing", hidden);
     expect(walkers).toHaveLength(11);
     expect(walkers.map(mirror)).toEqual(Array(11).fill(scaleX));
+  });
+
+  test("the turn is kept off the native-driven transform, so a recast walker cannot keep the last one's mirror", async () => {
+    // Arrange
+    jest.spyOn(Math, "random").mockReturnValue(0.9);
+
+    // Act
+    await render(<Crowd count={5} />);
+    await act(async () => {});
+
+    // Assert
+    for (const walker of screen.getAllByTestId("walker", hidden)) {
+      expect(flat(walker.props.style).transform.map((t) => Object.keys(t)[0])).toEqual(["translateX"]);
+    }
   });
 
   test("with Reduce Motion on, nobody steps", async () => {
