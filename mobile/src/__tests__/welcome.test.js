@@ -3,6 +3,7 @@ import { act, fireEvent, screen } from "@testing-library/react-native";
 import { STUDENT, json, mockApi, renderApp, backToRealTimers } from "../testing/renderApp";
 
 const PICTURE = "A streetcar racing down its tracks and stopping, printed in dots";
+const DRAWN_PICTURE = "A streetcar drawn in ink racing down its tracks and stopping";
 
 describe("the welcome screen", () => {
   test("opening the app signed out shows only the welcome and a way on", async () => {
@@ -99,6 +100,49 @@ describe("the welcome screen", () => {
 
     // Assert
     expect(screen).toHavePathname("/welcome");
+    await backToRealTimers();
+  });
+
+  test("the drawn look tells the same story and moves on to sign-in by itself", async () => {
+    // Arrange
+    jest.useFakeTimers();
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+    await renderApp({ url: "/welcome?look=drawn" });
+    await act(async () => {});
+    await fireEvent(screen.getByLabelText(DRAWN_PICTURE), "layout", {
+      nativeEvent: { layout: { width: 400, height: 860 } },
+    });
+    expect(screen.queryByLabelText(PICTURE)).toBeNull();
+
+    // Act
+    for (let i = 0; i < 16; i++) {
+      await act(async () => {
+        jest.advanceTimersByTime(500);
+      });
+    }
+
+    // Assert
+    expect(screen).toHavePathname("/sign-in");
+    await backToRealTimers();
+  });
+
+  test("under Reduce Motion the drawn look holds still and waits for a tap", async () => {
+    // Arrange
+    jest.useFakeTimers();
+    await renderApp({ url: "/welcome?look=drawn" });
+    await act(async () => {});
+    await fireEvent(screen.getByLabelText(DRAWN_PICTURE), "layout", {
+      nativeEvent: { layout: { width: 400, height: 860 } },
+    });
+
+    // Act
+    await act(async () => {
+      jest.advanceTimersByTime(20000);
+    });
+
+    // Assert
+    expect(screen).toHavePathname("/welcome");
+    expect(screen.getByRole("header", { name: "Welcome to Streetcar" })).toBeOnTheScreen();
     await backToRealTimers();
   });
 
