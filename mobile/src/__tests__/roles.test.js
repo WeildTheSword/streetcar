@@ -49,7 +49,8 @@ describe("a role with no mobile side", () => {
     await fireEvent.press(await screen.findByRole("button", { name: "Sign out" }));
 
     // Assert
-    expect(await screen.findByRole("header", { name: "Welcome to Streetcar" })).toBeOnTheScreen();
+    expect(await screen.findByRole("button", { name: "Continue to sign in" })).toBeOnTheScreen();
+    expect(screen).toHavePathname("/welcome");
     expect(screen.queryByText(NO_MOBILE_SIDE)).not.toBeOnTheScreen();
     expect(await savedSession()).toBeNull();
   });

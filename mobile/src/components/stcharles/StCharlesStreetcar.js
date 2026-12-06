@@ -1,34 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, Platform, StyleSheet, View } from "react-native";
-import {
-  Canvas,
-  PaintStyle,
-  Picture,
-  Skia,
-  StrokeCap,
-  StrokeJoin,
-  createPicture,
-  matchFont,
-} from "@shopify/react-native-skia";
+import { Animated, Easing, PixelRatio, StyleSheet, View } from "react-native";
+import { Canvas, Image as SkImage, Picture, Skia } from "@shopify/react-native-skia";
 import { buildCar } from "./car";
-import { COLOR, INKED, W, camera, stopDepth, strokeColor } from "./ink";
+import { W, camera, stopDepth } from "./ink";
 import { buildStreet } from "./street";
+import { recordPencil, recordWash } from "./watercolour";
 
 /* ══ St. Charles streetcar ════════════════════════════════
    The opening: a Perley Thomas car comes up St. Charles Avenue toward
-   you, down the neutral ground under the live oaks, drawn in ink like
-   the people on sign-in. It slows and stops at its car stop, and the
-   drawing fills with colour: the car first, then the avenue.
+   you, down the neutral ground under the live oaks, sketched in pencil
+   on cream paper. It slows and stops at its car stop, and watercolour
+   washes bleed into the drawing: the car first, then the avenue.
 
-   The picture is drawn once, from the shape lists in car.js and
-   street.js, twice over: in ink, and in colour on top, faded in. Only
-   native-driver transforms and opacities move, so nothing redraws while
-   it plays. The car is drawn where it stops and scaled about the
-   vanishing point, which is how something coming straight down the
-   avenue grows; the camera eases in a touch as it comes. */
+   The picture is drawn from the shape lists in car.js and street.js,
+   recorded once per layer by watercolour.js: as a pencil drawing, and
+   with its washes, faded in on top. Only native-driver transforms and
+   opacities move, so nothing redraws while it plays. The car is drawn
+   where it stops and scaled about the vanishing point, which is how
+   something coming straight down the avenue grows; the camera eases in a
+   touch as it comes. */
 
-/* the picture fills the top of the page; the title sits under it */
-const STAGE_SHARE = 0.76;
+/* the picture is the whole screen */
+const STAGE_SHARE = 1;
 
 /* the timeline, in ms from the start */
 const RUN_MS = 3200;
@@ -63,106 +56,55 @@ const SIZE = RUN_IN.map((t) => 1 / (1 + (FAR - 1) * Math.pow(1 - t, BRAKE)));
 /* when, as a share of the run, the car reaches size `r` of its size at the stop */
 const reached = (r) => 1 - Math.pow((1 / r - 1) / (FAR - 1), 1 / BRAKE);
 
-/* ── drawing the shape lists with Skia ─────────────────
-   Each layer is recorded once into a Skia picture, so the phone draws
-   one object per layer rather than a component per shape (some six
-   hundred of them); recording happens when the stage is first sized. */
+/* ── drawing ─────────────────────────────────────────────
+   Each layer is recorded once into a Skia picture (watercolour.js): a
+   pencil drawing on paper, and the same drawing with its watercolour
+   washes, which fades in over it when the car stops. One picture per
+   layer, rather than a component per shape. */
 
-const fonts = new Map();
-function fontFor(kind, size) {
-  const key = `${kind}:${size}`;
-  if (!fonts.has(key)) {
-    const serif = kind === "serif";
-    const fontFamily = Platform.select({
-      ios: serif ? "Georgia" : "Helvetica Neue",
-      default: serif ? "serif" : "sans-serif",
-    });
-    fonts.set(key, matchFont({ fontFamily, fontSize: size, fontWeight: "bold" }));
-  }
-  return fonts.get(key);
+/* The watercolour's filters (the pencil's wobble, the washes' bleed and
+   blur) are costly to draw, so each recorded picture is painted once
+   into an image when the stage is sized, and the animation only moves
+   and fades finished images. At most two pixels per point, to keep the
+   images' memory in hand. */
+const DENSITY = Math.min(2, PixelRatio.get());
+
+function bake(picture, w, h) {
+  /* a plain raster surface: an image from a GPU (offscreen) surface drew
+     blank on the screen's canvas */
+  const surface = Skia.Surface?.Make?.(Math.ceil(w * DENSITY), Math.ceil(h * DENSITY));
+  if (!surface) return { picture };
+  const canvas = surface.getCanvas();
+  canvas.scale(DENSITY, DENSITY);
+  canvas.drawPicture(picture);
+  surface.flush();
+  const shot = surface.makeImageSnapshot();
+  /* a copy in ordinary memory, so it can be drawn on the screen's thread */
+  return { image: shot.makeNonTextureImage?.() ?? shot };
 }
 
-const paths = new Map();
-function pathFor(d) {
-  if (!paths.has(d)) paths.set(d, Skia.Path.MakeFromSVGString(d));
-  return paths.get(d);
-}
-
-function paint(color, width) {
-  const p = Skia.Paint();
-  p.setAntiAlias(true);
-  p.setColor(Skia.Color(color));
-  if (width) {
-    p.setStyle(PaintStyle.Stroke);
-    p.setStrokeWidth(width);
-    p.setStrokeCap(StrokeCap.Round);
-    p.setStrokeJoin(StrokeJoin.Round);
-  }
-  return p;
-}
-
-function transformBy(canvas, transform = []) {
-  for (const t of transform) {
-    const [k, v] = Object.entries(t)[0];
-    if (k === "translateX") canvas.translate(v, 0);
-    else if (k === "translateY") canvas.translate(0, v);
-    else if (k === "scale") canvas.scale(v, v);
-    else if (k === "scaleX") canvas.scale(v, 1);
-    else if (k === "scaleY") canvas.scale(1, v);
-  }
-}
-
-function drawShapes(canvas, list, palette) {
-  for (const s of list) {
-    if (s.group) {
-      canvas.save();
-      transformBy(canvas, s.transform);
-      drawShapes(canvas, s.group, palette);
-      canvas.restore();
-    } else if (s.text !== undefined) {
-      const font = fontFor(s.font ?? "sans", Math.max(1, Math.round(s.size * 10) / 10));
-      const width = font.getTextWidth ? font.getTextWidth(s.text) : font.measureText(s.text).width;
-      const x = s.align === "center" ? s.x - width / 2 : s.x;
-      canvas.drawText(s.text, x, s.y, paint(palette[s.fill ?? "ink"]), font);
-    } else {
-      const path = pathFor(s.d);
-      if (!path) continue;
-      if (s.fill) canvas.drawPath(path, paint(palette[s.fill]));
-      if (s.w) canvas.drawPath(path, paint(strokeColor(s, palette), s.w));
-    }
-  }
-}
-
-function record(list, palette, u, w, h) {
-  return createPicture(
-    (canvas) => {
-      canvas.scale(u, u);
-      drawShapes(canvas, list, palette);
-    },
-    { width: w, height: h },
-  );
-}
-
-/** One picture, filling the stage. */
-function Sheet({ picture }) {
+/** One baked picture, filling the stage. */
+function Sheet({ art, w, h, z = 0 }) {
   return (
-    <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Picture picture={picture} />
-    </Canvas>
-  );
-}
-
-/** One depth of the picture: in ink, with the colour version over it. */
-function Layer({ pictures, colour }) {
-  return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+    <View style={[StyleSheet.absoluteFill, { zIndex: z }]} pointerEvents="none">
       <Canvas style={StyleSheet.absoluteFill}>
-        <Picture picture={pictures.ink} />
+        {art.image ? (
+          <SkImage image={art.image} x={0} y={0} width={w} height={h} fit="fill" />
+        ) : (
+          <Picture picture={art.picture} />
+        )}
       </Canvas>
+    </View>
+  );
+}
+
+/** One depth of the picture: pencil, with the washed version over it. */
+function Layer({ art, colour, w, h, z = 0 }) {
+  return (
+    <View style={[StyleSheet.absoluteFill, { zIndex: z }]} pointerEvents="none">
+      <Sheet art={art.ink} w={w} h={h} />
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: colour }]}>
-        <Canvas style={StyleSheet.absoluteFill}>
-          <Picture picture={pictures.colour} />
-        </Canvas>
+        <Sheet art={art.colour} w={w} h={h} />
       </Animated.View>
     </View>
   );
@@ -187,7 +129,9 @@ export function StCharlesStreetcar({ box, still, paused, onStart, label }) {
     const { back, between, mid, front } = buildStreet(SH);
     const w = W * u;
     const h = SH * u;
-    const both = (list) => ({ ink: record(list, INKED, u, w, h), colour: record(list, COLOR, u, w, h) });
+    const pencil = (list) => bake(recordPencil(list, u, w, h), w, h);
+    const wash = (list) => bake(recordWash(list, u, w, h), w, h);
+    const both = (list) => ({ ink: pencil(list), colour: wash(list) });
     /* cut what stands between the start and the stop into depth bands;
        anything farther than the car's start is always behind it */
     const gStop = stopDepth(SH);
@@ -196,13 +140,15 @@ export function StCharlesStreetcar({ box, still, paused, onStart, label }) {
     const bands = BAND_EDGES.map((edge, k) => {
       const lo = k ? BAND_EDGES[k - 1] : start;
       const shapes = between.filter((it) => it.g / gStop > lo && it.g / gStop <= edge).map((it) => it.shape);
-      return { at: Math.max(0, reached(edge)), ink: record(shapes, INKED, u, w, h) };
+      return { at: Math.max(0, reached(edge)), ink: pencil(shapes) };
     });
     return {
-      backInk: record([...back, ...far], INKED, u, w, h),
+      w,
+      h,
+      backInk: pencil([...back, ...far]),
       bands,
       /* in colour, the car has stopped: everything is behind it */
-      backColour: record([...back, ...between.map((it) => it.shape)], COLOR, u, w, h),
+      backColour: wash([...back, ...between.map((it) => it.shape)]),
       car: both(buildCar(SH)),
       mid: both(mid),
       front: both(front),
@@ -253,7 +199,10 @@ export function StCharlesStreetcar({ box, still, paused, onStart, label }) {
   const origin = [scene.vp[0] * u, scene.vp[1] * u, 0];
   /* under Reduce Motion the car is at its stop, in front of everything */
   const behind = still ? scene.bands.length : passed;
-  const band = (b, k) => <Sheet key={`band${k}`} picture={b.ink} />;
+  /* the stacking, back to front; a band's place changes as the car
+     passes it, without the band being drawn again */
+  const Z = { back: 0, behind: 10, washBack: 40, car: 50, ahead: 60, mid: 80, front: 90 };
+  const { w, h } = scene;
   const size = run.interpolate({ inputRange: RUN_IN, outputRange: SIZE });
   /* a little rattle over the rail joints, growing as it nears and
      settling as it brakes */
@@ -274,20 +223,24 @@ export function StCharlesStreetcar({ box, still, paused, onStart, label }) {
             },
           ]}
         >
-          <Sheet picture={scene.backInk} />
-          {scene.bands.slice(0, behind).map(band)}
-          <Animated.View style={[StyleSheet.absoluteFill, { opacity: sceneColour }]} pointerEvents="none">
-            <Sheet picture={scene.backColour} />
+          <Sheet art={scene.backInk} w={w} h={h} z={Z.back} />
+          {scene.bands.map((b, k) => (
+            <Sheet key={`band${k}`} art={b.ink} w={w} h={h} z={(k < behind ? Z.behind : Z.ahead) + k} />
+          ))}
+          <Animated.View style={[StyleSheet.absoluteFill, { zIndex: Z.washBack, opacity: sceneColour }]} pointerEvents="none">
+            <Sheet art={scene.backColour} w={w} h={h} />
           </Animated.View>
           <Animated.View
-            style={[StyleSheet.absoluteFill, { transformOrigin: origin, transform: [{ translateY: rattle }, { scale: size }] }]}
+            style={[
+              StyleSheet.absoluteFill,
+              { zIndex: Z.car, transformOrigin: origin, transform: [{ translateY: rattle }, { scale: size }] },
+            ]}
           >
-            <Layer pictures={scene.car} colour={carColour} />
+            <Layer art={scene.car} colour={carColour} w={w} h={h} />
           </Animated.View>
-          {scene.bands.slice(behind).map((b, i) => band(b, behind + i))}
           {/* the nearer poles' uprights, over the car's side and wheels */}
-          <Layer pictures={scene.mid} colour={sceneColour} />
-          <Layer pictures={scene.front} colour={sceneColour} />
+          <Layer art={scene.mid} colour={sceneColour} w={w} h={h} z={Z.mid} />
+          <Layer art={scene.front} colour={sceneColour} w={w} h={h} z={Z.front} />
         </Animated.View>
       </View>
     </View>

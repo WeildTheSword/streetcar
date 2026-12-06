@@ -32,8 +32,8 @@ import { colors } from "../theme";
    nothing changes style when the passenger steps off.
 
    The default since SCRUM-140 is the St. Charles look: a Perley Thomas
-   car coming up the avenue under the oaks, in ink, that fills with
-   colour at its car stop, with no passenger; then sign-in, in about four
+   car coming up the avenue under the oaks, sketched in pencil, that
+   washes into watercolour at its car stop, with no passenger; then sign-in, in about four
    seconds. The two older looks stay at ?look=dots and ?look=drawn. */
 
 const STEP_OFF_MS = 1700;
@@ -54,9 +54,12 @@ const IN_DOOR_HEIGHT = 1.0;
 const LOOKS = {
   stcharles: {
     Picture: StCharlesStreetcar,
-    label: "A St. Charles streetcar coming up the avenue under the oaks, drawn in ink, filling with colour at its stop",
+    label: "A St. Charles streetcar coming up the avenue under the oaks, sketched in pencil, washed with watercolour at its stop",
     ...ST_CHARLES,
     door: null,
+    /* the whole screen is the picture: no title, no hint (a tap still
+       goes on) */
+    words: false,
   },
   dots: {
     Picture: DottedPicture,
@@ -194,6 +197,7 @@ export default function Welcome() {
           accessibilityLabel="Continue to sign in"
         >
           {/* the words leave with the dotted picture, as the passenger comes */}
+          {look.words !== false && (
           <Animated.View style={{ opacity: fade }}>
             <View style={styles.words}>
               {(still || startedAt !== null) && (
@@ -202,6 +206,7 @@ export default function Welcome() {
             </View>
             <Text style={styles.hint}>Tap to continue</Text>
           </Animated.View>
+          )}
         </Pressable>
       </SafeAreaView>
     </View>

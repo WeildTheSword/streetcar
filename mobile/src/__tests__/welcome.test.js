@@ -2,19 +2,20 @@ import { AccessibilityInfo } from "react-native";
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import { STUDENT, json, mockApi, renderApp, backToRealTimers } from "../testing/renderApp";
 
-const PICTURE = "A St. Charles streetcar coming up the avenue under the oaks, drawn in ink, filling with colour at its stop";
+const PICTURE = "A St. Charles streetcar coming up the avenue under the oaks, sketched in pencil, washed with watercolour at its stop";
 const DOTS_PICTURE = "A streetcar racing down its tracks and stopping, printed in dots";
 const DRAWN_PICTURE = "A streetcar drawn in ink racing down its tracks and stopping";
 
 describe("the welcome screen", () => {
-  test("opening the app signed out shows only the welcome and a way on", async () => {
+  test("opening the app signed out shows only the streetcar, full screen, with no words over it, and a way on", async () => {
     // Arrange and Act
     await renderApp();
 
     // Assert
-    expect(await screen.findByRole("header", { name: "Welcome to Streetcar" })).toBeOnTheScreen();
-    expect(screen.getByText("Tap to continue")).toBeOnTheScreen();
-    expect(screen.getByLabelText(PICTURE)).toBeTruthy();
+    expect(await screen.findByLabelText(PICTURE)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Continue to sign in" })).toBeOnTheScreen();
+    expect(screen.queryByRole("header", { name: "Welcome to Streetcar" })).not.toBeOnTheScreen();
+    expect(screen.queryByText("Tap to continue")).not.toBeOnTheScreen();
     expect(screen.queryByPlaceholderText("you@tulane.edu")).not.toBeOnTheScreen();
     expect(screen).toHavePathname("/welcome");
   });
@@ -188,7 +189,21 @@ describe("the welcome screen", () => {
 
     // Assert
     expect(screen).toHavePathname("/welcome");
+    expect(screen.getByRole("button", { name: "Continue to sign in" })).toBeOnTheScreen();
+    await backToRealTimers();
+  });
+
+  test("in the dotted look the title still rises", async () => {
+    // Arrange
+    jest.useFakeTimers();
+
+    // Act
+    await renderApp({ url: "/welcome?look=dots" });
+    await act(async () => {});
+
+    // Assert
     expect(screen.getByRole("header", { name: "Welcome to Streetcar" })).toBeOnTheScreen();
     await backToRealTimers();
   });
+
 });
