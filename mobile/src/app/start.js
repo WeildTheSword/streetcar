@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, StyleSheet, Text, useWindowDimensions } from "react-native";
 import { Redirect, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Crowd } from "../components/crowd";
+import { StoppingLine } from "../components/crowd/StoppingLine";
 import { HeadlineOpening } from "../components/HeadlineOpening";
 import { Button } from "../components/ui";
 import { useSession } from "../lib/session";
@@ -14,30 +14,45 @@ import { colors } from "../theme";
    line in the middle of it (YOUR CAREER STARTS, turned over to TODAY.,
    which echoes). When it has finished it rises away, and the welcome
    plays out on one clock, `clock`, in ms from then:
-     - the logo fades in at the top;
-     - FIND YOUR PATH TO THE RIGHT JOB. comes up under it;
-     - STREETCAR fades in with the people, and stays;
-     - then the two ways on and the line under them, which stay.
+     - FIND YOUR PATH TO THE RIGHT JOB. comes up at the top;
+     - STREETCAR fades in over the people;
+     - the streetcar drops from above the screen onto the word, which is
+       squashed flat, dust kicking out either side, and springs back up
+       as the streetcar itself, the letters white down its side, the
+       people standing in front of it;
+     - then the two ways on and the line under them.
    Nothing is there to see, touch or hear before that. Under Reduce
    Motion it goes straight to how it ends. */
 /* the welcome's beats, ms after the opening has finished */
 const OPENING_OUT = [0, 400];
-const LOGO_IN = [150, 650];
-const HEAD_IN = [400, 900];
-const BRAND_IN = [900, 1600];
-const BOTTOM_IN = [1200, 1750];
+const HEAD_IN = [250, 750];
+const BRAND_IN = [700, 1400];
+/* the drop: falling, gathering speed; the landing squashes the word */
+const FALL = [1500, 2060];
+const SMUSH = [2060, 2280];
+const PUFF = [2080, 2530];
+/* the spring back up as the streetcar: over-tall, under, over, settled */
+const SPRING_AT = [2180, 2450, 2650, 2830, 3080];
+const BOTTOM_IN = [2700, 3250];
 export const ENTER_MS = BOTTOM_IN[1];
 /* where the crowd stands, pt from its resting place, as it comes in */
 const CROWD_FROM = 40;
 /* the crowd's strip, the people standing in it */
 const CROWD_H = 160;
-/* the brand's ease-out */
+/* the brand's ease-out, and falling */
 const EASE_OUT = Easing.bezier(0.16, 1, 0.3, 1);
+const GRAVITY = Easing.bezier(0.55, 0, 1, 0.45);
+/* the streetcar with its name down the side (assets/streetcar-wordcar.png,
+   425 x 107, its speed lines running off the right of the screen), and
+   the height of the word it springs up from */
+const CAR_W = 425;
+const CAR_H = 107;
+const WORD_H = 50;
 
 /** The welcome: "Get started" to make an account, or log in. */
 export default function Start() {
   const { session } = useSession();
-  const { height: screenHeight } = useWindowDimensions();
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   /* ms into the welcome's entrance; the end of it once it is in */
   const [clock] = useState(() => new Animated.Value(0));
   /* the welcome takes touches and is read aloud only once it can be seen */
@@ -86,7 +101,24 @@ export default function Start() {
     clock.interpolate({ inputRange: [from, to], outputRange, easing, extrapolate: "clamp" });
   const openingShow = beat(OPENING_OUT, [1, 0]);
   const openingRise = beat(OPENING_OUT, [0, -screenHeight * 0.3]);
-  const logoShow = beat(LOGO_IN, [0, 1]);
+  /* the drop */
+  const fall = beat(FALL, [-screenHeight, 0], GRAVITY);
+  const fallShow = clock.interpolate({ inputRange: [FALL[0], FALL[1] - 1, FALL[1] + 40], outputRange: [1, 1, 0], extrapolate: "clamp" });
+  /* the word squashed from its foot: as it shrinks, it is moved down by half
+     what it lost, so its bottom stays on the line */
+  const smushAt = [SMUSH[0], SMUSH[0] + 120, SMUSH[1]];
+  const wordSX = clock.interpolate({ inputRange: smushAt, outputRange: [1, 1.16, 1.2], extrapolate: "clamp" });
+  const wordSY = clock.interpolate({ inputRange: smushAt, outputRange: [1, 0.22, 0.16], extrapolate: "clamp" });
+  const wordDrop = clock.interpolate({ inputRange: smushAt, outputRange: [0, 0.39 * WORD_H, 0.42 * WORD_H], extrapolate: "clamp" });
+  const wordGone = clock.interpolate({ inputRange: smushAt, outputRange: [1, 1, 0], extrapolate: "clamp" });
+  const puffShow = beat(PUFF, [1, 0]);
+  const puffOut = beat(PUFF, [0, 26]);
+  const puffOn = clock.interpolate({ inputRange: [PUFF[0] - 1, PUFF[0]], outputRange: [0, 1], extrapolate: "clamp" });
+  /* the spring, from near the car's foot */
+  const carSX = clock.interpolate({ inputRange: SPRING_AT, outputRange: [1.18, 0.93, 1.04, 0.99, 1], extrapolate: "clamp" });
+  const carSY = clock.interpolate({ inputRange: SPRING_AT, outputRange: [0.2, 1.12, 0.95, 1.02, 1], extrapolate: "clamp" });
+  const carLift = Animated.multiply(Animated.add(1, Animated.multiply(carSY, -1)), CAR_H * 0.42);
+  const carShow = clock.interpolate({ inputRange: [SPRING_AT[0] - 1, SPRING_AT[0]], outputRange: [0, 1], extrapolate: "clamp" });
   const headShow = beat(HEAD_IN, [0, 1]);
   const headMove = beat(HEAD_IN, [18, 0]);
   /* the name with the people, then the two ways on */
@@ -102,24 +134,8 @@ export default function Start() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.canvas }}>
-      {/* the crowd, walking by above the two buttons */}
-      {crowdIn && (
-        <Animated.View
-          pointerEvents="none"
-          style={[styles.crowd, { bottom: panelH, opacity: brandShow, transform: [{ translateY: crowdMove }] }]}
-        >
-          <Crowd count={7} height={170} line style={{ flex: 1 }} />
-        </Animated.View>
-      )}
-
-      {/* the logo, and the headline under it */}
+      {/* the headline */}
       <Animated.View {...hidden} style={[styles.top, StyleSheet.absoluteFill]}>
-        <Animated.Image
-          source={require("../../assets/streetcar-logo.png")}
-          accessibilityIgnoresInvertColors
-          resizeMode="contain"
-          style={[styles.logo, { opacity: logoShow }]}
-        />
         <Animated.Text
           accessibilityRole="header"
           accessibilityLabel="Find your path to the right job"
@@ -133,20 +149,79 @@ export default function Start() {
         </Animated.Text>
       </Animated.View>
 
-      {/* the name, standing just over the crowd's heads, with them */}
+      {/* the name over the crowd's heads: first the word, then the
+          streetcar that lands on it and springs up from it */}
       <Animated.View
-        {...hidden}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        pointerEvents="none"
         style={[styles.nameRow, { bottom: panelH + CROWD_H - 24, opacity: brandShow, transform: [{ translateY: crowdMove }] }]}
       >
-        <Text
-          style={styles.wordmark}
-          accessibilityLabel="Streetcar"
+        <Animated.Text
           adjustsFontSizeToFit
           numberOfLines={1}
+          style={[
+            styles.wordmark,
+            { opacity: wordGone, transform: [{ translateY: wordDrop }, { scaleX: wordSX }, { scaleY: wordSY }] },
+          ]}
         >
           STREETCAR
-        </Text>
+        </Animated.Text>
+        {[-1, 1].map((side) =>
+          [0, 1].map((k) => (
+            <Animated.View
+              key={`${side}${k}`}
+              style={[
+                styles.puff,
+                {
+                  [side < 0 ? "left" : "right"]: 14 + k * 10,
+                  top: WORD_H - 8 - k * 14,
+                  opacity: Animated.multiply(puffShow, puffOn),
+                  transform: [
+                    { translateX: Animated.multiply(puffOut, side) },
+                    { rotate: `${side * (k ? 8 : -25)}deg` },
+                  ],
+                },
+              ]}
+            />
+          )),
+        )}
       </Animated.View>
+      <Animated.Image
+        source={require("../../assets/streetcar-wordcar.png")}
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel="Streetcar"
+        accessibilityIgnoresInvertColors
+        resizeMode="contain"
+        style={[
+          styles.wordcar,
+          {
+            bottom: panelH + CROWD_H - 71,
+            left: (screenWidth - 390) / 2 + 10,
+            opacity: carShow,
+            transform: [{ translateY: carLift }, { scaleX: carSX }, { scaleY: carSY }],
+          },
+        ]}
+      />
+      {/* the streetcar falling */}
+      <Animated.Image
+        source={require("../../assets/streetcar-logo.png")}
+        accessibilityIgnoresInvertColors
+        resizeMode="contain"
+        pointerEvents="none"
+        style={[styles.falling, { bottom: panelH + CROWD_H - 24 + WORD_H - 6, opacity: fallShow, transform: [{ translateY: fall }] }]}
+      />
+
+      {/* the crowd, walking by above the two buttons */}
+      {crowdIn && (
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.crowd, { bottom: panelH, opacity: brandShow, transform: [{ translateY: crowdMove }] }]}
+        >
+          <StoppingLine clock={clock} walkFrom={BRAND_IN[0]} stopAt={FALL[1]} height={170} screenWidth={screenWidth} style={{ flex: 1 }} />
+        </Animated.View>
+      )}
 
       <Animated.View
         {...hidden}
@@ -179,11 +254,14 @@ export default function Start() {
 
 const styles = StyleSheet.create({
   top: { alignItems: "center", paddingHorizontal: 24, paddingTop: 24 + 59 },
-  /* the logo: a St. Charles car in three-quarter view, drawn for this app
+  /* the streetcar that falls: the logo, a St. Charles car in three-quarter view, drawn for this app
      as one solid shape leaning forward, speed lines behind it
      (assets/streetcar-logo.png, 130 x 44), padded on the left so the
      car, not the speed lines, sits in the middle of the screen */
-  logo: { width: 130, height: 44 },
+  falling: { position: "absolute", alignSelf: "center", width: 150, height: 51 },
+  /* the streetcar with its name, its lower half behind the crowd */
+  wordcar: { position: "absolute", width: CAR_W, height: CAR_H },
+  puff: { position: "absolute", width: 20, height: 3, borderRadius: 2, backgroundColor: colors.ink },
   /* nearly the screen's width; the spacing iOS adds after the last letter
      is made up on the left, so the word sits in the middle */
   nameRow: { position: "absolute", left: 0, right: 0, alignItems: "center", paddingHorizontal: 20 },
@@ -192,7 +270,7 @@ const styles = StyleSheet.create({
      playground; shrinks a little on a narrow phone rather than wrap */
   headline: {
     alignSelf: "stretch",
-    marginTop: 30,
+    marginTop: 74,
     fontSize: 39,
     lineHeight: 41,
     fontWeight: "800",

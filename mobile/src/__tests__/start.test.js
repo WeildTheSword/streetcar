@@ -15,7 +15,7 @@ describe("the welcome screen at /start", () => {
     expect(await screen.findByRole("header", { name: "Find your path to the right job" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Get started" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "I already have an account" })).toBeOnTheScreen();
-    expect(screen.getByTestId("crowd", hidden)).toBeTruthy();
+    expect(screen.getAllByTestId("stopping-walker", hidden)).toHaveLength(7);
     expect(screen).toHavePathname("/start");
   });
 
@@ -93,7 +93,7 @@ describe("the welcome's opening", () => {
     });
 
     // Assert
-    expect(screen.queryByTestId("crowd", hidden)).toBeNull();
+    expect(screen.queryAllByTestId("stopping-walker", hidden)).toHaveLength(0);
     expect(screen.queryByRole("button", { name: "Get started" })).not.toBeOnTheScreen();
   });
 
@@ -108,7 +108,7 @@ describe("the welcome's opening", () => {
     });
 
     // Assert
-    expect(screen.getByTestId("crowd", hidden)).toBeTruthy();
+    expect(screen.getAllByTestId("stopping-walker", hidden)).toHaveLength(7);
     expect(screen.getByRole("button", { name: "Get started" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "I already have an account" })).toBeOnTheScreen();
   });
