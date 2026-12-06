@@ -6,9 +6,19 @@ const PICTURE = "A streetcar racing down its tracks and stopping, printed in dot
 const DRAWN_PICTURE = "A streetcar drawn in ink racing down its tracks and stopping";
 
 describe("the welcome screen", () => {
-  test("opening the app signed out shows only the welcome and a way on", async () => {
+  test("opening the app signed out goes straight to sign-in", async () => {
     // Arrange and Act
     await renderApp();
+
+    // Assert
+    expect(await screen.findByRole("header", { name: "Your career starts today" })).toBeOnTheScreen();
+    expect(screen.getByPlaceholderText("you@tulane.edu")).toBeOnTheScreen();
+    expect(screen).toHavePathname("/sign-in");
+  });
+
+  test("the parked welcome screen still opens at /welcome, with a way on", async () => {
+    // Arrange and Act
+    await renderApp({ url: "/welcome" });
 
     // Assert
     expect(await screen.findByRole("header", { name: "Welcome to Streetcar" })).toBeOnTheScreen();
@@ -20,7 +30,7 @@ describe("the welcome screen", () => {
 
   test("tapping continue opens a sign-in with just the form and the demo links", async () => {
     // Arrange
-    await renderApp();
+    await renderApp({ url: "/welcome" });
 
     // Act
     await fireEvent.press(await screen.findByRole("button", { name: "Continue to sign in" }));
@@ -66,7 +76,7 @@ describe("the welcome screen", () => {
     // Arrange
     jest.useFakeTimers();
     jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
-    await renderApp();
+    await renderApp({ url: "/welcome" });
     await act(async () => {});
     // the dotted picture is laid out, so its clock (and the story) can start
     await fireEvent(screen.getByLabelText(PICTURE), "layout", {
@@ -90,7 +100,7 @@ describe("the welcome screen", () => {
     // Arrange
     jest.useFakeTimers();
     jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
-    await renderApp();
+    await renderApp({ url: "/welcome" });
     await act(async () => {});
 
     // Act
@@ -149,7 +159,7 @@ describe("the welcome screen", () => {
   test("under Reduce Motion the welcome waits for a tap", async () => {
     // Arrange
     jest.useFakeTimers();
-    await renderApp();
+    await renderApp({ url: "/welcome" });
     await act(async () => {});
 
     // Act

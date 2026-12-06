@@ -355,6 +355,6 @@ describe("the auth/callback route", () => {
     await renderApp({ url: "/auth/callback" });
 
     // Assert: the start sends a signed-out user on to the welcome
-    await waitFor(() => expect(screen).toHavePathname("/welcome"));
+    await waitFor(() => expect(screen).toHavePathname("/sign-in"));
   });
 });
