@@ -166,11 +166,11 @@ export function StCharlesStreetcar({ box, still, paused, onStart, label }) {
   const SH = box ? Math.round((box.h * STAGE_SHARE) / u) : 0;
   const scene = useMemo(() => {
     if (!SH) return null;
-    const { back, front } = buildStreet(SH);
+    const { back, mid, front } = buildStreet(SH);
     const w = W * u;
     const h = SH * u;
     const both = (list) => ({ ink: record(list, INKED, u, w, h), colour: record(list, COLOR, u, w, h) });
-    return { back: both(back), car: both(buildCar(SH)), front: both(front), vp: camera(SH).vp };
+    return { back: both(back), car: both(buildCar(SH)), mid: both(mid), front: both(front), vp: camera(SH).vp };
   }, [SH, u]);
 
   useEffect(() => {
@@ -236,6 +236,8 @@ export function StCharlesStreetcar({ box, still, paused, onStart, label }) {
           >
             <Layer pictures={scene.car} colour={carColour} />
           </Animated.View>
+          {/* the nearer poles' uprights, over the car's side and wheels */}
+          <Layer pictures={scene.mid} colour={sceneColour} />
           <Layer pictures={scene.front} colour={sceneColour} />
         </Animated.View>
       </View>

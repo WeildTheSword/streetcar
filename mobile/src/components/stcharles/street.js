@@ -6,7 +6,8 @@
    mansion or two, and, nearer than the stopped car, one more pole, the
    CAR STOP sign and a big oak framing the picture.
 
-   `buildStreet(SH)` returns `{ back, front }`: `back` is drawn before the
+   `buildStreet(SH)` returns `{ back, mid, front }` (`mid`: the uprights of the
+   nearer poles, drawn again over the car): `back` is drawn before the
    streetcar, `front` after it. Both are shape lists in the format of
    ink.js, in stage units (400 wide, SH tall). */
 
@@ -171,6 +172,21 @@ function placedPole(cam, g) {
   };
 }
 
+/* just the upright of a pole, drawn again over the streetcar: a pole
+   stands between the camera and the car's left side, so wherever the two
+   overlap on the screen the pole is the nearer and hides the car's side
+   and wheels; its arms, braces and wires pass above or behind the car */
+function placedShaft(cam, g) {
+  const [x, y] = cam.at(AVENUE.poles, 0, g);
+  const top = AVENUE.wireHeight + 75;
+  const shaft = poly([-10, 0], [10, 0], [6, -top], [-6, -top]);
+  const cap = poly([-9, -top], [9, -top], [0, -top - 14]);
+  return {
+    group: [{ d: `${shaft} ${cap}`, fill: "pole", w: Math.max(3, 0.5 / g) }],
+    transform: [{ translateX: x }, { translateY: y }, { scale: g }],
+  };
+}
+
 /* ── a Garden District mansion ────────────────────────────
    Set back on the right, its long gallery front facing the avenue, so
    the front recedes toward the vanishing point. `X` is the front's
@@ -265,6 +281,7 @@ export function buildStreet(SH) {
   const Z = Z1;
   const gOf = (z) => Z / z;
   const back = [];
+  const mid = [];
   const front = [];
 
   /* sky, road, the horizon */
@@ -344,6 +361,7 @@ export function buildStreet(SH) {
     if (g < 0.045) break;
     poleGs.push(g);
     items.push({ g, shape: placedPole(cam, g) });
+    if (g >= 0.3) mid.push(placedShaft(cam, g));
   }
   /* the wires, broken at the poles so each span sorts with what is
      beside it */
@@ -403,7 +421,7 @@ export function buildStreet(SH) {
   /* the big oak at the left edge, its limbs across the top */
   front.push(...foregroundOak());
 
-  return { back, front };
+  return { back, mid, front };
 }
 
 /* the foreground oak, in stage units measured from the top of the stage,
