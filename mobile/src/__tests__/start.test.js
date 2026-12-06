@@ -178,4 +178,24 @@ describe("the log-in form", () => {
     expect(screen.queryByRole("button", { name: "Student demo" })).not.toBeOnTheScreen();
     expect(screen.queryByText("Try a demo:")).not.toBeOnTheScreen();
   });
+
+  test("has the welcome's last frame at the top, the streetcar and the seven in front of it, not the name in letters", async () => {
+    // Arrange and Act
+    await renderApp({ url: "/sign-in" });
+
+    // Assert
+    expect(await screen.findByRole("image", { name: "Streetcar" })).toBeOnTheScreen();
+    expect(screen.queryByText("STREETCAR")).not.toBeOnTheScreen();
+  });
+
+  test("its frozen frame was baked from the line as it is now (else run scripts/bake_frozen_frame.py)", () => {
+    // Arrange
+    const baked = require("../../assets/streetcar-frozen.json");
+
+    // Act
+    const bakedLine = baked.line;
+
+    // Assert
+    expect(bakedLine).toEqual(LINE);
+  });
 });

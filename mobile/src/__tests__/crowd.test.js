@@ -1,6 +1,7 @@
 import { AccessibilityInfo } from "react-native";
 import { act, render, screen } from "@testing-library/react-native";
 import { Crowd, WALKERS } from "../components/crowd";
+import { LINE } from "../components/crowd/StoppingLine";
 import { backToRealTimers, renderApp } from "../testing/renderApp";
 
 const hidden = { includeHiddenElements: true };
@@ -131,13 +132,19 @@ describe("Crowd", () => {
     }
   });
 
-  test("sign-in has the crowd walking by under its form", async () => {
-    // Arrange and Act
+  test("sign-in has people standing frozen around its form, none of them walking, nobody from the logo", async () => {
+    // Arrange
+    const inLogo = LINE.map((who) => who.id);
+
+    // Act
     await renderApp({ url: "/sign-in" });
 
     // Assert
     expect(await screen.findByRole("header", { name: "Welcome back" })).toBeOnTheScreen();
-    expect(screen.getByTestId("crowd", hidden)).toBeTruthy();
+    expect(screen.queryByTestId("crowd", hidden)).toBeNull();
+    const frozen = screen.getAllByTestId("frozen-person", hidden).map((person) => person.props.nativeID);
+    expect(frozen.length).toBeGreaterThanOrEqual(5);
+    for (const id of frozen) expect(inLogo).not.toContain(Number(id));
   });
 });
 

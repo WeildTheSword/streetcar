@@ -11,7 +11,8 @@ import {
 import { Redirect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BackButton } from "../components/BackButton";
-import { Crowd } from "../components/crowd";
+import { FrozenCrowd } from "../components/crowd/FrozenCrowd";
+import { FrozenFrame } from "../components/crowd/FrozenFrame";
 import { SOCIAL, SocialButtons } from "../components/SocialButtons";
 import { Button, ErrorText, Field } from "../components/ui";
 import { useSession } from "../lib/session";
@@ -20,14 +21,14 @@ import { colors } from "../theme";
 
 /** Log in, for someone who already has an account: reached from the
  *  welcome's "I already have an account", and where signing out lands.
- *  The form as one card, with the crowd walking by underneath it. */
+ *  The form as one card, with people standing frozen around it. */
 export default function SignIn() {
   const { session } = useSession();
   const { error, busy, pending, withProvider, withPassword } = useSignInActions();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   /* the crowd steps aside while typing: on Android the keyboard shrinks
-     the window, which would bring the walkers up over the form */
+     the window, which would bring the people up over the form */
   const [typing, setTyping] = useState(false);
 
   useEffect(() => {
@@ -43,18 +44,13 @@ export default function SignIn() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.canvas }}>
-      {/* behind the form, along the bottom: people walking by */}
-      {!typing && (
-        <View pointerEvents="none" style={styles.crowd}>
-          <Crowd count={11} height={220} style={{ flex: 1 }} />
-        </View>
-      )}
+      {/* behind the form: people standing still around it, framing it */}
+      {!typing && <FrozenCrowd />}
       <View style={styles.top}>
         <BackButton />
-        <Text style={styles.wordmark} accessibilityLabel="Streetcar">
-          STREETCAR
-        </Text>
-        {/* the same width as Back, so the wordmark sits in the middle */}
+        {/* the welcome's last frame: the streetcar and the people in front of it */}
+        <FrozenFrame />
+        {/* the same width as Back, so the streetcar sits in the middle */}
         <View style={{ width: 52 }} />
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
@@ -125,14 +121,12 @@ export default function SignIn() {
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 24, paddingBottom: 190 },
-  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 44, paddingHorizontal: 24 },
-  wordmark: { fontSize: 15, fontWeight: "800", letterSpacing: 3, color: colors.ink },
+  content: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 24, paddingTop: 24, paddingBottom: 140 },
+  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 44, paddingHorizontal: 24, paddingTop: 4 },
   title: { fontSize: 30, fontWeight: "800", letterSpacing: -0.8, color: colors.ink },
   sub: { marginTop: 4, marginBottom: 14, fontSize: 15, lineHeight: 21, color: colors.muted },
   /* tall enough that the highest-walking head (power2.in puts a few up
      about 120 pt) still clears the top of the strip */
-  crowd: { position: "absolute", left: 0, right: 0, bottom: -120, height: 340 },
   card: {
     backgroundColor: colors.surface,
     borderRadius: 24,
