@@ -1,7 +1,8 @@
 import { useCallback } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Body, Card, Eyebrow, Loadable, Screen, Title, styles as ui } from "../../components/ui";
+import { Body, Card, Eyebrow, Loadable, Screen, styles as ui } from "../../components/ui";
+import { PathDeck } from "../../components/PathDeck";
 import { api } from "../../lib/api";
 import { useLoad } from "../../lib/useLoad";
 import { useSession } from "../../lib/session";
@@ -20,33 +21,8 @@ export default function StudentHome() {
           <>
             <Body muted>Welcome back, {session.displayName.split(" ")[0]}.</Body>
 
-            <Card>
-              <Eyebrow>Target role</Eyebrow>
-              <View style={ui.row}>
-                <Title style={{ flex: 1 }}>{s.targetRole}</Title>
-                <View style={styles.match}>
-                  <Text style={styles.matchValue}>{s.matchPercent}%</Text>
-                  <Text style={styles.matchLabel}>match</Text>
-                </View>
-              </View>
-              <View style={styles.bar}>
-                <View style={[styles.barFill, { width: `${s.matchPercent}%` }]} />
-              </View>
-              <Body muted style={{ marginTop: 10 }}>{s.matchBasis}</Body>
-              <Text style={styles.source}>{s.matchSource}</Text>
-            </Card>
-
-            {s.adjacentPaths?.length > 0 && (
-              <Card>
-                <Eyebrow>Adjacent paths</Eyebrow>
-                {s.adjacentPaths.map((p) => (
-                  <View key={p.title} style={[ui.row, { paddingVertical: 6 }]}>
-                    <Body style={{ flex: 1 }}>{p.title}</Body>
-                    <Text style={styles.fit}>{p.fitPercent}%</Text>
-                  </View>
-                ))}
-              </Card>
-            )}
+            {/* the target role and the paths next to it, one card at a time */}
+            <PathDeck portal={s} />
 
             {s.weeklyActions?.length > 0 && (
               <Card>

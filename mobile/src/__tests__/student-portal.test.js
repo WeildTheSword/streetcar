@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { STUDENT, json, mockApi, renderApp } from "../testing/renderApp";
 
 const PORTAL = {
@@ -84,5 +84,59 @@ describe("Student portal", () => {
     // Assert
     expect(await screen.findByText("Investment Banking Analyst")).toBeOnTheScreen();
     expect(screen.queryByText(UNREACHABLE)).not.toBeOnTheScreen();
+  });
+});
+
+describe("the deck of paths at the top of the portal", () => {
+  const PATHS = {
+    ...PORTAL,
+    targetRole: "Investment Banker",
+    matchPercent: 87,
+    adjacentPaths: [
+      { title: "Hedge Fund Research", fitPercent: 58 },
+      { title: "Private Equity Analyst", fitPercent: 79 },
+      { title: "Corporate Strategy", fitPercent: 64 },
+      { title: "M&A Consultant", fitPercent: 71 },
+    ],
+  };
+  const top = () => within(screen.getByTestId("path-card-top")).getByRole("header").props.children;
+  const swipe = () => fireEvent(screen.getByLabelText("Career paths"), "accessibilityAction", { nativeEvent: { actionName: "increment" } });
+
+  test("opens on the target role, its match and why", async () => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json(PATHS) });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByTestId("path-card-top");
+
+    // Assert
+    expect(top()).toBe("Investment Banker");
+    expect(within(screen.getByTestId("path-card-top")).getByText("87%")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("path-card-top")).getByText("Matched on coursework and GPA.")).toBeOnTheScreen();
+  });
+
+  test("each swipe brings up the path next closest to it in match, and after the last comes the target again", async () => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json(PATHS) });
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByTestId("path-card-top");
+    const seen = [top()];
+
+    // Act
+    for (let i = 0; i < 5; i += 1) {
+      await act(async () => swipe());
+      seen.push(top());
+    }
+
+    // Assert
+    expect(seen).toEqual([
+      "Investment Banker",
+      "Private Equity Analyst",
+      "M&A Consultant",
+      "Corporate Strategy",
+      "Hedge Fund Research",
+      "Investment Banker",
+    ]);
   });
 });
