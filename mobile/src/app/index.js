@@ -6,7 +6,7 @@ import { colors } from "../theme";
 
 /**
  * Sends a signed-in user to their own side, and everyone else to the welcome at
- * /start, which opens on "Your career starts today", then "Find your path to the job", and offers "Get started" or
+ * /start, which opens on "Your career starts today", then "Find your path to the right job", and offers "Get started" or
  * "I already have an account" (SCRUM-143; the older opening animations are parked
  * at /welcome, which nothing leads to). A role with no side stays here: RoleTabs
  * would send it straight back.

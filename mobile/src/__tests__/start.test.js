@@ -11,7 +11,7 @@ describe("the welcome screen at /start", () => {
     await renderApp();
 
     // Assert
-    expect(await screen.findByRole("header", { name: "Find your path to the job" })).toBeOnTheScreen();
+    expect(await screen.findByRole("header", { name: "Find your path to the right job" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Get started" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "I already have an account" })).toBeOnTheScreen();
     expect(screen.getByTestId("crowd", hidden)).toBeTruthy();
@@ -125,7 +125,7 @@ describe("the welcome's opening", () => {
     // Assert
     expect(screen.queryByTestId("headline-opening", hidden)).toBeNull();
     expect(screen.queryAllByRole("header", { name: "Your career starts today", ...hidden })).toHaveLength(0);
-    expect(screen.getAllByRole("header", { name: "Find your path to the job" })).toHaveLength(1);
+    expect(screen.getAllByRole("header", { name: "Find your path to the right job" })).toHaveLength(1);
   });
 });
 

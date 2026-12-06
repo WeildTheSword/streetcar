@@ -14,12 +14,14 @@ import { colors } from "../theme";
    line in the middle of it (YOUR CAREER STARTS, turned over to TODAY.,
    which echoes). Once it has finished it rises towards the top, fading,
    as the welcome comes in: the Streetcar name and its own headline at
-   the top (FIND YOUR PATH TO THE JOB., so the line is not said twice),
+   the top (FIND YOUR PATH TO THE RIGHT JOB., so the line is not said twice),
    the crowd walking up from below, and the two ways on at the bottom.
    Nothing is there to see, touch or hear before that. */
 const ENTER_MS = 750;
 /* where the crowd stands, pt from its resting place, as it comes in */
 const CROWD_FROM = 160;
+/* the crowd's strip, the people standing in it */
+const CROWD_H = 160;
 /* the brand's ease-out */
 const EASE_OUT = Easing.bezier(0.16, 1, 0.3, 1);
 
@@ -108,9 +110,22 @@ export default function Start() {
           resizeMode="contain"
           style={styles.lockup}
         />
-        <Text accessibilityRole="header" accessibilityLabel="Find your path to the job" style={styles.headline}>
-          {"FIND YOUR PATH\nTO THE JOB."}
+        <Text
+          accessibilityRole="header"
+          accessibilityLabel="Find your path to the right job"
+          adjustsFontSizeToFit
+          numberOfLines={2}
+          style={styles.headline}
+        >
+          {"FIND YOUR PATH\nTO THE RIGHT JOB."}
         </Text>
+      </Animated.View>
+
+      {/* the line under the headline, down just over the crowd's heads */}
+      <Animated.View
+        {...hidden}
+        style={[styles.subRow, { bottom: panelH + CROWD_H + 14, opacity: bottomShow, transform: [{ translateY: bottomMove }] }]}
+      >
         <Text style={styles.sub}>Courses, skills and advisors for Tulane students, in one place.</Text>
       </Animated.View>
 
@@ -159,11 +174,12 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: colors.ink,
   },
-  sub: { marginTop: 14, maxWidth: 300, fontSize: 16, lineHeight: 23, textAlign: "center", color: colors.muted },
+  subRow: { position: "absolute", left: 0, right: 0, alignItems: "center", paddingHorizontal: 24 },
+  sub: { maxWidth: 300, fontSize: 16, lineHeight: 23, textAlign: "center", color: colors.muted },
   /* people side by side, the bottoms of their pictures standing right on
      the buttons' panel (bottom is set to its height), well clear of the
      line above; a little taller than the walkers, for the bob of a step */
-  crowd: { position: "absolute", left: 0, right: 0, height: 160 },
+  crowd: { position: "absolute", left: 0, right: 0, height: CROWD_H },
   bottom: {
     position: "absolute",
     left: 0,
