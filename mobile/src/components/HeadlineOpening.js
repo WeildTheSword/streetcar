@@ -17,24 +17,28 @@ import { colors } from "../theme";
    Then `onDone` says the screen can move on. Under Reduce Motion it is
    called at once. */
 
+/* the whole opening's speed: its timings below are as first designed,
+   each multiplied by this (0.7 plays it 30% faster) */
+const TEMPO = 0.7;
+const t = (ms) => Math.round(ms * TEMPO);
 /* when each popped word starts, ms from mount */
-const WORDS_AT = [250, 560, 870];
-const POP_MS = 460;
+const WORDS_AT = [250, 560, 870].map(t);
+const POP_MS = t(460);
 /* the turn: the words go over the top one after another, and TODAY.
    comes up behind them */
-const TURN_AT = 1750;
-const TURN_STAGGER_MS = 80;
-const TURN_OUT_MS = 420;
-const TODAY_AT = 1980;
-const TODAY_MS = 560;
+const TURN_AT = t(1750);
+const TURN_STAGGER_MS = t(80);
+const TURN_OUT_MS = t(420);
+const TODAY_AT = t(1980);
+const TODAY_MS = t(560);
 /* the echo: copies swell out of TODAY. one after another */
-const ECHO_AT = 2480;
+const ECHO_AT = t(2480);
 const ECHOES = 3;
-const ECHO_STAGGER_MS = 150;
-const ECHO_MS = 900;
+const ECHO_STAGGER_MS = t(150);
+const ECHO_MS = t(900);
 /* TODAY. holds the screen alone a moment once the last echo has
-   faded (about 3.7 s), then the screen moves on */
-const HOLD_MS = 350;
+   faded, then the screen moves on */
+const HOLD_MS = 50;
 export const OPENING_MS = ECHO_AT + (ECHOES - 1) * ECHO_STAGGER_MS + ECHO_MS + HOLD_MS;
 
 /* a pop that overshoots and settles */

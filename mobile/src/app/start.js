@@ -28,16 +28,17 @@ import { colors } from "../theme";
    Nothing is there to see, touch or hear before that. Under Reduce
    Motion it goes straight to how it ends. */
 /* the welcome's beats, ms after the opening has finished */
-const OPENING_OUT = [0, 400];
-const BRAND_IN = [700, 1400];
+/* TODAY. rising and fading away, quickly */
+const OPENING_OUT = [0, 200];
+const BRAND_IN = [350, 1050];
 /* the drop: falling, gathering speed; the landing squashes the word */
-const FALL = [840, 1400];
+const FALL = [490, 1050];
 /* the headline's two lines, each from its own side, quick, landing with the car */
 const HEAD_IN = [FALL[1] - 260, FALL[1]];
-const SMUSH = [1400, 1620];
-const PUFF = [1420, 1870];
+const SMUSH = [1050, 1270];
+const PUFF = [1070, 1520];
 /* the spring back up as the streetcar: over-tall, under, over, settled */
-const SPRING_AT = [1520, 1790, 1990, 2170, 2420];
+const SPRING_AT = [1170, 1440, 1640, 1820, 2070];
 /* the two ways on surge up with the car, in place as it lands */
 const BOTTOM_IN = [FALL[1] - 180, FALL[1] + 120];
 /* the crowd is already walking when it comes in: its walk is read from
