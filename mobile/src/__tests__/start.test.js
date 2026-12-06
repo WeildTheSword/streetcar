@@ -1,6 +1,7 @@
 import { AccessibilityInfo } from "react-native";
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import { OPENING_MS } from "../components/HeadlineOpening";
+import { ENTER_MS } from "../app/start";
 import { STUDENT, backToRealTimers, json, mockApi, renderApp } from "../testing/renderApp";
 
 const hidden = { includeHiddenElements: true };
@@ -11,7 +12,7 @@ describe("the welcome screen at /start", () => {
     await renderApp();
 
     // Assert
-    expect(await screen.findByRole("header", { name: "Find your path to the right job" })).toBeOnTheScreen();
+    expect(await screen.findByRole("header", { name: "Streetcar. Find your path to the right job." })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Get started" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "I already have an account" })).toBeOnTheScreen();
     expect(screen.getByTestId("crowd", hidden)).toBeTruthy();
@@ -96,14 +97,14 @@ describe("the welcome's opening", () => {
     expect(screen.queryByRole("button", { name: "Get started" })).not.toBeOnTheScreen();
   });
 
-  test("once the headline has finished, the crowd and the two buttons come in", async () => {
+  test("once the headline and the streetcar have passed, the crowd and the two buttons are in", async () => {
     // Arrange
     await renderApp({ url: "/start" });
     await act(async () => {});
 
     // Act
     await act(async () => {
-      jest.advanceTimersByTime(OPENING_MS + 1000);
+      jest.advanceTimersByTime(OPENING_MS + ENTER_MS + 100);
     });
 
     // Assert
@@ -119,13 +120,13 @@ describe("the welcome's opening", () => {
 
     // Act
     await act(async () => {
-      jest.advanceTimersByTime(OPENING_MS + 2000);
+      jest.advanceTimersByTime(OPENING_MS + ENTER_MS + 1000);
     });
 
     // Assert
     expect(screen.queryByTestId("headline-opening", hidden)).toBeNull();
     expect(screen.queryAllByRole("header", { name: "Your career starts today", ...hidden })).toHaveLength(0);
-    expect(screen.getAllByRole("header", { name: "Find your path to the right job" })).toHaveLength(1);
+    expect(screen.getAllByRole("header", { name: "Streetcar. Find your path to the right job." })).toHaveLength(1);
   });
 });
 
