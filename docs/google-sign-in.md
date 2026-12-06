@@ -48,6 +48,11 @@ only in the dashboard named.
 - **URL Configuration**: Site URL `https://streetcar-nola.vercel.app`; Redirect URLs
   `https://streetcar-nola.vercel.app/auth/callback`, `http://localhost:5173/auth/callback` and
   `http://localhost:5174/auth/callback`. A `redirect_to` that is not listed falls back to the Site URL.
+- **URL Configuration, for the phone app** (`mobile/`): two more Redirect URLs.
+  `streetcar://auth/callback` is the way back into an installed build, and `exp://**` covers Expo Go
+  during development, whose address changes with the machine and network it runs on. Without them the
+  browser does not return to the app: Supabase treats the `redirect_to` as unlisted and lands the
+  in-app browser on the Site URL, the website, instead.
 - **JWT signing keys**: the project signs with an asymmetric ES256 key, so the JWKS endpoint lists a
   public key. Check it with `curl https://<project-ref>.supabase.co/auth/v1/.well-known/jwks.json`; an
   empty `keys` array means the project is still on the legacy shared secret and every token is rejected.
@@ -56,5 +61,7 @@ only in the dashboard named.
 
 **Hosts**
 - Vercel (Production): `VITE_SUPABASE_URL`, which turns the "Continue with Google" button on.
+- The phone app: `EXPO_PUBLIC_SUPABASE_URL`, read from `mobile/.env` (see `mobile/.env.example`). It
+  turns the phone's Google and Apple buttons on; without it they stay hidden.
 - Render: `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` (see
   `backend/.env.example` and `docs/deployment.md`).

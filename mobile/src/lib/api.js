@@ -62,6 +62,7 @@ export async function request(path, { method = "GET", body } = {}) {
 export const api = {
   signIn: (email, password) =>
     request("/auth/login", { method: "POST", body: { email: email.trim(), password } }),
+  me: () => request("/auth/me"),
   student: (id) => request(`/students/${id}`),
   advisorDashboard: (id) => request(`/advisors/${id}/dashboard`),
   courses: () => request("/courses"),
