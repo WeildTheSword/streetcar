@@ -1,4 +1,4 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { APPLE_SIGN_IN_ENABLED, GOOGLE_SIGN_IN_ENABLED } from "../lib/googleSignIn";
 import { colors } from "../theme";
@@ -8,7 +8,14 @@ import { colors } from "../theme";
    the App Store asks */
 export const SOCIAL = [
   { provider: "apple", name: "Apple", icon: "apple", size: 21, on: APPLE_SIGN_IN_ENABLED },
-  { provider: "google", name: "Google", icon: "google", size: 18, on: GOOGLE_SIGN_IN_ENABLED },
+  /* Google's own four-colour G, as its sign-in branding asks */
+  {
+    provider: "google",
+    name: "Google",
+    image: require("../../assets/google-g.png"),
+    size: 18,
+    on: GOOGLE_SIGN_IN_ENABLED,
+  },
 ].filter((way) => way.on);
 
 /** "Continue with Apple" and "Continue with Google", one under the other.
@@ -28,6 +35,8 @@ export function SocialButtons({ busy, pending, onPress, style }) {
         >
           {pending === way.provider ? (
             <ActivityIndicator color={colors.ink} />
+          ) : way.image ? (
+            <Image source={way.image} style={{ width: way.size, height: way.size }} />
           ) : (
             <FontAwesome name={way.icon} size={way.size} color={colors.ink} />
           )}

@@ -18,7 +18,7 @@ describe("the welcome screen", () => {
     expect(screen).toHavePathname("/welcome");
   });
 
-  test("tapping continue opens a sign-in with just the form and the demo links", async () => {
+  test("tapping continue opens the log-in form", async () => {
     // Arrange
     await renderApp({ url: "/welcome" });
 
@@ -28,8 +28,8 @@ describe("the welcome screen", () => {
     // Assert
     expect(await screen.findByPlaceholderText("you@tulane.edu")).toBeOnTheScreen();
     expect(screen.getByPlaceholderText("Password")).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "Student demo" })).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "Advisor demo" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Log in" })).toBeOnTheScreen();
+    expect(screen.queryByText("Try a demo:")).not.toBeOnTheScreen();
     expect(screen.queryByText("Tulane University Pilot")).not.toBeOnTheScreen();
     expect(screen.queryByText(/Server:/)).not.toBeOnTheScreen();
     expect(screen).toHavePathname("/sign-in");

@@ -58,21 +58,6 @@ describe("the welcome screen at /start", () => {
     expect(screen).toHavePathname("/start");
   });
 
-  test("a demo link on the welcome signs that account in", async () => {
-    // Arrange
-    mockApi({
-      "POST /auth/login": json(STUDENT),
-      "GET /students/morgan": json({ targetRole: "Investment Banking Analyst", matchPercent: 82 }),
-    });
-    await renderApp({ url: "/start" });
-
-    // Act
-    await fireEvent.press(await screen.findByRole("button", { name: "Student demo" }));
-
-    // Assert
-    expect(await screen.findByText("Investment Banking Analyst")).toBeOnTheScreen();
-  });
-
   test("a signed-in user skips the welcome", async () => {
     // Arrange
     mockApi({ "GET /students/morgan": json({ targetRole: "Investment Banking Analyst", matchPercent: 82 }) });
@@ -140,5 +125,17 @@ describe("the welcome's opening", () => {
     // Assert
     expect(screen.queryByTestId("headline-opening", hidden)).toBeNull();
     expect(screen.getAllByRole("header", { name: "Your career starts today" })).toHaveLength(1);
+  });
+});
+
+describe("the log-in form", () => {
+  test("has no demo links", async () => {
+    // Arrange and Act
+    await renderApp({ url: "/sign-in" });
+
+    // Assert
+    expect(await screen.findByRole("header", { name: "Welcome back" })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Student demo" })).not.toBeOnTheScreen();
+    expect(screen.queryByText("Try a demo:")).not.toBeOnTheScreen();
   });
 });

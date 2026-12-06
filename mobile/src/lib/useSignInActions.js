@@ -1,13 +1,6 @@
 import { useRef, useState } from "react";
 import { useSession } from "./session";
 
-/* the two demo accounts DEMO.md describes, signed into with one tap */
-export const DEMO = [
-  { label: "Student demo", email: "morgan@tulane.edu" },
-  { label: "Advisor demo", email: "bill.hudlow@tulane.edu" },
-];
-export const DEMO_PASSWORD = "streetcar";
-
 /** Signing in from a screen: by password or through Apple or Google, one
  *  attempt at a time, with what went wrong to show. `pending` is the
  *  provider being signed in with. */

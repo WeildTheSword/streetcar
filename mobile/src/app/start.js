@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Animated, Easing, Image, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Redirect, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Crowd } from "../components/crowd";
 import { HeadlineOpening } from "../components/HeadlineOpening";
-import { Button, ErrorText } from "../components/ui";
+import { Button } from "../components/ui";
 import { useSession } from "../lib/session";
-import { DEMO, DEMO_PASSWORD, useSignInActions } from "../lib/useSignInActions";
 import { colors } from "../theme";
 
 /* The welcome, where a signed-out person lands.
@@ -26,7 +25,6 @@ const EASE_OUT = Easing.bezier(0.16, 1, 0.3, 1);
 /** The welcome: "Get started" to make an account, or log in. */
 export default function Start() {
   const { session } = useSession();
-  const { error, busy, withPassword } = useSignInActions();
   const { height: screenHeight } = useWindowDimensions();
   /* 0 while the opening plays, 1 once the welcome is in */
   const [reveal] = useState(() => new Animated.Value(0));
@@ -125,22 +123,6 @@ export default function Start() {
           onPress={() => router.push("/sign-in")}
           style={[styles.big, styles.outline]}
         />
-        <ErrorText>{error}</ErrorText>
-        <View style={styles.demo}>
-          <Text style={styles.demoLabel}>Try a demo:</Text>
-          {DEMO.map((account) => (
-            <Pressable
-              key={account.email}
-              disabled={busy}
-              accessibilityRole="button"
-              accessibilityLabel={account.label}
-              hitSlop={8}
-              onPress={() => withPassword(account.email, DEMO_PASSWORD)}
-            >
-              <Text style={styles.demoLink}>{account.label.replace(" demo", "")}</Text>
-            </Pressable>
-          ))}
-        </View>
       </Animated.View>
 
       {/* over everything until the welcome is in: the opening */}
@@ -188,7 +170,4 @@ const styles = StyleSheet.create({
   },
   big: { paddingVertical: 17, borderRadius: 14 },
   outline: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: "#e2e1dc" },
-  demo: { flexDirection: "row", justifyContent: "center", gap: 14, paddingTop: 4 },
-  demoLabel: { fontSize: 13, color: colors.muted2 },
-  demoLink: { fontSize: 13, fontWeight: "600", color: colors.burgundy },
 });
