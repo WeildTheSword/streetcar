@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Image, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Animated, Easing, Image, StyleSheet, Text, useWindowDimensions } from "react-native";
 import { Redirect, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Crowd } from "../components/crowd";
@@ -13,7 +13,8 @@ import { colors } from "../theme";
    The entrance: HeadlineOpening has the screen to itself and plays the
    line in the middle of it (YOUR CAREER STARTS, turned over to TODAY.,
    which echoes). Once it has finished it rises towards the top, fading,
-   as the welcome comes in: the Streetcar name and the line at the top,
+   as the welcome comes in: the Streetcar name and its own headline at
+   the top (FIND YOUR PATH TO THE JOB., so the line is not said twice),
    the crowd walking up from below, and the two ways on at the bottom.
    Nothing is there to see, touch or hear before that. */
 const ENTER_MS = 750;
@@ -98,21 +99,20 @@ export default function Start() {
       )}
 
       <Animated.View {...hidden} style={[styles.top, { opacity: topShow, transform: [{ translateY: topMove }] }]}>
-        <View style={styles.brand}>
-          <Image
-            source={require("../../assets/streetcar-icon.png")}
-            accessibilityIgnoresInvertColors
-            resizeMode="contain"
-            style={styles.mark}
-          />
-          <Text style={styles.wordmark} accessibilityLabel="Streetcar">
-            STREETCAR
-          </Text>
-        </View>
-        <Text accessibilityRole="header" accessibilityLabel="Your career starts today" style={styles.headline}>
-          {"YOUR CAREER\nSTARTS TODAY."}
+        <Image
+          source={require("../../assets/streetcar-icon.png")}
+          accessibilityIgnoresInvertColors
+          resizeMode="contain"
+          style={styles.mark}
+        />
+        {/* the name right over the headline, as its kicker */}
+        <Text style={styles.wordmark} accessibilityLabel="Streetcar">
+          STREETCAR
         </Text>
-        <Text style={styles.sub}>See the courses and skills that get you to the job you want.</Text>
+        <Text accessibilityRole="header" accessibilityLabel="Find your path to the job" style={styles.headline}>
+          {"FIND YOUR PATH\nTO THE JOB."}
+        </Text>
+        <Text style={styles.sub}>Courses, skills and advisors for Tulane students, in one place.</Text>
       </Animated.View>
 
       <Animated.View
@@ -146,12 +146,11 @@ const styles = StyleSheet.create({
   top: { alignItems: "center", paddingHorizontal: 24, paddingTop: 28 },
   /* the logo: a St. Charles car in three-quarter view, drawn for this app
      as one solid shape leaning forward, speed lines behind it
-     (assets/streetcar-icon.png, 140 x 60), the name under it */
-  brand: { alignItems: "center", gap: 8 },
-  mark: { width: 140, height: 60 },
-  wordmark: { fontSize: 15, fontWeight: "800", letterSpacing: 3, color: colors.ink },
+     (assets/streetcar-icon.png, 140 x 60, shown smaller) */
+  mark: { width: 98, height: 42 },
+  wordmark: { marginTop: 34, fontSize: 15, fontWeight: "800", letterSpacing: 3, color: colors.ink },
   headline: {
-    marginTop: 36,
+    marginTop: 10,
     fontSize: 44,
     lineHeight: 46,
     fontWeight: "800",
