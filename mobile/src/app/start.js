@@ -38,8 +38,8 @@ const SMUSH = [1400, 1620];
 const PUFF = [1420, 1870];
 /* the spring back up as the streetcar: over-tall, under, over, settled */
 const SPRING_AT = [1520, 1790, 1990, 2170, 2420];
-/* the two ways on surge up as the car lands */
-const BOTTOM_IN = [1400, 1900];
+/* the two ways on surge up with the car, in place as it lands */
+const BOTTOM_IN = [FALL[1] - 180, FALL[1] + 120];
 /* the crowd is already walking when it comes in: its walk is read from
    this long before the clock starts */
 const WALKING_SINCE = -2000;
@@ -136,7 +136,7 @@ export default function Start() {
   /* the name with the people, then the two ways on */
   const brandShow = beat(BRAND_IN, [0, 1]);
   const crowdMove = beat(BRAND_IN, [CROWD_FROM, 0]);
-  const bottomShow = beat(BOTTOM_IN, [0, 1]);
+  const bottomShow = clock.interpolate({ inputRange: [BOTTOM_IN[0], BOTTOM_IN[0] + 100], outputRange: [0, 1], extrapolate: "clamp" });
   const bottomMove = beat(BOTTOM_IN, [80, 0], Easing.out(Easing.back(1.4)));
   const hidden = {
     accessibilityElementsHidden: !revealed,

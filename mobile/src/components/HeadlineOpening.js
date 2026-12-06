@@ -32,9 +32,9 @@ const ECHO_AT = 2480;
 const ECHOES = 3;
 const ECHO_STAGGER_MS = 150;
 const ECHO_MS = 900;
-/* TODAY. holds the screen alone for a second once the last echo has
+/* TODAY. holds the screen alone a moment once the last echo has
    faded (about 3.7 s), then the screen moves on */
-const HOLD_MS = 1000;
+const HOLD_MS = 350;
 export const OPENING_MS = ECHO_AT + (ECHOES - 1) * ECHO_STAGGER_MS + ECHO_MS + HOLD_MS;
 
 /* a pop that overshoots and settles */

@@ -31,10 +31,10 @@ const STEP = 66;
 const FIRST = -30;
 /* how far down the strip their pictures start */
 const DROP = 20;
-/* a brisk pace, as a multiple of the walk cycle's own */
-const SPEED = 1.1;
-/* pt a second at that pace */
-const PACE = 71;
+/* a quick pace, as a multiple of the walk cycle's own */
+const SPEED = 1.6;
+/* pt a second at that pace, the stride kept in step with it */
+const PACE = 103;
 /* ms between the samples of the stride, and for the settle once stopped */
 const SAMPLE_MS = 30;
 const SETTLE_MS = 160;
