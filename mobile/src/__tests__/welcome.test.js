@@ -1,6 +1,6 @@
 import { AccessibilityInfo } from "react-native";
 import { act, fireEvent, screen } from "@testing-library/react-native";
-import { STUDENT, json, mockApi, renderApp } from "../testing/renderApp";
+import { STUDENT, json, mockApi, renderApp, backToRealTimers } from "../testing/renderApp";
 
 describe("the welcome screen", () => {
   test("opening the app signed out shows only the welcome and a way on", async () => {
@@ -74,7 +74,7 @@ describe("the welcome screen", () => {
 
     // Assert
     expect(screen).toHavePathname("/sign-in");
-    jest.useRealTimers();
+    await backToRealTimers();
   });
 
   test("under Reduce Motion the welcome waits for a tap", async () => {
@@ -91,6 +91,6 @@ describe("the welcome screen", () => {
     // Assert
     expect(screen).toHavePathname("/welcome");
     expect(screen.getByRole("header", { name: "Welcome to Streetcar" })).toBeOnTheScreen();
-    jest.useRealTimers();
+    await backToRealTimers();
   });
 });

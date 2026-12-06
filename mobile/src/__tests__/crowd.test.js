@@ -1,7 +1,7 @@
 import { AccessibilityInfo } from "react-native";
 import { act, render, screen } from "@testing-library/react-native";
 import { Crowd } from "../components/Crowd";
-import { renderApp } from "../testing/renderApp";
+import { backToRealTimers, renderApp } from "../testing/renderApp";
 
 describe("Crowd", () => {
   afterEach(() => jest.restoreAllMocks());
@@ -32,8 +32,8 @@ describe("Crowd", () => {
 
 describe("the sign-in entrance", () => {
   beforeEach(() => jest.useFakeTimers());
-  afterEach(() => {
-    jest.useRealTimers();
+  afterEach(async () => {
+    await backToRealTimers();
     jest.restoreAllMocks();
   });
 

@@ -1,4 +1,5 @@
 import * as SecureStore from "expo-secure-store";
+import { cleanup } from "@testing-library/react-native";
 import { renderRouter } from "expo-router/testing-library";
 
 const STORAGE_KEY = "streetcar.session";
@@ -67,4 +68,13 @@ export async function renderApp({ session = null, url = "/" } = {}) {
 /** The session the keychain holds now, or null. */
 export async function savedSession() {
   return JSON.parse((await SecureStore.getItemAsync(STORAGE_KEY)) ?? "null");
+}
+
+/** Back to real timers after a test that rendered the app under fake ones.
+ *  The app is unmounted first, while the fake timers are still in place: on
+ *  Node 22 (CI's), unmounting it after the switch leaves the next hook hanging
+ *  until it times out. */
+export async function backToRealTimers() {
+  await cleanup();
+  jest.useRealTimers();
 }
