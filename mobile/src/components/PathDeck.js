@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { Animated, PanResponder, StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Animated, Image, PanResponder, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { colors } from "../theme";
+import { PEOPLE } from "./crowd/people";
+import { TINTS } from "./crowd/tints";
 
 /* ══ PathDeck ════════════════════════════════════════════
    The student's target role and the paths next to it as a deck of
@@ -20,7 +21,7 @@ const FLING_VX = 0.6;
 const SHOWN = 3;
 const BEHIND_Y = 12;
 const BEHIND_SCALE = 0.05;
-const CARD_H = 320;
+const CARD_H = 262;
 
 /** The paths in the order the deck deals them: the target first, then
  *  each adjacent path by how close its match is to the target's. */
@@ -76,6 +77,7 @@ export function PathDeck({ portal }) {
   const top = cards[at];
 
   return (
+    <>
     <View
       accessible
       accessibilityRole="adjustable"
@@ -119,6 +121,39 @@ export function PathDeck({ portal }) {
         })
         .reverse()}
     </View>
+    {/* why, in one quiet line under the deck */}
+    <Text testID="path-why" style={styles.why} numberOfLines={2}>
+      {top.target ? top.body : `${Math.abs(cards[0].percent - top.percent)} points from your target role, with skills that carry over.`}
+    </Text>
+    </>
+  );
+}
+
+/* who stands for each role: someone who looks the part, from the walkers
+   whose skin can be coloured; any other role takes one in turn */
+const ROLE_PEOPLE = {
+  "Investment Banker": 13,
+  "Investment Banking Analyst": 13,
+  "Private Equity Analyst": 44,
+  "M&A Consultant": 20,
+  "Corporate Strategy": 37,
+  "Hedge Fund Research": 54,
+};
+const ANYONE = [13, 44, 20, 37, 54];
+/* the part of a 240 x 324 drawing that is head and shoulders */
+const HEAD = { x: 40, y: 30, size: 170 };
+const BADGE = 52;
+
+/** Someone who looks the part, head and shoulders, their skin the card's pastel. */
+function Person({ id, tint }) {
+  const k = BADGE / HEAD.size;
+  const place = { position: "absolute", left: -HEAD.x * k, top: -HEAD.y * k, width: 240 * k, height: 324 * k };
+  const person = PEOPLE.find((p) => p.id === id);
+  return (
+    <View testID="path-person" style={[styles.badge, { backgroundColor: tint }]}>
+      <Image source={person.picture} style={place} accessibilityIgnoresInvertColors />
+      {TINTS[id] && <Image source={TINTS[id].skin} style={[place, { tintColor: tint }]} accessibilityIgnoresInvertColors />}
+    </View>
   );
 }
 
@@ -126,17 +161,13 @@ function Card({ card, count }) {
   return (
     <>
       <View style={styles.head}>
-        <View style={[styles.icon, { backgroundColor: card.tint }]}>
-          <Ionicons name={card.target ? "flag" : "git-branch"} size={26} color={colors.ink} />
-        </View>
+        <Person id={ROLE_PEOPLE[card.title] ?? ANYONE[card.n % ANYONE.length]} tint={card.tint} />
         <Text style={styles.eyebrow}>{card.target ? "Your target role" : "Next closest path"}</Text>
-        <Text style={styles.count}>
-          {card.n + 1} / {count}
-        </Text>
       </View>
       <Text accessibilityRole="header" style={styles.title} numberOfLines={2}>
         {card.title}
       </Text>
+      <View style={{ flex: 1 }} />
       <View style={styles.matchRow}>
         <Text style={styles.percent}>{card.percent}%</Text>
         <Text style={styles.matchWord}>match</Text>
@@ -144,21 +175,18 @@ function Card({ card, count }) {
       <View style={styles.bar}>
         <View style={[styles.fill, { width: `${card.percent}%`, backgroundColor: card.target ? colors.green : colors.ink }]} />
       </View>
-      <Text style={styles.body} numberOfLines={3}>
-        {card.body}
-      </Text>
-      <View style={{ flex: 1 }} />
-      {card.source ? <Text style={styles.source}>{card.source}</Text> : null}
-      <View style={styles.hint}>
-        <Text style={styles.hintText}>Swipe for the next closest path</Text>
-        <Ionicons name="arrow-forward" size={14} color={colors.muted2} />
+      {/* where this card is in the deck */}
+      <View style={styles.dots}>
+        {Array.from({ length: count }, (_, i) => (
+          <View key={i} style={[styles.dot, i === card.n && styles.dotOn]} />
+        ))}
       </View>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  deck: { marginBottom: 6 },
+  deck: {},
   card: {
     position: "absolute",
     left: 0,
@@ -176,17 +204,16 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   head: { flexDirection: "row", alignItems: "center", gap: 12 },
-  icon: { width: 48, height: 48, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  badge: { width: BADGE, height: BADGE, borderRadius: BADGE / 2, overflow: "hidden" },
   eyebrow: { flex: 1, fontSize: 13, fontWeight: "600", color: colors.muted },
-  count: { fontSize: 13, color: colors.muted2, fontVariant: ["tabular-nums"] },
-  title: { marginTop: 16, fontSize: 26, lineHeight: 30, fontWeight: "800", letterSpacing: -0.6, color: colors.ink },
+  title: { marginTop: 14, fontSize: 26, lineHeight: 30, fontWeight: "800", letterSpacing: -0.6, color: colors.ink },
   matchRow: { flexDirection: "row", alignItems: "baseline", gap: 6, marginTop: 6 },
   percent: { fontSize: 40, fontWeight: "800", letterSpacing: -1, color: colors.ink, fontVariant: ["tabular-nums"] },
   matchWord: { fontSize: 15, color: colors.muted },
   bar: { height: 6, borderRadius: 3, backgroundColor: "#eeede9", overflow: "hidden", marginTop: 4 },
   fill: { height: "100%", borderRadius: 3 },
-  body: { marginTop: 12, fontSize: 15, lineHeight: 21, color: colors.ink2 },
-  source: { fontSize: 12, color: colors.muted2, marginBottom: 8 },
-  hint: { flexDirection: "row", alignItems: "center", gap: 6 },
-  hintText: { fontSize: 13, color: colors.muted2 },
+  dots: { flexDirection: "row", gap: 6, marginTop: 14 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#dddcd7" },
+  dotOn: { width: 18, backgroundColor: colors.ink },
+  why: { marginTop: 10, marginBottom: 6, paddingHorizontal: 4, fontSize: 14, lineHeight: 20, color: colors.muted },
 });

@@ -13,8 +13,8 @@ import baked from "../../../assets/streetcar-frozen.json";
 export const FROZEN_W = Math.round(390 * baked.scale);
 export const FROZEN_H = Math.round(200 * baked.scale);
 
-/** The welcome's frozen frame, as baked. */
-export function FrozenFrame({ style }) {
+/** The welcome's frozen frame, as baked, or `height` pt tall. */
+export function FrozenFrame({ height = FROZEN_H, style }) {
   return (
     <Image
       source={require("../../../assets/streetcar-frozen.png")}
@@ -22,7 +22,7 @@ export function FrozenFrame({ style }) {
       accessibilityRole="image"
       accessibilityLabel="Streetcar"
       accessibilityIgnoresInvertColors
-      style={[{ width: FROZEN_W, height: FROZEN_H }, style]}
+      style={[{ width: (FROZEN_W * height) / FROZEN_H, height }, style]}
     />
   );
 }

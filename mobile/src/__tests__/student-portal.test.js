@@ -102,7 +102,7 @@ describe("the deck of paths at the top of the portal", () => {
   const top = () => within(screen.getByTestId("path-card-top")).getByRole("header").props.children;
   const swipe = () => fireEvent(screen.getByLabelText("Career paths"), "accessibilityAction", { nativeEvent: { actionName: "increment" } });
 
-  test("opens on the target role, its match and why", async () => {
+  test("opens on the target role as a clean card: its person, the role and the match, with why underneath", async () => {
     // Arrange
     mockApi({ "GET /students/morgan": json(PATHS) });
 
@@ -113,7 +113,9 @@ describe("the deck of paths at the top of the portal", () => {
     // Assert
     expect(top()).toBe("Investment Banker");
     expect(within(screen.getByTestId("path-card-top")).getByText("87%")).toBeOnTheScreen();
-    expect(within(screen.getByTestId("path-card-top")).getByText("Matched on coursework and GPA.")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("path-card-top")).queryByText("Matched on coursework and GPA.")).toBeNull();
+    expect(screen.getByTestId("path-why")).toHaveTextContent("Matched on coursework and GPA.");
+    expect(within(screen.getByTestId("path-card-top")).getByTestId("path-person")).toBeTruthy();
   });
 
   test("each swipe brings up the path next closest to it in match, and after the last comes the target again", async () => {
@@ -138,5 +140,19 @@ describe("the deck of paths at the top of the portal", () => {
       "Hedge Fund Research",
       "Investment Banker",
     ]);
+  });
+});
+
+describe("the header inside the app", () => {
+  test("has the welcome's frozen frame in the middle, in place of the page's name", async () => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json(PORTAL) });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByText("Investment Banking Analyst");
+
+    // Assert
+    expect(screen.getByRole("image", { name: "Streetcar" })).toBeOnTheScreen();
   });
 });
