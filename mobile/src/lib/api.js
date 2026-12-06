@@ -45,7 +45,9 @@ export async function request(path, { method = "GET", body } = {}) {
       signal: controller.signal,
     });
   } catch {
-    throw new ApiError(0, "Unable to reach the server. Check your connection and try again.");
+    /* most often the API asleep on Render's free plan, which takes up
+       to a minute to wake; otherwise the phone is offline */
+    throw new ApiError(0, "The server is not answering yet. It may be waking up, which can take up to a minute: try again in a moment, or check your connection.");
   } finally {
     clearTimeout(timer);
   }

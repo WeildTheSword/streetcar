@@ -23,7 +23,7 @@ const PORTAL = {
 };
 
 const WAKING = "Loading. The server can take up to a minute to wake.";
-const UNREACHABLE = "Unable to reach the server. Check your connection and try again.";
+const UNREACHABLE = "The server is not answering yet. It may be waking up, which can take up to a minute: try again in a moment, or check your connection.";
 
 describe("Student portal", () => {
   test("renders the portal that GET /students/{id} returns for the signed-in student", async () => {
