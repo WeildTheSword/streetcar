@@ -16,7 +16,7 @@ import {
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Redirect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Crowd } from "../components/Crowd";
+import { Crowd } from "../components/crowd";
 import { TextRoll } from "../components/TextRoll";
 import { Button, ErrorText, Field } from "../components/ui";
 import {

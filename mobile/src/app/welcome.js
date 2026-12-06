@@ -3,7 +3,7 @@ import { Redirect, router, useIsFocused } from "expo-router";
 import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WordRise } from "../components/WordRise";
-import { PEEPS } from "../components/peeps";
+import { PEOPLE, PICTURE_H, PICTURE_W } from "../components/crowd/people";
 import { CHASE, ChaseStreetcar, chaseProject } from "../components/dither/chaseScene";
 import { useSession } from "../lib/session";
 import { colors } from "../theme";
@@ -35,9 +35,9 @@ const ONWARD_AT_MS = (CHASE.stop + 2.3) * 1000;
 const EASE = Easing.bezier(0.16, 1, 0.3, 1);
 
 /* the passenger: one of the crowd's people, smiling, facing right */
-const PASSENGER = PEEPS[20];
+const PASSENGER = PEOPLE[20].picture;
 /* the pictures are head to waist, 240 by 324 */
-const PEEP_ASPECT = 240 / 324;
+const PEEP_ASPECT = PICTURE_W / PICTURE_H;
 /* in the doorway: the waist a metre above the car floor, one metre tall */
 const DOOR_Z = (CHASE.door.z0 + CHASE.door.z1) / 2;
 const IN_DOOR = [1.32, CHASE.door.y0 + 0.95, DOOR_Z];
