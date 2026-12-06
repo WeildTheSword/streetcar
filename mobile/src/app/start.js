@@ -117,16 +117,10 @@ export default function Start() {
           numberOfLines={2}
           style={styles.headline}
         >
-          {"FIND YOUR PATH\nTO THE RIGHT JOB."}
+          {"FIND YOUR PATH\nTO THE "}
+          <Text style={styles.underline}>RIGHT</Text>
+          {" JOB."}
         </Text>
-      </Animated.View>
-
-      {/* the line under the headline, down just over the crowd's heads */}
-      <Animated.View
-        {...hidden}
-        style={[styles.subRow, { bottom: panelH + CROWD_H + 14, opacity: bottomShow, transform: [{ translateY: bottomMove }] }]}
-      >
-        <Text style={styles.sub}>Courses, skills and advisors for Tulane students, in one place.</Text>
       </Animated.View>
 
       <Animated.View
@@ -141,6 +135,8 @@ export default function Start() {
           onPress={() => router.push("/sign-in")}
           style={[styles.big, styles.outline]}
         />
+        {/* what Streetcar is, under the two ways on */}
+        <Text style={styles.sub}>Courses, skills and advisors for Tulane students, in one place.</Text>
       </Animated.View>
 
       {/* over everything until the welcome is in: the opening */}
@@ -157,7 +153,7 @@ export default function Start() {
 }
 
 const styles = StyleSheet.create({
-  top: { alignItems: "center", paddingHorizontal: 24, paddingTop: 28 },
+  top: { alignItems: "center", paddingHorizontal: 24, paddingTop: 76 },
   /* the logo: a St. Charles car in three-quarter view, drawn for this app
      as one solid shape leaning forward, speed lines behind it, with
      STREETCAR right under the car, spread to its exact width. One picture
@@ -165,17 +161,20 @@ const styles = StyleSheet.create({
      every phone; padded on the left so the car, not the speed lines,
      sits in the middle of the screen */
   lockup: { width: 140, height: 57 },
+  /* left-aligned under the centred logo, as laid out in the spacing
+     playground; shrinks a little on a narrow phone rather than wrap */
   headline: {
+    alignSelf: "stretch",
     marginTop: 34,
-    fontSize: 44,
-    lineHeight: 46,
+    fontSize: 39,
+    lineHeight: 41,
     fontWeight: "800",
     letterSpacing: -1,
-    textAlign: "center",
+    textAlign: "left",
     color: colors.ink,
   },
-  subRow: { position: "absolute", left: 0, right: 0, alignItems: "center", paddingHorizontal: 24 },
-  sub: { maxWidth: 300, fontSize: 16, lineHeight: 23, textAlign: "center", color: colors.muted },
+  underline: { textDecorationLine: "underline" },
+  sub: { maxWidth: 300, fontSize: 16, lineHeight: 23, color: colors.muted },
   /* people side by side, the bottoms of their pictures standing right on
      the buttons' panel (bottom is set to its height), well clear of the
      line above; a little taller than the walkers, for the bob of a step */
@@ -187,7 +186,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     paddingHorizontal: 24,
     paddingTop: 16,
-    paddingBottom: 40,
+    paddingBottom: 28,
     gap: 12,
     backgroundColor: colors.canvas,
   },
