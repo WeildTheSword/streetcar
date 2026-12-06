@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    paddingVertical: 13,
+    paddingVertical: 11,
     borderWidth: 1.2,
     borderColor: "#e2e1dc",
     borderRadius: 12,

@@ -47,7 +47,7 @@ export default function SignIn() {
       {/* behind the form, along the bottom: people walking by */}
       {!typing && (
         <View pointerEvents="none" style={styles.crowd}>
-          <Crowd count={11} height={260} style={{ flex: 1 }} />
+          <Crowd count={11} height={220} style={{ flex: 1 }} />
         </View>
       )}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
@@ -147,14 +147,14 @@ export default function SignIn() {
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, padding: 24, paddingTop: 8, paddingBottom: 200 },
-  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 44 },
+  content: { flexGrow: 1, padding: 24, paddingTop: 4, paddingBottom: 200 },
+  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 40 },
   wordmark: { fontSize: 15, fontWeight: "800", letterSpacing: 3, color: colors.ink },
-  title: { marginTop: 18, fontSize: 34, fontWeight: "800", letterSpacing: -0.8, color: colors.ink },
-  sub: { marginTop: 6, marginBottom: 20, fontSize: 16, lineHeight: 22, color: colors.muted },
+  title: { marginTop: 8, fontSize: 30, fontWeight: "800", letterSpacing: -0.8, color: colors.ink },
+  sub: { marginTop: 4, marginBottom: 14, fontSize: 15, lineHeight: 21, color: colors.muted },
   /* tall enough that the highest-walking head (power2.in puts a few up
      about 120 pt) still clears the top of the strip */
-  crowd: { position: "absolute", left: 0, right: 0, bottom: -130, height: 390 },
+  crowd: { position: "absolute", left: 0, right: 0, bottom: -120, height: 340 },
   /* the swap-form's two layers: a grey card, and a white sheet in it
      that stops short of the bottom to leave the footer strip */
   card: {
@@ -174,17 +174,17 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     borderBottomWidth: 1.2,
     borderColor: "#e6e6ef",
-    padding: 20,
-    paddingBottom: 24,
+    padding: 16,
+    paddingBottom: 16,
   },
-  or: { flexDirection: "row", alignItems: "center", gap: 10, marginVertical: 18 },
+  or: { flexDirection: "row", alignItems: "center", gap: 10, marginVertical: 12 },
   rule: { flex: 1, height: 1, backgroundColor: "#ecebee" },
   orText: { fontSize: 12, color: colors.muted2, letterSpacing: 1 },
-  input: { borderColor: "#e7e7e7", borderRadius: 12 },
+  input: { borderColor: "#e7e7e7", borderRadius: 12, paddingVertical: 10 },
   /* the one main action: larger than the rest */
-  submit: { marginTop: 8, borderRadius: 12, paddingVertical: 16 },
-  demo: { flexDirection: "row", justifyContent: "center", gap: 14, paddingVertical: 14 },
+  submit: { marginTop: 2, borderRadius: 12, paddingVertical: 14 },
+  demo: { flexDirection: "row", justifyContent: "center", gap: 14, paddingVertical: 11 },
   demoLabel: { fontSize: 13, color: colors.muted2 },
   demoLink: { fontSize: 13, fontWeight: "600", color: colors.burgundy },
-  newHere: { marginTop: 14, textAlign: "center", fontSize: 13, lineHeight: 19, color: colors.muted },
+  newHere: { marginTop: 10, textAlign: "center", fontSize: 13, lineHeight: 19, color: colors.muted },
 });
