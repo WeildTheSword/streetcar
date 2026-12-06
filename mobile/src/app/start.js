@@ -14,34 +14,30 @@ import { colors } from "../theme";
    line in the middle of it (YOUR CAREER STARTS, turned over to TODAY.,
    which echoes). When it has finished it rises away, and the welcome
    plays out on one clock, `clock`, in ms from then:
-     - FIND YOUR PATH TO THE RIGHT JOB. comes in quickly and goes again;
-     - the streetcar zooms in, holds, and drives off to the left;
+     - the logo fades in at the top;
+     - FIND YOUR PATH TO THE RIGHT JOB. comes up under it;
      - STREETCAR fades in with the people, and stays;
      - then the two ways on and the line under them, which stay.
    Nothing is there to see, touch or hear before that. Under Reduce
    Motion it goes straight to how it ends. */
 /* the welcome's beats, ms after the opening has finished */
 const OPENING_OUT = [0, 400];
-const HEAD_IN = [250, 520];
-const HEAD_OUT = [1350, 1600];
-const CAR_IN = [1500, 2150];
-const CAR_OUT = [2750, 3350];
-const BRAND_IN = [3050, 3750];
-const BOTTOM_IN = [3350, 3900];
+const LOGO_IN = [150, 650];
+const HEAD_IN = [400, 900];
+const BRAND_IN = [900, 1600];
+const BOTTOM_IN = [1200, 1750];
 export const ENTER_MS = BOTTOM_IN[1];
 /* where the crowd stands, pt from its resting place, as it comes in */
 const CROWD_FROM = 40;
 /* the crowd's strip, the people standing in it */
 const CROWD_H = 160;
-/* the brand's ease-out, an overshoot for the zoom, and a pull away */
+/* the brand's ease-out */
 const EASE_OUT = Easing.bezier(0.16, 1, 0.3, 1);
-const ZOOM = Easing.out(Easing.back(1.4));
-const AWAY = Easing.in(Easing.cubic);
 
 /** The welcome: "Get started" to make an account, or log in. */
 export default function Start() {
   const { session } = useSession();
-  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const { height: screenHeight } = useWindowDimensions();
   /* ms into the welcome's entrance; the end of it once it is in */
   const [clock] = useState(() => new Animated.Value(0));
   /* the welcome takes touches and is read aloud only once it can be seen */
@@ -90,26 +86,9 @@ export default function Start() {
     clock.interpolate({ inputRange: [from, to], outputRange, easing, extrapolate: "clamp" });
   const openingShow = beat(OPENING_OUT, [1, 0]);
   const openingRise = beat(OPENING_OUT, [0, -screenHeight * 0.3]);
-  /* the headline: in, a moment, out */
-  const headShow = clock.interpolate({
-    inputRange: [HEAD_IN[0], HEAD_IN[1], HEAD_OUT[0], HEAD_OUT[1]],
-    outputRange: [0, 1, 1, 0],
-    extrapolate: "clamp",
-  });
-  const headMove = clock.interpolate({
-    inputRange: [HEAD_IN[0], HEAD_IN[1], HEAD_OUT[0], HEAD_OUT[1]],
-    outputRange: [16, 0, 0, -16],
-    extrapolate: "clamp",
-  });
-  /* the streetcar: zooms in from small, then drives off to the left,
-     the way it faces */
-  const carShow = clock.interpolate({
-    inputRange: [CAR_IN[0], CAR_IN[0] + 200, CAR_OUT[1] - 1, CAR_OUT[1]],
-    outputRange: [0, 1, 1, 0],
-    extrapolate: "clamp",
-  });
-  const carScale = beat(CAR_IN, [0.15, 1], ZOOM);
-  const carDrive = beat(CAR_OUT, [0, -(screenWidth + 160)], AWAY);
+  const logoShow = beat(LOGO_IN, [0, 1]);
+  const headShow = beat(HEAD_IN, [0, 1]);
+  const headMove = beat(HEAD_IN, [18, 0]);
   /* the name with the people, then the two ways on */
   const brandShow = beat(BRAND_IN, [0, 1]);
   const crowdMove = beat(BRAND_IN, [CROWD_FROM, 0]);
@@ -133,21 +112,17 @@ export default function Start() {
         </Animated.View>
       )}
 
-      {/* the entrance's two passing beats, the headline and the streetcar,
-          neither of them left on the screen, so neither is read aloud */}
-      <Animated.View
-        pointerEvents="none"
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={[styles.top, StyleSheet.absoluteFill]}
-      >
+      {/* the logo, and the headline under it */}
+      <Animated.View {...hidden} style={[styles.top, StyleSheet.absoluteFill]}>
         <Animated.Image
           source={require("../../assets/streetcar-logo.png")}
           accessibilityIgnoresInvertColors
           resizeMode="contain"
-          style={[styles.logo, { opacity: carShow, transform: [{ translateX: carDrive }, { scale: carScale }] }]}
+          style={[styles.logo, { opacity: logoShow }]}
         />
         <Animated.Text
+          accessibilityRole="header"
+          accessibilityLabel="Find your path to the right job"
           adjustsFontSizeToFit
           numberOfLines={2}
           style={[styles.headline, { opacity: headShow, transform: [{ translateY: headMove }] }]}
@@ -165,8 +140,7 @@ export default function Start() {
       >
         <Text
           style={styles.wordmark}
-          accessibilityRole="header"
-          accessibilityLabel="Streetcar. Find your path to the right job."
+          accessibilityLabel="Streetcar"
           adjustsFontSizeToFit
           numberOfLines={1}
         >
@@ -207,10 +181,9 @@ const styles = StyleSheet.create({
   top: { alignItems: "center", paddingHorizontal: 24, paddingTop: 24 + 59 },
   /* the logo: a St. Charles car in three-quarter view, drawn for this app
      as one solid shape leaning forward, speed lines behind it
-     (assets/streetcar-logo.png, 456 x 154), padded on the left so the
-     car, not the speed lines, sits in the middle of the screen; wider
-     than the screen, so the speed lines run off its right edge */
-  logo: { width: 456, height: 154, marginHorizontal: -57 },
+     (assets/streetcar-logo.png, 130 x 44), padded on the left so the
+     car, not the speed lines, sits in the middle of the screen */
+  logo: { width: 130, height: 44 },
   /* nearly the screen's width; the spacing iOS adds after the last letter
      is made up on the left, so the word sits in the middle */
   nameRow: { position: "absolute", left: 0, right: 0, alignItems: "center", paddingHorizontal: 20 },
@@ -219,7 +192,7 @@ const styles = StyleSheet.create({
      playground; shrinks a little on a narrow phone rather than wrap */
   headline: {
     alignSelf: "stretch",
-    marginTop: 34,
+    marginTop: 30,
     fontSize: 39,
     lineHeight: 41,
     fontWeight: "800",
