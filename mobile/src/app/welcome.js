@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Redirect, router, useIsFocused } from "expo-router";
+import { Redirect, router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WordRise } from "../components/WordRise";
 import { PEEPS } from "../components/peeps";
 import { CHASE, ChaseStreetcar, chaseProject } from "../components/dither/chaseScene";
+import { DRAWN, DrawnStreetcar, drawnDoor } from "../components/drawn/DrawnStreetcar";
 import { useSession } from "../lib/session";
 import { colors } from "../theme";
 
@@ -23,15 +24,14 @@ import { colors } from "../theme";
 
    The timeline counts from when the dotted picture first shows (Dither's
    onStart), so the passenger meets the door even if the phone took a
-   moment to start drawing. */
+   moment to start drawing.
 
-const TITLE_AT_MS = 2600;
-/* the door opens a moment after the car stops */
-const STEP_OFF_AT_MS = (CHASE.stop + 0.45) * 1000;
+   There is a second look, /welcome?look=drawn: the same story with the
+   streetcar inked like the people themselves (DrawnStreetcar), so
+   nothing changes style when the passenger steps off. */
+
 const STEP_OFF_MS = 1700;
-const FADE_AT_MS = (CHASE.stop + 0.9) * 1000;
 const FADE_MS = 1000;
-const ONWARD_AT_MS = (CHASE.stop + 2.3) * 1000;
 const EASE = Easing.bezier(0.16, 1, 0.3, 1);
 
 /* the passenger: one of the crowd's people, smiling, facing right */
@@ -43,8 +43,50 @@ const DOOR_Z = (CHASE.door.z0 + CHASE.door.z1) / 2;
 const IN_DOOR = [1.32, CHASE.door.y0 + 0.95, DOOR_Z];
 const IN_DOOR_HEIGHT = 1.0;
 
+/* the two looks: each one's picture, its timeline (ms from its start)
+   and where its door is on the screen once the car has stopped */
+const LOOKS = {
+  dots: {
+    Picture: DottedPicture,
+    label: "A streetcar racing down its tracks and stopping, printed in dots",
+    titleAt: 2600,
+    /* the door opens a moment after the car stops */
+    stepOffAt: (CHASE.stop + 0.45) * 1000,
+    fadeAt: (CHASE.stop + 0.9) * 1000,
+    onwardAt: (CHASE.stop + 2.3) * 1000,
+    door: (box) => {
+      const d = chaseProject(IN_DOOR, CHASE.stop, box.w, box.h);
+      return { x: d.x, y: d.y, h: IN_DOOR_HEIGHT * d.scale };
+    },
+  },
+  drawn: {
+    Picture: DrawnStreetcar,
+    label: "A streetcar drawn in ink racing down its tracks and stopping",
+    ...DRAWN,
+    door: drawnDoor,
+  },
+};
+
+function DottedPicture({ paused, onStart, label }) {
+  return (
+    <ChaseStreetcar
+      style={StyleSheet.absoluteFill}
+      capsule={false}
+      clear={0.24}
+      colorFront="#000000"
+      colorBack="#ffffff"
+      colorPage="#ffffff"
+      paused={paused}
+      onStart={onStart}
+      label={label}
+    />
+  );
+}
+
 export default function Welcome() {
   const { session } = useSession();
+  const { look: lookKey } = useLocalSearchParams();
+  const look = LOOKS[lookKey] ?? LOOKS.dots;
   /* under sign-in this screen stays mounted: the streetcar rests there */
   const focused = useIsFocused();
   /* null until the system says whether to hold still */
@@ -87,7 +129,7 @@ export default function Welcome() {
           easing: Easing.inOut(Easing.cubic),
           useNativeDriver: true,
         }).start();
-      }, at(STEP_OFF_AT_MS)),
+      }, at(look.stepOffAt)),
       setTimeout(() => {
         Animated.timing(fade, {
           toValue: 0,
@@ -95,15 +137,15 @@ export default function Welcome() {
           easing: EASE,
           useNativeDriver: true,
         }).start();
-      }, at(FADE_AT_MS)),
+      }, at(look.fadeAt)),
       setTimeout(() => {
         if (movedOn.current) return;
         movedOn.current = true;
         router.push("/sign-in");
-      }, at(ONWARD_AT_MS)),
+      }, at(look.onwardAt)),
     ];
     return () => timers.forEach(clearTimeout);
-  }, [startedAt, still, focused, session, walk, fade]);
+  }, [startedAt, still, focused, session, walk, fade, look]);
 
   /* back from sign-in: the picture again, without the passenger */
   useEffect(() => {
@@ -128,19 +170,9 @@ export default function Welcome() {
       onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     >
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: fade }]}>
-        <ChaseStreetcar
-          style={StyleSheet.absoluteFill}
-          capsule={false}
-          clear={0.24}
-          colorFront="#000000"
-          colorBack="#ffffff"
-          colorPage="#ffffff"
-          paused={!focused}
-          onStart={onStart}
-          label="A streetcar racing down its tracks and stopping, printed in dots"
-        />
+        <look.Picture box={box} still={still} paused={!focused} onStart={onStart} label={look.label} />
       </Animated.View>
-      {box && still === false && <Passenger box={box} walk={walk} />}
+      {box && still === false && <Passenger door={look.door(box)} box={box} walk={walk} />}
       <SafeAreaView style={styles.fill}>
         <Pressable
           style={styles.press}
@@ -152,7 +184,7 @@ export default function Welcome() {
           <Animated.View style={{ opacity: fade }}>
             <View style={styles.words}>
               {(still || startedAt !== null) && (
-                <WordRise text="Welcome to Streetcar" size={34} delay={still ? 0 : TITLE_AT_MS} />
+                <WordRise text="Welcome to Streetcar" size={34} delay={still ? 0 : look.titleAt} />
               )}
             </View>
             <Text style={styles.hint}>Tap to continue</Text>
@@ -163,12 +195,12 @@ export default function Welcome() {
   );
 }
 
-/* The passenger, from the doorway (placed where the scene's camera sees
-   the door once the car has stopped) to large in the lower right, as if
-   walking toward you; the bottom of the picture runs off the screen. */
-function Passenger({ box, walk }) {
-  const door = chaseProject(IN_DOOR, CHASE.stop, box.w, box.h);
-  const startH = IN_DOOR_HEIGHT * door.scale;
+/* The passenger, from the doorway (`door`: where the scene's camera sees
+   the passenger's waist, and how tall they are, once the car has
+   stopped) to large in the lower right, as if walking toward you; the
+   bottom of the picture runs off the screen. */
+function Passenger({ door, box, walk }) {
+  const startH = door.h;
   const endH = box.h * 0.62;
   const endW = endH * PEEP_ASPECT;
   /* the end: a little right of centre, its bottom a tenth below the screen */
