@@ -49,6 +49,7 @@ cd mobile
 npm install
 npm start        # Expo dev server; scan the QR code with Expo Go
 npm test         # jest-expo + React Native Testing Library
+npm run lint     # expo lint (eslint)
 ```
 
 It reads `EXPO_PUBLIC_API_URL` from `mobile/.env` (see `mobile/.env.example`).
@@ -59,7 +60,7 @@ VS Code `.vscode/launch.json` defines a **Full Stack** compound launch config th
 
 ### CI
 
-Two workflows run on every push and pull request. `.github/workflows/ci.yml` has four checks: **backend** (`./mvnw -B verify`, which includes the coverage gate, uploading the JaCoCo report as an artifact), **frontend** (`npm ci`, `npm run lint`, `npm test`, `npm run build`), **e2e** (Playwright against the full stack, uploading its report) and **docker** (builds the backend image and waits for it to answer 401 on `/courses`). On a push to `main`, once all four pass, **deploy-backend** and **deploy-frontend** call the Render and Vercel deploy hooks; nothing else deploys. `.github/workflows/frontend.yml` also runs the frontend tests as its own check. Both workflows have status badges in `README.md`.
+Two workflows run on every push and pull request. `.github/workflows/ci.yml` has five checks: **backend** (`./mvnw -B verify`, which includes the coverage gate, uploading the JaCoCo report as an artifact), **frontend** (`npm ci`, `npm run lint`, `npm test`, `npm run build`), **mobile** (`npm run lint` and `npm test` in `mobile/`), **e2e** (Playwright against the full stack, uploading its report) and **docker** (builds the backend image and waits for it to answer 401 on `/courses`). On a push to `main`, once backend, frontend, e2e and docker pass, **deploy-backend** and **deploy-frontend** call the Render and Vercel deploy hooks; nothing else deploys. `.github/workflows/frontend.yml` also runs the frontend tests as its own check. Both workflows have status badges in `README.md`.
 
 ### Static design-system pages
 
@@ -69,13 +70,13 @@ Two workflows run on every push and pull request. `.github/workflows/ci.yml` has
 
 ### Frontend
 
-`App.jsx` wraps everything in `AuthProvider` and `TransitionProvider` and routes with `react-router-dom`: `/sign-in`, `/welcome`, `/onboarding`, `/student`, `/advisor`, and `/profiles`. `RequireAuth` gates routes by role (`STUDENT` / `ADVISOR`); `/profiles` sits behind it for any signed-in role. The role comes from `GET /auth/me`, read through `auth/sessionRole.js`, for display only; the backend enforces every rule. Google sign-in (`GoogleSignInButton`, `AuthCallbackPage`, `auth/googleMarker.js`) is described in `docs/google-sign-in.md`. A 401 from the API signs the user out.
+`App.jsx` wraps everything in `AuthProvider` and `TransitionProvider` and routes with `react-router-dom`; the route table is in `App.jsx` itself. `RequireAuth` gates routes by role (`STUDENT` / `ADVISOR`), and `/profiles` sits behind it for any signed-in role. The role comes from `GET /auth/me`, read through `auth/sessionRole.js`, for display only; the backend enforces every rule. Google sign-in (`GoogleSignInButton`, `AuthCallbackPage`, `auth/googleMarker.js`) is described in `docs/google-sign-in.md`. A 401 from the API signs the user out.
 
 All `fetch` calls go through `services/httpClient.js` (the Facade in the pattern register); the services on top of it are `api.js` (auth, student, advisor), `courseService.js` and `submissionService.js`. `api.js` falls back to the generated fixtures in `src/data/fallback.js` when the backend is unreachable, so a dead API degrades the demo rather than ending it.
 
 ### Backend
 
-Layering is `controller/` → `service/` → `repository/` / `model/`, with `config/` for cross-cutting Spring config. Endpoints: `/auth/login`, `/auth/signup`, `/auth/me`, `/auth/reset`, `/students/{id}`, `/students/{id}/fingerprint`, `/advisors/{id}/dashboard`, `/courses`, and full CRUD on `/submissions`, plus the account, student-workspace, student-directory and advisor-workspace and insights endpoints in the controllers of the same names (`AccountController`, `StudentWorkspaceController`, `StudentDirectoryController`, `AdvisorWorkspaceController`, `AdvisorInsightsController`).
+Layering is `controller/` → `service/` → `repository/` / `model/`, with `config/` for cross-cutting Spring config. The endpoints are the `@*Mapping` annotations in `controller/`; the core ones are `/auth/*`, `/students/{id}`, `/advisors/{id}/dashboard`, `/courses` and full CRUD on `/submissions`.
 
 **Two kinds of data live here, and they behave differently:**
 
