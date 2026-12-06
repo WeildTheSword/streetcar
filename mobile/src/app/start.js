@@ -102,13 +102,10 @@ export default function Start() {
 
       <Animated.View {...hidden} style={[styles.top, { opacity: topShow, transform: [{ translateY: topMove }] }]}>
         <Image
-          source={require("../../assets/streetcar-lockup.png")}
-          accessible
-          accessibilityRole="image"
-          accessibilityLabel="Streetcar"
+          source={require("../../assets/streetcar-logo.png")}
           accessibilityIgnoresInvertColors
           resizeMode="contain"
-          style={styles.lockup}
+          style={styles.logo}
         />
         <Text
           accessibilityRole="header"
@@ -120,6 +117,16 @@ export default function Start() {
           {"FIND YOUR PATH\nTO THE "}
           <Text style={styles.underline}>RIGHT</Text>
           {" JOB."}
+        </Text>
+      </Animated.View>
+
+      {/* the name, standing just over the crowd's heads */}
+      <Animated.View
+        {...hidden}
+        style={[styles.nameRow, { bottom: panelH + CROWD_H - 24, opacity: bottomShow, transform: [{ translateY: bottomMove }] }]}
+      >
+        <Text style={styles.wordmark} accessibilityLabel="Streetcar" adjustsFontSizeToFit numberOfLines={1}>
+          STREETCAR
         </Text>
       </Animated.View>
 
@@ -153,14 +160,17 @@ export default function Start() {
 }
 
 const styles = StyleSheet.create({
-  top: { alignItems: "center", paddingHorizontal: 24, paddingTop: 76 },
+  top: { alignItems: "center", paddingHorizontal: 24, paddingTop: 24 },
   /* the logo: a St. Charles car in three-quarter view, drawn for this app
-     as one solid shape leaning forward, speed lines behind it, with
-     STREETCAR right under the car, spread to its exact width. One picture
-     (assets/streetcar-lockup.png, 140 x 57), so the edges line up on
-     every phone; padded on the left so the car, not the speed lines,
-     sits in the middle of the screen */
-  lockup: { width: 140, height: 57 },
+     as one solid shape leaning forward, speed lines behind it
+     (assets/streetcar-logo.png, 456 x 154), padded on the left so the
+     car, not the speed lines, sits in the middle of the screen; wider
+     than the screen, so the speed lines run off its right edge */
+  logo: { width: 456, height: 154, marginHorizontal: -57 },
+  /* nearly the screen's width; the spacing iOS adds after the last letter
+     is made up on the left, so the word sits in the middle */
+  nameRow: { position: "absolute", left: 0, right: 0, alignItems: "center", paddingHorizontal: 20 },
+  wordmark: { fontSize: 46, lineHeight: 50, fontWeight: "800", letterSpacing: 9, paddingLeft: 9, color: colors.ink },
   /* left-aligned under the centred logo, as laid out in the spacing
      playground; shrinks a little on a narrow phone rather than wrap */
   headline: {
