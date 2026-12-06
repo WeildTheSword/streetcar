@@ -1,6 +1,7 @@
 import { AccessibilityInfo } from "react-native";
 import { act, render, screen } from "@testing-library/react-native";
 import { Crowd, WALKERS } from "../components/crowd";
+import { OPENING_MS } from "../components/HeadlineOpening";
 import { backToRealTimers, renderApp } from "../testing/renderApp";
 
 const hidden = { includeHiddenElements: true };
@@ -160,7 +161,7 @@ describe("the sign-in entrance", () => {
 
     // Act
     await act(async () => {
-      jest.advanceTimersByTime(3000);
+      jest.advanceTimersByTime(OPENING_MS + 1000);
     });
 
     // Assert
@@ -168,7 +169,39 @@ describe("the sign-in entrance", () => {
     expect(screen.getByRole("button", { name: "Sign in" })).toBeOnTheScreen();
   });
 
-  test("with Reduce Motion on, the form is there from the start", async () => {
+  test("until the headline has finished, nobody walks by", async () => {
+    // Arrange
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+    await renderApp({ url: "/sign-in" });
+    await act(async () => {});
+
+    // Act
+    await act(async () => {
+      jest.advanceTimersByTime(OPENING_MS - 100);
+    });
+
+    // Assert
+    expect(screen.queryByTestId("crowd", hidden)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Sign in" })).not.toBeOnTheScreen();
+  });
+
+  test("once the headline has finished, the crowd comes in with the form", async () => {
+    // Arrange
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+    await renderApp({ url: "/sign-in" });
+    await act(async () => {});
+
+    // Act
+    await act(async () => {
+      jest.advanceTimersByTime(OPENING_MS + 1000);
+    });
+
+    // Assert
+    expect(screen.getByTestId("crowd", hidden)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeOnTheScreen();
+  });
+
+  test("with Reduce Motion on, the form and the crowd are there from the start", async () => {
     // Arrange
     jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
 
@@ -178,5 +211,6 @@ describe("the sign-in entrance", () => {
 
     // Assert
     expect(screen.getByTestId("sign-in-form")).toHaveStyle({ opacity: 1 });
+    expect(screen.getByTestId("crowd", hidden)).toBeTruthy();
   });
 });

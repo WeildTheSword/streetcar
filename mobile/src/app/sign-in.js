@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  AccessibilityInfo,
   ActivityIndicator,
   Animated,
   Easing,
@@ -17,7 +16,7 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Redirect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Crowd } from "../components/crowd";
-import { TextRoll } from "../components/TextRoll";
+import { HeadlineOpening } from "../components/HeadlineOpening";
 import { Button, ErrorText, Field } from "../components/ui";
 import {
   APPLE_SIGN_IN_ENABLED,
@@ -50,17 +49,16 @@ const SOCIAL = [
   },
 ].filter((way) => way.on);
 
-/* The entrance: the headline comes in alone in the middle of the screen
-   and rolls once, then the form rises in under it, lifting the headline
-   to its place above the form and nudging the crowd down to make room. */
-/* the headline's first roll is done by about 1.3 s (TextRoll waits
-   0.6 s, then each letter rolls for 0.45 s, the outer ones up to 0.2 s
-   after the centre), so the card waits for it before coming in */
-const HOLD_MS = 1900;
+/* The entrance: the headline has the screen to itself, a little larger,
+   while HeadlineOpening plays it word by word. Once TODAY. has landed the
+   form rises in under it, lifting the headline to its place above the
+   form, and the crowd comes up from below. Nobody walks by before that. */
 const ENTER_MS = 750;
-/* where the crowd stands, pt from its resting place, before the form
-   comes in and after: it steps down 110 pt to make room */
-const CROWD_FROM = -50;
+/* how much larger the headline stands while it is alone */
+const ALONE_SCALE = 1.12;
+/* where the crowd stands, pt from its resting place, as it comes in and
+   once it is in */
+const CROWD_FROM = 260;
 const CROWD_TO = 60;
 /* the brand's ease-out */
 const EASE_OUT = Easing.bezier(0.16, 1, 0.3, 1);
@@ -83,6 +81,11 @@ export default function SignIn() {
   /* the form takes touches and is read aloud only once it can be seen;
      before that a tap would land on a button nobody can see */
   const [revealed, setRevealed] = useState(false);
+  /* the crowd is not there at all until the headline has finished */
+  const [crowdIn, setCrowdIn] = useState(false);
+  /* the entrance under way, and the timer that shows the form, to stop
+     both if the screen goes before they finish */
+  const entering = useRef(null);
   /* once the entrance has begun its start point stays put, so a layout
      change mid-way (the keyboard, a rotation) cannot make it jump */
   const started = useRef(false);
@@ -92,37 +95,36 @@ export default function SignIn() {
   /* which button is signing in, to show it working */
   const [pending, setPending] = useState(null);
 
-  useEffect(() => {
-    let alive = true;
-    let enter;
-    let shown;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .catch(() => false)
-      .then((still) => {
-        if (!alive) return;
-        started.current = true;
-        if (still) {
-          reveal.setValue(1);
-          setRevealed(true);
-          return;
-        }
-        /* the form is visible from 40% of the way in (formShow below) */
-        shown = setTimeout(() => setRevealed(true), HOLD_MS + ENTER_MS * 0.4);
-        enter = Animated.timing(reveal, {
-          toValue: 1,
-          delay: HOLD_MS,
-          duration: ENTER_MS,
-          easing: EASE_OUT,
-          useNativeDriver: true,
-        });
-        enter.start();
-      });
-    return () => {
-      alive = false;
-      clearTimeout(shown);
-      enter?.stop();
-    };
-  }, [reveal]);
+  /* stop the entrance if the screen goes mid-way */
+  useEffect(
+    () => () => {
+      clearTimeout(entering.current?.shown);
+      entering.current?.enter.stop();
+    },
+    [],
+  );
+
+  /* the headline has finished: bring in the form and the crowd, at once
+     under Reduce Motion */
+  function enter({ still }) {
+    started.current = true;
+    setCrowdIn(true);
+    if (still) {
+      reveal.setValue(1);
+      setRevealed(true);
+      return;
+    }
+    /* the form is visible from 40% of the way in (formShow below) */
+    const shown = setTimeout(() => setRevealed(true), ENTER_MS * 0.4);
+    const anim = Animated.timing(reveal, {
+      toValue: 1,
+      duration: ENTER_MS,
+      easing: EASE_OUT,
+      useNativeDriver: true,
+    });
+    entering.current = { shown, enter: anim };
+    anim.start();
+  }
 
   useEffect(() => {
     const shown = Keyboard.addListener("keyboardDidShow", () =>
@@ -149,6 +151,10 @@ export default function SignIn() {
     inputRange: [0, 1],
     outputRange: [centre, 0],
   });
+  const headlineScale = reveal.interpolate({
+    inputRange: [0, 1],
+    outputRange: [ALONE_SCALE, 1],
+  });
   const formMove = reveal.interpolate({
     inputRange: [0, 1],
     outputRange: [24, 0],
@@ -164,6 +170,10 @@ export default function SignIn() {
   const crowdMove = reveal.interpolate({
     inputRange: [0, 1],
     outputRange: [CROWD_FROM, CROWD_TO],
+  });
+  const crowdShow = reveal.interpolate({
+    inputRange: [0, 0.5, 1],
+    outputRange: [0, 1, 1],
   });
 
   /* Google or Apple, through Supabase in the system browser */
@@ -207,10 +217,13 @@ export default function SignIn() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.canvas }}>
       {/* behind the form, along the bottom: people walking by */}
-      {!typing && (
+      {crowdIn && !typing && (
         <Animated.View
           pointerEvents="none"
-          style={[styles.crowd, { transform: [{ translateY: crowdMove }] }]}
+          style={[
+            styles.crowd,
+            { opacity: crowdShow, transform: [{ translateY: crowdMove }] },
+          ]}
         >
           <Crowd count={11} height={260} style={{ flex: 1 }} />
         </Animated.View>
@@ -238,13 +251,13 @@ export default function SignIn() {
                place before it is moved to the middle */
             style={{
               opacity: measured || revealed ? 1 : 0,
-              transform: [{ translateY: headlineMove }],
+              transform: [
+                { translateY: headlineMove },
+                { scale: headlineScale },
+              ],
             }}
           >
-            <TextRoll
-              lines={["Your career", "starts today"]}
-              style={styles.headline}
-            />
+            <HeadlineOpening onDone={enter} style={styles.headline} />
           </Animated.View>
 
           <Animated.View
