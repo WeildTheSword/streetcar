@@ -7,6 +7,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { ChaseStreetcar } from "../../components/dither/chaseScene";
 import { OncomingStreetcar } from "../../components/dither/oncomingScene";
 import { SideStreetcar } from "../../components/dither/sideScene";
 
@@ -17,6 +18,12 @@ import { SideStreetcar } from "../../components/dither/sideScene";
    Nothing links here; open /lab/dither directly. */
 
 const SCENES = [
+  {
+    key: "chase",
+    label: "Chase",
+    Scene: ChaseStreetcar,
+    says: "A streetcar racing down its tracks, drawn in dots",
+  },
   {
     key: "side",
     label: "Side",

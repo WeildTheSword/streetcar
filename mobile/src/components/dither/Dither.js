@@ -117,6 +117,11 @@ half4 main(float2 pos) {
 const STILL_T = 2.5;
 /* about 30 frames a second, like the ASCII streetcar */
 const FRAME_MS = 33;
+/* the longest a single tick may move the clock */
+const MAX_STEP_MS = 100;
+/* from the canvas being mounted to its first frame showing: the shader
+   is built on first draw, which takes a moment on a phone */
+const FIRST_FRAME_MS = 250;
 
 function rgb(hex) {
   const n = parseInt(hex.replace("#", "").slice(0, 6), 16);
@@ -127,7 +132,8 @@ function rgb(hex) {
  *  false. `fit`, if set, is how far either side of the centre (in scene
  *  units, where the height is 2) must stay in view on a tall, narrow box.
  *  `clear`, if set, is the share of the box's height at the bottom left
- *  blank. */
+ *  blank. `onStart` is called each time the clock starts running, which is
+ *  once the picture is on screen. */
 export function Dither({
   scene,
   style,
@@ -142,6 +148,7 @@ export function Dither({
   period = 0,
   fit = 0,
   clear = 0,
+  onStart,
 }) {
   /* compiled once per scene; null (and an error in the log) if it does not */
   const effect = useMemo(
@@ -152,6 +159,9 @@ export function Dither({
   /* null until the system says whether to hold still */
   const [still, setStill] = useState(null);
   const [t, setT] = useState(0);
+  /* the canvas is on screen: the clock waits for it, so a scene's first
+     seconds are not spent while the GPU is still building the shader */
+  const [shown, setShown] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -172,18 +182,26 @@ export function Dither({
      jump; a scene that repeats every `period` seconds is wound back by
      whole periods, which keeps the shader's float time small */
   useEffect(() => {
-    if (still !== false || paused) return undefined;
+    if (still !== false || paused || !shown) return undefined;
+    onStart?.();
     let last = Date.now();
     const id = setInterval(() => {
       const now = Date.now();
-      const step = ((now - last) / 1000) * speed;
+      /* a stall (the JS thread busy, the app in the background) is not
+         played as a jump: no tick moves the clock more than MAX_STEP */
+      const step = (Math.min(now - last, MAX_STEP_MS) / 1000) * speed;
       last = now;
       setT((was) => (period > 0 ? (was + step) % period : was + step));
     }, FRAME_MS);
     return () => clearInterval(id);
-  }, [still, paused, speed, period]);
+  }, [still, paused, speed, period, shown, onStart]);
 
   const ready = effect && size && still !== null;
+  useEffect(() => {
+    if (!ready) return undefined;
+    const id = setTimeout(() => setShown(true), FIRST_FRAME_MS);
+    return () => clearTimeout(id);
+  }, [ready]);
   return (
     <View
       style={[styles.box, style]}

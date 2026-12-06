@@ -1,6 +1,7 @@
 import { AccessibilityInfo } from "react-native";
 import { act, render, screen } from "@testing-library/react-native";
 import { Crowd } from "../components/Crowd";
+import { PEEPS, PEEP_FACING } from "../components/peeps";
 import { backToRealTimers, renderApp } from "../testing/renderApp";
 
 describe("Crowd", () => {
@@ -18,6 +19,28 @@ describe("Crowd", () => {
     const crowd = screen.getByTestId("crowd", { includeHiddenElements: true });
     expect(crowd.props.accessibilityElementsHidden).toBe(true);
     expect(screen.getAllByTestId("walker", { includeHiddenElements: true })).toHaveLength(9);
+  });
+
+  test("every walker faces the way it walks, and no one who faces the viewer walks", async () => {
+    // Arrange
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+
+    // Act
+    await render(<Crowd count={40} />);
+    await act(async () => {});
+
+    // Assert
+    const walkers = screen.getAllByTestId("walker", { includeHiddenElements: true });
+    expect(PEEP_FACING).toHaveLength(PEEPS.length);
+    const pictures = screen.getAllByTestId("walker-picture", { includeHiddenElements: true });
+    for (const [i, walker] of walkers.entries()) {
+      const flat = Object.assign({}, ...[walker.props.style].flat(2));
+      const scaleX = flat.transform.find((t) => "scaleX" in t).scaleX;
+      const picture = pictures[i].props.source;
+      const facing = PEEP_FACING[PEEPS.indexOf(picture)];
+      expect(facing).not.toBe(0);
+      expect(Math.abs(scaleX)).toBe(1);
+    }
   });
 
   test("sign-in opens on the rolling headline, with the crowd walking by", async () => {

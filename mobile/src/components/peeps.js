@@ -107,3 +107,20 @@ export const PEEPS = [
   require("../../assets/peeps/peep-103.png"),
   require("../../assets/peeps/peep-104.png"),
 ];
+
+/* Which way each picture faces, in the order of PEEPS: 1 looks toward the
+   viewer's right, -1 toward the left, 0 never walks. A 0 is either a picture
+   that looks straight at the viewer (it would slide sideways like a cardboard
+   cutout) or one left out of the crowd on purpose: not smiling or neutral,
+   not a plain pair of eyes (eye patch, one eye, three, shut, heart eyes), or
+   holding a knife. Made by looking at every picture on contact sheets, not
+   by measuring them. */
+export const PEEP_FACING = [
+  0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0,
+  0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0,
+  0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1, 1,
+  1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,
+  0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0,
+  1, 1, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0,
+];
