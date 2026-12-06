@@ -78,6 +78,24 @@ jobs:
       - run: npm test
       - run: npm run build
   # -------------------------------------------------------------------------------------------
+  # MOBILE SECTION (SCRUM-134): the Expo phone app's lint and its jest-expo tests.
+  # The deploy jobs do not wait on it: the phone app is not deployed from here.
+  mobile:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test -- --ci
+  # -------------------------------------------------------------------------------------------
   # END-TO-END SECTION: Playwright drives the real app against the real API.
   # playwright.config.js starts both servers itself. The backend runs on an in-memory
   # H2 database and a fake Supabase Auth, so this job needs no Supabase credentials.
