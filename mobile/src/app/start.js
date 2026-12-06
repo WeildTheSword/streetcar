@@ -100,15 +100,14 @@ export default function Start() {
 
       <Animated.View {...hidden} style={[styles.top, { opacity: topShow, transform: [{ translateY: topMove }] }]}>
         <Image
-          source={require("../../assets/streetcar-icon.png")}
+          source={require("../../assets/streetcar-lockup.png")}
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel="Streetcar"
           accessibilityIgnoresInvertColors
           resizeMode="contain"
-          style={styles.mark}
+          style={styles.lockup}
         />
-        {/* the name right over the headline, as its kicker */}
-        <Text style={styles.wordmark} accessibilityLabel="Streetcar">
-          STREETCAR
-        </Text>
         <Text accessibilityRole="header" accessibilityLabel="Find your path to the job" style={styles.headline}>
           {"FIND YOUR PATH\nTO THE JOB."}
         </Text>
@@ -145,12 +144,14 @@ export default function Start() {
 const styles = StyleSheet.create({
   top: { alignItems: "center", paddingHorizontal: 24, paddingTop: 28 },
   /* the logo: a St. Charles car in three-quarter view, drawn for this app
-     as one solid shape leaning forward, speed lines behind it
-     (assets/streetcar-icon.png, 140 x 60, shown smaller) */
-  mark: { width: 98, height: 42 },
-  wordmark: { marginTop: 34, fontSize: 15, fontWeight: "800", letterSpacing: 3, color: colors.ink },
+     as one solid shape leaning forward, speed lines behind it, with
+     STREETCAR right under the car, spread to its exact width. One picture
+     (assets/streetcar-lockup.png, 140 x 57), so the edges line up on
+     every phone; padded on the left so the car, not the speed lines,
+     sits in the middle of the screen */
+  lockup: { width: 140, height: 57 },
   headline: {
-    marginTop: 10,
+    marginTop: 34,
     fontSize: 44,
     lineHeight: 46,
     fontWeight: "800",
