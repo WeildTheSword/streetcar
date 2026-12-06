@@ -146,9 +146,9 @@ const styles = StyleSheet.create({
   top: { alignItems: "center", paddingHorizontal: 24, paddingTop: 28 },
   /* the logo: a St. Charles car in three-quarter view, drawn for this app
      as one solid shape leaning forward, speed lines behind it
-     (assets/streetcar-icon.png, 140 x 62), the name under it */
+     (assets/streetcar-icon.png, 140 x 60), the name under it */
   brand: { alignItems: "center", gap: 8 },
-  mark: { width: 140, height: 62 },
+  mark: { width: 140, height: 60 },
   wordmark: { fontSize: 15, fontWeight: "800", letterSpacing: 3, color: colors.ink },
   headline: {
     marginTop: 36,
