@@ -2,7 +2,8 @@ import { AccessibilityInfo } from "react-native";
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import { STUDENT, json, mockApi, renderApp, backToRealTimers } from "../testing/renderApp";
 
-const PICTURE = "A streetcar racing down its tracks and stopping, printed in dots";
+const PICTURE = "A St. Charles streetcar coming up the avenue under the oaks, drawn in ink, filling with colour at its stop";
+const DOTS_PICTURE = "A streetcar racing down its tracks and stopping, printed in dots";
 const DRAWN_PICTURE = "A streetcar drawn in ink racing down its tracks and stopping";
 
 describe("the welcome screen", () => {
@@ -62,14 +63,42 @@ describe("the welcome screen", () => {
     expect(screen.queryByRole("header", { name: "Welcome to Streetcar" })).not.toBeOnTheScreen();
   });
 
-  test("once the streetcar has stopped and its passenger stepped off, the welcome moves on to sign-in by itself", async () => {
+  test("the St. Charles streetcar reaches its stop, fills with colour, and the welcome moves on to sign-in in about five seconds", async () => {
     // Arrange
     jest.useFakeTimers();
     jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
     await renderApp();
     await act(async () => {});
-    // the dotted picture is laid out, so its clock (and the story) can start
     await fireEvent(screen.getByLabelText(PICTURE), "layout", {
+      nativeEvent: { layout: { width: 400, height: 860 } },
+    });
+
+    // Act
+    for (let i = 0; i < 9; i++) {
+      await act(async () => {
+        jest.advanceTimersByTime(500);
+      });
+    }
+    expect(screen).toHavePathname("/welcome");
+    for (let i = 0; i < 3; i++) {
+      await act(async () => {
+        jest.advanceTimersByTime(500);
+      });
+    }
+
+    // Assert
+    expect(screen).toHavePathname("/sign-in");
+    await backToRealTimers();
+  });
+
+  test("in the dotted look, once the streetcar has stopped and its passenger stepped off, the welcome moves on by itself", async () => {
+    // Arrange
+    jest.useFakeTimers();
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+    await renderApp({ url: "/welcome?look=dots" });
+    await act(async () => {});
+    // the dotted picture is laid out, so its clock (and the story) can start
+    await fireEvent(screen.getByLabelText(DOTS_PICTURE), "layout", {
       nativeEvent: { layout: { width: 400, height: 860 } },
     });
     expect(screen).toHavePathname("/welcome");
@@ -112,7 +141,7 @@ describe("the welcome screen", () => {
     await fireEvent(screen.getByLabelText(DRAWN_PICTURE), "layout", {
       nativeEvent: { layout: { width: 400, height: 860 } },
     });
-    expect(screen.queryByLabelText(PICTURE)).toBeNull();
+    expect(screen.queryByLabelText(DOTS_PICTURE)).toBeNull();
 
     // Act
     for (let i = 0; i < 16; i++) {

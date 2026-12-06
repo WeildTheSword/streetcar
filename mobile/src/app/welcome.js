@@ -6,6 +6,7 @@ import { WordRise } from "../components/WordRise";
 import { PEOPLE, PICTURE_H, PICTURE_W } from "../components/crowd/people";
 import { CHASE, ChaseStreetcar, chaseProject } from "../components/dither/chaseScene";
 import { DRAWN, DrawnStreetcar, drawnDoor } from "../components/drawn/DrawnStreetcar";
+import { ST_CHARLES, StCharlesStreetcar } from "../components/stcharles/StCharlesStreetcar";
 import { useSession } from "../lib/session";
 import { colors } from "../theme";
 
@@ -28,7 +29,12 @@ import { colors } from "../theme";
 
    There is a second look, /welcome?look=drawn: the same story with the
    streetcar inked like the people themselves (DrawnStreetcar), so
-   nothing changes style when the passenger steps off. */
+   nothing changes style when the passenger steps off.
+
+   The default since SCRUM-140 is the St. Charles look: a Perley Thomas
+   car coming up the avenue under the oaks, in ink, that fills with
+   colour at its car stop, with no passenger; then sign-in, in about four
+   seconds. The two older looks stay at ?look=dots and ?look=drawn. */
 
 const STEP_OFF_MS = 1700;
 const FADE_MS = 1000;
@@ -46,6 +52,12 @@ const IN_DOOR_HEIGHT = 1.0;
 /* the two looks: each one's picture, its timeline (ms from its start)
    and where its door is on the screen once the car has stopped */
 const LOOKS = {
+  stcharles: {
+    Picture: StCharlesStreetcar,
+    label: "A St. Charles streetcar coming up the avenue under the oaks, drawn in ink, filling with colour at its stop",
+    ...ST_CHARLES,
+    door: null,
+  },
   dots: {
     Picture: DottedPicture,
     label: "A streetcar racing down its tracks and stopping, printed in dots",
@@ -86,7 +98,7 @@ function DottedPicture({ paused, onStart, label }) {
 export default function Welcome() {
   const { session } = useSession();
   const { look: lookKey } = useLocalSearchParams();
-  const look = LOOKS[lookKey] ?? LOOKS.dots;
+  const look = LOOKS[lookKey] ?? LOOKS.stcharles;
   /* under sign-in this screen stays mounted: the streetcar rests there */
   const focused = useIsFocused();
   /* null until the system says whether to hold still */
@@ -121,29 +133,30 @@ export default function Welcome() {
     }
     const since = Date.now() - startedAt;
     const at = (ms) => Math.max(ms - since, 0);
-    const timers = [
-      setTimeout(() => {
-        Animated.timing(walk, {
-          toValue: 1,
-          duration: STEP_OFF_MS,
-          easing: Easing.inOut(Easing.cubic),
-          useNativeDriver: true,
-        }).start();
-      }, at(look.stepOffAt)),
-      setTimeout(() => {
-        Animated.timing(fade, {
-          toValue: 0,
-          duration: FADE_MS,
-          easing: EASE,
-          useNativeDriver: true,
-        }).start();
-      }, at(look.fadeAt)),
+    const timers = [];
+    /* the passenger and the fade, for the looks that have them */
+    if (look.door) {
+      timers.push(
+        setTimeout(() => {
+          Animated.timing(walk, {
+            toValue: 1,
+            duration: STEP_OFF_MS,
+            easing: Easing.inOut(Easing.cubic),
+            useNativeDriver: true,
+          }).start();
+        }, at(look.stepOffAt)),
+        setTimeout(() => {
+          Animated.timing(fade, { toValue: 0, duration: FADE_MS, easing: EASE, useNativeDriver: true }).start();
+        }, at(look.fadeAt)),
+      );
+    }
+    timers.push(
       setTimeout(() => {
         if (movedOn.current) return;
         movedOn.current = true;
         router.push("/sign-in");
       }, at(look.onwardAt)),
-    ];
+    );
     return () => timers.forEach(clearTimeout);
   }, [startedAt, still, focused, session, walk, fade, look]);
 
@@ -172,7 +185,7 @@ export default function Welcome() {
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: fade }]}>
         <look.Picture box={box} still={still} paused={!focused} onStart={onStart} label={look.label} />
       </Animated.View>
-      {box && still === false && <Passenger door={look.door(box)} box={box} walk={walk} />}
+      {box && still === false && look.door && <Passenger door={look.door(box)} box={box} walk={walk} />}
       <SafeAreaView style={styles.fill}>
         <Pressable
           style={styles.press}

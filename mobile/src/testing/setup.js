@@ -24,6 +24,13 @@ jest.mock("@shopify/react-native-skia", () => {
     Group: Pass,
     Path: () => null,
     Circle: () => null,
+    Text: () => null,
+    Picture: () => null,
+    createPicture: () => ({}),
+    PaintStyle: {},
+    StrokeCap: {},
+    StrokeJoin: {},
+    matchFont: () => ({ getTextWidth: () => 0 }),
     Shader: () => null,
     Skia: { RuntimeEffect: { Make: () => ({}) } },
   };
