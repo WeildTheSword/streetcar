@@ -2,6 +2,8 @@ import { AccessibilityInfo } from "react-native";
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import { STUDENT, json, mockApi, renderApp, backToRealTimers } from "../testing/renderApp";
 
+const PICTURE = "A streetcar racing down its tracks and stopping, printed in dots";
+
 describe("the welcome screen", () => {
   test("opening the app signed out shows only the welcome and a way on", async () => {
     // Arrange and Act
@@ -10,7 +12,7 @@ describe("the welcome screen", () => {
     // Assert
     expect(await screen.findByRole("header", { name: "Welcome to Streetcar" })).toBeOnTheScreen();
     expect(screen.getByText("Tap to continue")).toBeOnTheScreen();
-    expect(screen.getByLabelText("A streetcar rolling in, printed in dots")).toBeTruthy();
+    expect(screen.getByLabelText(PICTURE)).toBeTruthy();
     expect(screen.queryByPlaceholderText("you@tulane.edu")).not.toBeOnTheScreen();
     expect(screen).toHavePathname("/welcome");
   });
@@ -59,21 +61,44 @@ describe("the welcome screen", () => {
     expect(screen.queryByRole("header", { name: "Welcome to Streetcar" })).not.toBeOnTheScreen();
   });
 
-  test("once the streetcar has rolled through, the welcome moves on to sign-in by itself", async () => {
+  test("once the streetcar has stopped and its passenger stepped off, the welcome moves on to sign-in by itself", async () => {
     // Arrange
     jest.useFakeTimers();
     jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
     await renderApp();
     await act(async () => {});
+    // the dotted picture is laid out, so its clock (and the story) can start
+    await fireEvent(screen.getByLabelText(PICTURE), "layout", {
+      nativeEvent: { layout: { width: 400, height: 860 } },
+    });
     expect(screen).toHavePathname("/welcome");
 
-    // Act
-    await act(async () => {
-      jest.advanceTimersByTime(9000);
-    });
+    // Act: step the clock, so each stage's state lands before the next
+    for (let i = 0; i < 24; i++) {
+      await act(async () => {
+        jest.advanceTimersByTime(500);
+      });
+    }
 
     // Assert
     expect(screen).toHavePathname("/sign-in");
+    await backToRealTimers();
+  });
+
+  test("before its picture has shown, the welcome does not move on", async () => {
+    // Arrange
+    jest.useFakeTimers();
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+    await renderApp();
+    await act(async () => {});
+
+    // Act
+    await act(async () => {
+      jest.advanceTimersByTime(20000);
+    });
+
+    // Assert
+    expect(screen).toHavePathname("/welcome");
     await backToRealTimers();
   });
 

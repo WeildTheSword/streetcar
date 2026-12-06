@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, View } from "react-native";
-import { PEEPS } from "./peeps";
+import { PEEPS, PEEP_FACING } from "./peeps";
 
 /* ══ Crowd ════════════════════════════════════════════════
    People walking by along the bottom of the screen, behind the form.
@@ -14,7 +14,10 @@ import { PEEPS } from "./peeps";
      in step;
    - a bob of a few points, a quarter second up and the same down, all
      the way across, which is what makes a slid picture read as walking;
-   - a direction dealt each time, the picture mirrored to walk leftward;
+   - a direction dealt each time, the picture mirrored whenever it faces
+     the other way from the one it walks, so people only walk the way
+     their eyes point; pictures that look straight at the viewer, or
+     were left out of the crowd, never walk (see PEEP_FACING);
    - a depth dealt once per walker, most of them low and a few higher,
      from the power2.in curve the original uses, and the walkers drawn
      back to front by it, so nearer people pass in front of farther ones.
@@ -31,10 +34,13 @@ const BOB_S = 0.25;
 
 const rand = (a, b) => a + Math.random() * (b - a);
 
+/* the pictures that may walk: those that face one way or the other */
+const WALKERS = PEEP_FACING.flatMap((facing, i) => (facing === 0 ? [] : [i]));
+
 /* a new walk: who, which way, how fast, and how far along it starts */
 function deal(progress = 0) {
   return {
-    peep: Math.floor(Math.random() * PEEPS.length),
+    peep: WALKERS[Math.floor(Math.random() * WALKERS.length)],
     dir: Math.random() > 0.5 ? 1 : -1,
     speed: rand(0.5, 1.5),
     progress,
@@ -85,10 +91,10 @@ function Walker({ stageW, top, height, still }) {
       testID="walker"
       style={[
         styles.walker,
-        { top, width, height, transform: [{ translateX: x }, { translateY: bob }, { scaleX: walk.dir }] },
+        { top, width, height, transform: [{ translateX: x }, { translateY: bob }, { scaleX: walk.dir * PEEP_FACING[walk.peep] }] },
       ]}
     >
-      <Image source={PEEPS[walk.peep]} style={{ width, height }} resizeMode="contain" />
+      <Image testID="walker-picture" source={PEEPS[walk.peep]} style={{ width, height }} resizeMode="contain" />
     </Animated.View>
   );
 }
