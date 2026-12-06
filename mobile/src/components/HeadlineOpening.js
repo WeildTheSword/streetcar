@@ -4,35 +4,58 @@ import { colors } from "../theme";
 
 /* ══ Headline opening ═════════════════════════════════════
    The line the app opens on, played once with the screen to itself:
-   YOUR, CAREER and STARTS pop in one word at a time, left to right,
-   each overshooting a little before it settles; then TODAY. rolls in,
-   each letter turning up into its slot from below, after Skiper UI's
-   TextRoll (skiper58, see CREDITS.md). Then `onDone` says the screen
-   can move on.
 
-   Under Reduce Motion the whole line is simply there, and `onDone` is
+   1. YOUR, CAREER and STARTS pop in one word at a time, left to right,
+      each overshooting a little before it settles.
+   2. They turn away over the top, one after another, like the face of
+      a drum rolling forward ...
+   3. ... and TODAY. turns up into the middle of the screen behind them,
+      alone and large, after Skiper UI's TextRoll (skiper58, see
+      CREDITS.md).
+   4. TODAY. echoes: fainter copies of it swell out from it and fade.
+
+   Then `onDone` says the screen can move on. Under Reduce Motion it is
    called at once. */
 
 /* when each popped word starts, ms from mount */
 const WORDS_AT = [250, 560, 870];
 const POP_MS = 460;
-/* TODAY. starts rolling once STARTS has landed, a letter at a time */
-const ROLL_AT = 1450;
-const ROLL_STAGGER_MS = 60;
-const ROLL_MS = 520;
-const TODAY = "TODAY.".split("");
-/* the last letter is in by about 2.27 s; a beat on it, then done */
-export const OPENING_MS = 2650;
+/* the turn: the words go over the top one after another, and TODAY.
+   comes up behind them */
+const TURN_AT = 1750;
+const TURN_STAGGER_MS = 80;
+const TURN_OUT_MS = 420;
+const TODAY_AT = 1980;
+const TODAY_MS = 560;
+/* the echo: copies swell out of TODAY. one after another */
+const ECHO_AT = 2480;
+const ECHOES = 3;
+const ECHO_STAGGER_MS = 150;
+const ECHO_MS = 900;
+/* the echo has mostly faded by about 3.1 s; the screen moves on as it
+   finishes */
+export const OPENING_MS = 3100;
 
 /* a pop that overshoots and settles */
 const POP = Easing.out(Easing.back(2));
-/* the roll lands with a little give */
-const ROLL = Easing.out(Easing.back(1.4));
+/* the drum: words leave gathering speed, TODAY. lands with a little give */
+const TURN_OUT = Easing.in(Easing.cubic);
+const TURN_IN = Easing.out(Easing.back(1.3));
+const ECHO = Easing.out(Easing.cubic);
 
-/** "Your career starts today", opened once, word by word. */
-export function HeadlineOpening({ size: maxSize = 40, onDone, style }) {
-  const [words] = useState(() => WORDS_AT.map(() => new Animated.Value(0)));
-  const [letters] = useState(() => TODAY.map(() => new Animated.Value(0)));
+const WORDS = ["YOUR", "CAREER", "STARTS"];
+const LABEL = "Your career starts today";
+
+/* heavy capitals run about 0.62 of their size wide each */
+const fit = (width, chars, max) => (width ? Math.min(max, Math.floor(width / (chars * 0.62))) : max);
+
+/** "Your career starts today", opened once, in the middle of the screen. */
+export function HeadlineOpening({ onDone, style }) {
+  const [words] = useState(() => WORDS.map(() => new Animated.Value(0)));
+  /* 0 → 1 as each word turns away */
+  const [gone] = useState(() => WORDS.map(() => new Animated.Value(0)));
+  const [today] = useState(() => new Animated.Value(0));
+  const [echoes] = useState(() => Array.from({ length: ECHOES }, () => new Animated.Value(0)));
   const [width, setWidth] = useState(null);
   /* the latest onDone, so a new function from the parent neither
      restarts the opening nor is missed by it */
@@ -41,9 +64,10 @@ export function HeadlineOpening({ size: maxSize = 40, onDone, style }) {
     done.current = onDone;
   }, [onDone]);
 
-  /* the longest line, STARTS TODAY., has to fit: heavy capitals run
-     about 0.62 of their size wide each */
-  const size = width ? Math.min(maxSize, Math.floor(width / (13 * 0.62))) : maxSize;
+  /* YOUR CAREER on one line and STARTS under it; TODAY. on its own,
+     as large as fits */
+  const size = fit(width && width - 48, 11, 46);
+  const big = fit(width && width - 48, 6, 84);
 
   useEffect(() => {
     let alive = true;
@@ -54,23 +78,20 @@ export function HeadlineOpening({ size: maxSize = 40, onDone, style }) {
       .then((still) => {
         if (!alive) return;
         if (still) {
-          [...words, ...letters].forEach((value) => value.setValue(1));
           done.current?.({ still: true });
           return;
         }
-        const pops = words.map((value, i) =>
+        const at = (ms, value, duration, easing) =>
           Animated.sequence([
-            Animated.delay(WORDS_AT[i]),
-            Animated.timing(value, { toValue: 1, duration: POP_MS, easing: POP, useNativeDriver: true }),
-          ]),
-        );
-        const rolls = letters.map((value, i) =>
-          Animated.sequence([
-            Animated.delay(ROLL_AT + i * ROLL_STAGGER_MS),
-            Animated.timing(value, { toValue: 1, duration: ROLL_MS, easing: ROLL, useNativeDriver: true }),
-          ]),
-        );
-        play = Animated.parallel([...pops, ...rolls]);
+            Animated.delay(ms),
+            Animated.timing(value, { toValue: 1, duration, easing, useNativeDriver: true }),
+          ]);
+        play = Animated.parallel([
+          ...words.map((value, i) => at(WORDS_AT[i], value, POP_MS, POP)),
+          ...gone.map((value, i) => at(TURN_AT + i * TURN_STAGGER_MS, value, TURN_OUT_MS, TURN_OUT)),
+          at(TODAY_AT, today, TODAY_MS, TURN_IN),
+          ...echoes.map((value, i) => at(ECHO_AT + i * ECHO_STAGGER_MS, value, ECHO_MS, ECHO)),
+        ]);
         play.start();
         finish = setTimeout(() => done.current?.({ still: false }), OPENING_MS);
       });
@@ -79,76 +100,107 @@ export function HeadlineOpening({ size: maxSize = 40, onDone, style }) {
       clearTimeout(finish);
       play?.stop();
     };
-  }, [words, letters]);
+  }, [words, gone, today, echoes]);
 
-  const lh = size;
+  const lh = size * 1.05;
   const text = [styles.text, { fontSize: size, lineHeight: lh }];
-  const gap = { width: size * 0.3 };
+  const bigText = [styles.text, styles.centred, { fontSize: big, lineHeight: big * 1.05 }];
 
-  /* a popped word: from small and nothing to full size, past it and back */
-  const pop = (value, i, word) => (
+  /* a word: pops in from small, past full size and back; then turns
+     away over the top, tipping back as it goes */
+  const word = (i) => (
     <Animated.Text
-      key={word}
+      key={WORDS[i]}
       testID="headline-word"
       allowFontScaling={false}
       style={[
         text,
         {
-          opacity: value.interpolate({ inputRange: [0, 0.25], outputRange: [0, 1], extrapolate: "clamp" }),
+          opacity: Animated.multiply(
+            words[i].interpolate({ inputRange: [0, 0.25], outputRange: [0, 1], extrapolate: "clamp" }),
+            gone[i].interpolate({ inputRange: [0, 0.8, 1], outputRange: [1, 0.2, 0] }),
+          ),
           transform: [
-            { translateX: value.interpolate({ inputRange: [0, 1], outputRange: [-size * 0.35, 0] }) },
-            { scale: value.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }) },
+            { perspective: 600 },
+            { translateX: words[i].interpolate({ inputRange: [0, 1], outputRange: [-size * 0.35, 0] }) },
+            { translateY: gone[i].interpolate({ inputRange: [0, 1], outputRange: [0, -lh * 0.9] }) },
+            { rotateX: gone[i].interpolate({ inputRange: [0, 1], outputRange: ["0deg", "90deg"] }) },
+            { scale: words[i].interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }) },
           ],
         },
       ]}
     >
-      {word}
+      {WORDS[i]}
     </Animated.Text>
   );
 
   return (
     <View
+      testID="headline-opening"
       accessible
       accessibilityRole="header"
-      accessibilityLabel="Your career starts today"
+      accessibilityLabel={LABEL}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={[styles.block, style]}
+      style={[styles.stage, style]}
     >
-      <View style={styles.row} importantForAccessibility="no-hide-descendants">
-        {pop(words[0], 0, "YOUR")}
-        <View style={gap} />
-        {pop(words[1], 1, "CAREER")}
+      {/* YOUR CAREER / STARTS, in the middle */}
+      <View style={styles.middle} importantForAccessibility="no-hide-descendants">
+        <View style={styles.row}>
+          {word(0)}
+          <View style={{ width: size * 0.3 }} />
+          {word(1)}
+        </View>
+        <View style={styles.row}>{word(2)}</View>
       </View>
-      <View style={styles.row} importantForAccessibility="no-hide-descendants">
-        {pop(words[2], 2, "STARTS")}
-        <View style={gap} />
-        {TODAY.map((char, i) => (
-          /* the slot: one letter tall, so a letter below it is hidden
-             until it has rolled up into place */
-          <View key={i} style={[styles.slot, { height: lh, marginRight: -0.03 * size }]}>
+
+      {/* TODAY., in the same middle, with its echoes behind it */}
+      <View style={styles.middle} importantForAccessibility="no-hide-descendants">
+        <View>
+          {echoes.map((echo, i) => (
             <Animated.Text
-              testID="headline-today"
+              key={i}
+              testID="headline-echo"
               allowFontScaling={false}
               style={[
-                text,
+                bigText,
+                styles.echo,
                 {
-                  opacity: letters[i].interpolate({ inputRange: [0, 0.2], outputRange: [0, 1], extrapolate: "clamp" }),
-                  transform: [{ translateY: letters[i].interpolate({ inputRange: [0, 1], outputRange: [lh, 0] }) }],
+                  opacity: echo.interpolate({ inputRange: [0, 0.05, 1], outputRange: [0, 0.35 - i * 0.08, 0] }),
+                  transform: [{ scale: echo.interpolate({ inputRange: [0, 1], outputRange: [1, 1.5 + i * 0.25] }) }],
                 },
               ]}
             >
-              {char}
+              TODAY.
             </Animated.Text>
-          </View>
-        ))}
+          ))}
+          <Animated.Text
+            testID="headline-today"
+            allowFontScaling={false}
+            style={[
+              bigText,
+              {
+                opacity: today.interpolate({ inputRange: [0, 0.3], outputRange: [0, 1], extrapolate: "clamp" }),
+                transform: [
+                  { perspective: 600 },
+                  { translateY: today.interpolate({ inputRange: [0, 1], outputRange: [big * 0.9, 0] }) },
+                  { rotateX: today.interpolate({ inputRange: [0, 1], outputRange: ["-90deg", "0deg"] }) },
+                ],
+              },
+            ]}
+          >
+            TODAY.
+          </Animated.Text>
+        </View>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  block: { alignItems: "center" },
+  stage: { ...StyleSheet.absoluteFill },
+  middle: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", paddingHorizontal: 24 },
   row: { flexDirection: "row", alignItems: "center" },
-  slot: { overflow: "hidden" },
   text: { fontWeight: "800", color: colors.ink, includeFontPadding: false },
+  centred: { textAlign: "center" },
+  echo: { position: "absolute", left: 0, right: 0, top: 0 },
 });

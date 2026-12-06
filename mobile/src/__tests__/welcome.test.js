@@ -6,16 +6,6 @@ const PICTURE = "A streetcar racing down its tracks and stopping, printed in dot
 const DRAWN_PICTURE = "A streetcar drawn in ink racing down its tracks and stopping";
 
 describe("the welcome screen", () => {
-  test("opening the app signed out goes straight to sign-in", async () => {
-    // Arrange and Act
-    await renderApp();
-
-    // Assert
-    expect(await screen.findByRole("header", { name: "Your career starts today" })).toBeOnTheScreen();
-    expect(screen.getByPlaceholderText("you@tulane.edu")).toBeOnTheScreen();
-    expect(screen).toHavePathname("/sign-in");
-  });
-
   test("the parked welcome screen still opens at /welcome, with a way on", async () => {
     // Arrange and Act
     await renderApp({ url: "/welcome" });
@@ -43,21 +33,6 @@ describe("the welcome screen", () => {
     expect(screen.queryByText("Tulane University Pilot")).not.toBeOnTheScreen();
     expect(screen.queryByText(/Server:/)).not.toBeOnTheScreen();
     expect(screen).toHavePathname("/sign-in");
-  });
-
-  test("a demo link signs that account in", async () => {
-    // Arrange
-    mockApi({
-      "POST /auth/login": json(STUDENT),
-      "GET /students/morgan": json({ targetRole: "Investment Banking Analyst", matchPercent: 82 }),
-    });
-    await renderApp({ url: "/sign-in" });
-
-    // Act
-    await fireEvent.press(await screen.findByRole("button", { name: "Student demo" }));
-
-    // Assert
-    expect(await screen.findByText("Investment Banking Analyst")).toBeOnTheScreen();
   });
 
   test("a signed-in user skips the welcome", async () => {

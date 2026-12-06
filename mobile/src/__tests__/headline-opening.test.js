@@ -16,7 +16,7 @@ describe("HeadlineOpening", () => {
 
   test("is read out as one heading, whatever the words are cut into", async () => {
     // Arrange
-    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
 
     // Act
     await render(<HeadlineOpening />);
@@ -24,6 +24,20 @@ describe("HeadlineOpening", () => {
 
     // Assert
     expect(screen.getByRole("header", { name: "Your career starts today" })).toBeOnTheScreen();
+  });
+
+  test("starts with YOUR, CAREER, STARTS and TODAY. all hidden", async () => {
+    // Arrange
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+
+    // Act
+    await render(<HeadlineOpening />);
+    await act(async () => {});
+
+    // Assert
+    expect(shown("headline-word")).toEqual([0, 0, 0]);
+    expect(shown("headline-today")).toEqual([0]);
+    expect(screen.getAllByTestId("headline-echo", hidden).length).toBeGreaterThan(1);
   });
 
   test("plays out before it says it has finished, then says so once", async () => {
@@ -48,20 +62,7 @@ describe("HeadlineOpening", () => {
     expect(onDone).toHaveBeenCalledWith({ still: false });
   });
 
-  test("starts every word, and TODAY., hidden", async () => {
-    // Arrange
-    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
-
-    // Act
-    await render(<HeadlineOpening />);
-    await act(async () => {});
-
-    // Assert
-    expect(shown("headline-word")).toEqual([0, 0, 0]);
-    expect(shown("headline-today")).toEqual([0, 0, 0, 0, 0, 0]);
-  });
-
-  test("under Reduce Motion the whole line is there at once, and it is finished straight away", async () => {
+  test("under Reduce Motion it is finished straight away", async () => {
     // Arrange
     jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
     const onDone = jest.fn();
@@ -71,8 +72,7 @@ describe("HeadlineOpening", () => {
     await act(async () => {});
 
     // Assert
-    expect(shown("headline-word")).toEqual([1, 1, 1]);
-    expect(shown("headline-today")).toEqual([1, 1, 1, 1, 1, 1]);
     expect(onDone).toHaveBeenCalledWith({ still: true });
   });
 });
+

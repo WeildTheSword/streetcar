@@ -4,13 +4,13 @@ import { useSession } from "../lib/session";
 import { colors } from "../theme";
 
 /**
- * Bottom tabs for one role. Signed-out users go to sign-in and the wrong role
+ * Bottom tabs for one role. Signed-out users go to the welcome and the wrong role
  * goes back to the landing redirect, mirroring the web app's RequireAuth.
  */
 export function RoleTabs({ role, tabs }) {
   const { session, restoring } = useSession();
   if (restoring) return null;
-  if (!session) return <Redirect href="/sign-in" />;
+  if (!session) return <Redirect href="/start" />;
   if (session.role !== role) return <Redirect href="/" />;
 
   return (
