@@ -100,7 +100,7 @@ export default function Start() {
       <Animated.View {...hidden} style={[styles.top, { opacity: topShow, transform: [{ translateY: topMove }] }]}>
         <View style={styles.brand}>
           <Image
-            source={require("../../assets/streetcar-mark.png")}
+            source={require("../../assets/streetcar-icon.png")}
             accessibilityIgnoresInvertColors
             resizeMode="contain"
             style={styles.mark}
@@ -144,12 +144,13 @@ export default function Start() {
 
 const styles = StyleSheet.create({
   top: { alignItems: "center", paddingHorizontal: 24, paddingTop: 28 },
-  brand: { flexDirection: "row", alignItems: "center", gap: 8 },
-  /* the trolley from the brand logo (assets/StreetcarTrolley.png), 480 x 341 */
-  mark: { width: 44, height: 31 },
-  wordmark: { fontSize: 17, fontWeight: "800", letterSpacing: 2, color: colors.ink },
+  /* the logo: a St. Charles car seen head-on, drawn for this app as one
+     solid shape (assets/streetcar-icon.png, 220 x 210), the name under it */
+  brand: { alignItems: "center", gap: 8 },
+  mark: { width: 70, height: 67 },
+  wordmark: { fontSize: 15, fontWeight: "800", letterSpacing: 3, color: colors.ink },
   headline: {
-    marginTop: 48,
+    marginTop: 36,
     fontSize: 44,
     lineHeight: 46,
     fontWeight: "800",
