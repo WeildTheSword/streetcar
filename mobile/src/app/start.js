@@ -93,7 +93,7 @@ export default function Start() {
           pointerEvents="none"
           style={[styles.crowd, { bottom: panelH, opacity: crowdShow, transform: [{ translateY: crowdMove }] }]}
         >
-          <Crowd count={12} height={170} line style={{ flex: 1 }} />
+          <Crowd count={7} height={170} line style={{ flex: 1 }} />
         </Animated.View>
       )}
 
