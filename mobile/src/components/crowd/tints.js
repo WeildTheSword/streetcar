@@ -30,4 +30,5 @@ export const TINTS = {
   94: { skin: require("../../../assets/peeps/tint/skin-094.png"), clothes: require("../../../assets/peeps/tint/clothes-094.png") },
   98: { skin: require("../../../assets/peeps/tint/skin-098.png"), clothes: require("../../../assets/peeps/tint/clothes-098.png") },
   102: { skin: require("../../../assets/peeps/tint/skin-102.png"), clothes: require("../../../assets/peeps/tint/clothes-102.png") },
+  105: { skin: require("../../../assets/peeps/tint/skin-105.png"), clothes: require("../../../assets/peeps/tint/clothes-105.png") },
 };

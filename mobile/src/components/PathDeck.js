@@ -21,7 +21,7 @@ const FLING_VX = 0.6;
 const SHOWN = 3;
 const BEHIND_Y = 12;
 const BEHIND_SCALE = 0.05;
-const CARD_H = 262;
+const CARD_H = 214;
 
 /** The paths in the order the deck deals them: the target first, then
  *  each adjacent path by how close its match is to the target's. */
@@ -129,11 +129,12 @@ export function PathDeck({ portal }) {
   );
 }
 
-/* who stands for each role: someone who looks the part, from the walkers
-   whose skin can be coloured; any other role takes one in turn */
+/* who stands for each role: someone who looks the part and whose skin
+   can be coloured (105 was drawn for the banker); any other role takes
+   one in turn */
 const ROLE_PEOPLE = {
-  "Investment Banker": 13,
-  "Investment Banking Analyst": 13,
+  "Investment Banker": 105,
+  "Investment Banking Analyst": 105,
   "Private Equity Analyst": 44,
   "M&A Consultant": 20,
   "Corporate Strategy": 37,
@@ -150,7 +151,7 @@ function Person({ id, tint }) {
   const place = { position: "absolute", left: -HEAD.x * k, top: -HEAD.y * k, width: 240 * k, height: 324 * k };
   const person = PEOPLE.find((p) => p.id === id);
   return (
-    <View testID="path-person" style={[styles.badge, { backgroundColor: tint }]}>
+    <View testID="path-person" nativeID={String(id)} style={[styles.badge, { backgroundColor: tint }]}>
       <Image source={person.picture} style={place} accessibilityIgnoresInvertColors />
       {TINTS[id] && <Image source={TINTS[id].skin} style={[place, { tintColor: tint }]} accessibilityIgnoresInvertColors />}
     </View>
@@ -162,11 +163,14 @@ function Card({ card, count }) {
     <>
       <View style={styles.head}>
         <Person id={ROLE_PEOPLE[card.title] ?? ANYONE[card.n % ANYONE.length]} tint={card.tint} />
-        <Text style={styles.eyebrow}>{card.target ? "Your target role" : "Next closest path"}</Text>
+        {/* the label, and the role's name right under it */}
+        <View style={{ flex: 1 }}>
+          <Text style={styles.eyebrow}>{card.target ? "Your target role" : "Next closest path"}</Text>
+          <Text accessibilityRole="header" style={styles.title} numberOfLines={2}>
+            {card.title}
+          </Text>
+        </View>
       </View>
-      <Text accessibilityRole="header" style={styles.title} numberOfLines={2}>
-        {card.title}
-      </Text>
       <View style={{ flex: 1 }} />
       <View style={styles.matchRow}>
         <Text style={styles.percent}>{card.percent}%</Text>
@@ -205,8 +209,8 @@ const styles = StyleSheet.create({
   },
   head: { flexDirection: "row", alignItems: "center", gap: 12 },
   badge: { width: BADGE, height: BADGE, borderRadius: BADGE / 2, overflow: "hidden" },
-  eyebrow: { flex: 1, fontSize: 13, fontWeight: "600", color: colors.muted },
-  title: { marginTop: 14, fontSize: 26, lineHeight: 30, fontWeight: "800", letterSpacing: -0.6, color: colors.ink },
+  eyebrow: { fontSize: 13, fontWeight: "600", color: colors.muted },
+  title: { marginTop: 2, fontSize: 22, lineHeight: 26, fontWeight: "800", letterSpacing: -0.6, color: colors.ink },
   matchRow: { flexDirection: "row", alignItems: "baseline", gap: 6, marginTop: 6 },
   percent: { fontSize: 40, fontWeight: "800", letterSpacing: -1, color: colors.ink, fontVariant: ["tabular-nums"] },
   matchWord: { fontSize: 15, color: colors.muted },

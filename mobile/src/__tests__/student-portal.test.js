@@ -115,7 +115,7 @@ describe("the deck of paths at the top of the portal", () => {
     expect(within(screen.getByTestId("path-card-top")).getByText("87%")).toBeOnTheScreen();
     expect(within(screen.getByTestId("path-card-top")).queryByText("Matched on coursework and GPA.")).toBeNull();
     expect(screen.getByTestId("path-why")).toHaveTextContent("Matched on coursework and GPA.");
-    expect(within(screen.getByTestId("path-card-top")).getByTestId("path-person")).toBeTruthy();
+    expect(within(screen.getByTestId("path-card-top")).getByTestId("path-person").props.nativeID).toBe("105");
   });
 
   test("each swipe brings up the path next closest to it in match, and after the last comes the target again", async () => {
@@ -154,5 +154,46 @@ describe("the header inside the app", () => {
 
     // Assert
     expect(screen.getByRole("image", { name: "Streetcar" })).toBeOnTheScreen();
+  });
+});
+
+describe("this week, as a stack", () => {
+  const WEEK = {
+    ...PORTAL,
+    weeklyActions: [
+      { title: "Update resume headline", detail: "Swapped aspiring for analyst.", done: true },
+      { title: "Submit 4 more IB applications", detail: "You're at 14.", done: false },
+      { title: "Pre-register FINE 4150", detail: "Opens tomorrow.", done: false },
+    ],
+  };
+
+  test("starts folded, every task in it, done ones marked, with a button to open it", async () => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json(WEEK) });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByTestId("week-stack");
+
+    // Assert
+    const rows = screen.getAllByTestId("week-row", { includeHiddenElements: true });
+    expect(rows).toHaveLength(3);
+    expect(rows.map((r) => r.props.accessibilityState?.checked)).toEqual([true, false, false]);
+    expect(screen.getByRole("button", { name: "Show all 3" })).toBeOnTheScreen();
+  });
+
+  test("Show all opens the stack into a list, and Show less folds it again", async () => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json(WEEK) });
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByTestId("week-stack");
+
+    // Act
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Show all 3" })));
+    const opened = screen.getByRole("button", { name: "Show less" });
+    await act(async () => fireEvent.press(opened));
+
+    // Assert
+    expect(screen.getByRole("button", { name: "Show all 3" })).toBeOnTheScreen();
   });
 });

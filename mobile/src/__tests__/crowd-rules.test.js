@@ -16,7 +16,8 @@ const ids = (walks) => walks.map((walk) => walk.person.id);
 describe("the people", () => {
   test("everyone is their own entry, in the order of the pictures", () => {
     // Arrange
-    const expected = Array.from({ length: 105 }, (_, i) => i);
+    // 0 to 104 from the set, and 105 drawn for Streetcar (the banker)
+    const expected = Array.from({ length: 106 }, (_, i) => i);
 
     // Act
     const order = PEOPLE.map((person) => person.id);

@@ -128,6 +128,9 @@ export const PEOPLE = [
   { id: 102, picture: require("../../../assets/peeps/peep-102.png"), facing: "right", walks: true },
   { id: 103, picture: require("../../../assets/peeps/peep-103.png"), facing: "front", walks: false, why: "frowns" },
   { id: 104, picture: require("../../../assets/peeps/peep-104.png"), facing: "front", walks: false, why: "heart eyes" },
+  /* drawn for Streetcar in the same hand, to stand for the investment banker:
+     a dark suit, white shirt and tie, side-parted hair (peep-105.svg) */
+  { id: 105, picture: require("../../../assets/peeps/peep-105.png"), facing: "right", walks: false, why: "drawn for the path cards, not the street" },
 ];
 
 /* the people who may walk by */

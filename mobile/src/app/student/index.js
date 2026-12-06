@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Body, Card, Eyebrow, Loadable, Screen, styles as ui } from "../../components/ui";
 import { PathDeck } from "../../components/PathDeck";
+import { WeekStack } from "../../components/WeekStack";
 import { api } from "../../lib/api";
 import { useLoad } from "../../lib/useLoad";
 import { useSession } from "../../lib/session";
@@ -24,24 +25,8 @@ export default function StudentHome() {
             {/* the target role and the paths next to it, one card at a time */}
             <PathDeck portal={s} />
 
-            {s.weeklyActions?.length > 0 && (
-              <Card>
-                <Eyebrow>This week</Eyebrow>
-                {s.weeklyActions.map((a) => (
-                  <View key={a.title} style={[ui.row, { alignItems: "flex-start", paddingVertical: 6 }]}>
-                    <Ionicons
-                      name={a.done ? "checkmark-circle" : "ellipse-outline"}
-                      size={20}
-                      color={a.done ? colors.green : colors.muted2}
-                    />
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.itemTitle}>{a.title}</Text>
-                      <Body muted style={{ fontSize: 13 }}>{a.detail}</Body>
-                    </View>
-                  </View>
-                ))}
-              </Card>
-            )}
+            {/* this week's tasks, folded into a stack that opens into a list */}
+            {s.weeklyActions?.length > 0 && <WeekStack actions={s.weeklyActions} />}
 
             {s.firms?.length > 0 && (
               <Card>
