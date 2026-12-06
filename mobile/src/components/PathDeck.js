@@ -3,6 +3,7 @@ import { Animated, Image, PanResponder, StyleSheet, Text, View, useWindowDimensi
 import { colors } from "../theme";
 import { PEOPLE } from "./crowd/people";
 import { TINTS } from "./crowd/tints";
+import { FIRM_LOGOS } from "./firmLogos";
 
 /* ══ PathDeck ════════════════════════════════════════════
    The student's target role and the paths next to it as a deck of
@@ -21,16 +22,29 @@ const FLING_VX = 0.6;
 const SHOWN = 3;
 const BEHIND_Y = 12;
 const BEHIND_SCALE = 0.05;
-const CARD_H = 214;
+/* the card without firms, and each firm's box with the gap above it */
+const CARD_BASE_H = 150;
+const FIRM_H = 36;
 
 /** The paths in the order the deck deals them: the target first, then
  *  each adjacent path by how close its match is to the target's. */
-export function dealPaths({ targetRole, matchPercent, matchBasis, matchSource, adjacentPaths = [] }) {
+/* how many Freeman alumni a firm hired, from its subtitle ("… · 5 Freeman
+   alumni"); the best sign in the data of how likely it is to take you */
+const alumni = (firm) => Number(/(\d+) Freeman alumni/.exec(firm.subtitle ?? "")?.[1] ?? 0);
+
+export function dealPaths({ targetRole, matchPercent, matchBasis, matchSource, adjacentPaths = [], firms = [] }) {
   const near = [...adjacentPaths].sort(
     (a, b) => Math.abs(a.fitPercent - matchPercent) - Math.abs(b.fitPercent - matchPercent),
   );
   return [
-    { title: targetRole, percent: matchPercent, target: true, body: matchBasis, source: matchSource },
+    {
+      title: targetRole,
+      percent: matchPercent,
+      target: true,
+      body: matchBasis,
+      source: matchSource,
+      firms: [...firms].sort((a, b) => alumni(b) - alumni(a)),
+    },
     ...near.map((p) => ({
       title: p.title,
       percent: p.fitPercent,
@@ -71,6 +85,9 @@ export function PathDeck({ portal }) {
   }, [pan, width, cards.length]);
 
   if (cards.length === 0) return null;
+  /* every card one height: tall enough for the most firms any card lists */
+  const mostFirms = Math.max(0, ...cards.map((c) => c.firms?.length ?? 0));
+  const CARD_H = CARD_BASE_H + (mostFirms > 0 ? 34 + mostFirms * (FIRM_H + 6) : 0);
   /* how far the top card has gone, 0 to 1, to bring the next ones forward */
   const away = pan.x.interpolate({ inputRange: [-FLING_DX, 0, FLING_DX], outputRange: [1, 0, 1], extrapolate: "clamp" });
   const shown = Array.from({ length: Math.min(SHOWN, cards.length) }, (_, d) => cards[(at + d) % cards.length]);
@@ -171,7 +188,6 @@ function Card({ card, count }) {
           </Text>
         </View>
       </View>
-      <View style={{ flex: 1 }} />
       <View style={styles.matchRow}>
         <Text style={styles.percent}>{card.percent}%</Text>
         <Text style={styles.matchWord}>match</Text>
@@ -179,6 +195,37 @@ function Card({ card, count }) {
       <View style={styles.bar}>
         <View style={[styles.fill, { width: `${card.percent}%`, backgroundColor: card.target ? colors.green : colors.ink }]} />
       </View>
+      {/* the firms likeliest to take you for this role, one under another,
+          each in its own box: rank, logo (or name), and why */}
+      {card.firms?.length > 0 && (
+        <View testID="path-firms" style={styles.firms}>
+          <Text style={styles.firmsLabel}>Most likely to take you</Text>
+          {card.firms.map((f, i) => {
+            const logo = FIRM_LOGOS[f.name];
+            const hired = alumni(f);
+            return (
+              <View key={f.name} style={styles.firm}>
+                <Text style={styles.rank}>{i + 1}</Text>
+                <View style={{ flex: 1 }}>
+                  {logo ? (
+                    <Image
+                      source={logo.source}
+                      accessible
+                      accessibilityRole="image"
+                      accessibilityLabel={f.name}
+                      resizeMode="contain"
+                      style={{ height: logo.height * 0.62, width: logo.height * 0.62 * logo.ratio }}
+                    />
+                  ) : (
+                    <Text style={styles.firmName}>{f.name}</Text>
+                  )}
+                </View>
+                <Text style={styles.firmWhy}>{hired > 0 ? `${hired} Freeman alumni` : "Freeman pipeline"}</Text>
+              </View>
+            );
+          })}
+        </View>
+      )}
       {/* where this card is in the deck */}
       <View style={styles.dots}>
         {Array.from({ length: count }, (_, i) => (
@@ -211,11 +258,27 @@ const styles = StyleSheet.create({
   badge: { width: BADGE, height: BADGE, borderRadius: BADGE / 2, overflow: "hidden" },
   eyebrow: { fontSize: 13, fontWeight: "600", color: colors.muted },
   title: { marginTop: 2, fontSize: 22, lineHeight: 26, fontWeight: "800", letterSpacing: -0.6, color: colors.ink },
-  matchRow: { flexDirection: "row", alignItems: "baseline", gap: 6, marginTop: 6 },
-  percent: { fontSize: 40, fontWeight: "800", letterSpacing: -1, color: colors.ink, fontVariant: ["tabular-nums"] },
+  matchRow: { flexDirection: "row", alignItems: "baseline", gap: 6, marginTop: 12 },
+  percent: { fontSize: 28, fontWeight: "800", letterSpacing: -0.6, color: colors.ink, fontVariant: ["tabular-nums"] },
   matchWord: { fontSize: 15, color: colors.muted },
   bar: { height: 6, borderRadius: 3, backgroundColor: "#eeede9", overflow: "hidden", marginTop: 4 },
   fill: { height: "100%", borderRadius: 3 },
+  firms: { marginTop: 14, gap: 6 },
+  firmsLabel: { fontSize: 12, fontWeight: "600", color: colors.muted },
+  firm: {
+    height: FIRM_H,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#ebeae6",
+    backgroundColor: "#fbfbfa",
+  },
+  rank: { width: 14, fontSize: 13, fontWeight: "700", color: colors.muted2, fontVariant: ["tabular-nums"] },
+  firmName: { fontSize: 14, fontWeight: "700", color: colors.ink },
+  firmWhy: { fontSize: 12, color: colors.muted },
   dots: { flexDirection: "row", gap: 6, marginTop: 14 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#dddcd7" },
   dotOn: { width: 18, backgroundColor: colors.ink },

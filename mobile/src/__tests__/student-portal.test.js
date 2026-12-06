@@ -118,6 +118,28 @@ describe("the deck of paths at the top of the portal", () => {
     expect(within(screen.getByTestId("path-card-top")).getByTestId("path-person").props.nativeID).toBe("105");
   });
 
+  test("the target role's card shows its firms, the likeliest to take you first (most Freeman alumni hired)", async () => {
+    // Arrange
+    mockApi({
+      "GET /students/morgan": json({
+        ...PATHS,
+        firms: [
+          { name: "Stifel", mark: "SF", subtitle: "IB Analyst · Freeman pipeline school", favorite: true },
+          { name: "Morgan Stanley", mark: "MS", subtitle: "M&A Analyst · NYC · 3 Freeman alumni", favorite: true },
+          { name: "Goldman Sachs", mark: "GS", subtitle: "IB Summer Analyst · NYC · 5 Freeman alumni", favorite: true },
+        ],
+      }),
+    });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByTestId("path-card-top");
+
+    // Assert
+    const firms = within(screen.getByTestId("path-firms")).getAllByRole("image").map((logo) => logo.props.accessibilityLabel);
+    expect(firms).toEqual(["Goldman Sachs", "Morgan Stanley", "Stifel"]);
+  });
+
   test("each swipe brings up the path next closest to it in match, and after the last comes the target again", async () => {
     // Arrange
     mockApi({ "GET /students/morgan": json(PATHS) });
@@ -197,3 +219,29 @@ describe("this week, as a stack", () => {
     expect(screen.getByRole("button", { name: "Show all 3" })).toBeOnTheScreen();
   });
 });
+
+describe("top firms", () => {
+  test("in the card, a firm with a logo shows its logo and one without shows its name, each once", async () => {
+    // Arrange
+    mockApi({
+      "GET /students/morgan": json({
+        ...PORTAL,
+        firms: [
+          { name: "Goldman Sachs", mark: "GS", subtitle: "IB Summer Analyst · 5 Freeman alumni", favorite: true },
+          { name: "Evercore", mark: "EV", subtitle: "New York", favorite: false },
+        ],
+      }),
+    });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByTestId("path-firms");
+
+    // Assert
+    const firms = within(screen.getByTestId("path-firms"));
+    expect(firms.getByRole("image", { name: "Goldman Sachs" })).toBeOnTheScreen();
+    expect(firms.getByText("Evercore")).toBeOnTheScreen();
+    expect(screen.getAllByText("Evercore")).toHaveLength(1);
+  });
+});
+

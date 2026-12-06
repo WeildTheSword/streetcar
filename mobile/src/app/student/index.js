@@ -1,6 +1,5 @@
 import { useCallback } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { Body, Card, Eyebrow, Loadable, Screen, styles as ui } from "../../components/ui";
 import { PathDeck } from "../../components/PathDeck";
 import { WeekStack } from "../../components/WeekStack";
@@ -9,7 +8,7 @@ import { useLoad } from "../../lib/useLoad";
 import { useSession } from "../../lib/session";
 import { colors } from "../../theme";
 
-/** The student portal: career match, this week's actions, firms and recommended courses. */
+/** The student portal: the deck of paths (with the firms likeliest to take you), this week's actions and recommended courses. */
 export default function StudentHome() {
   const { session } = useSession();
   const load = useCallback(() => api.student(session.profileId), [session.profileId]);
@@ -28,23 +27,7 @@ export default function StudentHome() {
             {/* this week's tasks, folded into a stack that opens into a list */}
             {s.weeklyActions?.length > 0 && <WeekStack actions={s.weeklyActions} />}
 
-            {s.firms?.length > 0 && (
-              <Card>
-                <Eyebrow>Top firms</Eyebrow>
-                {s.firms.map((f) => (
-                  <View key={f.name} style={[ui.row, { paddingVertical: 6 }]}>
-                    <View style={styles.mark}>
-                      <Text style={styles.markText}>{f.mark}</Text>
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.itemTitle}>{f.name}</Text>
-                      <Body muted style={{ fontSize: 13 }}>{f.subtitle}</Body>
-                    </View>
-                    {f.favorite && <Ionicons name="star" size={16} color={colors.brass} />}
-                  </View>
-                ))}
-              </Card>
-            )}
+            {/* the top firms are in the target role's card, likeliest first */}
 
             {s.courses?.length > 0 && (
               <Card>
