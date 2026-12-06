@@ -1,4 +1,4 @@
-import { dealWalk, firstCast, pickNext, recast, turnToWalk } from "../components/crowd/cast";
+import { LINE_SPEED, dealWalk, firstCast, lineCast, pickNext, recast, recastLine, turnToWalk } from "../components/crowd/cast";
 import { PEOPLE, WALKERS } from "../components/crowd/people";
 import { BOB, LEAN, ROCK, SQUASH, crossSeconds, poseAt, strideCurves, strideSeconds } from "../components/crowd/walkCycle";
 
@@ -214,5 +214,39 @@ describe("the walk cycle", () => {
     // Assert
     expect(strideSeconds(fast)).toBeLessThan(strideSeconds(slow));
     expect(stepsAcrossFast).toBeCloseTo(stepsAcrossSlow);
+  });
+});
+
+describe("a crowd walking in a line", () => {
+  test("everyone walks the same way at the same slow pace, evenly spaced along the street", () => {
+    // Arrange
+    const random = seeded(7);
+
+    // Act
+    const walks = lineCast(WALKERS, 10, random);
+
+    // Assert
+    expect(walks).toHaveLength(10);
+    expect(new Set(walks.map((walk) => walk.dir)).size).toBe(1);
+    expect(walks.every((walk) => walk.speed === LINE_SPEED)).toBe(true);
+    expect(LINE_SPEED).toBeLessThan(0.8);
+    expect(walks.map((walk) => walk.progress)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => i / 10));
+    expect(new Set(ids(walks)).size).toBe(10);
+  });
+
+  test("whoever walks off is followed at the start of the street by someone not in the line, the same way and pace", () => {
+    // Arrange
+    const random = seeded(11);
+    const walks = lineCast(WALKERS, 10, random);
+
+    // Act
+    const next = recastLine(walks, 3, WALKERS, random);
+
+    // Assert
+    expect(next[3].progress).toBe(0);
+    expect(next[3].dir).toBe(walks[3].dir);
+    expect(next[3].speed).toBe(LINE_SPEED);
+    expect(ids(walks)).not.toContain(next[3].person.id);
+    expect(next.filter((_, i) => i !== 3)).toEqual(walks.filter((_, i) => i !== 3));
   });
 });

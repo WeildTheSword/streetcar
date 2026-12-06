@@ -25,6 +25,34 @@ describe("Crowd", () => {
     expect(screen.getAllByTestId("walker", hidden)).toHaveLength(9);
   });
 
+  test("in a line, everyone stands on the same street, within a few points of each other", async () => {
+    // Arrange
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+
+    // Act
+    await render(<Crowd count={10} height={150} line />);
+    await act(async () => {});
+
+    // Assert
+    const tops = screen.getAllByTestId("walker", hidden).map((walker) => flat(walker.props.style).top);
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(150 * 0.1);
+  });
+
+  test("scattered, as by default, some walk well above the rest", async () => {
+    // Arrange
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+    let n = 0;
+    jest.spyOn(Math, "random").mockImplementation(() => (n++ * 0.37) % 1);
+
+    // Act
+    await render(<Crowd count={10} height={150} />);
+    await act(async () => {});
+
+    // Assert
+    const tops = screen.getAllByTestId("walker", hidden).map((walker) => flat(walker.props.style).top);
+    expect(Math.max(...tops) - Math.min(...tops)).toBeGreaterThan(150 * 0.3);
+  });
+
   test("nobody is in the crowd twice, even when it asks for more people than there are", async () => {
     // Arrange
     const walkerPictures = WALKERS.map((person) => person.picture);

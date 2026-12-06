@@ -18,7 +18,7 @@ import { colors } from "../theme";
    Nothing is there to see, touch or hear before that. */
 const ENTER_MS = 750;
 /* where the crowd stands, pt from its resting place, as it comes in */
-const CROWD_FROM = 220;
+const CROWD_FROM = 160;
 /* the brand's ease-out */
 const EASE_OUT = Easing.bezier(0.16, 1, 0.3, 1);
 
@@ -90,7 +90,7 @@ export default function Start() {
           pointerEvents="none"
           style={[styles.crowd, { opacity: crowdShow, transform: [{ translateY: crowdMove }] }]}
         >
-          <Crowd count={11} height={260} style={{ flex: 1 }} />
+          <Crowd count={11} height={150} line style={{ flex: 1 }} />
         </Animated.View>
       )}
 
@@ -154,9 +154,9 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   sub: { marginTop: 14, maxWidth: 300, fontSize: 16, lineHeight: 23, textAlign: "center", color: colors.muted },
-  /* above the buttons, and tall enough that the highest-walking head
-     still clears the top of the strip */
-  crowd: { position: "absolute", left: 0, right: 0, bottom: 170, height: 330 },
+  /* people side by side, standing on the buttons' panel (their feet
+     behind it), well clear of the line above: 150 pt walkers in a line */
+  crowd: { position: "absolute", left: 0, right: 0, bottom: 150, height: 175 },
   bottom: {
     position: "absolute",
     left: 0,

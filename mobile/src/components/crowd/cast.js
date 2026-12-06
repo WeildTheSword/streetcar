@@ -15,6 +15,8 @@
 /* how fast a walk goes, against an ordinary one at 1 */
 export const SLOWEST = 0.8;
 export const FASTEST = 1.25;
+/* a line strolls, slower than anyone in a crowd */
+export const LINE_SPEED = 0.45;
 
 /** Someone from `walkers` who is not in `taken`; anyone at all when everyone is. */
 export function pickNext(walkers, taken, random = Math.random) {
@@ -53,4 +55,25 @@ export function recast(walks, slot, walkers, random = Math.random) {
 export function turnToWalk(person, dir) {
   if (person.facing !== "right") throw new Error(`Person ${person.id} faces the viewer and does not walk.`);
   return dir;
+}
+
+/** A line of `count` people walking one way at one slow pace, evenly spaced
+ *  along the street: the i-th starts i/count of the way along. */
+export function lineCast(walkers, count, random = Math.random) {
+  const dir = random() < 0.5 ? 1 : -1;
+  const walks = [];
+  const n = Math.min(count, walkers.length);
+  for (let i = 0; i < n; i += 1) {
+    const person = pickNext(walkers, walks.map((walk) => walk.person), random);
+    walks.push({ person, dir, speed: LINE_SPEED, progress: i / n });
+  }
+  return walks;
+}
+
+/** The line after the walker in `slot` has walked off: someone not in it
+ *  steps in at the start of the street, the same way and at the same pace,
+ *  just as the gap they fill comes round, so the spacing never changes. */
+export function recastLine(walks, slot, walkers, random = Math.random) {
+  const person = pickNext(walkers, walks.map((walk) => walk.person), random);
+  return walks.map((walk, i) => (i === slot ? { ...walk, person, progress: 0 } : walk));
 }
