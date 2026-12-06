@@ -57,20 +57,15 @@ export function turnToWalk(person, dir) {
   return dir;
 }
 
-/** A line of `count` people at one slow pace, half walking each way.
- *  Each way is evenly spaced along the street (the k-th of m starts k/m
- *  of the way along), and those walking left are put half a gap on, so
- *  the two streams slot between each other. */
+/** A line of `count` people at one slow pace, everyone walking the same
+ *  way (to the right), evenly spaced along the street: the k-th of n
+ *  starts k/n of the way along. */
 export function lineCast(walkers, count, random = Math.random) {
   const n = Math.min(count, walkers.length);
-  const lane = (dir) => Array.from({ length: n }, (_, i) => i).filter((i) => (i % 2 === 0 ? 1 : -1) === dir).length;
   const walks = [];
   for (let i = 0; i < n; i += 1) {
-    const dir = i % 2 === 0 ? 1 : -1;
-    const k = Math.floor(i / 2);
-    const m = lane(dir);
     const person = pickNext(walkers, walks.map((walk) => walk.person), random);
-    walks.push({ person, dir, speed: LINE_SPEED, progress: (k + (dir === -1 ? 0.5 : 0)) / m });
+    walks.push({ person, dir: 1, speed: LINE_SPEED, progress: i / n });
   }
   return walks;
 }

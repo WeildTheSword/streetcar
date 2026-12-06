@@ -25,7 +25,7 @@ describe("Crowd", () => {
     expect(screen.getAllByTestId("walker", hidden)).toHaveLength(9);
   });
 
-  test("in a line, everyone is one size and stands on one baseline, the left-goers passing in front", async () => {
+  test("in a line, everyone is one size and stands on one baseline, all walking the same way", async () => {
     // Arrange
     jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
 
@@ -38,7 +38,7 @@ describe("Crowd", () => {
     expect(new Set(walkers.map((w) => w.top)).size).toBe(1);
     expect(new Set(walkers.map((w) => w.height))).toEqual(new Set([150]));
     const facing = screen.getAllByTestId("walker-facing", hidden).map(mirror);
-    expect(facing).toEqual([...Array(6).fill(1), ...Array(6).fill(-1)]);
+    expect(facing).toEqual(Array(12).fill(1));
   });
 
   test("scattered, as by default, some walk well above the rest", async () => {

@@ -23,10 +23,9 @@ import { Walker } from "./Walker";
    has a depth, dealt once, most of them low and a few higher, from the
    power2.in curve the original uses, and the slots are drawn back to
    front by it, so nearer people pass in front of farther ones. In a
-   `line` everyone walks at one slow pace, half each way, each way
-   evenly spaced (see lineCast), everyone one size on one baseline: the
-   bottoms of the pictures make one straight edge, and those walking
-   left pass in front of those walking right. */
+   `line` everyone walks the same way at one slow pace, evenly spaced
+   (see lineCast), everyone one size on one baseline: the bottoms of the
+   pictures make one straight edge. */
 
 
 /* how far a line stands below the stage's bottom edge, against its
@@ -78,8 +77,7 @@ export function Crowd({ count = 16, height = 130, line = false, style }) {
          not the bottom of a picture lifted by a step, is what shows */
       const top = stage.h - height + LINE_SINK * height;
       return walks
-        .map((walk, slot) => ({ slot, h: height, top, front: walk.dir === -1 ? 1 : 0 }))
-        .sort((a, b) => a.front - b.front || a.slot - b.slot);
+        .map((walk, slot) => ({ slot, h: height, top }));
     }
     const s = height / PICTURE_H;
     return draws
