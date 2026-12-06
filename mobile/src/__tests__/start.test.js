@@ -188,6 +188,16 @@ describe("the log-in form", () => {
     expect(screen.queryByText("STREETCAR")).not.toBeOnTheScreen();
   });
 
+  test("logging in, the Log in button is the last to arrive", async () => {
+    // Arrange and Act
+    await renderApp({ url: "/sign-in" });
+    await screen.findByRole("header", { name: "Welcome back" });
+
+    // Assert
+    const rises = screen.getAllByTestId("rise", hidden);
+    expect(within(rises[rises.length - 1]).getByRole("button", { name: "Log in", ...hidden })).toBeTruthy();
+  });
+
   test("making an account has the same frozen frame at the top and the same people framing it", async () => {
     // Arrange and Act
     await renderApp({ url: "/create-account" });

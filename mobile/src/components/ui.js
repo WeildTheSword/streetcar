@@ -1,5 +1,6 @@
 import {
   ActivityIndicator,
+  Animated,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -9,6 +10,7 @@ import {
   View,
 } from "react-native";
 import { colors, radius } from "../theme";
+import { usePress } from "./motion";
 
 /** A scrolling page with pull-to-refresh. */
 export function Screen({ children, refreshing = false, onRefresh }) {
@@ -42,20 +44,28 @@ export function Body({ children, style, muted }) {
   return <Text style={[styles.body, muted && styles.muted, style]}>{children}</Text>;
 }
 
+/* a Pressable whose scale can be animated, for the press */
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+/** A button that springs down under the finger (see motion.js). */
 export function Button({ title, onPress, variant = "primary", disabled, busy, style }) {
   const secondary = variant === "secondary";
   const danger = variant === "danger";
+  const { scale, onPressIn, onPressOut } = usePress();
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       onPress={onPress}
+      onPressIn={onPressIn}
+      onPressOut={onPressOut}
       disabled={disabled || busy}
-      style={({ pressed }) => [
+      style={[
         styles.button,
         secondary && styles.buttonSecondary,
         danger && styles.buttonDanger,
-        (pressed || disabled) && { opacity: 0.7 },
+        disabled && { opacity: 0.7 },
         style,
+        { transform: [{ scale }] },
       ]}
     >
       {busy ? (
@@ -63,7 +73,7 @@ export function Button({ title, onPress, variant = "primary", disabled, busy, st
       ) : (
         <Text style={[styles.buttonText, secondary && { color: colors.ink }]}>{title}</Text>
       )}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 

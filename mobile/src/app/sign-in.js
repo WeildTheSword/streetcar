@@ -13,6 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { BackButton } from "../components/BackButton";
 import { FrozenCrowd } from "../components/crowd/FrozenCrowd";
 import { FrozenFrame } from "../components/crowd/FrozenFrame";
+import { Rise } from "../components/motion";
 import { SOCIAL, SocialButtons } from "../components/SocialButtons";
 import { Button, ErrorText, Field } from "../components/ui";
 import { useSession } from "../lib/session";
@@ -100,13 +101,16 @@ export default function SignIn() {
                 style={styles.input}
               />
               <ErrorText>{error}</ErrorText>
-              <Button
-                title="Log in"
-                onPress={() => withPassword(email, password)}
-                busy={busy && pending === null}
-                disabled={busy}
-                style={styles.submit}
-              />
+              {/* the last to arrive, after the ways in */}
+              <Rise order={SOCIAL.length}>
+                <Button
+                  title="Log in"
+                  onPress={() => withPassword(email, password)}
+                  busy={busy && pending === null}
+                  disabled={busy}
+                  style={styles.submit}
+                />
+              </Rise>
             </View>
 
           </View>
