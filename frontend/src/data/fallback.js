@@ -15,8 +15,8 @@ export const FALLBACK_STUDENT = {
   "gpa": 3.89,
   "targetRole": "Investment Banker",
   "matchPercent": 87,
-  "matchBasis": "Based on GPA 3.89, ACCN-2010 (A+), and three other signals. NYC-weighted. 5 Freeman '24 alumni placed in IB out of 73% of the cohort. Morgan's fit: 87%.",
-  "matchSource": "Source: 12Twenty · Freeman outcomes Q3 '25 · Tulane alumni hiring data",
+  "matchBasis": "Your 3.89 and that A+ in accounting put you right where Freeman's IB hires were — five of last year's class made it.",
+  "matchSource": "From Freeman's '24 placements and Tulane alumni hiring data",
   "onboarded": false,
   "adjacentPaths": [
     {
@@ -308,8 +308,8 @@ export const FALLBACK_ADVISOR_DASHBOARD = {
     "gpa": 3.89,
     "targetRole": "Investment Banker",
     "matchPercent": 87,
-    "matchBasis": "Based on GPA 3.89, ACCN-2010 (A+), and three other signals. NYC-weighted. 5 Freeman '24 alumni placed in IB out of 73% of the cohort. Morgan's fit: 87%.",
-    "matchSource": "Source: 12Twenty · Freeman outcomes Q3 '25 · Tulane alumni hiring data",
+    "matchBasis": "Your 3.89 and that A+ in accounting put you right where Freeman's IB hires were — five of last year's class made it.",
+    "matchSource": "From Freeman's '24 placements and Tulane alumni hiring data",
     "onboarded": false,
     "adjacentPaths": [
       {

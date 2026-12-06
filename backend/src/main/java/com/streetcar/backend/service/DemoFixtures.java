@@ -40,9 +40,9 @@ public class DemoFixtures {
             3.89,
             "Investment Banker",
             87,
-            "Based on GPA 3.89, ACCN-2010 (A+), and three other signals. NYC-weighted. "
-                + "5 Freeman '24 alumni placed in IB out of 73% of the cohort. Morgan's fit: 87%.",
-            "Source: 12Twenty · Freeman outcomes Q3 '25 · Tulane alumni hiring data",
+            "Your 3.89 and that A+ in accounting put you right where Freeman's IB hires were "
+                + "— five of last year's class made it.",
+            "From Freeman's '24 placements and Tulane alumni hiring data",
             onboarded,
             careerMatches(),
             concerns(),
