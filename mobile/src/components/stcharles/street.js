@@ -89,51 +89,42 @@ function oak(seed, w, far) {
   const j = (k, a) => (rnd(seed * 17 + k) - 0.5) * 2 * a;
   const trunk = [
     [0, 0],
-    [-22 + j(1, 10), -70],
-    [26 + j(2, 12), -125],
-    [6 + j(3, 14), -195],
+    [-22 + j(1, 8), -70],
+    [24 + j(2, 10), -125],
+    [8 + j(3, 8), -200],
   ];
-  /* [curve, thickness at start, at end] */
+  /* [curve, thickness at start, at end]; every limb starts inside the
+     top of the trunk, thick, so trunk and limbs make one silhouette */
   const limbs = [
-    /* the long arch over the avenue */
-    [[[16, -178], [90 + j(4, 20), -300], [210 + j(5, 30), -380 + j(6, 25)], [340 + j(7, 30), -440 + j(8, 30)]], 32, 9],
-    /* up and in */
-    [[[2, -188], [20 + j(9, 15), -330], [95 + j(10, 25), -470], [175 + j(11, 30), -610 + j(12, 30)]], 28, 8],
-    /* up and back */
-    [[[-6, -182], [-40 + j(13, 15), -320], [-64 + j(14, 20), -470], [-30 + j(15, 25), -640]], 26, 8],
+    /* the arch over the avenue, high enough to clear the car */
+    [[[12, -160], [60 + j(4, 15), -300], [190 + j(5, 25), -455 + j(6, 20)], [330 + j(7, 25), -560 + j(8, 25)]], 38, 9],
+    /* up */
+    [[[2, -165], [10 + j(9, 10), -330], [50 + j(10, 20), -500], [90 + j(11, 25), -680 + j(12, 25)]], 34, 9],
     /* low and outward, away from the avenue */
-    [[[-10, -150], [-75, -205 + j(16, 15)], [-150 + j(17, 20), -245], [-235 + j(18, 25), -262 + j(19, 25)]], 24, 7],
+    [[[-8, -135], [-70, -195 + j(13, 12)], [-150 + j(14, 15), -238], [-235 + j(15, 20), -255 + j(16, 20)]], 28, 7],
   ];
-  if (!far) {
-    /* a second limb springing from the long arch */
-    const s = bez(limbs[0][0], 0.45);
-    limbs.push([[s, [s[0] + 40, s[1] - 70], [s[0] + 80 + j(20, 20), s[1] - 150], [s[0] + 95 + j(21, 25), s[1] - 240]], 14, 5]);
-  }
-  const d = [taper(trunk, 84, 46), ...limbs.map(([p, a, b]) => taper(p, a, b, far ? 6 : 10))].join(" ");
+  const d = [taper(trunk, 84, 40, far ? 6 : 10), ...limbs.map(([p, a, b]) => taper(p, a, b, far ? 6 : 12))].join(" ");
   const out = wood(d, w);
 
-  const tip = (i) => limbs[i][0][3];
+  const [A, U, O] = limbs.map((l) => l[0]);
+  const mid = bez(A, 0.55);
   const crowns = [
-    [tip(3)[0] - 10, tip(3)[1] - 25, 80, 46, "leaf"],
-    [tip(2)[0] - 10, tip(2)[1] - 10, 125, 70, "leaf"],
-    [tip(1)[0] + 10, tip(1)[1] - 25, 120, 66, "leafLight"],
-    [tip(0)[0] - 5, tip(0)[1] - 40, 105, 58, "leaf"],
+    [O[3][0] - 5, O[3][1] - 30, 82, 46, "leaf"],
+    ...(far ? [] : [[-80, -575, 105, 58, "leafLight"]]),
+    [U[3][0], U[3][1] - 30, 125, 68, "leaf"],
+    ...(far ? [] : [[mid[0] + 10, mid[1] - 60, 100, 52, "leafLight"]]),
+    [A[3][0] - 10, A[3][1] - 30, 110, 58, "leaf"],
   ];
-  if (!far) crowns.push([tip(4)[0] + 20, tip(4)[1] - 15, 90, 52, "leafLight"]);
   crowns.forEach(([cx, cy, rx, ry, fill], i) => {
     out.push({ d: cloud(cx, cy, rx, ry, 9, seed + i), fill, w });
   });
 
   if (!far) {
-    /* beads caught on the limbs: swags between two points, and loose
-       strands dangling below one */
-    const A = limbs[0][0];
-    const B = limbs[1][0];
+    /* beads caught high on the arch and on the upright limb */
     const strings = [
-      sag(bez(A, 0.3), bez(A, 0.55), 22 + j(22, 8), 9),
-      sag(bez(A, 0.62), bez(A, 0.82), 18 + j(23, 6), 9),
-      sag(bez(B, 0.35), [bez(B, 0.35)[0] + 12, bez(B, 0.35)[1] + 6], 28, 9),
-      sag(bez(A, 0.7), [bez(A, 0.7)[0] + 10, bez(A, 0.7)[1] + 4], 34, 9),
+      sag(bez(A, 0.5), bez(A, 0.7), 20 + j(22, 6), 9),
+      sag(bez(A, 0.74), bez(A, 0.9), 16 + j(23, 5), 9),
+      sag(bez(U, 0.45), [bez(U, 0.45)[0] + 10, bez(U, 0.45)[1] + 6], 26, 9),
     ];
     out.push(...beads(strings, 4, w * 0.35));
   }
@@ -347,8 +338,9 @@ export function buildStreet(SH) {
   /* poles, oaks and wire spans, sorted by depth and drawn far to near */
   const items = [];
   const poleGs = [];
-  for (let k = 1; ; k++) {
-    const g = gOf(Z / 1.1 + k * 330);
+  /* the nearest stands just behind the stopped car, beside its side */
+  for (let k = 0; ; k++) {
+    const g = gOf(Z / 0.8 + k * 330);
     if (g < 0.045) break;
     poleGs.push(g);
     items.push({ g, shape: placedPole(cam, g) });
@@ -370,12 +362,16 @@ export function buildStreet(SH) {
   const oakStep = 380;
   let seed = 3;
   for (const [X, right, z0] of [
-    [AVENUE.oaks[0], false, Z / 0.56],
+    [AVENUE.oaks[0], false, Z / 0.42],
     [AVENUE.oaks[1], true, Z / 0.98 + oakStep * 0.5],
   ]) {
     for (let z = z0; ; z += oakStep) {
       const g = gOf(z);
       if (g < 0.04) break;
+      /* only oaks whose trunk is in the picture: a limb must be seen to
+         grow from its tree */
+      const x = at(X, 0, g)[0];
+      if (x < -15 || x > 415) continue;
       items.push({ g, shape: placedOak(cam, X, g, right, seed++) });
     }
   }
@@ -383,19 +379,20 @@ export function buildStreet(SH) {
   for (const it of items) (it.g > gStop ? front : back).push(it.shape);
 
   /* ── nearer than the stopped car ─────────────────────── */
-  /* the CAR STOP sign, at the right edge of the neutral ground */
+  /* the CAR STOP sign, at the right edge of the neutral ground, clear of
+     the car's right side (x 365 at the stop) */
   {
     const g = Math.min(1, gStop + 0.05);
-    const [x, y] = at(70 + (383 - 70) / g, 0, g);
+    const [x, y] = at(70 + (386 - 70) / g, 0, g);
     const s = g;
     const pw = 2.2 * s;
     const top = 300 * s;
-    const ph = 104 * s;
-    const pwid = 34 * s;
+    const ph = 100 * s;
+    const pwid = 28 * s;
     front.push({ d: poly([x - 4 * s, y], [x + 4 * s, y], [x + 4 * s, y - top], [x - 4 * s, y - top]), fill: "pole", w: pw });
     const y0 = y - top - 6 * s;
     front.push({ d: poly([x - pwid / 2, y0], [x + pwid / 2, y0], [x + pwid / 2, y0 + ph], [x - pwid / 2, y0 + ph]), fill: "sign", w: pw * 1.3 });
-    const fs = 11 * s;
+    const fs = 9.5 * s;
     front.push({ text: "CAR", x, y: y0 + ph * 0.44, size: fs, font: "sans", fill: "ink", align: "center" });
     front.push({ text: "STOP", x, y: y0 + ph * 0.76, size: fs, font: "sans", fill: "ink", align: "center" });
   }
@@ -404,58 +401,82 @@ export function buildStreet(SH) {
      the picture and hide the car's side */
 
   /* the big oak at the left edge, its limbs across the top */
-  front.push({ group: foregroundOak(), transform: [{ translateX: -18 }, { translateY: 650 }, { scale: 0.74 }] });
+  front.push(...foregroundOak());
 
   return { back, front };
 }
 
-/* the foreground oak, in its own units (0.74 of a stage unit) from a
-   point 650 below the top of the stage; the trunk runs on down past the
-   bottom of any phone, the limbs reach across the top of the picture */
+/* the foreground oak, in stage units measured from the top of the stage,
+   so its limbs sit in the same place on every phone, well above the car;
+   the trunk runs on down past the bottom of the tallest one. Nothing in
+   it reaches into the wedge the car sweeps on its way from the vanishing
+   point to the stop. */
 function foregroundOak() {
+  const w = 3.5;
   const trunk = [
-    [-10, 160],
-    [-50, -100],
-    [70, -190],
-    [30, -330],
+    [6, 960],
+    [-14, 720],
+    [46, 560],
+    [30, 410],
   ];
-  const limbs = [
-    /* across the top of the picture */
-    [[[34, -300], [150, -450], [330, -560], [640, -620]], 42, 12],
-    /* higher, also across */
-    [[[170, -462], [270, -600], [420, -740], [600, -820]], 24, 8],
-    /* straight up, off the top */
-    [[[20, -320], [0, -520], [50, -720], [110, -960]], 40, 18],
-    /* out to the left, off the edge */
-    [[[6, -260], [-40, -350], [-90, -420], [-150, -460]], 34, 14],
-    /* a short one, low, toward the avenue */
-    [[[40, -200], [90, -240], [130, -255], [175, -300]], 20, 7],
+  /* the main limb, arching up and across the top of the picture */
+  const A = [
+    [28, 450],
+    [62, 330],
+    [180, 215],
+    [430, 120],
   ];
-  const w = 3.5 / 0.74;
-  const d = [taper(trunk, 118, 66, 12), ...limbs.map(([p, a, b]) => taper(p, a, b, 14))].join(" ");
+  /* a branch from the main limb, up and off the top */
+  const a0 = bez(A, 0.42);
+  const ta = bezD(A, 0.42);
+  const tl = Math.hypot(ta[0], ta[1]);
+  const B = [
+    a0,
+    [a0[0] + (ta[0] / tl) * 60, a0[1] + (ta[1] / tl) * 60],
+    [a0[0] + 120, a0[1] - 130],
+    [a0[0] + 150, -30],
+  ];
+  /* straight up the left edge, off the top */
+  const C = [
+    [26, 440],
+    [12, 320],
+    [40, 170],
+    [64, -30],
+  ];
+  /* out to the left, off the edge */
+  const D = [
+    [22, 480],
+    [-6, 440],
+    [-40, 410],
+    [-80, 395],
+  ];
+  const d = [
+    taper(trunk, 96, 54, 16),
+    taper(A, 44, 12, 18),
+    taper(B, 22, 9, 12),
+    taper(C, 44, 22, 14),
+    taper(D, 36, 18, 8),
+  ].join(" ");
   const out = wood(d, w);
   const crowns = [
-    [-60, -700, 130, 85, "leaf", 1],
-    [90, -900, 170, 80, "leafLight", 2],
-    [330, -900, 160, 72, "leaf", 3],
-    [560, -860, 150, 70, "leafLight", 4],
-    [660, -650, 110, 60, "leaf", 5],
+    [-30, 150, 85, 62, "leaf", 1],
+    [70, -8, 125, 55, "leafLight", 2],
+    [235, 2, 120, 46, "leaf", 3],
+    [385, 40, 95, 52, "leafLight", 4],
   ];
   for (const [cx, cy, rx, ry, fill, sd] of crowns) {
     out.push({ d: cloud(cx, cy, rx, ry, 10, sd), fill, w });
   }
-  const A = limbs[0][0];
-  const B = limbs[1][0];
-  const hang = (p, dx, dy, drop) => sag(p, [p[0] + dx, p[1] + dy], drop, 13);
+  /* beads, all high in the picture: swags along the main limb and the
+     branch, and short strands near the top */
+  const hang = (p, dx, dy, drop) => sag(p, [p[0] + dx, p[1] + dy], drop, 9.5);
   const strings = [
-    sag(bez(A, 0.36), bez(A, 0.58), 44, 13),
-    sag(bez(A, 0.64), bez(A, 0.86), 36, 13),
-    hang(bez(A, 0.5), 14, 10, 60),
-    hang(bez(A, 0.74), 12, 8, 52),
-    sag(bez(B, 0.25), bez(B, 0.55), 40, 13),
-    hang(bez(B, 0.7), 14, 8, 48),
-    hang(bez(limbs[4][0], 0.7), 12, 8, 40),
+    sag(bez(A, 0.5), bez(A, 0.66), 24, 9.5),
+    sag(bez(A, 0.72), bez(A, 0.9), 20, 9.5),
+    hang(bez(A, 0.62), 10, 6, 30),
+    sag(bez(B, 0.35), bez(B, 0.7), 18, 9.5),
+    sag(bez(C, 0.45), bez(C, 0.7), 16, 9.5),
   ];
-  out.push(...beads(strings, 6, 1.6));
+  out.push(...beads(strings, 4.5, 1.2));
   return out;
 }

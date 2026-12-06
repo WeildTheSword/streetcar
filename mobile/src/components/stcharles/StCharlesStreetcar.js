@@ -31,7 +31,7 @@ import { buildStreet } from "./street";
 const STAGE_SHARE = 0.76;
 
 /* the timeline, in ms from the start */
-const RUN_MS = 3600;
+const RUN_MS = 3200;
 const CAR_COLOUR_AT = RUN_MS + 100;
 const CAR_COLOUR_MS = 500;
 const SCENE_COLOUR_AT = RUN_MS + 250;
@@ -43,7 +43,7 @@ export const ST_CHARLES = { titleAt: 500, onwardAt: RUN_MS + 1500 };
 const FIRST_FRAME_MS = 300;
 
 /* how far off it starts, as a multiple of the distance it stops at */
-const FAR = 12;
+const FAR = 5;
 /* the camera's push in, over the run */
 const PUSH = 1.035;
 

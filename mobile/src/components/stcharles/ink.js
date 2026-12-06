@@ -154,7 +154,7 @@ export const COLOR = {
 
 /* the ink picture: every fill is paper, except what the people's style
    fills solid black (bark, beads, bumpers), and the glow is not there */
-const SOLID = new Set(["ink", "bark", "beadPurple", "beadGreen", "beadGold"]);
+const SOLID = new Set(["ink", "beadPurple", "beadGreen", "beadGold"]);
 export const INKED = Object.fromEntries(
   Object.keys(COLOR).map((k) => [k, SOLID.has(k) ? INK : k === "glow" ? "rgba(0,0,0,0)" : PAPER]),
 );
