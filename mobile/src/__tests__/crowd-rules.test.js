@@ -1,5 +1,19 @@
 import { dealWalk, firstCast, pickNext, recast, turnToWalk } from "../components/crowd/cast";
 import { PEOPLE, WALKERS } from "../components/crowd/people";
+import {
+  KNEE,
+  LEG,
+  OUTFITS,
+  REACH,
+  SHIN,
+  SOLE,
+  STEP_LENGTH,
+  SWING,
+  THIGH,
+  figureOf,
+  legPose,
+  outfitFor,
+} from "../components/crowd/legs";
 import { BOB, LEAN, ROCK, SQUASH, crossSeconds, poseAt, strideCurves, strideSeconds } from "../components/crowd/walkCycle";
 
 /* A repeatable stand-in for Math.random. */
@@ -208,11 +222,121 @@ describe("the walk cycle", () => {
     const fast = 1.25;
 
     // Act
-    const stepsAcrossSlow = crossSeconds(slow) / strideSeconds(slow);
-    const stepsAcrossFast = crossSeconds(fast) / strideSeconds(fast);
+    const stepsAcrossSlow = crossSeconds(slow, 2000) / strideSeconds(slow);
+    const stepsAcrossFast = crossSeconds(fast, 2000) / strideSeconds(fast);
 
     // Assert
     expect(strideSeconds(fast)).toBeLessThan(strideSeconds(slow));
     expect(stepsAcrossFast).toBeCloseTo(stepsAcrossSlow);
+  });
+
+  test("the walk across goes a step length a step, so the foot on the ground does not slide", () => {
+    // Arrange
+    const speed = 1.1;
+
+    // Act
+    const groundSpeed = 2000 / crossSeconds(speed, 2000);
+    const stepSpeed = STEP_LENGTH / (strideSeconds(speed) / 2);
+
+    // Assert
+    expect(groundSpeed).toBeCloseTo(stepSpeed);
+  });
+
+  test("each stride turns both legs, half a stride apart, and loops without a seam", () => {
+    // Arrange
+    const deg = (value) => parseFloat(value);
+
+    // Act
+    const { legs } = strideCurves(0, 0.8);
+
+    // Assert
+    expect(legs).toHaveLength(2);
+    for (const leg of legs) {
+      expect(leg.thigh[0]).toEqual(leg.thigh[leg.thigh.length - 1]);
+      expect(leg.knee[0]).toEqual(leg.knee[leg.knee.length - 1]);
+    }
+    // on the down at 0 the front leg lands ahead (a negative turn) as the one behind leaves
+    expect(deg(legs[1].thigh[0])).toBeCloseTo(-SWING);
+    expect(deg(legs[0].thigh[0])).toBeCloseTo(SWING);
+  });
+});
+
+describe("the legs", () => {
+  const rad = (d) => (d * Math.PI) / 180;
+  /* how far below the hip a foot is, the leg posed `pose` */
+  const depth = (pose) => THIGH * Math.cos(rad(pose.thigh)) + (SHIN + SOLE) * Math.cos(rad(pose.thigh - pose.knee));
+  const samples = Array.from({ length: 400 }, (_, i) => i / 400);
+
+  test("a leg swings about 22 degrees either way, and its knee bends no more than 45, and only forward", () => {
+    // Arrange
+    const poses = samples.map(legPose);
+
+    // Act
+    const thighs = poses.map((pose) => pose.thigh);
+    const knees = poses.map((pose) => pose.knee);
+
+    // Assert
+    expect(Math.max(...thighs)).toBeCloseTo(SWING);
+    expect(Math.min(...thighs)).toBeCloseTo(-SWING, 0);
+    expect(Math.max(...knees)).toBeLessThanOrEqual(KNEE + 1e-9);
+    expect(Math.max(...knees)).toBeGreaterThan(KNEE * 0.95);
+    expect(Math.min(...knees)).toBeGreaterThanOrEqual(0);
+  });
+
+  test("the leg on the ground stays straight while the other swings through with a bent knee", () => {
+    // Arrange
+    const standing = samples.filter((t) => t < 0.5).map(legPose);
+    const swinging = legPose(0.65);
+
+    // Act
+    const bentWhileStanding = standing.filter((pose) => pose.knee !== 0);
+
+    // Assert
+    expect(bentWhileStanding).toEqual([]);
+    expect(swinging.knee).toBeGreaterThan(30);
+  });
+
+  test("the bob keeps the foot on the ground level all stride, and the swinging foot off it", () => {
+    // Arrange
+    const ground = (t) => REACH * Math.cos(rad(SWING)) + BOB * poseAt(t).lift;
+
+    // Act
+    const misses = samples.map((t) => Math.abs(Math.max(depth(legPose(t)), depth(legPose(t + 0.5))) - ground(t)));
+    const scrapes = samples
+      .filter((t) => t % 0.5 > 0.02 && t % 0.5 < 0.48)
+      .map((t) => ground(t) - depth(legPose(t < 0.5 ? t + 0.5 : t)));
+
+    // Assert
+    expect(Math.max(...misses)).toBeLessThan(1e-6);
+    expect(Math.min(...scrapes)).toBeGreaterThanOrEqual(0);
+  });
+
+  test("everyone who walks has their own hem measured, and wears one of the outfits, the same every time", () => {
+    // Arrange
+    const figures = WALKERS.map((person) => [figureOf(person), figureOf(person)]);
+
+    // Act
+    const outfits = new Set(figures.map(([figure]) => figure.outfit));
+
+    // Assert
+    for (const [first, again] of figures) {
+      expect(again).toEqual(first);
+      expect(first.hem).toBeGreaterThan(270);
+      expect(first.hips).toHaveLength(2);
+    }
+    expect([...outfits].sort()).toEqual([...OUTFITS].sort());
+    expect(WALKERS.filter((person) => outfitFor(person.id) === "trousers").length).toBeGreaterThan(WALKERS.length / 2);
+  });
+
+  test("the legs are about as long as the picture of the person above them, head to hem", () => {
+    // Arrange
+    const headToHem = 288 - 40;
+
+    // Act
+    const ratio = LEG / headToHem;
+
+    // Assert
+    expect(ratio).toBeGreaterThanOrEqual(1);
+    expect(ratio).toBeLessThanOrEqual(1.15);
   });
 });

@@ -52,16 +52,17 @@ const SOCIAL = [
 
 /* The entrance: the headline comes in alone in the middle of the screen
    and rolls once, then the form rises in under it, lifting the headline
-   to its place above the form and nudging the crowd down to make room. */
+   to its place above the form. The crowd walks by along the bottom all
+   the while, small enough, head to shoe, to stay out of the form's way. */
 /* the headline's first roll is done by about 1.3 s (TextRoll waits
    0.6 s, then each letter rolls for 0.45 s, the outer ones up to 0.2 s
    after the centre), so the card waits for it before coming in */
 const HOLD_MS = 1900;
 const ENTER_MS = 750;
-/* where the crowd stands, pt from its resting place, before the form
-   comes in and after: it steps down 110 pt to make room */
-const CROWD_FROM = -50;
-const CROWD_TO = 60;
+/* how tall each walker's picture is, head to hem, in pt: the legs below
+   it add about as much again, so a whole person (some 145 pt, the
+   farthest walking up to 45 pt higher) fits under the card */
+const CROWD_PICTURE = 90;
 /* the brand's ease-out */
 const EASE_OUT = Easing.bezier(0.16, 1, 0.3, 1);
 
@@ -161,10 +162,6 @@ export default function SignIn() {
     inputRange: [0, 0.4, 1],
     outputRange: [0, 0, 1],
   });
-  const crowdMove = reveal.interpolate({
-    inputRange: [0, 1],
-    outputRange: [CROWD_FROM, CROWD_TO],
-  });
 
   /* Google or Apple, through Supabase in the system browser */
   async function social(provider) {
@@ -208,12 +205,9 @@ export default function SignIn() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.canvas }}>
       {/* behind the form, along the bottom: people walking by */}
       {!typing && (
-        <Animated.View
-          pointerEvents="none"
-          style={[styles.crowd, { transform: [{ translateY: crowdMove }] }]}
-        >
-          <Crowd count={11} height={260} style={{ flex: 1 }} />
-        </Animated.View>
+        <View pointerEvents="none" style={styles.crowd}>
+          <Crowd count={11} height={CROWD_PICTURE} style={{ flex: 1 }} />
+        </View>
       )}
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -372,9 +366,10 @@ const styles = StyleSheet.create({
     paddingBottom: 200,
   },
   headline: { marginBottom: 28 },
-  /* tall enough that the highest-walking head (power2.in puts a few up
-     about 120 pt) still clears the top of the strip */
-  crowd: { position: "absolute", left: 0, right: 0, bottom: 0, height: 390 },
+  /* the nearest feet a little above the bottom edge, and tall enough
+     that the highest-walking head (power2.in puts a few about 45 pt over
+     the nearest, whose heads are about 145 pt up) still clears the top */
+  crowd: { position: "absolute", left: 0, right: 0, bottom: 16, height: 240 },
   /* the swap-form's two layers: a grey card, and a white sheet in it
      that stops short of the bottom to leave the footer strip */
   card: {

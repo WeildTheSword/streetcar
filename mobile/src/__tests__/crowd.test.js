@@ -1,5 +1,5 @@
 import { AccessibilityInfo } from "react-native";
-import { act, render, screen } from "@testing-library/react-native";
+import { act, render, screen, within } from "@testing-library/react-native";
 import { Crowd, WALKERS } from "../components/crowd";
 import { backToRealTimers, renderApp } from "../testing/renderApp";
 
@@ -97,6 +97,71 @@ describe("Crowd", () => {
     for (const body of screen.getAllByTestId("walker-body", hidden)) {
       const steps = flat(body.props.style).transform.map((t) => Object.keys(t)[0]);
       expect(steps).toEqual(["translateY", "rotate", "scaleX", "scaleY"]);
+    }
+  });
+
+  test("every walker has two legs, each a thigh with a knee in it", async () => {
+    // Arrange
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+
+    // Act
+    await render(<Crowd count={7} />);
+    await act(async () => {});
+
+    // Assert
+    for (const walker of screen.getAllByTestId("walker", hidden)) {
+      const legs = within(walker).getAllByTestId("walker-leg", hidden);
+      expect(legs).toHaveLength(2);
+      for (const leg of legs) expect(within(leg).getAllByTestId("walker-knee", hidden)).toHaveLength(1);
+    }
+  });
+
+  test("the legs are inside the turn, so they walk the way the person faces", async () => {
+    // Arrange
+    jest.spyOn(Math, "random").mockReturnValue(0.9);
+
+    // Act
+    await render(<Crowd count={5} />);
+    await act(async () => {});
+
+    // Assert
+    for (const facing of screen.getAllByTestId("walker-facing", hidden)) {
+      expect(mirror(facing)).toBe(-1);
+      expect(within(facing).getAllByTestId("walker-leg", hidden)).toHaveLength(2);
+      expect(within(facing).getByTestId("walker-picture", hidden)).toBeTruthy();
+    }
+  });
+
+  test("with Reduce Motion on, everyone stands on two straight legs", async () => {
+    // Arrange
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+
+    // Act
+    await render(<Crowd count={5} />);
+    await act(async () => {});
+
+    // Assert
+    const joints = [
+      ...screen.getAllByTestId("walker-leg", hidden),
+      ...screen.getAllByTestId("walker-knee", hidden),
+      ...screen.getAllByTestId("walker-hips", hidden),
+    ];
+    expect(joints).toHaveLength(5 * 2 + 5 * 2 + 5);
+    for (const joint of joints) expect(flat(joint.props.style).transform).toBeUndefined();
+  });
+
+  test("with Reduce Motion off, the thighs and knees turn with the stride", async () => {
+    // Arrange
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+
+    // Act
+    await render(<Crowd count={5} />);
+    await act(async () => {});
+
+    // Assert
+    const joints = [...screen.getAllByTestId("walker-leg", hidden), ...screen.getAllByTestId("walker-knee", hidden)];
+    for (const joint of joints) {
+      expect(flat(joint.props.style).transform.map((t) => Object.keys(t)[0])).toEqual(["rotate"]);
     }
   });
 
