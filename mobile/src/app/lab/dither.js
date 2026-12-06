@@ -31,8 +31,17 @@ const SCENES = [
   },
 ];
 
-/* the reference's blue on black, and two in the app's own colours */
+/* black dots on white (the welcome's), the reference's blue on black,
+   and two in the app's own colours */
 const LOOKS = [
+  {
+    key: "print",
+    label: "Print",
+    front: "#000000",
+    back: "#ffffff",
+    page: "#ffffff",
+    ink: "#0f1011",
+  },
   {
     key: "blue",
     label: "Blue",
@@ -88,7 +97,7 @@ function Choice({ options, value, onChange, label }) {
 export default function DitherLab() {
   const { height } = useWindowDimensions();
   const [sceneKey, setScene] = useState("side");
-  const [lookKey, setLook] = useState("blue");
+  const [lookKey, setLook] = useState("print");
   const [size, setSize] = useState("2");
   const { Scene, says } = SCENES.find((s) => s.key === sceneKey);
   const look = LOOKS.find((l) => l.key === lookKey);

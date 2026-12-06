@@ -12,3 +12,16 @@ jest.mock("expo-secure-store", () => ({
     mockKeychain.delete(key);
   },
 }));
+
+// Jest has no GPU: Skia's canvas stands in as plain views, and a shader
+// compiles to a stand-in object.
+jest.mock("@shopify/react-native-skia", () => {
+  const { View } = require("react-native");
+  const Pass = ({ children }) => <View>{children}</View>;
+  return {
+    Canvas: Pass,
+    Fill: Pass,
+    Shader: () => null,
+    Skia: { RuntimeEffect: { Make: () => ({}) } },
+  };
+});

@@ -1,4 +1,5 @@
-import { fireEvent, screen } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
+import { act, fireEvent, screen } from "@testing-library/react-native";
 import { STUDENT, json, mockApi, renderApp } from "../testing/renderApp";
 
 describe("the welcome screen", () => {
@@ -7,9 +8,9 @@ describe("the welcome screen", () => {
     await renderApp();
 
     // Assert
-    expect(await screen.findByText("Welcome to Streetcar")).toBeOnTheScreen();
+    expect(await screen.findByRole("header", { name: "Welcome to Streetcar" })).toBeOnTheScreen();
     expect(screen.getByText("Tap to continue")).toBeOnTheScreen();
-    expect(screen.getByLabelText(/streetcar drawn in characters/i, { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByLabelText("A streetcar rolling in, printed in dots")).toBeTruthy();
     expect(screen.queryByPlaceholderText("you@tulane.edu")).not.toBeOnTheScreen();
     expect(screen).toHavePathname("/welcome");
   });
@@ -55,6 +56,41 @@ describe("the welcome screen", () => {
 
     // Assert
     expect(await screen.findByText("Investment Banking Analyst")).toBeOnTheScreen();
-    expect(screen.queryByText("Welcome to Streetcar")).not.toBeOnTheScreen();
+    expect(screen.queryByRole("header", { name: "Welcome to Streetcar" })).not.toBeOnTheScreen();
+  });
+
+  test("once the streetcar has rolled through, the welcome moves on to sign-in by itself", async () => {
+    // Arrange
+    jest.useFakeTimers();
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+    await renderApp();
+    await act(async () => {});
+    expect(screen).toHavePathname("/welcome");
+
+    // Act
+    await act(async () => {
+      jest.advanceTimersByTime(9000);
+    });
+
+    // Assert
+    expect(screen).toHavePathname("/sign-in");
+    jest.useRealTimers();
+  });
+
+  test("under Reduce Motion the welcome waits for a tap", async () => {
+    // Arrange
+    jest.useFakeTimers();
+    await renderApp();
+    await act(async () => {});
+
+    // Act
+    await act(async () => {
+      jest.advanceTimersByTime(20000);
+    });
+
+    // Assert
+    expect(screen).toHavePathname("/welcome");
+    expect(screen.getByRole("header", { name: "Welcome to Streetcar" })).toBeOnTheScreen();
+    jest.useRealTimers();
   });
 });

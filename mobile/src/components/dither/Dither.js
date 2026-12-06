@@ -68,6 +68,8 @@ uniform float3 u_front;
 uniform float3 u_back;
 uniform float3 u_page;
 uniform float u_capsule;
+uniform float u_fit;
+uniform float u_clear;
 
 float bayer2(vec2 a) {
   a = floor(a);
@@ -83,6 +85,10 @@ half4 main(float2 pos) {
   vec2 p = vec2(centre.x / u_res.x * 2.0 - 1.0, 1.0 - centre.y / u_res.y * 2.0);
   float aspect = u_res.x / u_res.y;
   p.x *= aspect;
+  /* a view narrower than the scene: zoom out until u_fit of it shows
+     either side of the centre, and let the top and bottom run past 1 */
+  float zoom = max(1.0, u_fit / aspect);
+  p *= zoom;
 
   /* the capsule: as wide as the view, its ends half-circles */
   float inside = 1.0;
@@ -93,7 +99,15 @@ half4 main(float2 pos) {
   }
 
   float tone = clamp(scene(p, u_time), 0.0, 1.0);
-  float lit = step(bayer4(cell) + 0.001, tone);
+  /* the bottom u_clear of the view fades to blank, for words to sit on */
+  if (u_clear > 0.0) {
+    float down = centre.y / u_res.y;
+    tone *= 1.0 - smoothstep(1.0 - u_clear - 0.08, 1.0 - u_clear, down);
+  }
+  /* nothing at all where the tone is nil (or not a number, which a scene
+     can make far outside the area it was drawn for): on the GPU a bare
+     step() lit one dot in every sixteen there */
+  float lit = tone > 0.002 ? step(bayer4(cell) + 0.001, tone) : 0.0;
   vec3 colour = mix(u_back, u_front, lit);
   return half4(half3(mix(u_page, colour, inside)), 1.0);
 }
@@ -109,19 +123,25 @@ function rgb(hex) {
   return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 
-/** A dithered `scene` filling its box, inside a capsule unless `capsule` is false. */
+/** A dithered `scene` filling its box, inside a capsule unless `capsule` is
+ *  false. `fit`, if set, is how far either side of the centre (in scene
+ *  units, where the height is 2) must stay in view on a tall, narrow box.
+ *  `clear`, if set, is the share of the box's height at the bottom left
+ *  blank. */
 export function Dither({
   scene,
   style,
-  colorFront = "#00b3ff",
-  colorBack = "#000000",
-  colorPage = "#0c0c0c",
+  colorFront = "#000000",
+  colorBack = "#ffffff",
+  colorPage = "#ffffff",
   pxSize = 2,
   speed = 1,
   capsule = true,
   paused = false,
   label = "A streetcar drawn in dots",
   period = 0,
+  fit = 0,
+  clear = 0,
 }) {
   /* compiled once per scene; null (and an error in the log) if it does not */
   const effect = useMemo(
@@ -190,6 +210,8 @@ export function Dither({
                 u_back: rgb(colorBack),
                 u_page: rgb(colorPage),
                 u_capsule: capsule ? 1 : 0,
+                u_fit: fit,
+                u_clear: clear,
               }}
             />
           </Fill>
