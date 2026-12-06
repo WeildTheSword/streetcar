@@ -6,9 +6,13 @@
    mansion or two, and, nearer than the stopped car, one more pole, the
    CAR STOP sign and a big oak framing the picture.
 
-   `buildStreet(SH)` returns `{ back, mid, front }` (`mid`: the uprights of the
-   nearer poles, drawn again over the car): `back` is drawn before the
-   streetcar, `front` after it. Both are shape lists in the format of
+   `buildStreet(SH)` returns `{ back, between, mid, front }`: `back` (the
+   ground, the houses) is always behind the streetcar and `front` always
+   over it; `between` is the poles, oaks and wires as `{ g, shape }`, far
+   to near, for the scene to put in front of the car or behind it by depth
+   as the car comes; `mid` is the uprights of the nearer poles, drawn again
+   over the car, since a pole stands between the camera and the car's
+   side. Both are shape lists in the format of
    ink.js, in stage units (400 wide, SH tall). */
 
 import { AVENUE, Z1, camera, circle, cloud, line, poly, sag, stopDepth } from "./ink.js";
@@ -394,7 +398,14 @@ export function buildStreet(SH) {
     }
   }
   items.sort((a, b) => a.g - b.g);
-  for (const it of items) (it.g > gStop ? front : back).push(it.shape);
+  /* nearer than the stopped car: always over it. The rest are handed back
+     with their depth, so the scene can draw the car in front of what it
+     has passed and behind what it has not reached yet */
+  const between = [];
+  for (const it of items) {
+    if (it.g > gStop) front.push(it.shape);
+    else between.push(it);
+  }
 
   /* ── nearer than the stopped car ─────────────────────── */
   /* the CAR STOP sign, at the right edge of the neutral ground, clear of
@@ -421,7 +432,7 @@ export function buildStreet(SH) {
   /* the big oak at the left edge, its limbs across the top */
   front.push(...foregroundOak());
 
-  return { back, mid, front };
+  return { back, between, mid, front };
 }
 
 /* the foreground oak, in stage units measured from the top of the stage,

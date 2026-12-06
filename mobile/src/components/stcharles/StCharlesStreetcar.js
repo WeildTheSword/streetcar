@@ -11,7 +11,7 @@ import {
   matchFont,
 } from "@shopify/react-native-skia";
 import { buildCar } from "./car";
-import { COLOR, INKED, W, camera, strokeColor } from "./ink";
+import { COLOR, INKED, W, camera, stopDepth, strokeColor } from "./ink";
 import { buildStreet } from "./street";
 
 /* ══ St. Charles streetcar ════════════════════════════════
@@ -44,6 +44,13 @@ const FIRST_FRAME_MS = 300;
 
 /* how far off it starts, as a multiple of the distance it stops at */
 const FAR = 5;
+/* The scenery between where the car starts and where it stops is cut
+   into depth bands (as shares of the car's depth at the stop). The car is
+   drawn in front of a band once its front has come nearer than the
+   band's near edge, so it passes behind the poles and oaks it has not
+   reached and in front of the ones it has. */
+const BAND_EDGES = [0.3, 0.38, 0.47, 0.57, 0.68, 0.8, 0.9, 1];
+
 /* the camera's push in, over the run */
 const PUSH = 1.035;
 
@@ -51,10 +58,10 @@ const PUSH = 1.035;
    at distance z it shows at 1/z of its size at the stop */
 const SAMPLES = 32;
 const RUN_IN = Array.from({ length: SAMPLES + 1 }, (_, i) => i / SAMPLES);
-const SIZE = RUN_IN.map((t) => {
-  const left = Math.pow(1 - t, 1.8);
-  return 1 / (1 + (FAR - 1) * left);
-});
+const BRAKE = 1.8;
+const SIZE = RUN_IN.map((t) => 1 / (1 + (FAR - 1) * Math.pow(1 - t, BRAKE)));
+/* when, as a share of the run, the car reaches size `r` of its size at the stop */
+const reached = (r) => 1 - Math.pow((1 / r - 1) / (FAR - 1), 1 / BRAKE);
 
 /* ── drawing the shape lists with Skia ─────────────────
    Each layer is recorded once into a Skia picture, so the phone draws
@@ -136,6 +143,15 @@ function record(list, palette, u, w, h) {
   );
 }
 
+/** One picture, filling the stage. */
+function Sheet({ picture }) {
+  return (
+    <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Picture picture={picture} />
+    </Canvas>
+  );
+}
+
 /** One depth of the picture: in ink, with the colour version over it. */
 function Layer({ pictures, colour }) {
   return (
@@ -159,6 +175,8 @@ export function StCharlesStreetcar({ box, still, paused, onStart, label }) {
   const [carColour] = useState(() => new Animated.Value(0));
   const [sceneColour] = useState(() => new Animated.Value(0));
   const started = useRef(false);
+  /* how many depth bands the car has come in front of */
+  const [passed, setPassed] = useState(0);
   /* true once the recorded pictures have had time to reach the screen */
   const [shown, setShown] = useState(false);
 
@@ -166,11 +184,30 @@ export function StCharlesStreetcar({ box, still, paused, onStart, label }) {
   const SH = box ? Math.round((box.h * STAGE_SHARE) / u) : 0;
   const scene = useMemo(() => {
     if (!SH) return null;
-    const { back, mid, front } = buildStreet(SH);
+    const { back, between, mid, front } = buildStreet(SH);
     const w = W * u;
     const h = SH * u;
     const both = (list) => ({ ink: record(list, INKED, u, w, h), colour: record(list, COLOR, u, w, h) });
-    return { back: both(back), car: both(buildCar(SH)), mid: both(mid), front: both(front), vp: camera(SH).vp };
+    /* cut what stands between the start and the stop into depth bands;
+       anything farther than the car's start is always behind it */
+    const gStop = stopDepth(SH);
+    const start = SIZE[0];
+    const far = between.filter((it) => it.g / gStop <= start).map((it) => it.shape);
+    const bands = BAND_EDGES.map((edge, k) => {
+      const lo = k ? BAND_EDGES[k - 1] : start;
+      const shapes = between.filter((it) => it.g / gStop > lo && it.g / gStop <= edge).map((it) => it.shape);
+      return { at: Math.max(0, reached(edge)), ink: record(shapes, INKED, u, w, h) };
+    });
+    return {
+      backInk: record([...back, ...far], INKED, u, w, h),
+      bands,
+      /* in colour, the car has stopped: everything is behind it */
+      backColour: record([...back, ...between.map((it) => it.shape)], COLOR, u, w, h),
+      car: both(buildCar(SH)),
+      mid: both(mid),
+      front: both(front),
+      vp: camera(SH).vp,
+    };
   }, [SH, u]);
 
   useEffect(() => {
@@ -194,8 +231,12 @@ export function StCharlesStreetcar({ box, still, paused, onStart, label }) {
     ]);
     story.start();
     onStart?.();
-    return () => story.stop();
-  }, [shown, still, paused, run, carColour, sceneColour, onStart]);
+    const timers = scene.bands.map((band, k) => setTimeout(() => setPassed(k + 1), band.at * RUN_MS));
+    return () => {
+      story.stop();
+      timers.forEach(clearTimeout);
+    };
+  }, [shown, still, paused, run, carColour, sceneColour, onStart, scene]);
 
   /* under Reduce Motion: stopped, and in colour */
   useEffect(() => {
@@ -210,6 +251,9 @@ export function StCharlesStreetcar({ box, still, paused, onStart, label }) {
   }
 
   const origin = [scene.vp[0] * u, scene.vp[1] * u, 0];
+  /* under Reduce Motion the car is at its stop, in front of everything */
+  const behind = still ? scene.bands.length : passed;
+  const band = (b, k) => <Sheet key={`band${k}`} picture={b.ink} />;
   const size = run.interpolate({ inputRange: RUN_IN, outputRange: SIZE });
   /* a little rattle over the rail joints, growing as it nears and
      settling as it brakes */
@@ -230,12 +274,17 @@ export function StCharlesStreetcar({ box, still, paused, onStart, label }) {
             },
           ]}
         >
-          <Layer pictures={scene.back} colour={sceneColour} />
+          <Sheet picture={scene.backInk} />
+          {scene.bands.slice(0, behind).map(band)}
+          <Animated.View style={[StyleSheet.absoluteFill, { opacity: sceneColour }]} pointerEvents="none">
+            <Sheet picture={scene.backColour} />
+          </Animated.View>
           <Animated.View
             style={[StyleSheet.absoluteFill, { transformOrigin: origin, transform: [{ translateY: rattle }, { scale: size }] }]}
           >
             <Layer pictures={scene.car} colour={carColour} />
           </Animated.View>
+          {scene.bands.slice(behind).map((b, i) => band(b, behind + i))}
           {/* the nearer poles' uprights, over the car's side and wheels */}
           <Layer pictures={scene.mid} colour={sceneColour} />
           <Layer pictures={scene.front} colour={sceneColour} />
