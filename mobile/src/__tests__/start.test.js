@@ -188,6 +188,16 @@ describe("the log-in form", () => {
     expect(screen.queryByText("STREETCAR")).not.toBeOnTheScreen();
   });
 
+  test("making an account has the same frozen frame at the top and the same people framing it", async () => {
+    // Arrange and Act
+    await renderApp({ url: "/create-account" });
+
+    // Assert
+    expect(await screen.findByRole("header", { name: "Create your account" })).toBeOnTheScreen();
+    expect(screen.getByRole("image", { name: "Streetcar" })).toBeOnTheScreen();
+    expect(screen.getAllByTestId("frozen-person", hidden).length).toBeGreaterThanOrEqual(5);
+  });
+
   test("its frozen frame was baked from the line as it is now (else run scripts/bake_frozen_frame.py)", () => {
     // Arrange
     const baked = require("../../assets/streetcar-frozen.json");
