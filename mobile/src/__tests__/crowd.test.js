@@ -25,17 +25,20 @@ describe("Crowd", () => {
     expect(screen.getAllByTestId("walker", hidden)).toHaveLength(9);
   });
 
-  test("in a line, everyone stands on the same street, within a few points of each other", async () => {
+  test("in a line, everyone is one size and stands on one baseline, the left-goers passing in front", async () => {
     // Arrange
     jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
 
     // Act
-    await render(<Crowd count={10} height={150} line />);
+    await render(<Crowd count={12} height={150} line />);
     await act(async () => {});
 
     // Assert
-    const tops = screen.getAllByTestId("walker", hidden).map((walker) => flat(walker.props.style).top);
-    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(150 * 0.1);
+    const walkers = screen.getAllByTestId("walker", hidden).map((walker) => flat(walker.props.style));
+    expect(new Set(walkers.map((w) => w.top)).size).toBe(1);
+    expect(new Set(walkers.map((w) => w.height))).toEqual(new Set([150]));
+    const facing = screen.getAllByTestId("walker-facing", hidden).map(mirror);
+    expect(facing).toEqual([...Array(6).fill(1), ...Array(6).fill(-1)]);
   });
 
   test("scattered, as by default, some walk well above the rest", async () => {

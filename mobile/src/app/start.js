@@ -34,6 +34,9 @@ export default function Start() {
   const [crowdIn, setCrowdIn] = useState(false);
   /* the opening is taken away once the welcome is in */
   const [openingGone, setOpeningGone] = useState(false);
+  /* the buttons' panel's height, the crowd standing right on top of it:
+     its designed height until it is measured */
+  const [panelH, setPanelH] = useState(174);
   /* the entrance under way, and its timers, to stop them all if the
      screen goes before they finish */
   const entering = useRef(null);
@@ -88,9 +91,9 @@ export default function Start() {
       {crowdIn && (
         <Animated.View
           pointerEvents="none"
-          style={[styles.crowd, { opacity: crowdShow, transform: [{ translateY: crowdMove }] }]}
+          style={[styles.crowd, { bottom: panelH, opacity: crowdShow, transform: [{ translateY: crowdMove }] }]}
         >
-          <Crowd count={11} height={150} line style={{ flex: 1 }} />
+          <Crowd count={12} height={170} line style={{ flex: 1 }} />
         </Animated.View>
       )}
 
@@ -114,6 +117,7 @@ export default function Start() {
 
       <Animated.View
         {...hidden}
+        onLayout={(e) => setPanelH(e.nativeEvent.layout.height)}
         style={[styles.bottom, { opacity: bottomShow, transform: [{ translateY: bottomMove }] }]}
       >
         <Button title="Get started" onPress={() => router.push("/create-account")} style={styles.big} />
@@ -154,9 +158,10 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   sub: { marginTop: 14, maxWidth: 300, fontSize: 16, lineHeight: 23, textAlign: "center", color: colors.muted },
-  /* people side by side, standing on the buttons' panel (their feet
-     behind it), well clear of the line above: 150 pt walkers in a line */
-  crowd: { position: "absolute", left: 0, right: 0, bottom: 150, height: 175 },
+  /* people side by side, the bottoms of their pictures standing right on
+     the buttons' panel (bottom is set to its height), well clear of the
+     line above; a little taller than the walkers, for the bob of a step */
+  crowd: { position: "absolute", left: 0, right: 0, height: 160 },
   bottom: {
     position: "absolute",
     left: 0,

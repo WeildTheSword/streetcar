@@ -218,20 +218,23 @@ describe("the walk cycle", () => {
 });
 
 describe("a crowd walking in a line", () => {
-  test("everyone walks the same way at the same slow pace, evenly spaced along the street", () => {
+  test("half walk each way, all at the same slow pace, each way evenly spaced and the two offset", () => {
     // Arrange
     const random = seeded(7);
 
     // Act
-    const walks = lineCast(WALKERS, 10, random);
+    const walks = lineCast(WALKERS, 12, random);
 
     // Assert
-    expect(walks).toHaveLength(10);
-    expect(new Set(walks.map((walk) => walk.dir)).size).toBe(1);
+    const right = walks.filter((walk) => walk.dir === 1);
+    const left = walks.filter((walk) => walk.dir === -1);
+    expect(right).toHaveLength(6);
+    expect(left).toHaveLength(6);
     expect(walks.every((walk) => walk.speed === LINE_SPEED)).toBe(true);
     expect(LINE_SPEED).toBeLessThan(0.8);
-    expect(walks.map((walk) => walk.progress)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => i / 10));
-    expect(new Set(ids(walks)).size).toBe(10);
+    expect(right.map((walk) => walk.progress)).toEqual([0, 1, 2, 3, 4, 5].map((k) => k / 6));
+    expect(left.map((walk) => walk.progress)).toEqual([0, 1, 2, 3, 4, 5].map((k) => (k + 0.5) / 6));
+    expect(new Set(ids(walks)).size).toBe(12);
   });
 
   test("whoever walks off is followed at the start of the street by someone not in the line, the same way and pace", () => {

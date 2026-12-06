@@ -23,13 +23,17 @@ import { Walker } from "./Walker";
    has a depth, dealt once, most of them low and a few higher, from the
    power2.in curve the original uses, and the slots are drawn back to
    front by it, so nearer people pass in front of farther ones. In a
-   `line` everyone walks one way at one slow pace, evenly spaced (see
-   lineCast), and the depths are kept to a few points, so they walk
-   along the same street, side by side. */
+   `line` everyone walks at one slow pace, half each way, each way
+   evenly spaced (see lineCast), everyone one size on one baseline: the
+   bottoms of the pictures make one straight edge, and those walking
+   left pass in front of those walking right. */
 
-/* in a line, the farthest stand this share of their height higher than
-   the nearest: enough to tell who passes in front, no more */
-const LINE_DEPTH = 0.06;
+
+/* how far a line stands below the stage's bottom edge, against its
+   height: the drawings taper off in the bottom 10-14% of each picture,
+   and a step's bob and lean lift it about 4% more, so the edge always
+   cuts through solid bodies */
+const LINE_SINK = 0.18;
 
 /** A crowd of `count` people walking by, `height` points tall each,
  *  scattered up the stage or, with `line`, side by side. */
@@ -69,12 +73,19 @@ export function Crowd({ count = 16, height = 130, line = false, style }) {
   /* depth in the original's units scaled to these walkers, then the
      slots in order from the farthest to the nearest */
   const order = useMemo(() => {
+    if (line) {
+      /* sunk a little below the stage's clipped bottom edge, so that edge,
+         not the bottom of a picture lifted by a step, is what shows */
+      const top = stage.h - height + LINE_SINK * height;
+      return walks
+        .map((walk, slot) => ({ slot, h: height, top, front: walk.dir === -1 ? 1 : 0 }))
+        .sort((a, b) => a.front - b.front || a.slot - b.slot);
+    }
     const s = height / PICTURE_H;
-    const rise = (r) => (line ? -LINE_DEPTH * height * r : (100 - 250 * r * r) * s);
     return draws
-      .map((r, slot) => ({ slot, top: stage.h - height + rise(r) }))
+      .map((r, slot) => ({ slot, h: height, top: stage.h - height + (100 - 250 * r * r) * s }))
       .sort((a, b) => a.top - b.top);
-  }, [draws, height, line, stage.h]);
+  }, [draws, walks, height, line, stage.h]);
 
   return (
     <View
@@ -86,7 +97,7 @@ export function Crowd({ count = 16, height = 130, line = false, style }) {
       style={[styles.crowd, style]}
     >
       {still !== null &&
-        order.map(({ slot, top }) => (
+        order.map(({ slot, top, h }) => (
           <Walker
             key={slot}
             slot={slot}
@@ -94,7 +105,7 @@ export function Crowd({ count = 16, height = 130, line = false, style }) {
             phase={phases[slot]}
             stageW={stage.w}
             top={top}
-            height={height}
+            height={h}
             still={still}
             onArrive={arrive}
           />
