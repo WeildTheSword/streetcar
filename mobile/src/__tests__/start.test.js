@@ -1,10 +1,12 @@
-import { AccessibilityInfo } from "react-native";
-import { act, fireEvent, screen } from "@testing-library/react-native";
+import { AccessibilityInfo, Dimensions } from "react-native";
+import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { OPENING_MS } from "../components/HeadlineOpening";
 import { ENTER_MS } from "../app/start";
+import { LINE } from "../components/crowd/StoppingLine";
 import { STUDENT, backToRealTimers, json, mockApi, renderApp } from "../testing/renderApp";
 
 const hidden = { includeHiddenElements: true };
+const flat = (style) => Object.assign({}, ...[style].flat(3).filter(Boolean));
 
 describe("the welcome screen at /start", () => {
   test("opening the app signed out shows the welcome, with two ways on", async () => {
@@ -111,6 +113,42 @@ describe("the welcome's opening", () => {
     expect(screen.getAllByTestId("stopping-walker", hidden)).toHaveLength(7);
     expect(screen.getByRole("button", { name: "Get started" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "I already have an account" })).toBeOnTheScreen();
+  });
+
+  test("others walk by ahead of the seven who stop, and are off the screen by the time they do", async () => {
+    // Arrange
+    const { width } = Dimensions.get("window");
+    await renderApp({ url: "/start" });
+    await act(async () => {});
+
+    // Act
+    await act(async () => {
+      jest.advanceTimersByTime(OPENING_MS + ENTER_MS + 100);
+    });
+
+    // Assert
+    const passing = screen.getAllByTestId("passing-walker", hidden);
+    expect(passing.length).toBeGreaterThanOrEqual(4);
+    for (const walker of passing) expect(flat(walker.props.style).left).toBeGreaterThanOrEqual(width);
+  });
+
+  test("the seven who stop wear the colours they were cast in, and only those", async () => {
+    // Arrange
+    const coloured = LINE.filter((who) => who.skin).length;
+    await renderApp({ url: "/start" });
+    await act(async () => {});
+
+    // Act
+    await act(async () => {
+      jest.advanceTimersByTime(OPENING_MS + ENTER_MS + 100);
+    });
+
+    // Assert
+    expect(screen.getAllByTestId("tint-skin", hidden)).toHaveLength(coloured);
+    expect(screen.queryAllByTestId("tint-clothes", hidden)).toHaveLength(LINE.filter((who) => who.clothes).length);
+    for (const walker of screen.getAllByTestId("passing-walker", hidden)) {
+      expect(within(walker).queryAllByTestId(/^tint-/, hidden)).toHaveLength(0);
+    }
   });
 
   test("once the screen has moved on, the opening is gone and one heading is left", async () => {

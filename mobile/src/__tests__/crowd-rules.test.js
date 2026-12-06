@@ -29,9 +29,10 @@ describe("the people", () => {
     }
   });
 
-  test("the walkers are the same 29 as before, all looking right, without the two repeated pictures", () => {
-    // Arrange: 76 and 80 are the same pictures as 20 and 23
-    const before = [1, 2, 4, 11, 13, 20, 22, 23, 26, 35, 37, 42, 43, 44, 45, 48, 54, 63, 68, 69, 71, 75, 78, 79, 81, 91, 94, 98, 102];
+  test("the walkers are 24, all looking right, nobody with the same face as another", () => {
+    // Arrange: 76 and 80 are the same pictures as 20 and 23; 11, 43, 63, 75
+    // and 79 have the faces of 1, 26, 35, 35 and 23 in other clothes
+    const before = [1, 2, 4, 13, 20, 22, 23, 26, 35, 37, 42, 44, 45, 48, 54, 68, 69, 71, 78, 81, 91, 94, 98, 102];
 
     // Act
     const walking = WALKERS.map((person) => person.id);

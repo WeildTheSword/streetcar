@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, StyleSheet, Text, useWindowDimensions } from "react-native";
+import { Animated, Easing, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Redirect, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StoppingLine } from "../components/crowd/StoppingLine";
@@ -14,27 +14,36 @@ import { colors } from "../theme";
    line in the middle of it (YOUR CAREER STARTS, turned over to TODAY.,
    which echoes). When it has finished it rises away, and the welcome
    plays out on one clock, `clock`, in ms from then:
-     - FIND YOUR PATH TO THE RIGHT JOB. comes up at the top;
-     - STREETCAR fades in over the people;
-     - the streetcar drops from above the screen onto the word, which is
-       squashed flat, dust kicking out either side, and springs back up
+     - STREETCAR fades in over a line of people already walking by,
+       rising into place;
+     - as they reach it, the streetcar drops from above the screen onto
+       the word, which is squashed flat, dust kicking out either side,
+       and springs back up
        as the streetcar itself, the letters white down its side, the
-       people standing in front of it;
-     - then the two ways on and the line under them.
+       last seven people stopping dead in front of it as it lands and
+       taking on their colours, and at that same instant FIND YOUR PATH
+       slams in at the top from the left, TO THE RIGHT JOB. from the
+       right;
+     - and the two ways on surge up from the bottom, the line under them.
    Nothing is there to see, touch or hear before that. Under Reduce
    Motion it goes straight to how it ends. */
 /* the welcome's beats, ms after the opening has finished */
 const OPENING_OUT = [0, 400];
-const HEAD_IN = [250, 750];
 const BRAND_IN = [700, 1400];
 /* the drop: falling, gathering speed; the landing squashes the word */
-const FALL = [1500, 2060];
-const SMUSH = [2060, 2280];
-const PUFF = [2080, 2530];
+const FALL = [840, 1400];
+/* the headline's two lines, each from its own side, quick, landing with the car */
+const HEAD_IN = [FALL[1] - 260, FALL[1]];
+const SMUSH = [1400, 1620];
+const PUFF = [1420, 1870];
 /* the spring back up as the streetcar: over-tall, under, over, settled */
-const SPRING_AT = [2180, 2450, 2650, 2830, 3080];
-const BOTTOM_IN = [2700, 3250];
-export const ENTER_MS = BOTTOM_IN[1];
+const SPRING_AT = [1520, 1790, 1990, 2170, 2420];
+/* the two ways on surge up as the car lands */
+const BOTTOM_IN = [1400, 1900];
+/* the crowd is already walking when it comes in: its walk is read from
+   this long before the clock starts */
+const WALKING_SINCE = -2000;
+export const ENTER_MS = Math.max(BOTTOM_IN[1], SPRING_AT[SPRING_AT.length - 1]);
 /* where the crowd stands, pt from its resting place, as it comes in */
 const CROWD_FROM = 40;
 /* the crowd's strip, the people standing in it */
@@ -119,13 +128,16 @@ export default function Start() {
   const carSY = clock.interpolate({ inputRange: SPRING_AT, outputRange: [0.2, 1.12, 0.95, 1.02, 1], extrapolate: "clamp" });
   const carLift = Animated.multiply(Animated.add(1, Animated.multiply(carSY, -1)), CAR_H * 0.42);
   const carShow = clock.interpolate({ inputRange: [SPRING_AT[0] - 1, SPRING_AT[0]], outputRange: [0, 1], extrapolate: "clamp" });
-  const headShow = beat(HEAD_IN, [0, 1]);
-  const headMove = beat(HEAD_IN, [18, 0]);
+  const headShow = beat(HEAD_IN, [0, 1], Easing.linear);
+  const headFromLeft = beat(HEAD_IN, [-screenWidth, 0], Easing.out(Easing.quad));
+  const headFromRight = beat(HEAD_IN, [screenWidth, 0], Easing.out(Easing.quad));
+  /* one size for both lines: the designed 39 pt on a 390 pt screen, smaller on a narrower one */
+  const headSize = Math.min(39, (39 * screenWidth) / 390);
   /* the name with the people, then the two ways on */
   const brandShow = beat(BRAND_IN, [0, 1]);
   const crowdMove = beat(BRAND_IN, [CROWD_FROM, 0]);
   const bottomShow = beat(BOTTOM_IN, [0, 1]);
-  const bottomMove = beat(BOTTOM_IN, [30, 0]);
+  const bottomMove = beat(BOTTOM_IN, [80, 0], Easing.out(Easing.back(1.4)));
   const hidden = {
     accessibilityElementsHidden: !revealed,
     importantForAccessibility: revealed ? "auto" : "no-hide-descendants",
@@ -136,17 +148,22 @@ export default function Start() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.canvas }}>
       {/* the headline */}
       <Animated.View {...hidden} style={[styles.top, StyleSheet.absoluteFill]}>
-        <Animated.Text
-          accessibilityRole="header"
-          accessibilityLabel="Find your path to the right job"
-          adjustsFontSizeToFit
-          numberOfLines={2}
-          style={[styles.headline, { opacity: headShow, transform: [{ translateY: headMove }] }]}
-        >
-          {"FIND YOUR PATH\nTO THE "}
-          <Text style={styles.underline}>RIGHT</Text>
-          {" JOB."}
-        </Animated.Text>
+        <View accessible accessibilityRole="header" accessibilityLabel="Find your path to the right job" style={styles.headBlock}>
+          <Animated.Text
+            numberOfLines={1}
+            style={[styles.headline, { fontSize: headSize, lineHeight: headSize + 2, opacity: headShow, transform: [{ translateX: headFromLeft }] }]}
+          >
+            FIND YOUR PATH
+          </Animated.Text>
+          <Animated.Text
+            numberOfLines={1}
+            style={[styles.headline, { fontSize: headSize, lineHeight: headSize + 2, opacity: headShow, transform: [{ translateX: headFromRight }] }]}
+          >
+            {"TO THE "}
+            <Text style={styles.underline}>RIGHT</Text>
+            {" JOB."}
+          </Animated.Text>
+        </View>
       </Animated.View>
 
       {/* the name over the crowd's heads: first the word, then the
@@ -219,7 +236,7 @@ export default function Start() {
           pointerEvents="none"
           style={[styles.crowd, { bottom: panelH, opacity: brandShow, transform: [{ translateY: crowdMove }] }]}
         >
-          <StoppingLine clock={clock} walkFrom={BRAND_IN[0]} stopAt={FALL[1]} height={170} screenWidth={screenWidth} style={{ flex: 1 }} />
+          <StoppingLine clock={clock} walkFrom={WALKING_SINCE} stopAt={FALL[1]} height={170} screenWidth={screenWidth} style={{ flex: 1 }} />
         </Animated.View>
       )}
 
@@ -266,13 +283,10 @@ const styles = StyleSheet.create({
      is made up on the left, so the word sits in the middle */
   nameRow: { position: "absolute", left: 0, right: 0, alignItems: "center", paddingHorizontal: 20 },
   wordmark: { fontSize: 46, lineHeight: 50, fontWeight: "800", letterSpacing: 9, paddingLeft: 9, color: colors.ink },
-  /* left-aligned under the centred logo, as laid out in the spacing
-     playground; shrinks a little on a narrow phone rather than wrap */
+  /* two lines, left-aligned, as laid out in the spacing playground; the
+     size is set in the render, smaller on a narrow phone rather than wrap */
+  headBlock: { alignSelf: "stretch", marginTop: 74 },
   headline: {
-    alignSelf: "stretch",
-    marginTop: 74,
-    fontSize: 39,
-    lineHeight: 41,
     fontWeight: "800",
     letterSpacing: -1,
     textAlign: "left",

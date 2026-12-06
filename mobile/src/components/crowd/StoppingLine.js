@@ -1,16 +1,30 @@
 import { Animated, Image, StyleSheet, View } from "react-native";
 import { PEOPLE, PICTURE_H, PICTURE_W } from "./people";
+import { TINTS } from "./tints";
 import { BOB, poseAt, strideSeconds } from "./walkCycle";
 
 /* ══ StoppingLine ════════════════════════════════════════
-   The welcome's crowd: seven chosen people walking right in a line, who
-   stop dead in one exact frame at `stopAt` (the streetcar landing), each
-   in their own place. Everything is read off the screen's `clock` (ms),
-   so it runs on the native thread and lands on the same frame as the
-   car. Before `walkFrom` and after `stopAt` they stand still. */
+   The welcome's crowd: a line of people walking right, the last seven of
+   them chosen, who stop dead in one exact frame at `stopAt` (the
+   streetcar landing), each in their own place, and take on their colours
+   as they do. Others walk ahead of them and are off the right of the
+   screen by then. Everything is read off the screen's `clock` (ms), so
+   it runs on the native thread and lands on the same frame as the car.
+   Before `walkFrom` and after `stopAt` they stand still. */
 
-/* who walks, from left to right, as laid out in the drop-and-smush mock-up */
-const LINE = [1, 2, 4, 11, 13, 20, 22];
+/* the seven who stop, from left to right, as cast in the line picker:
+   the colour of their skin and of their clothes, or null for white */
+export const LINE = [
+  { id: 48, skin: "#FAD2B4", clothes: null },
+  { id: 23, skin: "#C9CFF5", clothes: null },
+  { id: 42, skin: "#CFE3C8", clothes: null },
+  { id: 45, skin: "#926349", clothes: null },
+  { id: 68, skin: "#F1CDB3", clothes: null },
+  { id: 98, skin: null, clothes: null },
+  { id: 44, skin: null, clothes: null },
+];
+/* who walks ahead of them, nearest first; nobody with a face from the line */
+export const AHEAD = [13, 91, 2, 37, 69, 102];
 /* pt between one person and the next, and where the first one stops,
    on a 390 pt wide screen */
 const STEP = 66;
@@ -18,12 +32,14 @@ const FIRST = -30;
 /* how far down the strip their pictures start */
 const DROP = 20;
 /* a brisk pace, as a multiple of the walk cycle's own */
-const SPEED = 0.9;
+const SPEED = 1.1;
 /* pt a second at that pace */
-const PACE = 58;
+const PACE = 71;
 /* ms between the samples of the stride, and for the settle once stopped */
 const SAMPLE_MS = 30;
 const SETTLE_MS = 160;
+/* ms for the colours to come up once the car has landed */
+const COLOUR_MS = 140;
 
 /** The line, `height` pt tall each, walking from `walkFrom` and frozen from `stopAt` on `clock`. */
 export function StoppingLine({ clock, walkFrom, stopAt, height, screenWidth, style }) {
@@ -31,27 +47,41 @@ export function StoppingLine({ clock, walkFrom, stopAt, height, screenWidth, sty
   const width = PICTURE_W * scale;
   const travel = ((stopAt - walkFrom) / 1000) * PACE;
   const along = clock.interpolate({ inputRange: [walkFrom, stopAt], outputRange: [-travel, 0], extrapolate: "clamp" });
+  const colour = clock.interpolate({ inputRange: [stopAt, stopAt + COLOUR_MS], outputRange: [0, 1], extrapolate: "clamp" });
   const offset = (screenWidth - 390) / 2;
+  /* those ahead stand past the right edge once the line has stopped */
+  const aheadFrom = Math.max(offset + FIRST + LINE.length * STEP, screenWidth + 4);
+  const row = [
+    ...LINE.map((who, i) => ({ ...who, testID: "stopping-walker", left: offset + FIRST + i * STEP })),
+    ...AHEAD.map((id, k) => ({ id, testID: "passing-walker", left: aheadFrom + k * STEP })),
+  ];
 
   return (
     <View pointerEvents="none" style={[styles.strip, style]}>
       <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateX: along }] }]}>
-        {LINE.map((id, i) => {
-          const person = PEOPLE.find((p) => p.id === id);
-          const pose = curves(clock, walkFrom, stopAt, i * 0.37, scale);
-          return (
-            <Animated.View
-              key={id}
-              testID="stopping-walker"
-              style={[
-                styles.person,
-                { left: offset + FIRST + i * STEP, top: DROP, width, height, transform: pose },
-              ]}
-            >
-              <Image source={person.picture} style={styles.fill} accessibilityIgnoresInvertColors />
-            </Animated.View>
-          );
-        })}
+        {row.map((who, i) => (
+          <Animated.View
+            key={who.id}
+            testID={who.testID}
+            style={[
+              styles.person,
+              { left: who.left, top: DROP, width, height, transform: curves(clock, walkFrom, stopAt, i * 0.37, scale) },
+            ]}
+          >
+            <Image source={PEOPLE.find((p) => p.id === who.id).picture} style={styles.fill} accessibilityIgnoresInvertColors />
+            {["skin", "clothes"].map(
+              (part) =>
+                who[part] && (
+                  <Animated.Image
+                    key={part}
+                    testID={`tint-${part}`}
+                    source={TINTS[who.id][part]}
+                    style={[StyleSheet.absoluteFill, styles.fill, { tintColor: who[part], opacity: colour }]}
+                  />
+                ),
+            )}
+          </Animated.View>
+        ))}
       </Animated.View>
     </View>
   );
