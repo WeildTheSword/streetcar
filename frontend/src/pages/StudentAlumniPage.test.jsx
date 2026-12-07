@@ -78,6 +78,19 @@ describe("StudentAlumniPage", () => {
     expect(screen.getByText("2 alumni · talking to 1")).toBeInTheDocument();
   });
 
+  test("an alum you already talk to has a Message button that opens the chat", async () => {
+    // Arrange
+    fetchMyAlumni.mockResolvedValue([SARAH, DEV]);
+
+    // Act
+    renderPage();
+
+    // Assert
+    await screen.findByText(/Sarah Kim/);
+    expect(within(rowOf("Sarah Kim")).getByRole("button", { name: "Message" })).toBeInTheDocument();
+    expect(within(rowOf("Dev Patel")).queryByRole("button", { name: "Message" })).not.toBeInTheDocument();
+  });
+
   test("each alum is an icon labelled with their name, and a reach out keeps it", async () => {
     // Arrange
     fetchMyAlumni.mockResolvedValue([{ ...SARAH, character: { peepId: 13, skin: "#cf9a7a", clothes: null } }, DEV]);

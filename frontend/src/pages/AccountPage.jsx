@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { UserRound } from "lucide-react";
 import { sessionRole } from "@/auth/sessionRole";
 import { useAuth } from "@/auth/useAuth";
+import { MessageButton } from "@/components/chat/MessageButton";
 import { AppShell } from "@/components/AppShell";
 import { advisorSections, advisorShellUser } from "@/components/advisor/advisorNav";
 import { studentSections } from "@/components/student/studentNav";
@@ -134,12 +135,15 @@ export function AccountPage() {
                       </div>
                       <p className="mt-1 line-clamp-2 text-[12px] text-ink-2">{convo.snippet}</p>
                       {account.role === "ALUMNI" && (
-                        <Link
-                          to={`/resumes/${convo.withId}`}
-                          className="mt-1 inline-block text-[12px] font-medium text-[#2563eb] underline-offset-2 hover:underline"
-                        >
-                          View resume
-                        </Link>
+                        <div className="mt-1 flex items-center gap-3">
+                          <Link
+                            to={`/resumes/${convo.withId}`}
+                            className="text-[12px] font-medium text-[#2563eb] underline-offset-2 hover:underline"
+                          >
+                            View resume
+                          </Link>
+                          <MessageButton studentId={convo.withId} size="xs" />
+                        </div>
                       )}
                     </li>
                   ))}

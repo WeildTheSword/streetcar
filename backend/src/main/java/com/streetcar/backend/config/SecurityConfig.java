@@ -48,8 +48,10 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
-                        // Lets Spring's own error page render instead of turning a 404 into a 401.
-                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        // Lets Spring's own error page render instead of turning a 404 into a 401. An ASYNC
+                        // dispatch is the end of a request already let in (a chat stream finishing or timing
+                        // out), and the token filter does not run again for it, so checking it would 401 it.
+                        .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.ASYNC).permitAll()
                         // Who is signed in, so it needs a token, unlike the sign-in and sign-up under it.
                         .requestMatchers("/auth/me").authenticated()
                         .requestMatchers("/auth/**").permitAll()
@@ -61,6 +63,8 @@ public class SecurityConfig {
                         .requestMatchers("/me/huddle", "/me/huddle/**").hasAnyRole("STUDENT", "ADVISOR")
                         // A resume read from a PDF: the student, an advisor or an alum, narrowed per student by the service.
                         .requestMatchers("/resumes/**").hasAnyRole("STUDENT", "ADVISOR", "ALUMNI")
+                        // Live chat is for every role; the service lets each person into their own conversations only.
+                        .requestMatchers("/chat/**").hasAnyRole("STUDENT", "ADVISOR", "ALUMNI")
                         // A student's own tabs: advisors and alumni have none.
                         .requestMatchers("/me/**").hasRole("STUDENT")
                         .anyRequest().authenticated())

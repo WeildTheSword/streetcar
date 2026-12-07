@@ -1,5 +1,6 @@
-import { ChevronsUpDown, LogOut } from "lucide-react";
-import { Link } from "react-router-dom";
+import { ChevronsUpDown, LogOut, MessageSquare } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { useChat } from "@/chat/useChat";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,10 +15,10 @@ import { useCharacter } from "@/hooks/useCharacter";
 import { cn } from "@/lib/utils";
 import streetcarFrozen from "@/assets/streetcar-frozen.png";
 
-function NavItem({ icon: Icon, label, count, active, to }) {
+function NavItem({ icon: Icon, label, count, urgent, active, to }) {
   // The phone's tab bar: muted until chosen, then burgundy, icon and label alike.
   const className = cn(
-    "flex w-full items-center gap-3 rounded-[10px] border border-transparent px-3 py-2 text-left",
+    "flex w-full items-center gap-3 rounded-[10px] max-md:w-auto max-md:shrink-0 max-md:gap-2 max-md:whitespace-nowrap border border-transparent px-3 py-2 text-left",
     "text-[14px] font-medium text-muted-ink transition-colors duration-150",
     "hover:bg-white/70 hover:text-ink focus-visible:ring-[3px] focus-visible:ring-burgundy/25 focus-visible:outline-none",
     active && "border-hairline bg-surface font-semibold text-burgundy hover:bg-surface hover:text-burgundy",
@@ -30,7 +31,12 @@ function NavItem({ icon: Icon, label, count, active, to }) {
       />
       {label}
       {count != null && (
-        <span className="ml-auto rounded-full bg-hairline/80 px-2 py-px text-[11.5px] font-semibold text-muted-ink tnum">
+        <span
+          className={cn(
+            "ml-auto rounded-full px-2 py-px text-[11.5px] font-semibold tnum",
+            urgent ? "bg-burgundy text-white" : "bg-hairline/80 text-muted-ink",
+          )}
+        >
           {count}
         </span>
       )}
@@ -59,23 +65,41 @@ function NavItem({ icon: Icon, label, count, active, to }) {
  * A `fullBleed` page has no padding and no width limit, so its own art can
  * reach the edges of the main area.
  */
-export function AppShell({ sections, user, onSignOut, fullBleed = false, children }) {
+export function AppShell({ sections: pageSections, user, onSignOut, fullBleed = false, children }) {
   const character = useCharacter();
+  const { unread } = useChat();
+  const { pathname } = useLocation();
+  // Messages is for every role, so the shell adds it under the first group of every sidebar.
+  const messages = {
+    icon: MessageSquare,
+    label: "Messages",
+    to: "/messages",
+    active: pathname.startsWith("/messages"),
+    count: unread > 0 ? (unread > 99 ? "99+" : unread) : undefined,
+    urgent: true,
+  };
+  const [first, ...rest] = pageSections;
+  const sections = [{ ...first, items: [...first.items, messages] }, ...rest];
   return (
-    <div className="relative isolate grid min-h-screen grid-cols-[240px_1fr]">
+    <div className="relative isolate grid min-h-screen grid-cols-1 md:grid-cols-[240px_1fr]">
       <div className="pastel-backdrop" aria-hidden="true" />
-      {/* Sticky so the account menu, and sign out, stay reachable on long pages. */}
-      <aside className="sticky top-0 flex h-screen flex-col overflow-y-auto border-r border-hairline bg-sidebar-bg px-3 py-4">
-        <div className="flex justify-center px-2.5 pt-1 pb-4">
-          <img src={streetcarFrozen} alt="Streetcar" className="h-[58px] w-auto" draggable={false} />
+      {/* Sticky so the account menu, and sign out, stay reachable on long pages. On a narrow screen it becomes a bar along the top. */}
+      <aside
+        className={cn(
+          "sticky top-0 z-20 flex h-screen flex-col overflow-y-auto border-r border-hairline bg-sidebar-bg px-3 py-4",
+          "max-md:h-auto max-md:flex-row max-md:items-center max-md:gap-2 max-md:overflow-x-auto max-md:overflow-y-hidden max-md:border-r-0 max-md:border-b max-md:py-2",
+        )}
+      >
+        <div className="flex justify-center px-2.5 pt-1 pb-4 max-md:p-0">
+          <img src={streetcarFrozen} alt="Streetcar" className="h-[58px] w-auto max-md:h-9" draggable={false} />
         </div>
 
         {sections.map((section) => (
-          <div key={section.label ?? "root"}>
+          <div key={section.label ?? "root"} className="max-md:contents">
             {section.label && (
-              <div className="eyebrow px-3 pt-5 pb-2">{section.label}</div>
+              <div className="eyebrow px-3 pt-5 pb-2 max-md:hidden">{section.label}</div>
             )}
-            <nav className="flex flex-col gap-1">
+            <nav className="flex flex-col gap-1 max-md:contents">
               {section.items.map((item) => (
                 <NavItem key={item.label} {...item} />
               ))}
@@ -87,7 +111,7 @@ export function AppShell({ sections, user, onSignOut, fullBleed = false, childre
           <img
             src={user.badge}
             alt=""
-            className="mt-auto w-[132px] self-center opacity-95"
+            className="mt-auto w-[132px] self-center opacity-95 max-md:hidden"
           />
         )}
 
@@ -95,14 +119,14 @@ export function AppShell({ sections, user, onSignOut, fullBleed = false, childre
           <DropdownMenuTrigger
             data-tour="account"
             className={cn(
-              "mt-auto flex items-center gap-2.5 rounded-[10px] border border-hairline bg-surface px-2.5 py-2 text-left",
+              "mt-auto flex items-center gap-2.5 rounded-[10px] max-md:mt-0 max-md:ml-auto max-md:shrink-0 border border-hairline bg-surface px-2.5 py-2 text-left",
               "transition-colors hover:bg-white/80 focus-visible:ring-[3px]",
               "focus-visible:ring-burgundy/25 focus-visible:outline-none",
-              user.badge && "mt-3",
+              user.badge && "mt-3 max-md:mt-0",
             )}
           >
             <CharacterAvatar character={character} initials={user.initials} size={34} />
-            <span className="min-w-0 flex-1 leading-tight">
+            <span className="min-w-0 flex-1 leading-tight max-md:hidden">
               <span className="block truncate text-[13.5px] font-semibold text-ink">
                 {user.name}
               </span>
@@ -110,7 +134,7 @@ export function AppShell({ sections, user, onSignOut, fullBleed = false, childre
                 {user.subtitle}
               </span>
             </span>
-            <ChevronsUpDown className="size-3.5 shrink-0 text-muted-ink-2" />
+            <ChevronsUpDown className="size-3.5 shrink-0 text-muted-ink-2 max-md:hidden" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" side="top" className="w-[212px]">
             <DropdownMenuLabel className="text-[11.5px] font-normal text-muted-ink">
@@ -125,7 +149,7 @@ export function AppShell({ sections, user, onSignOut, fullBleed = false, childre
         </DropdownMenu>
       </aside>
 
-      <main className={cn("min-w-0", !fullBleed && "px-10 py-8")}>
+      <main className={cn("min-w-0", !fullBleed && "px-4 py-5 md:px-10 md:py-8")}>
         {/* An appointment under way shows its huddle above everything, for its advisor and its student. */}
         <Huddle />
         {fullBleed ? children : <div className="mx-auto max-w-[1240px]">{children}</div>}

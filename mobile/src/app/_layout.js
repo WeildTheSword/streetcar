@@ -1,12 +1,14 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { ConnectionNotice } from "../components/ConnectionNotice";
+import { ChatProvider } from "../lib/useChat";
 import { SessionProvider } from "../lib/session";
 import { colors } from "../theme";
 
 export default function RootLayout() {
   return (
     <SessionProvider>
+      <ChatProvider>
       <StatusBar style="dark" />
       <Stack
         screenOptions={{
@@ -41,6 +43,7 @@ export default function RootLayout() {
         />
       </Stack>
       <ConnectionNotice />
+      </ChatProvider>
     </SessionProvider>
   );
 }

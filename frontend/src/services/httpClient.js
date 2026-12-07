@@ -34,6 +34,11 @@ export function setAuthToken(token) {
   authToken = token || null;
 }
 
+/** The token now being sent, for the one caller that cannot go through `request`: the chat stream. */
+export function getAuthToken() {
+  return authToken;
+}
+
 function headersFor(json) {
   const headers = {};
   if (json) headers["Content-Type"] = "application/json";

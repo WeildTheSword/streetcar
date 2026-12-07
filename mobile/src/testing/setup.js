@@ -42,3 +42,27 @@ jest.mock("@shopify/react-native-skia", () => {
     Skia: { RuntimeEffect: { Make: () => ({}) } },
   };
 });
+
+// The live chat (SCRUM-196) mounts for every signed-in screen. Its API and its
+// stream are stood in by inert fakes so no other test meets a request it did not
+// expect; chat.test.js and the other chat tests jest.unmock what they exercise.
+jest.mock("../lib/chatApi", () => ({
+  MAX_BODY: 4000,
+  chatApi: {
+    conversations: async () => [],
+    open: async () => {
+      throw new Error("Chat is not available in this test.");
+    },
+    messages: async () => [],
+    send: async () => {
+      throw new Error("Chat is not available in this test.");
+    },
+    markRead: async () => null,
+    unread: async () => ({ count: 0 }),
+    contacts: async () => [],
+  },
+}));
+jest.mock("../lib/chatStream", () => ({
+  ...jest.requireActual("../lib/chatStream"),
+  openStream: () => () => {},
+}));

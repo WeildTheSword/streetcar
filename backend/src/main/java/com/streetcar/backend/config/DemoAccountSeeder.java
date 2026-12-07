@@ -1,5 +1,6 @@
 package com.streetcar.backend.config;
 
+import com.streetcar.backend.service.ChatBackfill;
 import com.streetcar.backend.service.DirectorySeeder;
 import com.streetcar.backend.service.SupabaseAccountLinker;
 import org.slf4j.Logger;
@@ -14,7 +15,8 @@ import org.springframework.stereotype.Component;
  * conversations and applications. Then each of those people is given a
  * Supabase user with the shared seed password, so they can sign in
  * (SCRUM-181). The DEMO.md accounts are not seeded any more (SCRUM-160): the
- * real people sign up themselves.
+ * real people sign up themselves. Last, every conversation is copied into
+ * live chat (SCRUM-196), the seeded ones included.
  */
 @Component
 public class DemoAccountSeeder implements ApplicationRunner {
@@ -22,10 +24,12 @@ public class DemoAccountSeeder implements ApplicationRunner {
 
     private final DirectorySeeder directory;
     private final SupabaseAccountLinker linker;
+    private final ChatBackfill chat;
 
-    public DemoAccountSeeder(DirectorySeeder directory, SupabaseAccountLinker linker) {
+    public DemoAccountSeeder(DirectorySeeder directory, SupabaseAccountLinker linker, ChatBackfill chat) {
         this.directory = directory;
         this.linker = linker;
+        this.chat = chat;
     }
 
     @Override
@@ -38,5 +42,13 @@ public class DemoAccountSeeder implements ApplicationRunner {
             log.warn("Could not seed the alumni and appointments directory: {}", failed.getMostSpecificCause().getMessage());
         }
         linker.linkAll();
+        try {
+            int copied = chat.run();
+            if (copied > 0) {
+                log.info("Copied {} conversation rows into live chat.", copied);
+            }
+        } catch (DataAccessException failed) {
+            log.warn("Could not copy the conversations into live chat: {}", failed.getMostSpecificCause().getMessage());
+        }
     }
 }

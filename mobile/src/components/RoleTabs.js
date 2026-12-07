@@ -2,6 +2,7 @@ import { Redirect, Tabs } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "../lib/session";
+import { useChat } from "../lib/useChat";
 import { useHuddle } from "../lib/useHuddle";
 import { Huddle } from "./Huddle";
 import { FrozenFrame } from "./crowd/FrozenFrame";
@@ -19,6 +20,7 @@ const HEADER_FRAME_H = 58;
 export function RoleTabs({ role, tabs }) {
   const { session, restoring } = useSession();
   const insets = useSafeAreaInsets();
+  const { unread } = useChat();
   /* an appointment under way (SCRUM-163): read only for someone allowed on this side */
   const allowed = session && session.role === role && session.hasCharacter !== false;
   const [huddle, toggleHuddle] = useHuddle(allowed ? session.token : null);
@@ -58,6 +60,8 @@ export function RoleTabs({ role, tabs }) {
             name={tab.name}
             options={{
               title: tab.title,
+              tabBarBadge: tab.name === "messages" && unread > 0 ? (unread > 99 ? "99+" : unread) : undefined,
+              tabBarBadgeStyle: { backgroundColor: colors.burgundy },
               tabBarIcon: ({ focused, color, size }) => <TabIcon name={tab.icon} focused={focused} color={color} size={size} />,
             }}
           />

@@ -5,6 +5,7 @@ import { useLocalSearchParams } from "expo-router";
 import { Body, Card, Loadable, Screen, styles as ui } from "../ui";
 import { api } from "../../lib/api";
 import { useLoad } from "../../lib/useLoad";
+import { MessageButton } from "../chat/MessageButton";
 import { Empty, Initials, PageHead, Panel, Pill, text } from "./parts";
 import { formatDate, formatDateTime, initialsOf } from "./format";
 import { applicationStatus } from "./status";
@@ -142,6 +143,9 @@ export function StudentDetailPage() {
                   </Text>
                 </View>
               </View>
+              {/^\d+$/.test(String(id)) ? (
+                <MessageButton target={{ studentId: Number(id) }} style={{ alignItems: "flex-start", marginTop: 12 }} />
+              ) : null}
             </Card>
             <Submissions items={s.submissions ?? []} />
             <Applications items={s.applications ?? []} />

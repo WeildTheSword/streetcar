@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "@/auth/AuthProvider";
+import { ChatProvider } from "@/chat/ChatProvider";
 import { TransitionProvider } from "@/transition/TransitionProvider";
 import { RequireAuth } from "@/auth/RequireAuth";
 import { sessionRole } from "@/auth/sessionRole";
@@ -19,6 +20,7 @@ import { AuthCallbackPage } from "@/pages/AuthCallbackPage";
 import { CharacterPage } from "@/pages/CharacterPage";
 import { CreateAccountPage } from "@/pages/CreateAccountPage";
 import { LoginPage } from "@/pages/LoginPage";
+import { MessagesPage } from "@/pages/MessagesPage";
 import { OnboardingPage } from "@/pages/OnboardingPage";
 import { StartPage } from "@/pages/StartPage";
 import { StudentAlumniPage } from "@/pages/StudentAlumniPage";
@@ -45,6 +47,7 @@ function LandingRedirect() {
 function App() {
   return (
     <AuthProvider>
+      <ChatProvider>
       <TransitionProvider>
         <ConnectionNotice />
         <BrowserRouter>
@@ -59,6 +62,8 @@ function App() {
             <Route path="/character" element={<CharacterPage />} />
             <Route path="/profiles" element={<SubmissionsPage />} />
             <Route path="/account" element={<AccountPage />} />
+            <Route path="/messages" element={<MessagesPage />} />
+            <Route path="/messages/:conversationId" element={<MessagesPage />} />
             <Route path="/resumes/:studentId" element={<ResumeViewPage />} />
           </Route>
 
@@ -90,6 +95,7 @@ function App() {
         </Routes>
         </BrowserRouter>
       </TransitionProvider>
+      </ChatProvider>
     </AuthProvider>
   );
 }
