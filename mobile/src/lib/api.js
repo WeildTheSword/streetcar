@@ -6,8 +6,27 @@ import { File } from "expo-file-system";
 
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL || "").replace(/\/+$/, "");
 
-// Render's free plan sleeps when idle and takes up to a minute to wake.
-const TIMEOUT_MS = 75_000;
+/** How long one request may wait for an answer before it is given up on and, for a GET, sent again. */
+export const REQUEST_TIMEOUT_MS = 20_000;
+/**
+ * How long a GET keeps being sent again while the server does not answer at all.
+ * Render's free plan sleeps when idle, and a cold start has taken close to three minutes.
+ */
+export const WAKE_BUDGET_MS = 180_000;
+const RETRY_FIRST_MS = 2000;
+const RETRY_CAP_MS = 10_000;
+
+let wakeBudgetMs = WAKE_BUDGET_MS;
+
+/** Sets how long a GET is retried. For tests, which would otherwise wait out the real three minutes. */
+export function setWakeBudget(ms) {
+  wakeBudgetMs = ms;
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const NOT_ANSWERING =
+  "The server is not answering yet. It may be waking up, which can take up to three minutes: try again in a moment, or check your connection.";
 // Reading a degree audit or transcript adds up to a minute on the server, on top of a possible wake-up.
 const AUDIT_TIMEOUT_MS = 180_000;
 
@@ -29,9 +48,38 @@ export function setUnauthorizedHandler(handler) {
   onUnauthorized = handler;
 }
 
+/** One try at the network: a timeout or a network failure becomes an ApiError, any answer is returned. */
+async function attempt(path, init, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(`${API_URL}${path}`, { ...init, signal: controller.signal });
+  } catch {
+    throw new ApiError(0, NOT_ANSWERING);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Sends the request; while the server does not answer at all, a GET is sent again with a growing
+ *  pause until the wake budget is spent. Other methods are sent once, as they may have taken effect. */
+async function send(path, init, timeoutMs, retry) {
+  const deadline = Date.now() + wakeBudgetMs;
+  let pause = RETRY_FIRST_MS;
+  for (;;) {
+    try {
+      return await attempt(path, init, timeoutMs);
+    } catch (error) {
+      if (!retry || Date.now() + pause >= deadline) throw error;
+    }
+    await sleep(pause);
+    pause = Math.min(pause * 2, RETRY_CAP_MS);
+  }
+}
+
 /** Sends a request and returns its parsed JSON, or null for 204. `body` is sent as JSON;
  *  `form` (a FormData) is sent as multipart, and fetch sets its Content-Type with the boundary. */
-export async function request(path, { method = "GET", body, form, timeoutMs = TIMEOUT_MS } = {}) {
+export async function request(path, { method = "GET", body, form, timeoutMs = REQUEST_TIMEOUT_MS } = {}) {
   if (!API_URL) {
     throw new ApiError(0, "No API address is set. Add EXPO_PUBLIC_API_URL to mobile/.env.");
   }
@@ -39,23 +87,12 @@ export async function request(path, { method = "GET", body, form, timeoutMs = TI
   if (body !== undefined && !form) headers["Content-Type"] = "application/json";
   if (authToken) headers.Authorization = `Bearer ${authToken}`;
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  let response;
-  try {
-    response = await fetch(`${API_URL}${path}`, {
-      method,
-      headers,
-      body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
-      signal: controller.signal,
-    });
-  } catch {
-    /* most often the API asleep on Render's free plan, which takes up
-       to a minute to wake; otherwise the phone is offline */
-    throw new ApiError(0, "The server is not answering yet. It may be waking up, which can take up to a minute: try again in a moment, or check your connection.");
-  } finally {
-    clearTimeout(timer);
-  }
+  const init = {
+    method,
+    headers,
+    body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
+  };
+  const response = await send(path, init, timeoutMs, method === "GET");
 
   if (!response.ok) {
     // A 401 from /auth/ is a wrong password, not an expired session.

@@ -114,7 +114,7 @@ export function Loadable({ loading, error, data, onRetry, children }) {
       <View style={{ paddingVertical: 40, alignItems: "center" }}>
         <ActivityIndicator color={colors.ink} />
         <Body muted style={{ marginTop: 10, textAlign: "center" }}>
-          Loading. The server can take up to a minute to wake.
+          Loading. The server can take up to three minutes to wake.
         </Body>
       </View>
     );

@@ -57,7 +57,7 @@ describe("ConnectionNotice", () => {
     });
 
     // Assert
-    expect(whileWaiting).toBe("Waking the server: the first request can take up to a minute.");
+    expect(whileWaiting).toBe("Starting the server. After a quiet spell this can take up to three minutes, and the page will carry on by itself.");
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 });
