@@ -1,22 +1,24 @@
 import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { CreateAccountPage } from "./CreateAccountPage";
 import { ApiError } from "@/services/api";
 import { SessionError } from "@/auth/sessionError";
 import { useAuth } from "@/auth/useAuth";
-import { useStageTransition } from "@/transition/useStageTransition";
 
 vi.mock("@/auth/useAuth");
-vi.mock("@/transition/useStageTransition");
 
 const auth = { login: vi.fn(), logout: vi.fn(), register: vi.fn() };
-const transition = { run: vi.fn() };
+/* longer than the page turn (EntryPage TURN_MS) */
+const TURN_DONE_MS = 1300;
 
 const renderPage = () =>
   render(
     <MemoryRouter>
-      <CreateAccountPage />
+      <Routes>
+        <Route path="/" element={<CreateAccountPage />} />
+        <Route path="/welcome" element={<p>Welcome</p>} />
+      </Routes>
     </MemoryRouter>,
   );
 
@@ -42,7 +44,6 @@ describe("CreateAccountPage", () => {
     vi.resetAllMocks();
     vi.unstubAllEnvs();
     useAuth.mockReturnValue(auth);
-    useStageTransition.mockReturnValue(transition);
   });
 
   afterEach(() => {
@@ -128,7 +129,7 @@ describe("CreateAccountPage", () => {
     expect(auth.register).not.toHaveBeenCalled();
   });
 
-  test("a sign-up that signs in sends no role, warms the page up and plays the transition to the welcome", async () => {
+  test("a sign-up that signs in sends no role, turns the page, then opens the welcome", async () => {
     // Arrange
     vi.useFakeTimers({ shouldAdvanceTime: true });
     auth.register.mockResolvedValue({ token: "header.payload.signature", role: "STUDENT" });
@@ -137,17 +138,15 @@ describe("CreateAccountPage", () => {
     // Act
     signUp();
 
-    // Assert: the page warms up first
-    await waitFor(() => expect(screen.getByTestId("entry-page")).toHaveAttribute("data-warm", "true"));
-    expect(transition.run).not.toHaveBeenCalled();
+    // Assert: the page turns first
+    await waitFor(() => expect(screen.getByTestId("entry-page")).toHaveAttribute("data-leaving", "true"));
+    expect(screen.queryByText("Welcome")).not.toBeInTheDocument();
 
     // Act
-    await act(() => vi.advanceTimersByTimeAsync(1000));
+    await act(() => vi.advanceTimersByTimeAsync(TURN_DONE_MS));
 
     // Assert
-    await waitFor(() =>
-      expect(transition.run).toHaveBeenCalledWith("Setting up your account", expect.any(Function)),
-    );
+    expect(await screen.findByText("Welcome")).toBeInTheDocument();
     expect(auth.register).toHaveBeenCalledWith({
       name: "Alex Rivera",
       email: "alex@tulane.edu",
@@ -169,8 +168,7 @@ describe("CreateAccountPage", () => {
     );
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Create account" })).toBeEnabled();
-    expect(transition.run).not.toHaveBeenCalled();
-    expect(screen.getByTestId("entry-page")).toHaveAttribute("data-warm", "false");
+    expect(screen.getByTestId("entry-page")).toHaveAttribute("data-leaving", "false");
   });
 
   test.each([
@@ -187,7 +185,7 @@ describe("CreateAccountPage", () => {
 
     // Assert
     expect((await screen.findByRole("alert")).textContent).toBe(message);
-    expect(transition.run).not.toHaveBeenCalled();
+    expect(screen.getByTestId("entry-page")).toHaveAttribute("data-leaving", "false");
   });
 
   test.each([400, 403, 503])("a sign-up answered %i with no message does not blame the email", async (status) => {
@@ -228,7 +226,7 @@ describe("CreateAccountPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "We could not load your account. Please sign in again.",
     );
-    expect(transition.run).not.toHaveBeenCalled();
+    expect(screen.getByTestId("entry-page")).toHaveAttribute("data-leaving", "false");
   });
 
   test("the confirm-your-email message does not follow back to the first step", async () => {

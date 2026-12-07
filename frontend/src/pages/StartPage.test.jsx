@@ -3,10 +3,8 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { StartPage } from "./StartPage";
 import { useAuth } from "@/auth/useAuth";
-import { useStageTransition } from "@/transition/useStageTransition";
 
 vi.mock("@/auth/useAuth");
-vi.mock("@/transition/useStageTransition");
 
 const renderAt = (path = "/start") =>
   render(
@@ -24,7 +22,6 @@ describe("StartPage", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     useAuth.mockReturnValue({ session: null, login: vi.fn(), register: vi.fn() });
-    useStageTransition.mockReturnValue({ run: vi.fn() });
   });
 
   test("renders the welcome: the headline, the streetcar and its six, the walkers and the card on signing in", () => {
@@ -67,7 +64,7 @@ describe("StartPage", () => {
     expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
   });
 
-  test("someone who signs in here stays for the warm-up rather than being sent on at once", async () => {
+  test("someone who signs in here stays while the page turns rather than being sent on at once", async () => {
     // Arrange
     const signedIn = { role: "STUDENT", token: "t", onboarded: true };
     const auth = { session: null, login: vi.fn().mockResolvedValue(signedIn), register: vi.fn() };
@@ -78,7 +75,7 @@ describe("StartPage", () => {
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "someone@tulane.edu" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "streetcar" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
-    await waitFor(() => expect(screen.getByTestId("entry-page")).toHaveAttribute("data-warm", "true"));
+    await waitFor(() => expect(screen.getByTestId("entry-page")).toHaveAttribute("data-leaving", "true"));
     auth.session = signedIn;
     rerender(
       <MemoryRouter initialEntries={["/start"]}>
@@ -91,7 +88,7 @@ describe("StartPage", () => {
 
     // Assert
     expect(screen.queryByText("Landing")).not.toBeInTheDocument();
-    expect(screen.getByTestId("entry-page")).toHaveAttribute("data-warm", "true");
+    expect(screen.getByTestId("entry-page")).toHaveAttribute("data-leaving", "true");
   });
 
   test("someone already signed in is sent on to their own side", () => {

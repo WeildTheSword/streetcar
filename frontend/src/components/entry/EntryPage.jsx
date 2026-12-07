@@ -59,7 +59,7 @@ export function EntryPage({ initial = "signin" }) {
     setProviderError(null);
   }
 
-  /* the forms wait on this once a sign-in has gone through, then move on */
+  /* the page that turns, and the back of it seen as it folds over */
   const sheet = useRef(null);
   const flap = useRef(null);
 
@@ -94,7 +94,7 @@ export function EntryPage({ initial = "signin" }) {
 
   return (
     <main data-testid="entry-page" data-leaving={leaving} className="relative min-h-screen overflow-hidden">
-      {/* the app's ground, behind the page, seen as the streetcar pulls the page away */}
+      {/* the app's ground, behind the page, seen as the page turns away */}
       <div className="pastel-backdrop" aria-hidden="true" />
       <div ref={sheet} data-testid="entry-sheet" className="relative min-h-screen overflow-hidden bg-white">
       {/* people along the whole bottom, behind everything, standing still */}

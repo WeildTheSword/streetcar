@@ -16,7 +16,7 @@ const MIN_PASSWORD = 8;
  * an email on its reserved advisor list, and a student account for any other.
  * When the email must be confirmed first, the API's message is shown and
  * nobody is signed in yet. Once an account is made and signed in, it waits on
- * `onSignedIn` (the streetcar pulling the page away, SCRUM-172), then opens the account.
+ * `onSignedIn` (the page turning over, SCRUM-172), then opens the account.
  */
 export function CreateAccountForm({ onSignedIn }) {
   const { register } = useAuth();

@@ -1,22 +1,27 @@
 import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { LoginPage } from "./LoginPage";
 import { ApiError } from "@/services/api";
 import { SessionError } from "@/auth/sessionError";
 import { useAuth } from "@/auth/useAuth";
-import { useStageTransition } from "@/transition/useStageTransition";
 
 vi.mock("@/auth/useAuth");
-vi.mock("@/transition/useStageTransition");
 
 const auth = { login: vi.fn(), logout: vi.fn(), register: vi.fn() };
-const transition = { run: vi.fn() };
+/* longer than the page turn (EntryPage TURN_MS) */
+const TURN_DONE_MS = 1300;
 
 const renderPage = () =>
   render(
     <MemoryRouter>
-      <LoginPage />
+      <Routes>
+        <Route path="/" element={<LoginPage />} />
+        <Route path="/student" element={<p>Student home</p>} />
+        <Route path="/onboarding" element={<p>Onboarding</p>} />
+        <Route path="/advisor" element={<p>Advisor console</p>} />
+        <Route path="/account" element={<p>Alumni account</p>} />
+      </Routes>
     </MemoryRouter>,
   );
 
@@ -31,7 +36,6 @@ describe("LoginPage", () => {
     vi.resetAllMocks();
     vi.unstubAllEnvs();
     useAuth.mockReturnValue(auth);
-    useStageTransition.mockReturnValue(transition);
   });
 
   afterEach(() => {
@@ -61,8 +65,8 @@ describe("LoginPage", () => {
     renderPage();
 
     // Assert
-    expect(screen.getByTestId("entry-page")).toHaveAttribute("data-warm", "false");
-    expect(screen.getByTestId("warm-ground")).toHaveStyle({ opacity: "0" });
+    expect(screen.getByTestId("entry-page")).toHaveAttribute("data-leaving", "false");
+    expect(screen.getByTestId("page-flap")).toHaveStyle({ clipPath: "polygon(0 0, 0 0, 0 0)" });
     for (const colour of screen.getAllByTestId("in-colour")) {
       expect(colour).toHaveStyle({ opacity: "0" });
     }
@@ -147,11 +151,11 @@ describe("LoginPage", () => {
   });
 
   test.each([
-    ["STUDENT", true, "Opening your path"],
-    ["STUDENT", false, "Opening your path"],
-    ["ADVISOR", true, "Opening your console"],
-    ["ALUMNI", true, "Opening your account"],
-  ])("a %s sign-in (onboarded: %s) plays that side's transition", async (role, onboarded, words) => {
+    ["STUDENT", true, "Student home"],
+    ["STUDENT", false, "Onboarding"],
+    ["ADVISOR", true, "Advisor console"],
+    ["ALUMNI", true, "Alumni account"],
+  ])("a %s sign-in (onboarded: %s) turns the page, then opens that side", async (role, onboarded, home) => {
     // Arrange
     vi.useFakeTimers({ shouldAdvanceTime: true });
     auth.login.mockResolvedValue({ role, onboarded });
@@ -159,16 +163,16 @@ describe("LoginPage", () => {
 
     // Act
     logIn("someone@tulane.edu", "streetcar");
-    await waitFor(() => expect(screen.getByTestId("entry-page")).toHaveAttribute("data-warm", "true"));
-    await act(() => vi.advanceTimersByTimeAsync(1000));
+    await waitFor(() => expect(screen.getByTestId("entry-page")).toHaveAttribute("data-leaving", "true"));
+    await act(() => vi.advanceTimersByTimeAsync(TURN_DONE_MS));
 
     // Assert
-    await waitFor(() => expect(transition.run).toHaveBeenCalledWith(words, expect.any(Function)));
+    expect(await screen.findByText(home)).toBeInTheDocument();
     expect(auth.login).toHaveBeenCalledWith("someone@tulane.edu", "streetcar");
     expect(auth.logout).not.toHaveBeenCalled();
   });
 
-  test("a sign-in that goes through warms the page up, then plays the transition", async () => {
+  test("a sign-in that goes through turns the page over before the account opens", async () => {
     // Arrange
     vi.useFakeTimers({ shouldAdvanceTime: true });
     auth.login.mockResolvedValue({ role: "STUDENT", onboarded: true });
@@ -177,21 +181,18 @@ describe("LoginPage", () => {
     // Act
     logIn("someone@tulane.edu", "streetcar");
 
-    // Assert: the ground warms, everyone colours in and the crowd walks, before the curtain
-    await waitFor(() => expect(screen.getByTestId("warm-ground")).toHaveStyle({ opacity: "1" }));
+    // Assert: the page starts to turn, still in black and white, and nothing opens yet
+    await waitFor(() => expect(screen.getByTestId("entry-page")).toHaveAttribute("data-leaving", "true"));
     for (const colour of screen.getAllByTestId("in-colour")) {
-      expect(colour).toHaveStyle({ opacity: "1" });
+      expect(colour).toHaveStyle({ opacity: "0" });
     }
-    for (const crowd of screen.getAllByTestId("walking-crowd")) {
-      expect(crowd).not.toHaveClass("entry-crowd--still");
-    }
-    expect(transition.run).not.toHaveBeenCalled();
+    expect(screen.queryByText("Student home")).not.toBeInTheDocument();
 
     // Act
-    await act(() => vi.advanceTimersByTimeAsync(1000));
+    await act(() => vi.advanceTimersByTimeAsync(TURN_DONE_MS));
 
     // Assert
-    await waitFor(() => expect(transition.run).toHaveBeenCalledWith("Opening your path", expect.any(Function)));
+    expect(await screen.findByText("Student home")).toBeInTheDocument();
   });
 
   test("a rejected sign-in says so and goes nowhere", async () => {
@@ -207,8 +208,7 @@ describe("LoginPage", () => {
       "That email and password combination is not recognized.",
     );
     expect(auth.login).toHaveBeenCalledWith("morgan@tulane.edu", "wrong");
-    expect(transition.run).not.toHaveBeenCalled();
-    expect(screen.getByTestId("entry-page")).toHaveAttribute("data-warm", "false");
+    expect(screen.getByTestId("entry-page")).toHaveAttribute("data-leaving", "false");
   });
 
   test.each([
@@ -225,7 +225,7 @@ describe("LoginPage", () => {
 
     // Assert
     expect((await screen.findByRole("alert")).textContent).toBe(message);
-    expect(transition.run).not.toHaveBeenCalled();
+    expect(screen.getByTestId("entry-page")).toHaveAttribute("data-leaving", "false");
   });
 
   test("a sign-in answered 401 says it is not recognized, whatever the server adds", async () => {
@@ -254,6 +254,6 @@ describe("LoginPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "We could not load your account. Please sign in again.",
     );
-    expect(transition.run).not.toHaveBeenCalled();
+    expect(screen.getByTestId("entry-page")).toHaveAttribute("data-leaving", "false");
   });
 });
