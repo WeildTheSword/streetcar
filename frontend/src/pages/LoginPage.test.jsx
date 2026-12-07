@@ -1,6 +1,6 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { LoginPage } from "./LoginPage";
 import { ApiError } from "@/services/api";
 import { SessionError } from "@/auth/sessionError";
@@ -34,6 +34,10 @@ describe("LoginPage", () => {
     useStageTransition.mockReturnValue(transition);
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   test("renders the sign-in card open on I already have an account, under the streetcar", () => {
     // Arrange + Act
     renderPage();
@@ -48,9 +52,23 @@ describe("LoginPage", () => {
     expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Back" })).not.toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Streetcar" })).toBeInTheDocument();
-    expect(screen.getAllByTestId("stopping-walker")).toHaveLength(6);
+    expect(screen.getAllByTestId("line-person")).toHaveLength(6);
     expect(screen.getAllByTestId("walking-crowd")).toHaveLength(2);
-    expect(screen.queryByTestId("standing-crowd")).not.toBeInTheDocument();
+  });
+
+  test("signed out the page is still and black and white", () => {
+    // Arrange + Act
+    renderPage();
+
+    // Assert
+    expect(screen.getByTestId("entry-page")).toHaveAttribute("data-warm", "false");
+    expect(screen.getByTestId("warm-ground")).toHaveStyle({ opacity: "0" });
+    for (const colour of screen.getAllByTestId("in-colour")) {
+      expect(colour).toHaveStyle({ opacity: "0" });
+    }
+    for (const crowd of screen.getAllByTestId("walking-crowd")) {
+      expect(crowd).toHaveClass("entry-crowd--still");
+    }
   });
 
   test("Get started turns the card to making an account", () => {
@@ -135,16 +153,45 @@ describe("LoginPage", () => {
     ["ALUMNI", true, "Opening your account"],
   ])("a %s sign-in (onboarded: %s) plays that side's transition", async (role, onboarded, words) => {
     // Arrange
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     auth.login.mockResolvedValue({ role, onboarded });
     renderPage();
 
     // Act
     logIn("someone@tulane.edu", "streetcar");
+    await waitFor(() => expect(screen.getByTestId("entry-page")).toHaveAttribute("data-warm", "true"));
+    await act(() => vi.advanceTimersByTimeAsync(1000));
 
     // Assert
     await waitFor(() => expect(transition.run).toHaveBeenCalledWith(words, expect.any(Function)));
     expect(auth.login).toHaveBeenCalledWith("someone@tulane.edu", "streetcar");
     expect(auth.logout).not.toHaveBeenCalled();
+  });
+
+  test("a sign-in that goes through warms the page up, then plays the transition", async () => {
+    // Arrange
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    auth.login.mockResolvedValue({ role: "STUDENT", onboarded: true });
+    renderPage();
+
+    // Act
+    logIn("someone@tulane.edu", "streetcar");
+
+    // Assert: the ground warms, everyone colours in and the crowd walks, before the curtain
+    await waitFor(() => expect(screen.getByTestId("warm-ground")).toHaveStyle({ opacity: "1" }));
+    for (const colour of screen.getAllByTestId("in-colour")) {
+      expect(colour).toHaveStyle({ opacity: "1" });
+    }
+    for (const crowd of screen.getAllByTestId("walking-crowd")) {
+      expect(crowd).not.toHaveClass("entry-crowd--still");
+    }
+    expect(transition.run).not.toHaveBeenCalled();
+
+    // Act
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+
+    // Assert
+    await waitFor(() => expect(transition.run).toHaveBeenCalledWith("Opening your path", expect.any(Function)));
   });
 
   test("a rejected sign-in says so and goes nowhere", async () => {
@@ -161,6 +208,7 @@ describe("LoginPage", () => {
     );
     expect(auth.login).toHaveBeenCalledWith("morgan@tulane.edu", "wrong");
     expect(transition.run).not.toHaveBeenCalled();
+    expect(screen.getByTestId("entry-page")).toHaveAttribute("data-warm", "false");
   });
 
   test.each([

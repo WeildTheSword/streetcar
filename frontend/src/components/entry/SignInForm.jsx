@@ -24,8 +24,10 @@ function homeFor(session) {
  * Signing in, for someone who already has an account (the log-in page's form
  * before SCRUM-170, moved here unchanged but for its button's name). Nobody
  * picks a role: the account says which it is, and the app opens that side.
+ * Once the sign-in goes through it waits on `onSignedIn` (the page's warm-up,
+ * SCRUM-172) before the stage transition; a failed one does not call it.
  */
-export function SignInForm() {
+export function SignInForm({ onSignedIn }) {
   const { login } = useAuth();
   const { run } = useStageTransition();
   const navigate = useNavigate();
@@ -40,6 +42,7 @@ export function SignInForm() {
     setPending(true);
     try {
       const session = await login(email, password);
+      await onSignedIn();
       await run(OPENING[session.role] ?? "Signing you in", () => {
         navigate(homeFor(session), { replace: true });
       });

@@ -297,22 +297,17 @@
     }
 }
 
-/* The same pastel held inside the sign-in pages' brand panel (SCRUM-170)
-   rather than behind the whole window. */
-.pastel-backdrop.pastel-backdrop--panel {
-    position: absolute;
-    z-index: 0;
-}
-
 /* ══ Entry crowd ═══════════════════════════════════════════
- * The people walking by along the bottom of the sign-in pages' brand panel
+ * The people along the bottom of the signed-out page
  * (components/entry/WalkingCrowd.jsx). .entry-walker spans the stage and
  * carries its person, who starts just off its left edge, across and off the
  * right (a walk to the left is the same walk mirrored). .entry-step is one
  * step of the phone's walk cycle (mobile/src/components/crowd/walkCycle.js):
  * the body bobs up and lands like a bouncing ball, leaning the way it walks
- * and rocking a little either side of the lean, settling on the down. Under
- * reduced motion both are paused, everyone standing where they got to.
+ * and rocking a little either side of the lean, settling on the down. In a
+ * still crowd (.entry-crowd--still, signed out, SCRUM-172) the crossing is
+ * paused and the step is off, so everyone stands upright where their walk
+ * had got to; under reduced motion both stay paused.
  */
 .entry-walker {
     animation-name: entry-cross;
@@ -345,6 +340,14 @@
         transform: translateY(-2.16%) rotate(1.2deg) scale(1, 1);
         animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
     }
+}
+
+.entry-crowd--still .entry-walker {
+    animation-play-state: paused;
+}
+
+.entry-crowd--still .entry-step {
+    animation-name: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

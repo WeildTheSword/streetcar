@@ -80,9 +80,8 @@ test.describe("student flows", () => {
     ["a phone", { width: 390, height: 844 }],
   ]) {
     test(`the welcome's six stand inside the sign-in card's sides on ${label}`, async ({ page }) => {
-      // Arrange: the last frame at once, everyone stopped where they stand
+      // Arrange: signed out the page stands still, so the six are where they stay
       await page.setViewportSize(viewport);
-      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto("/start");
       const card = await page.getByTestId("entry-card").boundingBox();
       // the card's corner radius: nobody may stand over a rounded corner
@@ -91,7 +90,7 @@ test.describe("student flows", () => {
         .evaluate((element) => parseFloat(getComputedStyle(element).borderTopLeftRadius));
 
       // Act
-      const people = page.getByTestId("stopping-walker");
+      const people = page.getByTestId("line-person");
       await expect(people).toHaveCount(6);
       const boxes = await people.evaluateAll((all) => all.map((element) => element.getBoundingClientRect().toJSON()));
 

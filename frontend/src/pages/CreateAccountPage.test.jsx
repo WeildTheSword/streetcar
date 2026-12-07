@@ -1,6 +1,6 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { CreateAccountPage } from "./CreateAccountPage";
 import { ApiError } from "@/services/api";
 import { SessionError } from "@/auth/sessionError";
@@ -43,6 +43,10 @@ describe("CreateAccountPage", () => {
     vi.unstubAllEnvs();
     useAuth.mockReturnValue(auth);
     useStageTransition.mockReturnValue(transition);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   test("renders the card open on Get started: name and email, Continue waiting on both", () => {
@@ -124,13 +128,21 @@ describe("CreateAccountPage", () => {
     expect(auth.register).not.toHaveBeenCalled();
   });
 
-  test("a sign-up that signs in sends no role and plays the transition to the welcome", async () => {
+  test("a sign-up that signs in sends no role, warms the page up and plays the transition to the welcome", async () => {
     // Arrange
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     auth.register.mockResolvedValue({ token: "header.payload.signature", role: "STUDENT" });
     renderPage();
 
     // Act
     signUp();
+
+    // Assert: the page warms up first
+    await waitFor(() => expect(screen.getByTestId("entry-page")).toHaveAttribute("data-warm", "true"));
+    expect(transition.run).not.toHaveBeenCalled();
+
+    // Act
+    await act(() => vi.advanceTimersByTimeAsync(1000));
 
     // Assert
     await waitFor(() =>
@@ -158,6 +170,7 @@ describe("CreateAccountPage", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Create account" })).toBeEnabled();
     expect(transition.run).not.toHaveBeenCalled();
+    expect(screen.getByTestId("entry-page")).toHaveAttribute("data-warm", "false");
   });
 
   test.each([
