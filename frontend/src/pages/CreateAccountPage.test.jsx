@@ -19,7 +19,7 @@ const renderPage = () =>
     <MemoryRouter>
       <Routes>
         <Route path="/" element={<CreateAccountPage />} />
-        <Route path="/welcome" element={<p>Welcome</p>} />
+        <Route path="/character" element={<p>Make your character.</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -131,7 +131,7 @@ describe("CreateAccountPage", () => {
     expect(auth.register).not.toHaveBeenCalled();
   });
 
-  test("a sign-up that signs in sends no role and opens the welcome under the turning page", async () => {
+  test("a sign-up that signs in sends no role and opens making a character under the turning page", async () => {
     // Arrange
     vi.useFakeTimers({ shouldAdvanceTime: true });
     auth.register.mockResolvedValue({ token: "header.payload.signature", role: "STUDENT" });
@@ -140,8 +140,8 @@ describe("CreateAccountPage", () => {
     // Act
     signUp();
 
-    // Assert: the welcome opens under a copy of the page, which turns away
-    expect(await screen.findByText("Welcome")).toBeInTheDocument();
+    // Assert: making a character opens under a copy of the page, which turns away
+    expect(await screen.findByText("Make your character.")).toBeInTheDocument();
     expect(turning()).not.toBeNull();
     await act(() => vi.advanceTimersByTimeAsync(TURN_DONE_MS));
     expect(turning()).toBeNull();

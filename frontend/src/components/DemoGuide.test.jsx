@@ -77,6 +77,20 @@ describe("DemoGuide, led by Dawn", () => {
     expect(eye("right")).toMatchObject({ width: eye("left").width, height: eye("left").height });
   });
 
+  test("Dawn stands outside her speech bubble, which holds only her words", () => {
+    // Arrange
+    reducedMotion();
+
+    // Act
+    render(<DemoGuide steps={STEPS} intro />);
+
+    // Assert
+    const bubble = screen.getByTestId("dawn-bubble");
+    expect(bubble).toHaveTextContent("Hi, I'm Dawn.");
+    expect(bubble).not.toContainElement(screen.getByRole("img", { name: "Dawn, your guide" }));
+    expect(screen.getByTestId("dawn-guide")).toContainElement(screen.getByRole("img", { name: "Dawn, your guide" }));
+  });
+
   test("Next moves on to the screen's own steps", () => {
     // Arrange
     reducedMotion();

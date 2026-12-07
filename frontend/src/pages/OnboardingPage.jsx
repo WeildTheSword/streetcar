@@ -12,10 +12,9 @@ import {
 import fingerprint from "@/assets/fingerprint.png";
 import { useAuth } from "@/auth/useAuth";
 import { Button } from "@/components/ui/button";
-import { DemoGuide } from "@/components/DemoGuide";
+import { BoardingFrame } from "@/components/onboarding/BoardingFrame";
 import { RecordPhase } from "@/components/onboarding/RecordPhase";
 import { TermSection } from "@/components/onboarding/TermSection";
-import { PROFILE_STEPS, RECORD_STEPS, SCAN_STEPS, TRANSCRIPT_STEPS } from "@/data/guideSteps";
 import { fetchStudent } from "@/services/api";
 import { fetchGoal, fetchOnboarding, saveOnboarding } from "@/services/studentService";
 import { STAGE_MS, useTranscriptReveal } from "@/hooks/useTranscriptReveal";
@@ -74,6 +73,28 @@ function visibleGroups(groups, count) {
 
 const EMPTY = [];
 
+/* The walk through beside each step (SCRUM-179): what to do, in order. */
+const PROFILE_WALK = [
+  "Choose your major and when you graduate.",
+  "Pick where you want to end up.",
+  "Add anything Streetcar should weigh, if you like.",
+  "Press Next to bring your ticket: your unofficial transcript.",
+];
+const RECORD_WALK = [
+  "Sign in to Tulane's student records.",
+  "Download your unofficial transcript as a PDF.",
+  "Tick the box so Streetcar may read it.",
+  "Choose the PDF on your ticket.",
+  "Check each course, then save.",
+];
+/* where the record step's walk stands at each of RecordPhase's stages */
+const RECORD_AT = { consent: 2, choose: 3, reading: 3, review: 4 };
+/* how long the walk dwells on each of the first two lines, which happen away from Streetcar */
+const WALK_MS = 2600;
+
+/* the profile walk's line for the field `event` landed on (its data-walk), if any */
+const walkOf = (event) => event.target.closest?.("[data-walk]")?.dataset.walk;
+
 /**
  * Saves the profile form's answers to the account (PUT /me/onboarding) without holding up
  * the transcript step. One that does not get through is tried once more, then let go quietly.
@@ -112,9 +133,9 @@ const PROMISES = [
   },
 ];
 
-function Field({ label, required, hint, children }) {
+function Field({ label, required, hint, className, children }) {
   return (
-    <div className="flex flex-col">
+    <div className={cn("flex flex-col", className)}>
       <label className="text-[13px] font-medium text-ink-2">
         {label}
         {required && <span className="ml-1 font-semibold text-[#2563eb]">*</span>}
@@ -134,6 +155,10 @@ export function OnboardingPage() {
   const navigate = useNavigate();
 
   const [phase, setPhase] = useState("profile");
+  /* the walk through: the profile line the student is on, and the record step's stage and first lines */
+  const [profileAt, setProfileAt] = useState(0);
+  const [recordStage, setRecordStage] = useState("consent");
+  const [recordIntro, setRecordIntro] = useState(0);
   const [student, setStudent] = useState(null);
   // The courses saved from the transcript, in term order: what the transcript step streams in.
   const [record, setRecord] = useState(EMPTY);
@@ -178,6 +203,13 @@ export function OnboardingPage() {
     [record],
   );
 
+  /* the record step's walk dwells on its first two lines, done away from Streetcar, before the tick box */
+  useEffect(() => {
+    if (phase !== "record") return undefined;
+    const timers = [1, 2].map((line) => setTimeout(() => setRecordIntro(line), WALK_MS * line));
+    return () => timers.forEach(clearTimeout);
+  }, [phase]);
+
   const { shown, credits, transcriptDone, stage, scanComplete } = useTranscriptReveal({
     transcript: record,
     streaming: phase === "transcript",
@@ -194,15 +226,12 @@ export function OnboardingPage() {
   /* ---------------- Phase 1: profile form ---------------- */
   if (phase === "profile") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas px-6 py-12">
-        <div className="w-full max-w-[640px] rounded-[10px] border border-hairline bg-surface p-8">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff4ff] px-2.5 py-1 text-[12px] font-semibold text-[#2563eb]">
-            <span className="size-1.5 rounded-full bg-[#2563eb]" />
-            First session
-          </span>
+      <BoardingFrame step={0} steps={PROFILE_WALK} at={profileAt}>
+        <div onFocusCapture={(event) => walkOf(event) && setProfileAt(Number(walkOf(event)))}>
+          <span className="text-[12px] font-bold tracking-[0.14em] text-muted-ink uppercase">Step one</span>
 
           <div data-tour="profile">
-            <h1 className="mt-2.5 text-[22px] font-bold tracking-[-0.02em] text-ink">
+            <h1 className="mt-2 text-[30px] leading-none font-black tracking-[-0.035em] text-ink sm:text-[38px]">
               Load your student profile
             </h1>
             <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted-ink">
@@ -213,7 +242,7 @@ export function OnboardingPage() {
           </div>
 
           <form
-            className="mt-6 grid grid-cols-2 gap-x-5 gap-y-5"
+            className="mt-6 grid grid-cols-2 gap-x-5 gap-y-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,10.5rem)]"
             onSubmit={(event) => {
               event.preventDefault();
               saveAnswers({
@@ -228,9 +257,11 @@ export function OnboardingPage() {
               setPhase("record");
             }}
           >
-            <Field label="Major / program">
+            {/* the major gets the room: its longest name must never be cut off */}
+            <Field label="Major / program" className="col-span-2 sm:col-span-1">
               <select
                 value={major}
+                data-walk="0"
                 onChange={edit("major")}
                 className={controlClass}
               >
@@ -240,9 +271,10 @@ export function OnboardingPage() {
               </select>
             </Field>
 
-            <Field label="Expected graduation">
+            <Field label="Expected graduation" className="col-span-2 sm:col-span-1">
               <select
                 value={gradTerm}
+                data-walk="0"
                 onChange={edit("expectedGraduation")}
                 className={controlClass}
               >
@@ -259,6 +291,7 @@ export function OnboardingPage() {
               >
                 <select
                   value={goal}
+                  data-walk="1"
                   onChange={edit("careerGoal")}
                   className={controlClass}
                 >
@@ -281,6 +314,7 @@ export function OnboardingPage() {
                 <input
                   type="text"
                   value={focus}
+                  data-walk="2"
                   onChange={edit("focus")}
                   placeholder="e.g. NYC only, and I need to understand the cost of living math"
                   className={controlClass}
@@ -295,6 +329,7 @@ export function OnboardingPage() {
               </span>
               <Button
                 type="submit"
+                data-walk="3"
                 className="h-9 rounded-lg bg-ink text-[13px] font-medium hover:bg-ink-2"
               >
                 Next: upload your transcript
@@ -303,16 +338,20 @@ export function OnboardingPage() {
             </div>
           </form>
         </div>
-        <DemoGuide key="profile" steps={PROFILE_STEPS} intro />
-      </div>
+      </BoardingFrame>
     );
   }
 
   /* ---------------- Phase 2: the unofficial transcript, uploaded, checked and saved ---------------- */
   if (phase === "record") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas px-6 py-12">
+      <BoardingFrame
+        step={1}
+        steps={RECORD_WALK}
+        at={recordStage === "consent" ? Math.min(recordIntro, RECORD_AT.consent) : RECORD_AT[recordStage]}
+      >
         <RecordPhase
+          onStage={setRecordStage}
           onSaved={(saved, printed) => {
             // In term order, so each term's rows stream in together under its heading.
             setRecord(inTermOrder(saved));
@@ -320,8 +359,7 @@ export function OnboardingPage() {
             setPhase("transcript");
           }}
         />
-        <DemoGuide key="record" steps={RECORD_STEPS} />
-      </div>
+      </BoardingFrame>
     );
   }
 
@@ -432,7 +470,6 @@ export function OnboardingPage() {
             </div>
           </div>
         </div>
-        <DemoGuide key="transcript" steps={TRANSCRIPT_STEPS} />
       </div>
     );
   }
@@ -549,7 +586,6 @@ export function OnboardingPage() {
           Authorization. Every view is attributable.
         </p>
       </div>
-      <DemoGuide key="scan" steps={SCAN_STEPS} tone="dark" />
     </div>
   );
 }

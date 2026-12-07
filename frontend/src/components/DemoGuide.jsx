@@ -6,10 +6,12 @@ import { keyDelay } from "@/lib/dawnEyes";
 import { hasSeenTour, markTourSeen } from "@/lib/dawnTour";
 import { cn } from "@/lib/utils";
 
-const CARD_WIDTH = 380;
-/* where Dawn sits in the card, and how big she is */
-const DAWN_INSET = 14;
-const DAWN_SIZE = 50;
+/* Dawn stands outside her speech bubble, at its bottom left, as on the phone */
+const DAWN_SIZE = 64;
+const DAWN_GAP = 14;
+const BUBBLE_WIDTH = 360;
+/* the whole guide, Dawn and her bubble */
+const CARD_WIDTH = DAWN_SIZE + DAWN_GAP + BUBBLE_WIDTH;
 
 const INTRO_STEP = {
   title: "Hi, I'm Dawn.",
@@ -150,8 +152,8 @@ export function DemoGuide({ steps: rawSteps, tone = "light", intro = false }) {
   let toward = null;
   if (rect) {
     const angle = Math.atan2(
-      rect.top + rect.height / 2 - (placement.top + DAWN_INSET + DAWN_SIZE / 2),
-      rect.left + rect.width / 2 - (placement.left + DAWN_INSET + DAWN_SIZE / 2),
+      rect.top + rect.height / 2 - (placement.top + cardHeight - DAWN_SIZE / 2),
+      rect.left + rect.width / 2 - (placement.left + DAWN_SIZE / 2),
     );
     const snapped = Math.round(angle / (Math.PI / 8)) * (Math.PI / 8);
     toward = { x: Math.round(Math.cos(snapped) * 100) / 100, y: Math.round(Math.sin(snapped) * 100) / 100 };
@@ -194,13 +196,11 @@ export function DemoGuide({ steps: rawSteps, tone = "light", intro = false }) {
 
       <div
         ref={cardRef}
-        className={cn(
-          "fixed z-50 rounded-[10px] border py-4 pr-4 pl-[74px] shadow-[0_18px_50px_rgba(0,0,0,0.28)]",
-          "transition-all duration-300",
-          dark ? "border-white/15 bg-[#1B1A19]" : "border-hairline bg-surface",
-        )}
+        data-testid="dawn-guide"
+        className="fixed z-50 flex items-end transition-all duration-300"
         style={{
           width: CARD_WIDTH,
+          gap: DAWN_GAP,
           top: placement.top,
           left: placement.left,
           transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
@@ -212,12 +212,25 @@ export function DemoGuide({ steps: rawSteps, tone = "light", intro = false }) {
           bounce={30}
           cue={index}
           toward={toward}
-          className="absolute"
-          style={{ top: DAWN_INSET, left: DAWN_INSET }}
+          className="shrink-0 drop-shadow-[0_10px_18px_rgba(0,0,0,0.22)]"
         />
 
-        <div className="flex">
-          <div className="min-w-0 flex-1">
+        {/* her speech bubble, its tail pointing back at her */}
+        <div
+          data-testid="dawn-bubble"
+          className={cn(
+            "relative min-w-0 flex-1 rounded-[16px] border p-4 shadow-[0_18px_50px_rgba(0,0,0,0.28)]",
+            dark ? "border-white/15 bg-[#1B1A19]" : "border-hairline bg-surface",
+          )}
+        >
+          <span
+            aria-hidden
+            className={cn(
+              "absolute bottom-[22px] -left-[7px] size-3 rotate-45 border-b border-l",
+              dark ? "border-white/15 bg-[#1B1A19]" : "border-hairline bg-surface",
+            )}
+          />
+          <div className="relative min-w-0">
             <div className="flex items-start justify-between gap-2">
               <h3 className={cn("text-[13px] font-semibold", dark ? "text-white" : "text-ink")}>
                 {step.title}

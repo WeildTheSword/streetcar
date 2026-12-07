@@ -60,7 +60,7 @@ export function CreateAccountForm({ onSignedIn }) {
         setPending(false);
         return;
       }
-      await onSignedIn(() => navigate("/welcome", { replace: true }));
+      await onSignedIn(() => navigate("/character", { replace: true }));
     } catch (failure) {
       setError(messageFor(failure, "That email is already registered. Try signing in instead."));
       setPending(false);
