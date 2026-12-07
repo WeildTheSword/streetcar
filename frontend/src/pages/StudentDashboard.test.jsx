@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { StudentDashboard } from "./StudentDashboard";
@@ -67,9 +67,8 @@ describe("StudentDashboard", () => {
       screen.getByText(`${first.meeting} · ${first.credits} credits`),
     ).toBeInTheDocument();
     expect(screen.getByText(FALLBACK_STUDENT.firms[0].name, { ignore: "option" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("img", { name: `${FALLBACK_STUDENT.firms[0].name} logo` }),
-    ).toBeInTheDocument();
+    // On the path card's firm pile and in My top firms.
+    expect(screen.getAllByRole("img", { name: `${FALLBACK_STUDENT.firms[0].name} logo` })).toHaveLength(2);
     expect(screen.getByText(FALLBACK_STUDENT.conversations[0].name)).toBeInTheDocument();
   });
 
@@ -154,6 +153,26 @@ describe("StudentDashboard", () => {
     await waitFor(() =>
       expect(saveGoal).toHaveBeenCalledWith({ targetRole: "Private Equity Analyst", targetCompany: "Goldman Sachs" }),
     );
+  });
+
+  test("the path card tags the chosen goal role as Your target and follows a change at once", async () => {
+    // Arrange
+    fetchGoal.mockResolvedValue(null);
+    saveGoal.mockImplementation((goal) => Promise.resolve(goal));
+    await renderDashboard();
+    const top = screen.getByTestId("path-card-top");
+    expect(within(top).getByRole("heading")).toHaveTextContent("Investment Banker");
+    expect(within(top).getByTestId("your-target")).toBeInTheDocument();
+
+    // Act
+    fireEvent.change(screen.getByRole("combobox", { name: "Target role" }), { target: { value: "M&A Consultant" } });
+
+    // Assert
+    expect(within(screen.getByTestId("path-card-top")).queryByTestId("your-target")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Next path" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next path" }));
+    expect(within(screen.getByTestId("path-card-top")).getByRole("heading")).toHaveTextContent("M&A Consultant");
+    expect(within(screen.getByTestId("path-card-top")).getByTestId("your-target")).toBeInTheDocument();
   });
 
   test("a saved goal from the API replaces the default", async () => {

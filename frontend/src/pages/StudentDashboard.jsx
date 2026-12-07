@@ -8,7 +8,7 @@ import { AdvisingMeetingCard } from "@/components/student/AdvisingMeetingCard";
 import { AlumniConversationsPanel } from "@/components/student/AlumniConversationsPanel";
 import { ConcernsCard } from "@/components/student/ConcernsCard";
 import { CourseFitPanel } from "@/components/student/CourseFitPanel";
-import { MatchHero } from "@/components/student/MatchHero";
+import { PathDeck } from "@/components/student/PathDeck";
 import { PathHeader } from "@/components/student/PathHeader";
 import { StrategiesCard } from "@/components/student/StrategiesCard";
 import { TopFirmsCard } from "@/components/student/TopFirmsCard";
@@ -16,15 +16,11 @@ import { WeeklyActionsPanel } from "@/components/student/WeeklyActionsPanel";
 import { Panel } from "@/components/PagePanel";
 import { RmpLine } from "@/components/student/RmpLine";
 import { useGoal } from "@/hooks/useGoal";
+import { firmsByLikelihood } from "@/lib/paths";
 import { entryKey, useSchedule } from "@/hooks/useSchedule";
 import { useStudentCounts } from "@/hooks/useStudentCounts";
 import { fetchStudent } from "@/services/api";
 
-/* How many Freeman alumni a firm hired, from its subtitle ("... · 5 Freeman alumni"), as the phone reads it. */
-const alumniAt = (firm) => Number(/(\d+) Freeman alumni/.exec(firm.subtitle ?? "")?.[1] ?? 0);
-
-/** A student's firms, the likeliest to take them first, as the phone's portal orders them. */
-const firmsByLikelihood = (firms = []) => [...firms].sort((a, b) => alumniAt(b) - alumniAt(a));
 
 /** The target role and the adjacent paths by current fit, best first, as the phone's path deck deals them. */
 const rolesByFit = ({ targetRole, matchPercent, adjacentPaths = [] }) =>
@@ -35,9 +31,8 @@ const rolesByFit = ({ targetRole, matchPercent, adjacentPaths = [] }) =>
 const SELECT_CLASS = "h-10 w-full rounded-[10px] border border-hairline-strong bg-surface px-3 text-[14px] text-ink";
 
 /** The role and company the student is aiming for, saved to GET and PUT /me/goal, as the phone's goal card. */
-function GoalPanel({ student }) {
+function GoalPanel({ student, goal, setGoal, error }) {
   const firms = firmsByLikelihood(student.firms);
-  const { goal, setGoal, error } = useGoal({ role: student.targetRole, company: firms[0]?.name ?? "" });
   const roles = rolesByFit(student);
   const companies = firms.map((firm) => firm.name);
   // A saved choice the lists no longer offer still shows as chosen.
@@ -105,6 +100,10 @@ export function StudentDashboard() {
   const [student, setStudent] = useState(null);
   const [error, setError] = useState(null);
   const { counts } = useStudentCounts();
+  const { goal, setGoal, error: goalError } = useGoal({
+    role: student?.targetRole ?? "",
+    company: firmsByLikelihood(student?.firms)[0]?.name ?? "",
+  });
   const { entries: saved, toggle, isSaved, error: saveError } = useSchedule();
 
   useEffect(() => {
@@ -142,16 +141,10 @@ export function StudentDashboard() {
       <PathHeader firstName={session.displayName.split(" ")[0]} />
 
       {/* The phone's order: the goal, the hero, then this week, the courses, the schedule, and the cards that follow them */}
-      <GoalPanel student={student} />
+      <GoalPanel student={student} goal={goal} setGoal={setGoal} error={goalError} />
 
       <div className="mt-5">
-        <MatchHero
-          matchPercent={student.matchPercent}
-          targetRole={student.targetRole}
-          matchBasis={student.matchBasis}
-          matchSource={student.matchSource}
-          adjacentPaths={student.adjacentPaths}
-        />
+        <PathDeck portal={student} goalRole={goal.role} />
       </div>
 
       <div className="mt-5 grid grid-cols-[minmax(0,1fr)_380px] items-start gap-5">
