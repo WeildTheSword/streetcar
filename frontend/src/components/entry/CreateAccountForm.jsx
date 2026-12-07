@@ -61,7 +61,7 @@ export function CreateAccountForm() {
         return;
       }
       await run("Setting up your account", () => {
-        navigate("/welcome", { replace: true });
+        navigate("/character", { replace: true });
       });
     } catch (failure) {
       setError(messageFor(failure, "That email is already registered. Try signing in instead."));

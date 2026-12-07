@@ -26,6 +26,11 @@ function read(token) {
   return reads.get(token);
 }
 
+/** Remembers a character just saved, so everything that shows it shows the new one. */
+export function rememberCharacter(token, character) {
+  if (token) reads.set(token, Promise.resolve(toCharacter(character)));
+}
+
 /**
  * The signed-in user's character from GET /me/character, or null while it
  * loads, when they have none, and for the offline demo sessions (whose

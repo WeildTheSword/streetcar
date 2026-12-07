@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { CreateAccountPage } from "./CreateAccountPage";
 import { ApiError } from "@/services/api";
@@ -15,8 +15,11 @@ const transition = { run: vi.fn() };
 
 const renderPage = () =>
   render(
-    <MemoryRouter>
-      <CreateAccountPage />
+    <MemoryRouter initialEntries={["/create-account"]}>
+      <Routes>
+        <Route path="/create-account" element={<CreateAccountPage />} />
+        <Route path="/character" element={<p>Make your character.</p>} />
+      </Routes>
     </MemoryRouter>,
   );
 
@@ -124,9 +127,10 @@ describe("CreateAccountPage", () => {
     expect(auth.register).not.toHaveBeenCalled();
   });
 
-  test("a sign-up that signs in sends no role and plays the transition to the welcome", async () => {
+  test("a sign-up that signs in sends no role and goes straight on to making a character", async () => {
     // Arrange
     auth.register.mockResolvedValue({ token: "header.payload.signature", role: "STUDENT" });
+    transition.run.mockImplementation(async (_label, go) => go());
     renderPage();
 
     // Act
@@ -136,6 +140,7 @@ describe("CreateAccountPage", () => {
     await waitFor(() =>
       expect(transition.run).toHaveBeenCalledWith("Setting up your account", expect.any(Function)),
     );
+    expect(await screen.findByText("Make your character.")).toBeInTheDocument();
     expect(auth.register).toHaveBeenCalledWith({
       name: "Alex Rivera",
       email: "alex@tulane.edu",
