@@ -21,17 +21,19 @@ function unique(label) {
   return `${label} ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 }
 
-/** Opens sign-in and walks past the role chooser to the student sign-up form. */
-async function openStudentDoor(page) {
-  await page.goto("/sign-in");
-  await page.getByRole("button", { name: /^Student/ }).click();
+/** Opens the welcome and takes "Get started" to the create-account form. */
+async function openCreateAccount(page) {
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/start$/);
+  await page.getByRole("link", { name: "Get started" }).click();
   await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
 }
 
-/** Opens the student sign-in form, reached through the sign-up form's switch link. */
+/** Opens the welcome and takes "I already have an account" to the log-in form. */
 async function openStudentSignIn(page) {
-  await openStudentDoor(page);
-  await page.getByRole("button", { name: "Already have an account? Sign in" }).click();
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/start$/);
+  await page.getByRole("link", { name: "I already have an account" }).click();
   await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
 }
 
@@ -45,7 +47,7 @@ async function submitDemoStudentSignIn(page) {
   const signInResponse = page.waitForResponse(
     (response) => response.url().endsWith("/auth/login") && response.request().method() === "POST",
   );
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
 
   const response = await signInResponse;
   expect(response.status()).toBe(200);
@@ -99,13 +101,14 @@ test.describe("student flows", () => {
     const stamp = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
     const email = `e2e.student.${stamp}@tulane.edu`;
     const password = "streetcar-e2e";
-    await openStudentDoor(page);
+    await openCreateAccount(page);
 
     // Act
-    await page.getByLabel("Full name").fill("Riley Playwright");
-    await page.getByLabel("Tulane email").fill(email);
+    await page.getByLabel("Name").fill("Riley Playwright");
+    await page.getByLabel("Email").fill(email);
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
     await page.getByLabel("Password", { exact: true }).fill(password);
-    await page.getByLabel("Confirm").fill(password);
+    await page.getByLabel("Confirm password").fill(password);
     await page.getByRole("button", { name: "Create account" }).click();
 
     // The welcome splash moves on by itself to onboarding.
