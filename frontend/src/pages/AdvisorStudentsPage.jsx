@@ -83,8 +83,27 @@ function ResumePanel({ resume, studentId }) {
   );
 }
 
+/** What the student has saved as on their mind before advising, read-only, in their own words. */
+function ConcernsPanel({ concerns }) {
+  return (
+    <Panel title="On their mind" meta={`${concerns.length} shared`}>
+      {concerns.length === 0 ? (
+        <p className="text-[13px] text-muted-ink">Nothing shared yet.</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {concerns.map((concern, i) => (
+            <li key={`${i}-${concern.title}`} className="text-[13px] leading-normal text-ink-2">
+              <b className="font-semibold text-ink">{concern.title}.</b> {concern.detail}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
 /**
- * One student's account as the advisor sees it: details, submissions,
+ * One student's account as the advisor sees it: details, concerns, submissions,
  * applications, resume, conversations and appointments.
  */
 function StudentDetail({ student }) {
@@ -102,6 +121,8 @@ function StudentDetail({ student }) {
           </div>
         </div>
       </Panel>
+
+      <ConcernsPanel concerns={student.concerns ?? []} />
 
       <Panel title="Submitted profiles" meta={`${student.submissions.length} on file`}>
         {student.submissions.length === 0 ? (

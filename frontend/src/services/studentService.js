@@ -165,3 +165,36 @@ export const removeStructuredResume = () =>
 export const fetchStudentResume = (studentId) =>
   call(`/resumes/${studentId}`, undefined, (status) =>
     status === 403 ? "You do not have permission to view that resume." : "Unable to load that resume. Please try again.");
+
+/** The signed-in student's saved concerns, in their order; empty when none. */
+export const fetchConcerns = () =>
+  call("/me/concerns", undefined, "Unable to load your concerns. Please try again.");
+
+/** Replaces the student's concerns with these (zero to six {title, detail}). Resolves to them as saved. */
+export const saveConcerns = (concerns) =>
+  call("/me/concerns", { method: "PUT", body: { concerns } }, "Unable to save your concerns. Please try again.");
+
+/** Whether this server can turn a recording into concerns: { available }. */
+export const fetchVoiceAvailability = () =>
+  call("/me/voice", undefined, "Unable to check for voice. Please try again.");
+
+/** What each failed recording upload means to the student, by status. */
+export const VOICE_ERRORS = {
+  400: "We could not read that recording. Please record it again.",
+  413: "That recording is too long. Keep it under five minutes.",
+  415: "This server cannot take that kind of recording. Please type your concerns instead.",
+  422: "We did not catch any concerns in that recording. Try again, or type them out.",
+  502: "We could not listen to that recording just now. Please try again in a moment.",
+  503: "Talking it through is not set up on this server.",
+};
+
+/**
+ * Sends a recording (a 16 kHz mono WAV Blob) to be transcribed and summed up (POST /me/voice/concerns).
+ * Resolves to { transcript, concerns }, which are not saved: the student edits them, then saves.
+ */
+export function proposeConcernsFromVoice(recording) {
+  const form = new FormData();
+  form.append("file", recording, "concerns.wav");
+  return call("/me/voice/concerns", { method: "POST", form },
+    (status) => VOICE_ERRORS[status] ?? "Something went wrong. Please try again.");
+}
