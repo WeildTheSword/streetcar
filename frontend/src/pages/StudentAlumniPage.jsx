@@ -1,9 +1,10 @@
-import { useMemo, useRef, useState } from "react";
+import { memo, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { AlumniIcon } from "@/components/character/AlumniIcon";
 import { CharacterFigure } from "@/components/character/CharacterFigure";
 import { MagnoliaPetals } from "@/components/MagnoliaPetals";
 import backdrop from "@/assets/alumni/alumni-backdrop.svg";
+import backdropWebp from "@/assets/alumni/alumni-backdrop.webp";
 import magnoliaCorner from "@/assets/alumni/magnolia-corner.svg";
 import crest from "@/assets/alumni/tulane-crest.svg";
 import { useAuth } from "@/auth/useAuth";
@@ -124,7 +125,7 @@ function ShirtFigure({ character, clothes, height, flip }) {
   const crestWidth = height * 0.11;
   const left = flip ? width - width * 0.615 - crestWidth : width * 0.615;
   return (
-    <span className="relative block shrink-0" style={{ width, height }}>
+    <span className="relative block shrink-0 [contain:paint]" style={{ width, height }}>
       <span className="absolute inset-0" style={flip ? { transform: "scaleX(-1)" } : undefined}>
         <CharacterFigure character={{ ...character, clothes }} size={height} />
       </span>
@@ -144,9 +145,11 @@ function ShirtFigure({ character, clothes, height, flip }) {
   );
 }
 
-/** Four alumni standing just behind the top edge of the list. Decorative. */
-function AlumniGroup({ alumni }) {
-  const people = groupOf(alumni);
+/**
+ * Four alumni standing just behind the top edge of the list. Decorative.
+ * Memoized on its people, so typing in the search box does not redraw them.
+ */
+const AlumniGroup = memo(function AlumniGroup({ people }) {
   return (
     <div
       data-testid="alumni-group"
@@ -165,7 +168,57 @@ function AlumniGroup({ alumni }) {
       ))}
     </div>
   );
-}
+});
+
+/**
+ * The static art behind the page: the magnolia backdrop (a pre-rendered WebP,
+ * with the SVG for browsers that cannot read it), the two bottom corners and
+ * the fade under the heading. It has no props, so it is never redrawn.
+ */
+const AlumniArt = memo(function AlumniArt() {
+  return (
+    <>
+      <picture>
+        <source srcSet={backdropWebp} type="image/webp" />
+        <img
+          src={backdrop}
+          alt=""
+          aria-hidden="true"
+          width={1280}
+          height={1310}
+          decoding="async"
+          fetchPriority="high"
+          draggable={false}
+          className="pointer-events-none absolute top-0 left-1/2 h-auto w-full min-w-[1240px] -translate-x-1/2 select-none"
+        />
+      </picture>
+      {/* the bottom magnolias sit on the page's own bottom corners, so they are never cut short */}
+      <img
+        src={magnoliaCorner}
+        alt=""
+        aria-hidden="true"
+        decoding="async"
+        draggable={false}
+        data-testid="magnolia-corner"
+        className="pointer-events-none absolute bottom-0 left-0 w-[300px] select-none"
+      />
+      <img
+        src={magnoliaCorner}
+        alt=""
+        aria-hidden="true"
+        decoding="async"
+        draggable={false}
+        data-testid="magnolia-corner"
+        className="pointer-events-none absolute right-0 bottom-0 w-[300px] -scale-x-100 select-none"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[400px]"
+        style={{ background: "linear-gradient(180deg, rgba(241,248,243,.97) 55%, rgba(241,248,243,0) 100%)" }}
+      />
+    </>
+  );
+});
 
 /** Alumni Center: every alum on Streetcar, where the student stands with each, and a way to reach out. */
 export function StudentAlumniPage() {
@@ -189,6 +242,7 @@ export function StudentAlumniPage() {
   }
 
   const talkingTo = alumni?.filter((alum) => alum.status).length ?? 0;
+  const people = useMemo(() => groupOf(alumni ?? []), [alumni]);
   const shown = useMemo(() => alumni?.filter((alum) => matches(alum, query)) ?? [], [alumni, query]);
 
   return (
@@ -203,35 +257,7 @@ export function StudentAlumniPage() {
         className="relative min-h-screen overflow-hidden px-6 pt-14 pb-16"
         style={{ background: "linear-gradient(180deg, #f2f9f4 0%, #e4f1e8 100%)", fontFamily: PLEX }}
       >
-        <img
-          src={backdrop}
-          alt=""
-          aria-hidden="true"
-          draggable={false}
-          className="pointer-events-none absolute top-0 left-1/2 h-auto w-full min-w-[1240px] -translate-x-1/2 select-none"
-        />
-        {/* the bottom magnolias sit on the page's own bottom corners, so they are never cut short */}
-        <img
-          src={magnoliaCorner}
-          alt=""
-          aria-hidden="true"
-          draggable={false}
-          data-testid="magnolia-corner"
-          className="pointer-events-none absolute bottom-0 left-0 w-[300px] select-none"
-        />
-        <img
-          src={magnoliaCorner}
-          alt=""
-          aria-hidden="true"
-          draggable={false}
-          data-testid="magnolia-corner"
-          className="pointer-events-none absolute right-0 bottom-0 w-[300px] -scale-x-100 select-none"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[400px]"
-          style={{ background: "linear-gradient(180deg, rgba(241,248,243,.97) 55%, rgba(241,248,243,0) 100%)" }}
-        />
+        <AlumniArt />
 
         <div className="relative z-[2] mx-auto max-w-[760px] text-center">
           <h1
@@ -274,7 +300,7 @@ export function StudentAlumniPage() {
         {alumni && (
           <>
             <div className="mt-[190px]">
-              <AlumniGroup alumni={alumni} />
+              <AlumniGroup people={people} />
             </div>
             <section
               ref={listRef}

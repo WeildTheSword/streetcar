@@ -63,6 +63,43 @@ describe("StudentAlumniPage", () => {
     expect(corners[1].className).toMatch(/right-0/);
   });
 
+  test("the backdrop is a sized WebP with the SVG as its fallback, decoded off the main thread", async () => {
+    // Arrange
+    fetchMyAlumni.mockResolvedValue([SARAH]);
+
+    // Act
+    const { container } = renderPage();
+    await screen.findByText(/Sarah Kim/);
+
+    // Assert
+    const source = container.querySelector('picture source[type="image/webp"]');
+    const image = container.querySelector("picture img");
+    expect(source.getAttribute("srcset")).toMatch(/alumni-backdrop.*\.webp/);
+    expect(image.getAttribute("src")).toMatch(/alumni-backdrop.*\.svg/);
+    expect(image).toHaveAttribute("width", "1280");
+    expect(image).toHaveAttribute("height", "1310");
+    expect(image).toHaveAttribute("decoding", "async");
+  });
+
+  test("typing in the search box leaves the art and the standing group untouched", async () => {
+    // Arrange
+    fetchMyAlumni.mockResolvedValue([SARAH, DEV]);
+    const { container } = renderPage();
+    await screen.findByText(/Sarah Kim/);
+    const group = screen.getByTestId("alumni-group");
+    const backdrop = container.querySelector("picture img");
+    const figures = within(group).getAllByTestId("character-figure");
+
+    // Act
+    fireEvent.change(screen.getByLabelText("Search alumni"), { target: { value: "dev" } });
+
+    // Assert
+    expect(screen.queryByText(/Sarah Kim/)).not.toBeInTheDocument();
+    expect(screen.getByTestId("alumni-group")).toBe(group);
+    expect(container.querySelector("picture img")).toBe(backdrop);
+    expect(within(group).getAllByTestId("character-figure")).toEqual(figures);
+  });
+
   test("lists alumni with a status pill, or a Reach out button when there is no conversation", async () => {
     // Arrange
     fetchMyAlumni.mockResolvedValue([SARAH, DEV]);
