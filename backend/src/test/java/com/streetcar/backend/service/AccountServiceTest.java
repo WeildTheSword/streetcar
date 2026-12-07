@@ -59,7 +59,7 @@ class AccountServiceTest {
         User chris = stored(4, "STUDENT", "Chris Boudreaux", one);
         when(studentProfiles.findById(4L)).thenReturn(Optional.of(new StudentProfile(chris, "Junior")));
         List<AccountAppointment> sessions = List.of(new AccountAppointment(9, "Bill Hudlow", AT, List.of()));
-        List<AccountConversation> threads = List.of(new AccountConversation(2, 3, "Sarah Kim", "reply", "Replied", "Hi"));
+        List<AccountConversation> threads = List.of(new AccountConversation(2, 3, "Sarah Kim", "reply", "Replied", "Hi", false));
         when(appointments.forAccount(chris)).thenReturn(sessions);
         when(alumni.accountConversationsForStudent(4)).thenReturn(threads);
 
@@ -108,7 +108,7 @@ class AccountServiceTest {
         User sarah = stored(10, "ALUMNI", "Sarah Kim");
         when(alumni.profile(10)).thenReturn(Optional.of(
                 new AlumniProfile(sarah, "Freeman · Finance", 2016, "Goldman Sachs IBD", "New York, NY")));
-        List<AccountConversation> threads = List.of(new AccountConversation(2, 3, "Chris Boudreaux", "reply", "Replied", "Hi"));
+        List<AccountConversation> threads = List.of(new AccountConversation(2, 3, "Chris Boudreaux", "reply", "Replied", "Hi", true));
         when(alumni.accountConversationsForAlumnus(10)).thenReturn(threads);
 
         // Act

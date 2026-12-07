@@ -1,0 +1,22 @@
+name: Keep API awake
+
+# Render's free plan puts the API to sleep after 15 idle minutes, and a cold start has
+# taken close to three minutes. This pings it every 10 minutes from 12:00 to 05:00 UTC
+# (daytime in US Central) so the site and the demo find it awake. Any HTTP answer wakes
+# it: /courses answers 401 without a token, which is fine. The run never fails.
+# Note: Render counts this traffic against the free plan's instance hours, and GitHub
+# disables scheduled workflows in a repository with no activity for 60 days.
+
+on:
+  schedule:
+    - cron: "*/10 12-23,0-4 * * *"
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping the API
+        run: curl --silent --show-error --output /dev/null --write-out "HTTP %{http_code}\n" --max-time 60 https://streetcar-backend.onrender.com/courses || true

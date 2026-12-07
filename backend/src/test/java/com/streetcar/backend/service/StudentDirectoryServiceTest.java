@@ -11,6 +11,7 @@ import com.streetcar.backend.model.StudentSummary;
 import com.streetcar.backend.model.Submission;
 import com.streetcar.backend.model.User;
 import com.streetcar.backend.repository.StudentProfileRepository;
+import com.streetcar.backend.repository.StudentResumeRepository;
 import com.streetcar.backend.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,6 +40,7 @@ class StudentDirectoryServiceTest {
     private AppointmentService appointments;
     private ApplicationService applications;
     private ResumeService resumes;
+    private StudentResumeRepository structuredResumes;
     private ConcernService concerns;
     private StudentDirectoryService service;
 
@@ -51,8 +53,9 @@ class StudentDirectoryServiceTest {
         applications = mock(ApplicationService.class);
         resumes = mock(ResumeService.class);
         concerns = mock(ConcernService.class);
+        structuredResumes = mock(StudentResumeRepository.class);
         service = new StudentDirectoryService(users, profiles, alumni, appointments, applications, resumes,
-                concerns);
+                structuredResumes, concerns);
     }
 
     private static User user(long id, String role, String name, Submission... submissions) {
@@ -105,6 +108,7 @@ class StudentDirectoryServiceTest {
         when(resumes.find(4)).thenReturn(Optional.of(resume));
         Concern worry = new Concern("The technical screen", "I froze on my last mock.", "rose");
         when(concerns.forStudent(4)).thenReturn(List.of(worry));
+        when(structuredResumes.existsById(4L)).thenReturn(true);
 
         // Act
         StudentAccount chris = service.getStudent(4);
@@ -120,6 +124,7 @@ class StudentDirectoryServiceTest {
         assertEquals(List.of(goldman), chris.applications());
         assertEquals(resume, chris.resume());
         assertEquals(List.of(worry), chris.concerns());
+        assertEquals(true, chris.hasResume());
     }
 
     @Test
@@ -134,6 +139,7 @@ class StudentDirectoryServiceTest {
 
         // Assert
         assertNull(chris.resume());
+        assertEquals(false, chris.hasResume());
         assertNull(chris.classYear());
         assertEquals(List.of(), chris.applications());
         assertEquals(List.of(), chris.concerns());

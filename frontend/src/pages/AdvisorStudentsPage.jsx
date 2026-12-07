@@ -45,19 +45,21 @@ function ApplicationsPanel({ applications }) {
 }
 
 /** The student's resume, or a line saying there is none on file. */
-function ResumePanel({ resume, studentId }) {
+function ResumePanel({ resume, studentId, hasResume }) {
   return (
     <Panel
       title="Resume"
       meta={resume?.updatedAt ? `Updated ${formatDateTime(resume.updatedAt)}` : undefined}
     >
       <div className="mb-3 flex flex-wrap items-center gap-3">
-        <Link
-          to={`/resumes/${studentId}`}
-          className="text-[13px] font-medium text-[#2563eb] underline-offset-2 hover:underline"
-        >
-          View resume
-        </Link>
+        {hasResume && (
+          <Link
+            to={`/resumes/${studentId}`}
+            className="text-[13px] font-medium text-[#2563eb] underline-offset-2 hover:underline"
+          >
+            View resume
+          </Link>
+        )}
         <MessageButton studentId={studentId} />
       </div>
       {!resume ? (
@@ -148,7 +150,7 @@ function StudentDetail({ student }) {
 
       <div className="grid grid-cols-2 items-start gap-4">
         <ApplicationsPanel applications={student.applications ?? []} />
-        <ResumePanel resume={student.resume ?? null} studentId={student.id} />
+        <ResumePanel resume={student.resume ?? null} studentId={student.id} hasResume={student.hasResume === true} />
       </div>
 
       <div className="grid grid-cols-2 gap-4">

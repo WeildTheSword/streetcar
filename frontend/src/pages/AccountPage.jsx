@@ -136,12 +136,14 @@ export function AccountPage() {
                       <p className="mt-1 line-clamp-2 text-[12px] text-ink-2">{convo.snippet}</p>
                       {account.role === "ALUMNI" && (
                         <div className="mt-1 flex items-center gap-3">
-                          <Link
-                            to={`/resumes/${convo.withId}`}
-                            className="text-[12px] font-medium text-[#2563eb] underline-offset-2 hover:underline"
-                          >
-                            View resume
-                          </Link>
+                          {convo.hasResume && (
+                            <Link
+                              to={`/resumes/${convo.withId}`}
+                              className="text-[12px] font-medium text-[#2563eb] underline-offset-2 hover:underline"
+                            >
+                              View resume
+                            </Link>
+                          )}
                           <MessageButton studentId={convo.withId} size="xs" />
                         </div>
                       )}

@@ -1,10 +1,14 @@
 package com.streetcar.backend.service;
 
+import com.streetcar.backend.model.ChatConversation;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Copies every "conversations" row (a student's opening message to an alum,
@@ -50,6 +54,30 @@ public class ChatBackfill {
     /** Runs the copy and returns how many rows it added, 0 once everything is in chat. */
     @Transactional
     public int run() {
-        return STATEMENTS.stream().mapToInt(jdbc::update).sum();
+        int copied = STATEMENTS.stream().mapToInt(jdbc::update).sum();
+        fillPairKeys();
+        return copied;
+    }
+
+    /**
+     * Gives every one to one conversation without a pair_key its key, oldest
+     * first. When a pair already has two conversations (from the old race) only
+     * the oldest gets the key and the other stays null, so nothing is merged,
+     * deleted or fails the start. Not counted in what run returns.
+     */
+    private void fillPairKeys() {
+        Set<String> taken = new HashSet<>(jdbc.queryForList(
+                "SELECT pair_key FROM chat_conversations WHERE pair_key IS NOT NULL", String.class));
+        List<Map<String, Object>> pairs = jdbc.queryForList(
+                "SELECT c.id AS id, MIN(p.user_id) AS low, MAX(p.user_id) AS high FROM chat_conversations c "
+                        + "JOIN chat_participants p ON p.conversation_id = c.id WHERE c.pair_key IS NULL "
+                        + "GROUP BY c.id HAVING COUNT(*) = 2 ORDER BY c.id");
+        for (Map<String, Object> pair : pairs) {
+            String key = ChatConversation.pairKey(((Number) pair.get("low")).longValue(),
+                    ((Number) pair.get("high")).longValue());
+            if (taken.add(key)) {
+                jdbc.update("UPDATE chat_conversations SET pair_key = ? WHERE id = ?", key, pair.get("id"));
+            }
+        }
     }
 }
