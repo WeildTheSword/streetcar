@@ -55,16 +55,54 @@ async function submitDemoStudentSignIn(page) {
 }
 
 /**
- * Drives the three onboarding phases the way a student does. "Pull my
- * transcript" does not finish onboarding on its own: it opens the transcript
- * phase, whose "Build my fingerprint" button unlocks once every row has
- * streamed in, and the scan then offers "Continue to my path".
+ * A transcript reading, as POST /me/transcript answers it. The e2e backend has no
+ * Anthropic key, so the real reader answers 503 there; the browser gets this canned
+ * reading instead. Everything after it (the save, the stream, the scan) is real.
+ */
+const CANNED_READING = {
+  courses: [
+    { code: "FINE 3010", title: "Financial Management", term: "Fall 2024", grade: "A", credits: 3, status: "COMPLETED" },
+    { code: "ACCN 2010", title: "Financial Accounting", term: "Fall 2024", grade: "A-", credits: 3, status: "COMPLETED" },
+  ],
+  terms: [],
+};
+
+/** Answers the transcript upload, and its CORS preflight, with CANNED_READING. */
+async function stubTranscriptReading(page) {
+  await page.route("**/me/transcript", (route) => {
+    const request = route.request();
+    const headers = {
+      "Access-Control-Allow-Origin": request.headers().origin ?? "*",
+      "Access-Control-Allow-Headers": "authorization, content-type",
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+    };
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    return route.fulfill({ status: 200, headers, contentType: "application/json", body: JSON.stringify(CANNED_READING) });
+  });
+}
+
+/**
+ * Drives the onboarding phases the way a student does: the profile form, then
+ * the transcript upload (consent, a PDF, the review and "Save 2 courses"),
+ * which opens the transcript phase. Its "Build my fingerprint" button unlocks
+ * once every saved row has streamed in, and the scan then offers "Continue to
+ * my path".
  */
 async function completeOnboarding(page) {
   await expect(page).toHaveURL(/\/onboarding$/);
-  await page.getByRole("button", { name: "Pull my transcript" }).click();
+  await stubTranscriptReading(page);
+  await page.getByRole("button", { name: "Next: upload your transcript" }).click();
+
+  await page.getByRole("checkbox", { name: /I authorize Streetcar to read my unofficial transcript/ }).check();
+  await page.getByLabel("Choose your transcript PDF").setInputFiles({
+    name: "unofficial-transcript.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4\n%%EOF\n"),
+  });
+  await page.getByRole("button", { name: "Save 2 courses" }).click();
 
   await expect(page.getByText("What happens next")).toBeVisible();
+  await expect(page.getByText("FINE 3010")).toBeVisible();
   const build = page.getByRole("button", { name: "Build my fingerprint" });
   await expect(build).toBeEnabled({ timeout: 15_000 });
   await build.click();
