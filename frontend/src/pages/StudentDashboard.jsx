@@ -10,7 +10,6 @@ import { ConcernsCard } from "@/components/student/ConcernsCard";
 import { CourseFitPanel } from "@/components/student/CourseFitPanel";
 import { PathDeck } from "@/components/student/PathDeck";
 import { PathHeader } from "@/components/student/PathHeader";
-import { StrategiesCard } from "@/components/student/StrategiesCard";
 import { TopFirmsCard } from "@/components/student/TopFirmsCard";
 import { WeekStack } from "@/components/student/WeekStack";
 import { GoalCard } from "@/components/student/GoalCard";
@@ -140,7 +139,6 @@ export function StudentDashboard() {
           <AdvisingMeetingCard />
           <ConcernsCard concerns={student.concerns} />
           <TopFirmsCard firms={student.firms} />
-          <StrategiesCard strategies={student.strategies} />
           <AlumniConversationsPanel conversations={student.conversations} />
         </div>
       </div>

@@ -125,24 +125,6 @@ export function ConcernsCard({ concerns }) {
   );
 }
 
-/** The numbered plays recommended for this student. */
-export function StrategiesCard({ strategies }) {
-  return (
-    <Card>
-      <Eyebrow>Strategies for me</Eyebrow>
-      {strategies.map((s, i) => (
-        <View key={s.number}>
-          {i > 0 && <View style={ui.divider} />}
-          <View style={ui.row}>
-            <Text style={styles.number}>{s.number}</Text>
-            <Text style={[styles.name, { flex: 1, fontWeight: "500" }]}>{colons(s.text)}</Text>
-          </View>
-        </View>
-      ))}
-    </Card>
-  );
-}
-
 const CHIP = { reply: "#047857", draft: "#6d28d9", warm: "#be123c", sent: colors.muted };
 
 /** The open alumni threads, most recent first. */
@@ -217,7 +199,6 @@ const styles = StyleSheet.create({
   avatarText: { fontSize: 12, fontWeight: "600", color: "#f4efe2" },
   name: { fontSize: 14, fontWeight: "600", color: colors.ink },
   sub: { fontSize: 11.5, color: colors.muted2 },
-  number: { width: 26, fontSize: 11, fontWeight: "500", color: colors.muted2 },
   link: { fontSize: 13, fontWeight: "600", color: colors.burgundy },
   headButton: {
     flexDirection: "row",
