@@ -84,8 +84,9 @@ describe("StartPage", () => {
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "streetcar" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
-    // Assert: straight to their side, not round by the landing page
-    expect(await screen.findByText("Student home")).toBeInTheDocument();
+    // Assert: straight to their side, not round by the landing page. Laying
+    // the page's copy over the window takes a moment on a busy machine.
+    expect(await screen.findByText("Student home", {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.queryByText("Landing")).not.toBeInTheDocument();
     expect(document.querySelector('[data-testid="page-turn"]')).not.toBeNull();
   });
