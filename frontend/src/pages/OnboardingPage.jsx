@@ -17,7 +17,7 @@ import { RecordPhase } from "@/components/onboarding/RecordPhase";
 import { TermSection } from "@/components/onboarding/TermSection";
 import { PROFILE_STEPS, RECORD_STEPS, SCAN_STEPS, TRANSCRIPT_STEPS } from "@/data/guideSteps";
 import { fetchStudent } from "@/services/api";
-import { fetchOnboarding, saveOnboarding } from "@/services/studentService";
+import { fetchGoal, fetchOnboarding, saveOnboarding } from "@/services/studentService";
 import { STAGE_MS, useTranscriptReveal } from "@/hooks/useTranscriptReveal";
 import { creditsLabel, earnedCredits } from "@/lib/pastCourses";
 import { inTermOrder, termGpa, termGroups } from "@/lib/termGroups";
@@ -77,11 +77,15 @@ const EMPTY = [];
 /**
  * Saves the profile form's answers to the account (PUT /me/onboarding) without holding up
  * the transcript step. One that does not get through is tried once more, then let go quietly.
+ * Resolves to whether the answers were saved.
  */
 function saveAnswers(answers) {
-  saveOnboarding(answers)
+  return saveOnboarding(answers)
     .catch(() => saveOnboarding(answers))
-    .catch(() => {});
+    .then(
+      () => true,
+      () => false,
+    );
 }
 
 /** What Streetcar does with the record once it is loaded. */
@@ -145,6 +149,9 @@ export function OnboardingPage() {
   const goal = edits.careerGoal ?? saved?.careerGoal ?? CAREER_GOALS[0];
   const focus = edits.focus ?? saved?.focus ?? "";
   const [pending, setPending] = useState(false);
+  // The career goal is the goal on My Path (SCRUM-173): once the answers are saved, the goal's
+  // role is read back from GET /me/goal, and the scan names it.
+  const [goalRole, setGoalRole] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -214,7 +221,10 @@ export function OnboardingPage() {
                 expectedGraduation: gradTerm,
                 careerGoal: goal,
                 focus: focus.trim() || null,
-              });
+              })
+                .then((saved) => (saved ? fetchGoal() : null))
+                .then((read) => read?.targetRole && setGoalRole(read.targetRole))
+                .catch(() => {});
               setPhase("record");
             }}
           >
@@ -466,7 +476,7 @@ export function OnboardingPage() {
                 <>
                   {session?.displayName?.split(" ")[0] ?? "Morgan"}, your strongest path
                   <br />
-                  is <span className="text-brass">{student?.targetRole ?? "Investment Banker"}</span>.
+                  is <span className="text-brass">{goalRole ?? student?.targetRole ?? "Investment Banker"}</span>.
                 </>
               ) : (
                 <>

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { OnboardingPage } from "./OnboardingPage";
 import { fetchStudent } from "@/services/api";
 import {
+  fetchGoal,
   fetchOnboarding,
   readTranscript,
   saveCompletedCourses,
@@ -177,6 +178,26 @@ describe("OnboardingPage", () => {
     expect(screen.getByText("10 credits · GPA 4.00")).toBeInTheDocument();
     expect(screen.getByText("Investment Banker")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Continue to my path" })).toBeInTheDocument();
+  });
+
+  test("the path revealed is the goal's role, which the career goal set (SCRUM-173)", async () => {
+    // Arrange
+    fetchGoal.mockResolvedValue({ targetRole: "Software Engineer", targetCompany: null });
+    await renderSettled();
+    fireEvent.change(screen.getByDisplayValue("Investment Banking"), {
+      target: { value: "Software Engineering" },
+    });
+    await uploadAndSave();
+    await tick(ROW_MS, SAVED.length);
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Build my fingerprint" }));
+    await tick(STAGE_MS, 4);
+
+    // Assert
+    expect(fetchGoal).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Software Engineer")).toBeInTheDocument();
+    expect(screen.queryByText("Investment Banker")).not.toBeInTheDocument();
   });
 
   test("the scan is still running one stage short of the end", async () => {

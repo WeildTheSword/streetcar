@@ -14,7 +14,8 @@ import java.time.OffsetDateTime;
 /**
  * A student's goal: one-to-one with their users row, sharing its id. Getters
  * only; saving again replaces the row through StudentGoalRepository.replace.
- * The API returns {@link GoalEntry}.
+ * The API returns {@link GoalEntry}. The company is null while the student
+ * has a role from onboarding and has not chosen a company.
  */
 @Entity
 @Table(name = "student_goals")
@@ -31,7 +32,7 @@ public class StudentGoal {
     @Column(name = "target_role", nullable = false, length = 200)
     private String targetRole;
 
-    @Column(name = "target_company", nullable = false, length = 200)
+    @Column(name = "target_company", length = 200)
     private String targetCompany;
 
     @Column(name = "updated_at", nullable = false)
