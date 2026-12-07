@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { UserRound } from "lucide-react";
 import { sessionRole } from "@/auth/sessionRole";
 import { useAuth } from "@/auth/useAuth";
@@ -18,7 +19,7 @@ const ALUMNI_SECTIONS = [
 ];
 
 /** The sidebar and account chip for whichever role is signed in. */
-function chromeFor(role, session, counts) {
+export function chromeFor(role, session, counts) {
   const user = {
     name: session.displayName,
     subtitle: session.subtitle,
@@ -132,6 +133,14 @@ export function AccountPage() {
                         <Pill>{convo.statusLabel}</Pill>
                       </div>
                       <p className="mt-1 line-clamp-2 text-[12px] text-ink-2">{convo.snippet}</p>
+                      {account.role === "ALUMNI" && (
+                        <Link
+                          to={`/resumes/${convo.withId}`}
+                          className="mt-1 inline-block text-[12px] font-medium text-[#2563eb] underline-offset-2 hover:underline"
+                        >
+                          View resume
+                        </Link>
+                      )}
                     </li>
                   ))}
                 </ul>

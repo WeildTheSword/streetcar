@@ -131,3 +131,37 @@ export const addWeeklyAction = (action) =>
 export const removeWeeklyAction = (key) =>
   call(`/me/weekly-actions/${encodeURIComponent(key)}`, { method: "DELETE" },
     "Could not remove that action. Please try again.");
+
+/** Plain messages for a resume the server refused without saying why, by status. */
+export const RESUME_ERRORS = {
+  400: "That file is not a PDF. Save your resume as a PDF and try again.",
+  413: "That file is too large. The limit is 10 MB.",
+  422: "That file does not look like a resume.",
+  502: "We could not read that resume. Please try again in a moment.",
+  503: "Reading resumes is not set up on this server.",
+};
+
+/** The resume read from the student's PDF ({header, sections, fileName, updatedAt}), or null before they upload one. */
+export const fetchStructuredResume = () =>
+  call("/me/resume/structured", undefined, "Unable to load your resume. Please try again.");
+
+/**
+ * Sends a resume PDF to be read, with the student's consent (POST /me/resume/pdf). Resolves to the
+ * reading, which the server has saved as the student's resume. The PDF itself is not stored.
+ */
+export function uploadResumePdf(file) {
+  const form = new FormData();
+  form.append("file", file, file.name || "resume.pdf");
+  form.append("consent", "true");
+  return call("/me/resume/pdf", { method: "POST", form },
+    (status) => RESUME_ERRORS[status] ?? "Something went wrong. Please try again.");
+}
+
+/** Removes the student's saved resume (the one read from a PDF). */
+export const removeStructuredResume = () =>
+  call("/me/resume/structured", { method: "DELETE" }, "Unable to remove your resume. Please try again.");
+
+/** A student's resume read from a PDF, for the student, an advisor or an alum who talks to them; null when none. */
+export const fetchStudentResume = (studentId) =>
+  call(`/resumes/${studentId}`, undefined, (status) =>
+    status === 403 ? "You do not have permission to view that resume." : "Unable to load that resume. Please try again.");
