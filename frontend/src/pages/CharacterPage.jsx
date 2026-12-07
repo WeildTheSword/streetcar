@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, Shuffle } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { sessionRole } from "@/auth/sessionRole";
 import { useAuth } from "@/auth/useAuth";
 import { CharacterFigure } from "@/components/character/CharacterFigure";
 import {
@@ -60,7 +61,8 @@ function Swatches({ label, swatches, value, onPick }) {
  * the street crowd's people, with a colour for their skin and their clothes.
  * A new account comes here straight after it is made, before onboarding, and
  * starts on a person and colours chosen at random. "This is me" saves it
- * (PUT /me/character) and goes on to the account's own side.
+ * (PUT /me/character) and goes on: a student to onboarding, anyone else to
+ * their own side.
  */
 export function CharacterPage() {
   const { session } = useAuth();
@@ -88,7 +90,8 @@ export function CharacterPage() {
     setError(null);
     try {
       rememberCharacter(session?.token, (await saveCharacter(shown)) ?? shown);
-      navigate("/", { replace: true });
+      /* a student boards next; anyone else goes to their own side */
+      navigate(sessionRole(session) === "STUDENT" ? "/onboarding" : "/", { replace: true });
     } catch {
       setError("Your character could not be saved. Try again.");
       setBusy(false);

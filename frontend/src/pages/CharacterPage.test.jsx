@@ -17,7 +17,8 @@ const renderPage = () =>
     <MemoryRouter initialEntries={["/character"]}>
       <Routes>
         <Route path="/character" element={<CharacterPage />} />
-        <Route path="/" element={<p>All aboard.</p>} />
+        <Route path="/onboarding" element={<p>All aboard.</p>} />
+        <Route path="/" element={<p>Your own side.</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -48,7 +49,7 @@ describe("CharacterPage", () => {
     expect(screen.getByRole("button", { name: "This is me" })).toBeEnabled();
   });
 
-  test("the person and colours picked are saved, and This is me goes on to the account's own side", async () => {
+  test("the person and colours picked are saved, and This is me takes a student on to onboarding", async () => {
     // Arrange
     saveCharacter.mockImplementation(async (character) => character);
     renderPage();
@@ -62,6 +63,20 @@ describe("CharacterPage", () => {
     // Assert
     expect(await screen.findByText("All aboard.")).toBeInTheDocument();
     expect(saveCharacter).toHaveBeenCalledWith({ peepId: PEEP_IDS[2], skin: "#e3b394", clothes: "#bfe8cf" });
+  });
+
+  test("an advisor's This is me goes to their own side, not onboarding", async () => {
+    // Arrange
+    useAuth.mockReturnValue({ session: { token: "header.payload.signature", role: "ADVISOR" } });
+    saveCharacter.mockImplementation(async (character) => character);
+    renderPage();
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "This is me" }));
+
+    // Assert
+    expect(await screen.findByText("Your own side.")).toBeInTheDocument();
+    expect(screen.queryByText("All aboard.")).not.toBeInTheDocument();
   });
 
   test("a character that cannot be saved says so and stays to try again", async () => {
