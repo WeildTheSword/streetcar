@@ -93,6 +93,12 @@ async function completeOnboarding(page) {
   await stubTranscriptReading(page);
   await page.getByRole("button", { name: "Next: upload your transcript" }).click();
 
+  /* Dawn's walkthrough can sit over the form in a small window; a student can skip it */
+  const skip = page.getByRole("button", { name: "Skip walkthrough" });
+  await skip.waitFor({ state: "visible", timeout: 3_000 }).then(
+    () => skip.click(),
+    () => {},
+  );
   await page.getByRole("checkbox", { name: /I authorize Streetcar to read my unofficial transcript/ }).check();
   await page.getByLabel("Choose your transcript PDF").setInputFiles({
     name: "unofficial-transcript.pdf",

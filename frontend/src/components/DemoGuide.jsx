@@ -120,9 +120,17 @@ export function DemoGuide({ steps: rawSteps, tone = "light", intro = false }) {
   const isLast = index >= steps.length - 1;
   const dark = tone === "dark";
 
-  // Park bottom-left when nothing is targeted; otherwise sit beside the target.
+  // Park bottom-left when nothing is targeted; otherwise sit beside the target:
+  // to its right when the window has room, so it never covers what it points
+  // at or the controls under it, else below it or above it.
   let placement = { left: EDGE, top: window.innerHeight - cardHeight - EDGE };
-  if (rect) {
+  const beside = rect && rect.right + GAP + CARD_WIDTH + EDGE <= window.innerWidth;
+  if (beside) {
+    placement = {
+      left: rect.right + GAP,
+      top: Math.min(Math.max(rect.top, EDGE), Math.max(EDGE, window.innerHeight - cardHeight - EDGE)),
+    };
+  } else if (rect) {
     const below = rect.bottom + GAP;
     const above = rect.top - cardHeight - GAP;
     placement.top =
