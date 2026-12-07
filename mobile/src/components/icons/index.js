@@ -1,0 +1,17 @@
+import { BookOpen } from "./book-open";
+import { CalendarDays } from "./calendar-days";
+import { FileText } from "./file-text";
+import { House } from "./house";
+import { LayoutDashboard } from "./layout-dashboard";
+import { User } from "./user";
+
+/* The tab bar's icon names (Ionicons-style, as the layouts spell them) to the
+   animated Lucide icon that stands for each, one file apiece. */
+export const TAB_ICONS = {
+  home: House,
+  calendar: CalendarDays,
+  book: BookOpen,
+  "document-text": FileText,
+  person: User,
+  grid: LayoutDashboard,
+};

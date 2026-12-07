@@ -103,7 +103,7 @@ Reference implementations, in increasing fidelity: `preview/` (one page per desi
 
 **Brand rules are strict and enforced by review, not by tooling.** Read `README.md` before writing any user-facing markup **for the static pages**. The non-negotiables: three serifs and never sans (Playfair Display display / Cormorant Garamond italic voice / Cinzel small-caps labels); zero corner radius except pagination dots and the nav pill; no drop shadows or elevation; cream paper backgrounds with the radial gradient plus grain overlay, never solid white; 1px brass hairlines for every border; burgundy as the only UI accent; `cubic-bezier(0.16, 1, 0.3, 1)` for all easing; no emoji, no exclamation points, em-dashes not hyphens.
 
-The prose conventions — no emoji, no exclamation points, em-dashes — apply to the React app's copy too, even though its visual language is the `ui_kits/` one.
+The app copy (the React site, the phone app and the API text they show) follows its own rule, set by the product owner on 2026-12-06: no emoji, no exclamation points, and **no long dashes** (no em or en dashes in user-facing text; use a colon, comma, period or parentheses). The em-dash rule above is for the static playbill pages only.
 
 ## Product context
 

@@ -17,7 +17,7 @@ const renderPage = (role = "STUDENT") =>
   );
 
 const fill = () => {
-  fireEvent.change(screen.getByLabelText("GPA (0–4)"), { target: { value: "3.5" } });
+  fireEvent.change(screen.getByLabelText("GPA (0-4)"), { target: { value: "3.5" } });
   fireEvent.change(screen.getByLabelText("Completed courses (or None)"), {
     target: { value: "CMPS 1500" },
   });
@@ -25,7 +25,7 @@ const fill = () => {
   fireEvent.change(screen.getByLabelText("Career goal"), { target: { value: "Data analyst" } });
 };
 
-describe("SubmissionsPage — the create form", () => {
+describe("SubmissionsPage: the create form", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     fetchSubmissions.mockResolvedValue([]);
@@ -38,7 +38,7 @@ describe("SubmissionsPage — the create form", () => {
     // Act — nothing to act on; this checks what rendered
     // Assert
     expect(await screen.findByText("No profiles submitted yet.")).toBeInTheDocument();
-    expect(screen.getByLabelText("GPA (0–4)")).toBeInTheDocument();
+    expect(screen.getByLabelText("GPA (0-4)")).toBeInTheDocument();
     expect(screen.getByLabelText("Completed courses (or None)")).toBeInTheDocument();
     expect(screen.getByLabelText("Major")).toBeInTheDocument();
     expect(screen.getByLabelText("Career goal")).toBeInTheDocument();
@@ -71,7 +71,7 @@ describe("SubmissionsPage — the create form", () => {
       careerGoal: "Data analyst",
     });
     expect(await screen.findByText("Academic profile saved.")).toBeInTheDocument();
-    expect(screen.getByText("Computer Science — Data analyst")).toBeInTheDocument();
+    expect(screen.getByText("Computer Science: Data analyst")).toBeInTheDocument();
   });
 
   test("a blank major is rejected in the browser, before any request is made", async () => {

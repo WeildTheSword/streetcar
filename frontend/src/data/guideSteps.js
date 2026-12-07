@@ -9,7 +9,7 @@ export const PROFILE_STEPS = [
   {
     title: "This is a student's first sign-in",
     target: "splash",
-    body: "Everything Streetcar knows begins with one Splash Card scan. The record comes from the registrar's degree audit — the student never types their coursework in.",
+    body: "Everything Streetcar knows begins with one Splash Card scan. The record comes from the registrar's degree audit. The student never types their coursework in.",
   },
   {
     title: "The goal is the only opinion they give",
@@ -27,7 +27,7 @@ export const TRANSCRIPT_STEPS = [
   {
     title: "The record loads itself",
     target: "transcript",
-    body: "Twelve courses, thirty-nine credits, straight from the degree audit. No forms, no re-entry — which is exactly why students actually finish onboarding.",
+    body: "Twelve courses, thirty-nine credits, straight from the degree audit. No forms, no re-entry, which is exactly why students actually finish onboarding.",
   },
   {
     title: "This is the part that compounds",
@@ -48,12 +48,12 @@ export const STUDENT_STEPS = [
   {
     title: "The match score, and its alternatives",
     target: "hero",
-    body: "87% to Investment Banker — but the adjacent paths sit right beside it. The student sees a ranked set of options, never a single verdict.",
+    body: "87% to Investment Banker, but the adjacent paths sit right beside it. The student sees a ranked set of options, never a single verdict.",
   },
   {
     title: "Courses ranked by fit, not popularity",
     target: "courses",
-    body: "Each row carries the reason it's there. FINE 4150 is first because LBO and DCF modeling is what a Goldman second round actually screens for.",
+    body: "Each row carries the reason it's there. FINE 4170 is first because spreadsheet financial modeling is the skill an investment banking analyst needs on day one.",
   },
   {
     title: "The advisor is already in the loop",
@@ -63,7 +63,7 @@ export const STUDENT_STEPS = [
   {
     title: "Now switch sides",
     target: "account",
-    body: "Open the account menu at the bottom of the sidebar and sign out — then sign back in as Bill to see what the advisor gets.",
+    body: "Open the account menu at the bottom of the sidebar and sign out, then sign back in as Bill to see what the advisor gets.",
   },
 ];
 
@@ -76,7 +76,7 @@ export const ADVISOR_STEPS = [
   {
     title: "What the student is actually worried about",
     target: "concerns",
-    body: "Surfaced from onboarding and from their own words — the frozen LBO walk-through, the NYC cost-of-living math. The session starts at the real problem.",
+    body: "Surfaced from onboarding and from their own words: the frozen LBO walk-through, the NYC cost-of-living math. The session starts at the real problem.",
   },
   {
     title: "Alumni radar",

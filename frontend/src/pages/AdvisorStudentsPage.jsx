@@ -100,7 +100,7 @@ function StudentDetail({ student }) {
             {student.submissions.map((submission) => (
               <li key={submission.id} className="py-2.5 first:pt-0 last:pb-0">
                 <div className="text-[13.5px] font-medium text-ink">
-                  {submission.major} — {submission.careerGoal}
+                  {submission.major}: {submission.careerGoal}
                 </div>
                 <div className="text-[12px] text-muted-ink">
                   GPA {submission.gpa} · Completed {submission.completedCourses}

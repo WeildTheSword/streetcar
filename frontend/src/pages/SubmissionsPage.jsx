@@ -121,7 +121,7 @@ export default function SubmissionsPage() {
               </form>
             ) : (
               <>
-                <strong>{record.major} — {record.careerGoal}</strong>
+                <strong>{record.major}: {record.careerGoal}</strong>
                 <p>GPA: {record.gpa} · Completed courses: {record.completedCourses}</p>
                 <small>Submitted {new Date(record.createdAt).toLocaleString()}</small>
                 <div className="actions">

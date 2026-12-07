@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AccessibilityInfo, StyleSheet, View } from "react-native";
-import { firstCast, recast } from "./cast";
+import { firstCast, lineCast, recast, recastLine } from "./cast";
 import { PICTURE_H, WALKERS } from "./people";
 import { Walker } from "./Walker";
 
@@ -22,10 +22,21 @@ import { Walker } from "./Walker";
    its slot is recast with someone who is not on the screen. Each slot
    has a depth, dealt once, most of them low and a few higher, from the
    power2.in curve the original uses, and the slots are drawn back to
-   front by it, so nearer people pass in front of farther ones. */
+   front by it, so nearer people pass in front of farther ones. In a
+   `line` everyone walks the same way at one slow pace, evenly spaced
+   (see lineCast), everyone one size on one baseline: the bottoms of the
+   pictures make one straight edge. */
 
-/** A crowd of `count` people walking by, `height` points tall each. */
-export function Crowd({ count = 16, height = 130, style }) {
+
+/* how far a line stands below the stage's bottom edge, against its
+   height: the drawings taper off in the bottom 10-14% of each picture,
+   and a step's bob and lean lift it about 4% more, so the edge always
+   cuts through solid bodies */
+const LINE_SINK = 0.18;
+
+/** A crowd of `count` people walking by, `height` points tall each,
+ *  scattered up the stage or, with `line`, side by side. */
+export function Crowd({ count = 16, height = 130, line = false, style }) {
   /* the stage before it is measured: a phone's width, the crowd's height */
   const [stage, setStage] = useState({ w: 390, h: height * 1.6 });
   /* null until the system says whether to hold still */
@@ -33,7 +44,7 @@ export function Crowd({ count = 16, height = 130, style }) {
   /* the walks on the screen, one per slot, by different people; the
      first ones start somewhere along their way, so the screen opens on
      a crowd already passing rather than on an empty street */
-  const [walks, setWalks] = useState(() => firstCast(WALKERS, count));
+  const [walks, setWalks] = useState(() => (line ? lineCast(WALKERS, count) : firstCast(WALKERS, count)));
   /* each slot's depth, and where in its stride its walker starts */
   const [draws] = useState(() => walks.map(() => Math.random()));
   const [phases] = useState(() => walks.map(() => Math.random()));
@@ -53,16 +64,26 @@ export function Crowd({ count = 16, height = 130, style }) {
   /* across and gone: the slot goes to someone not on the screen, decided
      against the crowd as it is then, so two arriving together cannot
      both pick the same person */
-  const arrive = useCallback((slot) => setWalks((now) => recast(now, slot, WALKERS)), []);
+  const arrive = useCallback(
+    (slot) => setWalks((now) => (line ? recastLine : recast)(now, slot, WALKERS)),
+    [line],
+  );
 
   /* depth in the original's units scaled to these walkers, then the
      slots in order from the farthest to the nearest */
   const order = useMemo(() => {
+    if (line) {
+      /* sunk a little below the stage's clipped bottom edge, so that edge,
+         not the bottom of a picture lifted by a step, is what shows */
+      const top = stage.h - height + LINE_SINK * height;
+      return walks
+        .map((walk, slot) => ({ slot, h: height, top }));
+    }
     const s = height / PICTURE_H;
     return draws
-      .map((r, slot) => ({ slot, top: stage.h - height + (100 - 250 * r * r) * s }))
+      .map((r, slot) => ({ slot, h: height, top: stage.h - height + (100 - 250 * r * r) * s }))
       .sort((a, b) => a.top - b.top);
-  }, [draws, height, stage.h]);
+  }, [draws, walks, height, line, stage.h]);
 
   return (
     <View
@@ -74,7 +95,7 @@ export function Crowd({ count = 16, height = 130, style }) {
       style={[styles.crowd, style]}
     >
       {still !== null &&
-        order.map(({ slot, top }) => (
+        order.map(({ slot, top, h }) => (
           <Walker
             key={slot}
             slot={slot}
@@ -82,7 +103,7 @@ export function Crowd({ count = 16, height = 130, style }) {
             phase={phases[slot]}
             stageW={stage.w}
             top={top}
-            height={height}
+            height={h}
             still={still}
             onArrive={arrive}
           />

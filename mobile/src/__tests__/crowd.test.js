@@ -1,6 +1,7 @@
 import { AccessibilityInfo } from "react-native";
 import { act, render, screen } from "@testing-library/react-native";
 import { Crowd, WALKERS } from "../components/crowd";
+import { LINE } from "../components/crowd/StoppingLine";
 import { backToRealTimers, renderApp } from "../testing/renderApp";
 
 const hidden = { includeHiddenElements: true };
@@ -23,6 +24,37 @@ describe("Crowd", () => {
     const crowd = screen.getByTestId("crowd", hidden);
     expect(crowd.props.accessibilityElementsHidden).toBe(true);
     expect(screen.getAllByTestId("walker", hidden)).toHaveLength(9);
+  });
+
+  test("in a line, everyone is one size and stands on one baseline, all walking the same way", async () => {
+    // Arrange
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+
+    // Act
+    await render(<Crowd count={12} height={150} line />);
+    await act(async () => {});
+
+    // Assert
+    const walkers = screen.getAllByTestId("walker", hidden).map((walker) => flat(walker.props.style));
+    expect(new Set(walkers.map((w) => w.top)).size).toBe(1);
+    expect(new Set(walkers.map((w) => w.height))).toEqual(new Set([150]));
+    const facing = screen.getAllByTestId("walker-facing", hidden).map(mirror);
+    expect(facing).toEqual(Array(12).fill(1));
+  });
+
+  test("scattered, as by default, some walk well above the rest", async () => {
+    // Arrange
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+    let n = 0;
+    jest.spyOn(Math, "random").mockImplementation(() => (n++ * 0.37) % 1);
+
+    // Act
+    await render(<Crowd count={10} height={150} />);
+    await act(async () => {});
+
+    // Assert
+    const tops = screen.getAllByTestId("walker", hidden).map((walker) => flat(walker.props.style).top);
+    expect(Math.max(...tops) - Math.min(...tops)).toBeGreaterThan(150 * 0.3);
   });
 
   test("nobody is in the crowd twice, even when it asks for more people than there are", async () => {
@@ -100,13 +132,19 @@ describe("Crowd", () => {
     }
   });
 
-  test("sign-in opens on the rolling headline, with the crowd walking by", async () => {
-    // Arrange and Act
+  test("sign-in has people standing frozen around its form, none of them walking, nobody from the logo", async () => {
+    // Arrange
+    const inLogo = LINE.map((who) => who.id);
+
+    // Act
     await renderApp({ url: "/sign-in" });
 
     // Assert
-    expect(await screen.findByRole("header", { name: "Your career starts today" })).toBeOnTheScreen();
-    expect(screen.getByTestId("crowd", hidden)).toBeTruthy();
+    expect(await screen.findByRole("header", { name: "Welcome back" })).toBeOnTheScreen();
+    expect(screen.queryByTestId("crowd", hidden)).toBeNull();
+    const frozen = screen.getAllByTestId("frozen-person", hidden).map((person) => person.props.nativeID);
+    expect(frozen.length).toBeGreaterThanOrEqual(5);
+    for (const id of frozen) expect(inLogo).not.toContain(Number(id));
   });
 });
 
@@ -137,46 +175,5 @@ describe("the crowd walking", () => {
     // Assert
     expect(repeats).toEqual([]);
     expect(pictures()).not.toEqual(opening);
-  });
-});
-
-describe("the sign-in entrance", () => {
-  beforeEach(() => jest.useFakeTimers());
-  afterEach(async () => {
-    await backToRealTimers();
-    jest.restoreAllMocks();
-  });
-
-  test("the headline comes in alone, then the form rises in under it", async () => {
-    // Arrange
-    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
-    await renderApp({ url: "/sign-in" });
-    await act(async () => {});
-    const form = () => screen.getByTestId("sign-in-form", { includeHiddenElements: true });
-    // while the headline has the screen, the form is unseen, untouchable and unread
-    expect(form()).toHaveStyle({ opacity: 0 });
-    expect(form().props.pointerEvents).toBe("none");
-    expect(screen.queryByRole("button", { name: "Sign in" })).not.toBeOnTheScreen();
-
-    // Act
-    await act(async () => {
-      jest.advanceTimersByTime(3000);
-    });
-
-    // Assert
-    expect(form().props.pointerEvents).toBe("auto");
-    expect(screen.getByRole("button", { name: "Sign in" })).toBeOnTheScreen();
-  });
-
-  test("with Reduce Motion on, the form is there from the start", async () => {
-    // Arrange
-    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
-
-    // Act
-    await renderApp({ url: "/sign-in" });
-    await act(async () => {});
-
-    // Assert
-    expect(screen.getByTestId("sign-in-form")).toHaveStyle({ opacity: 1 });
   });
 });

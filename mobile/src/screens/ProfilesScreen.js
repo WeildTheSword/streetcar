@@ -2,11 +2,15 @@ import { useCallback, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { Effect } from "../components/Effect";
 import { Body, Button, Card, ErrorText, Eyebrow, Loadable, Screen, Title, styles as ui } from "../components/ui";
 import { api } from "../lib/api";
 import { useLoad } from "../lib/useLoad";
 import { useSession } from "../lib/session";
 import { colors } from "../theme";
+
+/* the sections come in one after another, this far apart */
+const STAGGER_MS = 90;
 
 /**
  * Profile submissions: the CRUD resource. Students see and edit their own;
@@ -40,24 +44,33 @@ export function ProfilesScreen() {
 
   return (
     <Screen refreshing={loading && !!data} onRefresh={reload}>
-      <Title>{isAdvisor ? "Student profiles" : "My profiles"}</Title>
-      <Body muted>
-        {isAdvisor
-          ? "Every submitted academic profile. Tap one to edit it."
-          : "Your GPA, completed courses, major and career goal — what Streetcar recommends from."}
-      </Body>
-      <Button title="New profile" onPress={() => router.push("/profile/new")} />
+      <Effect>
+        <Title>{isAdvisor ? "Student profiles" : "My profiles"}</Title>
+      </Effect>
+      <Effect delay={STAGGER_MS}>
+        <Body muted>
+          {isAdvisor
+            ? "Every submitted academic profile. Tap one to edit it."
+            : "Your GPA, completed courses, major and career goal: what Streetcar recommends from."}
+        </Body>
+      </Effect>
+      <Effect delay={2 * STAGGER_MS}>
+        <Button title="New profile" onPress={() => router.push("/profile/new")} />
+      </Effect>
       <ErrorText>{deleteError}</ErrorText>
 
       <Loadable loading={loading} error={error} data={data} onRetry={reload}>
         {(items) =>
           items.length === 0 ? (
-            <Card>
-              <Body muted>No profiles yet. Create one to get course recommendations.</Body>
-            </Card>
+            <Effect delay={3 * STAGGER_MS}>
+              <Card>
+                <Body muted>No profiles yet. Create one to get course recommendations.</Body>
+              </Card>
+            </Effect>
           ) : (
-            items.map((item) => (
-              <Pressable key={item.id} onPress={() => router.push(`/profile/${item.id}`)}>
+            items.map((item, i) => (
+              <Effect key={item.id} delay={(3 + i) * STAGGER_MS}>
+              <Pressable onPress={() => router.push(`/profile/${item.id}`)}>
                 {({ pressed }) => (
                   <Card style={pressed && { opacity: 0.8 }}>
                     <View style={ui.row}>
@@ -92,6 +105,7 @@ export function ProfilesScreen() {
                   </Card>
                 )}
               </Pressable>
+              </Effect>
             ))
           )
         }

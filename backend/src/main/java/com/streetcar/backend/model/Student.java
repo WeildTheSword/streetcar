@@ -31,6 +31,13 @@ public record Student(
             real, weeklyActions);
     }
 
+    /** The same student with these recommended courses in place of the fixture's. */
+    public Student withCourses(List<RecommendedCourse> real) {
+        return new Student(id, name, initials, major, year, gpa, targetRole, matchPercent, matchBasis,
+            matchSource, onboarded, adjacentPaths, concerns, firms, strategies, transcript, real,
+            conversations, weeklyActions);
+    }
+
     /** Takes the name and initials together, as the {@link Identity} they are shown under. */
     public Student(
             String id,

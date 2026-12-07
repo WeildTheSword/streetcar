@@ -207,7 +207,7 @@ export function LoginPage() {
           </h1>
           <p className="mt-4 text-[15px] leading-relaxed text-white/55">
             Streetcar reads a student&apos;s record, their cohort&apos;s outcomes, and the
-            alumni already doing the work — then tells them which classes actually
+            alumni already doing the work, then tells them which classes actually
             move the needle.
           </p>
           <div className="mt-9 flex items-center gap-2 text-[12.5px] text-white/40">

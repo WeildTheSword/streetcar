@@ -1,0 +1,48 @@
+import { useRef, useState } from "react";
+import { useSession } from "./session";
+
+/** Signing in from a screen: by password or through Apple or Google, one
+ *  attempt at a time, with what went wrong to show. `pending` is the
+ *  provider being signed in with. */
+export function useSignInActions() {
+  const { signIn, signInWithProvider } = useSession();
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState(null);
+  /* busy is state and only disables the buttons from the next render, so
+     two taps in one frame are stopped here instead */
+  const inFlight = useRef(false);
+
+  async function attempt(work, provider = null) {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setPending(provider);
+    setError(null);
+    try {
+      await work();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+      setPending(null);
+    }
+  }
+
+  return {
+    error,
+    busy,
+    pending,
+    /* Google or Apple, through Supabase in the system browser; it gives
+       false when the person closes the provider's page: nothing to say */
+    withProvider: (provider) => attempt(() => signInWithProvider(provider), provider),
+    withPassword: (email, password) => {
+      if (!email.trim() || !password) {
+        setError("Enter your email and password.");
+        return undefined;
+      }
+      return attempt(() => signIn(email, password));
+    },
+  };
+}

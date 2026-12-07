@@ -39,7 +39,7 @@ export function PathHeader({ firstName }) {
             Welcome back, {firstName}.
           </div>
           <p className="mt-3 max-w-[720px] text-[15px] leading-relaxed text-muted-ink">
-            The first job is a ten-year bet —{" "}
+            The first job is a ten-year bet:{" "}
             <em className="text-ink-2">and most graduates lose it.</em> Let&apos;s make sure
             you don&apos;t.
           </p>

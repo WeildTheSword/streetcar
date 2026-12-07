@@ -7,7 +7,7 @@ const CARD_WIDTH = 380;
 const INTRO_KEY = "streetcar.guideIntroduced";
 
 const INTRO_STEP = {
-  title: "Hey — I'm the Wave",
+  title: "Hey, I'm the Wave",
   body: "I'll walk you through Streetcar one piece at a time. I'll point at whatever I'm talking about, so just hit Next when you're ready. Close me with the × any time.",
   intro: true,
 };

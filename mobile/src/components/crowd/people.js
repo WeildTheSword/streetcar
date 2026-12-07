@@ -34,7 +34,7 @@ export const PEOPLE = [
   { id: 8, picture: require("../../../assets/peeps/peep-008.png"), facing: "right", walks: false, why: "worried" },
   { id: 9, picture: require("../../../assets/peeps/peep-009.png"), facing: "right", walks: false, why: "worried, mouth open" },
   { id: 10, picture: require("../../../assets/peeps/peep-010.png"), facing: "front", walks: false, why: "scowls and shrugs" },
-  { id: 11, picture: require("../../../assets/peeps/peep-011.png"), facing: "right", walks: true },
+  { id: 11, picture: require("../../../assets/peeps/peep-011.png"), facing: "right", walks: false, why: "the same face as 1" },
   { id: 12, picture: require("../../../assets/peeps/peep-012.png"), facing: "front", walks: false, why: "scowls behind dark glasses" },
   { id: 13, picture: require("../../../assets/peeps/peep-013.png"), facing: "right", walks: true },
   { id: 14, picture: require("../../../assets/peeps/peep-014.png"), facing: "front", walks: false, why: "eyes shut, laughing" },
@@ -66,7 +66,7 @@ export const PEOPLE = [
   { id: 40, picture: require("../../../assets/peeps/peep-040.png"), facing: "right", walks: false, why: "eyes shut, whistling" },
   { id: 41, picture: require("../../../assets/peeps/peep-041.png"), facing: "right", walks: false, why: "frowns" },
   { id: 42, picture: require("../../../assets/peeps/peep-042.png"), facing: "right", walks: true },
-  { id: 43, picture: require("../../../assets/peeps/peep-043.png"), facing: "right", walks: true },
+  { id: 43, picture: require("../../../assets/peeps/peep-043.png"), facing: "right", walks: false, why: "the same face as 26" },
   { id: 44, picture: require("../../../assets/peeps/peep-044.png"), facing: "right", walks: true },
   { id: 45, picture: require("../../../assets/peeps/peep-045.png"), facing: "right", walks: true },
   { id: 46, picture: require("../../../assets/peeps/peep-046.png"), facing: "front", walks: false, why: "faces the viewer" },
@@ -86,7 +86,7 @@ export const PEOPLE = [
   { id: 60, picture: require("../../../assets/peeps/peep-060.png"), facing: "front", walks: false, why: "gritted teeth" },
   { id: 61, picture: require("../../../assets/peeps/peep-061.png"), facing: "right", walks: false, why: "eye patch" },
   { id: 62, picture: require("../../../assets/peeps/peep-062.png"), facing: "front", walks: false, why: "faces the viewer" },
-  { id: 63, picture: require("../../../assets/peeps/peep-063.png"), facing: "right", walks: true },
+  { id: 63, picture: require("../../../assets/peeps/peep-063.png"), facing: "right", walks: false, why: "the same face as 35" },
   { id: 64, picture: require("../../../assets/peeps/peep-064.png"), facing: "front", walks: false, why: "wide staring eyes" },
   { id: 65, picture: require("../../../assets/peeps/peep-065.png"), facing: "front", walks: false, why: "faces the viewer" },
   { id: 66, picture: require("../../../assets/peeps/peep-066.png"), facing: "front", walks: false, why: "alarmed" },
@@ -98,12 +98,12 @@ export const PEOPLE = [
   { id: 72, picture: require("../../../assets/peeps/peep-072.png"), facing: "right", walks: false, why: "holds a knife" },
   { id: 73, picture: require("../../../assets/peeps/peep-073.png"), facing: "front", walks: false, why: "faces the viewer" },
   { id: 74, picture: require("../../../assets/peeps/peep-074.png"), facing: "right", walks: false, why: "eyes shut" },
-  { id: 75, picture: require("../../../assets/peeps/peep-075.png"), facing: "right", walks: true },
-  { id: 76, picture: require("../../../assets/peeps/peep-076.png"), facing: "right", walks: true },
+  { id: 75, picture: require("../../../assets/peeps/peep-075.png"), facing: "right", walks: false, why: "the same face as 35" },
+  { id: 76, picture: require("../../../assets/peeps/peep-076.png"), facing: "right", walks: false, why: "the same picture as 20" },
   { id: 77, picture: require("../../../assets/peeps/peep-077.png"), facing: "right", walks: false, why: "three eyes, fangs" },
   { id: 78, picture: require("../../../assets/peeps/peep-078.png"), facing: "right", walks: true },
-  { id: 79, picture: require("../../../assets/peeps/peep-079.png"), facing: "right", walks: true },
-  { id: 80, picture: require("../../../assets/peeps/peep-080.png"), facing: "right", walks: true },
+  { id: 79, picture: require("../../../assets/peeps/peep-079.png"), facing: "right", walks: false, why: "the same face as 23" },
+  { id: 80, picture: require("../../../assets/peeps/peep-080.png"), facing: "right", walks: false, why: "the same picture as 23" },
   { id: 81, picture: require("../../../assets/peeps/peep-081.png"), facing: "right", walks: true },
   { id: 82, picture: require("../../../assets/peeps/peep-082.png"), facing: "right", walks: false, why: "eyes shut" },
   { id: 83, picture: require("../../../assets/peeps/peep-083.png"), facing: "front", walks: false, why: "gritted teeth behind dark glasses" },
@@ -128,6 +128,9 @@ export const PEOPLE = [
   { id: 102, picture: require("../../../assets/peeps/peep-102.png"), facing: "right", walks: true },
   { id: 103, picture: require("../../../assets/peeps/peep-103.png"), facing: "front", walks: false, why: "frowns" },
   { id: 104, picture: require("../../../assets/peeps/peep-104.png"), facing: "front", walks: false, why: "heart eyes" },
+  /* drawn for Streetcar in the same hand, to stand for the investment banker:
+     a dark suit, white shirt and tie, side-parted hair (peep-105.svg) */
+  { id: 105, picture: require("../../../assets/peeps/peep-105.png"), facing: "right", walks: false, why: "drawn for the path cards, not the street" },
 ];
 
 /* the people who may walk by */

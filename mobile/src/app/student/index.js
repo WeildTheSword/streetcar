@@ -1,133 +1,173 @@
 import { useCallback } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
-import { Body, Card, Eyebrow, Loadable, Screen, Title, styles as ui } from "../../components/ui";
+import { Body, Card, Eyebrow, Loadable, Screen, styles as ui } from "../../components/ui";
+import { GoalCard } from "../../components/GoalCard";
+import { PathDeck, dealPaths, firmsByLikelihood } from "../../components/PathDeck";
+import { WeekStack } from "../../components/WeekStack";
+import { Effect } from "../../components/Effect";
+import { ScrollFade } from "../../components/ScrollFade";
+import { HeartButton } from "../../components/HeartButton";
+import { RmpLine } from "../../components/RmpLine";
 import { api } from "../../lib/api";
 import { useLoad } from "../../lib/useLoad";
+import { colons } from "../../lib/prose";
+import { useGoal } from "../../lib/useGoal";
+import { useSchedule } from "../../lib/useSchedule";
 import { useSession } from "../../lib/session";
 import { colors } from "../../theme";
 
-/** The student portal: career match, this week's actions, firms and recommended courses. */
+/* bars of five for a course's fit letter: A+ fills them all */
+const FIT_BARS = { "A+": 5, A: 4, "A-": 3, "A−": 3, "B+": 2, B: 2, "B-": 1, "B−": 1 };
+const fitBars = (letter) => FIT_BARS[letter] ?? 1;
+
+/* the portal's sections come in one after another, this far apart */
+const STAGGER_MS = 90;
+
+/** The goal card, then the roles by current fit with the goal's role marked. */
+function Goal({ portal, profileId, order }) {
+  const firms = firmsByLikelihood(portal.firms);
+  const [goal, setGoal] = useGoal(profileId, { role: portal.targetRole, company: firms[0]?.name ?? "" });
+  return (
+    <>
+      <Effect delay={order * STAGGER_MS}>
+        <GoalCard
+          goal={goal}
+          roles={dealPaths(portal).map((c) => c.title)}
+          companies={firms.map((f) => f.name)}
+          onChange={setGoal}
+        />
+      </Effect>
+      {/* the target role and the paths next to it, one card at a time */}
+      <Effect delay={(order + 1) * STAGGER_MS}>
+        <PathDeck portal={portal} goalRole={goal.role} />
+      </Effect>
+    </>
+  );
+}
+
+/** A recommended course: what it is, how well it fits, why, and a heart that puts it on your schedule. */
+function CourseRow({ course: c, first, saved, onSave }) {
+  return (
+    <View>
+      {!first && <View style={ui.divider} />}
+      <View style={ui.row}>
+        <Text style={[styles.itemTitle, { flex: 1 }]}>
+          {c.code} · {c.title}
+        </Text>
+        {/* how well it fits the target role, as a meter: the API's
+            letter (A+ best) would read as a grade */}
+        <View accessible accessibilityLabel={`Fit for your target role: ${fitBars(c.fit)} of 5`} style={styles.meter}>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <View key={n} style={[styles.fitBar, n <= fitBars(c.fit) && styles.fitBarOn]} />
+          ))}
+        </View>
+        <HeartButton on={saved} onPress={onSave} label={`Save ${c.code} to your schedule`} />
+      </View>
+      <Body muted style={{ fontSize: 13, marginTop: 2 }}>{colons(c.why)}</Body>
+      <Text style={styles.source}>
+        {c.instructor} · {c.meeting}
+        {c.credits ? ` · ${c.credits} credits` : ""}
+      </Text>
+      {/* the professor's RateMyProfessors figures, when the API has them */}
+      {"rating" in c && <RmpLine rating={c.rating} instructor={c.instructor} />}
+    </View>
+  );
+}
+
+/** The student portal: your goal, the deck of paths (with the firms likeliest to take you),
+ *  this week's actions, recommended courses and the ones you have saved to your schedule. */
 export default function StudentHome() {
   const { session } = useSession();
   const load = useCallback(() => api.student(session.profileId), [session.profileId]);
   const { data, error, loading, reload } = useLoad(load);
+  const [saved, toggleSaved, isSaved] = useSchedule(session.profileId);
 
   return (
     <Screen refreshing={loading && !!data} onRefresh={reload}>
       <Loadable loading={loading} error={error} data={data} onRetry={reload}>
-        {(s) => (
-          <>
-            <Body muted>Welcome back, {session.displayName.split(" ")[0]}.</Body>
+        {(s) => {
+          return (
+            <>
+              <Effect>
+                <Body muted>Welcome back, {session.displayName.split(" ")[0]}.</Body>
+              </Effect>
 
-            <Card>
-              <Eyebrow>Target role</Eyebrow>
-              <View style={ui.row}>
-                <Title style={{ flex: 1 }}>{s.targetRole}</Title>
-                <View style={styles.match}>
-                  <Text style={styles.matchValue}>{s.matchPercent}%</Text>
-                  <Text style={styles.matchLabel}>match</Text>
-                </View>
-              </View>
-              <View style={styles.bar}>
-                <View style={[styles.barFill, { width: `${s.matchPercent}%` }]} />
-              </View>
-              <Body muted style={{ marginTop: 10 }}>{s.matchBasis}</Body>
-              <Text style={styles.source}>{s.matchSource}</Text>
-            </Card>
+              {/* first, what they are aiming for, theirs to set */}
+              <Goal portal={s} profileId={session.profileId} order={1} />
 
-            {s.adjacentPaths?.length > 0 && (
-              <Card>
-                <Eyebrow>Adjacent paths</Eyebrow>
-                {s.adjacentPaths.map((p) => (
-                  <View key={p.title} style={[ui.row, { paddingVertical: 6 }]}>
-                    <Body style={{ flex: 1 }}>{p.title}</Body>
-                    <Text style={styles.fit}>{p.fitPercent}%</Text>
-                  </View>
-                ))}
-              </Card>
-            )}
+              {/* this week's tasks, folded into a stack that opens into a list */}
+              {s.weeklyActions?.length > 0 && (
+                <Effect delay={3 * STAGGER_MS}>
+                  <WeekStack actions={s.weeklyActions} />
+                </Effect>
+              )}
 
-            {s.weeklyActions?.length > 0 && (
-              <Card>
-                <Eyebrow>This week</Eyebrow>
-                {s.weeklyActions.map((a) => (
-                  <View key={a.title} style={[ui.row, { alignItems: "flex-start", paddingVertical: 6 }]}>
-                    <Ionicons
-                      name={a.done ? "checkmark-circle" : "ellipse-outline"}
-                      size={20}
-                      color={a.done ? colors.green : colors.muted2}
-                    />
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.itemTitle}>{a.title}</Text>
-                      <Body muted style={{ fontSize: 13 }}>{a.detail}</Body>
-                    </View>
-                  </View>
-                ))}
-              </Card>
-            )}
+              {/* the top firms are in the target role's card, likeliest first */}
 
-            {s.firms?.length > 0 && (
-              <Card>
-                <Eyebrow>Top firms</Eyebrow>
-                {s.firms.map((f) => (
-                  <View key={f.name} style={[ui.row, { paddingVertical: 6 }]}>
-                    <View style={styles.mark}>
-                      <Text style={styles.markText}>{f.mark}</Text>
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.itemTitle}>{f.name}</Text>
-                      <Body muted style={{ fontSize: 13 }}>{f.subtitle}</Body>
-                    </View>
-                    {f.favorite && <Ionicons name="star" size={16} color={colors.brass} />}
-                  </View>
-                ))}
-              </Card>
-            )}
+              {s.courses?.length > 0 && (
+                <Effect delay={4 * STAGGER_MS}>
+                  <Card>
+                    <Eyebrow>Recommended courses</Eyebrow>
+                    <Body muted style={styles.fitNote}>Bars show how well each fits your target role.</Body>
+                    {/* a window onto the list, its edges fading where there is more */}
+                    <ScrollFade height={380}>
+                      {s.courses.map((c, i) => (
+                        <CourseRow
+                          key={c.code}
+                          course={c}
+                          first={i === 0}
+                          saved={isSaved(c.crn ?? c.code)}
+                          onSave={() =>
+                            toggleSaved({
+                              code: c.code,
+                              title: c.title,
+                              credits: c.credits ?? null,
+                              instructor: c.instructor ?? null,
+                              meeting: c.meeting ?? null,
+                              section: c.section ?? null,
+                              crn: c.crn ?? null,
+                              rating: c.rating ?? null,
+                            })
+                          }
+                        />
+                      ))}
+                    </ScrollFade>
+                  </Card>
+                </Effect>
+              )}
 
-            {s.courses?.length > 0 && (
-              <Card>
-                <Eyebrow>Recommended courses</Eyebrow>
-                {s.courses.map((c, i) => (
-                  <View key={c.code}>
-                    {i > 0 && <View style={ui.divider} />}
-                    <View style={ui.row}>
-                      <Text style={[styles.itemTitle, { flex: 1 }]}>
-                        {c.code} · {c.title}
-                      </Text>
-                      <Text style={styles.fit}>{c.fit}</Text>
-                    </View>
-                    <Body muted style={{ fontSize: 13, marginTop: 2 }}>{c.why}</Body>
-                    <Text style={styles.source}>
-                      {c.instructor} · {c.meeting}
-                    </Text>
-                  </View>
-                ))}
-              </Card>
-            )}
-          </>
-        )}
+              {/* what they have hearted, kept on this phone */}
+              {saved.length > 0 && (
+                <Effect>
+                  <Card>
+                    <Eyebrow>Your schedule</Eyebrow>
+                    {saved.map((c, i) => (
+                      <View key={c.crn ?? c.code} testID="schedule-row">
+                        {i > 0 && <View style={ui.divider} />}
+                        <Text style={styles.itemTitle}>
+                          {c.code} · {c.title}
+                        </Text>
+                        <Text style={styles.source}>
+                          {[c.instructor, c.meeting].filter(Boolean).join(" · ")}
+                        </Text>
+                      </View>
+                    ))}
+                  </Card>
+                </Effect>
+              )}
+            </>
+          );
+        }}
       </Loadable>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  match: { alignItems: "center" },
-  matchValue: { fontSize: 26, fontWeight: "700", color: colors.green },
-  matchLabel: { fontSize: 11, color: colors.muted2 },
-  bar: { height: 6, borderRadius: 3, backgroundColor: colors.hairline, marginTop: 10, overflow: "hidden" },
-  barFill: { height: 6, backgroundColor: colors.green },
   source: { fontSize: 11.5, color: colors.muted2, marginTop: 8 },
-  fit: { fontSize: 14, fontWeight: "700", color: colors.burgundy },
+  meter: { flexDirection: "row", gap: 3, paddingTop: 4 },
+  fitBar: { width: 6, height: 14, borderRadius: 2, backgroundColor: "#e6e5e0" },
+  fitBarOn: { backgroundColor: colors.green },
+  fitNote: { fontSize: 13, marginTop: -4, marginBottom: 8 },
   itemTitle: { fontSize: 14.5, fontWeight: "600", color: colors.ink },
-  mark: {
-    width: 36,
-    height: 36,
-    borderRadius: 8,
-    backgroundColor: colors.ink,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  markText: { color: "#fff", fontWeight: "700", fontSize: 12 },
 });

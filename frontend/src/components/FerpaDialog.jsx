@@ -12,7 +12,7 @@ const GRANTS = [
   {
     icon: FileText,
     title: "Your degree audit",
-    body: "Courses, grades, credits, GPA, major, and expected graduation — read directly from the registrar.",
+    body: "Courses, grades, credits, GPA, major, and expected graduation, read directly from the registrar.",
   },
   {
     icon: Eye,
@@ -69,7 +69,7 @@ export function FerpaDialog() {
             </h3>
             <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted-ink">
               FERPA lets the university share records with a contractor performing a service
-              it would otherwise do itself — here, career advising — provided that contractor
+              it would otherwise do itself (here, career advising) provided that contractor
               stays under the university&apos;s direct control and cannot pass your record on
               to anyone else. That is the authorization Streetcar operates under, and it is
               the same basis your advisor already works from.
@@ -98,11 +98,11 @@ export function FerpaDialog() {
           {/* The trade-off, stated plainly rather than buried. */}
           <section className="rounded-[10px] border border-[#f3e7c4] bg-highlight p-4">
             <h3 className="text-[13px] font-semibold text-ink">
-              Identified, not anonymized — and why that matters
+              Identified, not anonymized, and why that matters
             </h3>
             <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink-2">
               This is the part worth reading twice. Your record stays attached to your name.
-              Streetcar is not looking at an anonymous row in a dataset — it is looking at
+              Streetcar is not looking at an anonymous row in a dataset. It is looking at
               you.
             </p>
             <p className="mt-2.5 text-[12.5px] leading-relaxed text-ink-2">
@@ -124,7 +124,7 @@ export function FerpaDialog() {
             <h3 className="text-[13px] font-semibold text-ink">What you keep control of</h3>
             <ul className="mt-2 flex flex-col gap-1.5">
               {[
-                "Revoke access at any time in Settings — reading stops immediately.",
+                "Revoke access at any time in Settings. Reading stops immediately.",
                 "Every lookup is written to an audit trail you can read: who opened your record, when, and why.",
                 "Nothing goes to an employer unless you send it.",
                 "Your data is never sold, and never shared outside the university's authorization.",

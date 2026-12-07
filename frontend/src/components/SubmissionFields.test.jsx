@@ -12,8 +12,8 @@ describe("SubmissionFields", () => {
     render(<SubmissionFields idSuffix="7" values={values} />);
 
     // Assert
-    expect(screen.getByLabelText("GPA (0–4)")).toHaveValue(3.5);
-    expect(screen.getByLabelText("GPA (0–4)")).toHaveAttribute("id", "gpa-7");
+    expect(screen.getByLabelText("GPA (0-4)")).toHaveValue(3.5);
+    expect(screen.getByLabelText("GPA (0-4)")).toHaveAttribute("id", "gpa-7");
     expect(screen.getByLabelText("Completed courses (or None)")).toHaveValue("CMPS 1500");
     expect(screen.getByLabelText("Major")).toHaveValue("Finance");
     expect(screen.getByLabelText("Career goal")).toHaveValue("Analyst");

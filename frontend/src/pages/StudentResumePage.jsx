@@ -14,7 +14,7 @@ import { fetchResume, saveResume } from "@/services/studentService";
 const FIELDS = [
   { name: "headline", label: "Headline", max: 200, rows: 0, placeholder: "Finance + CS at Tulane, targeting investment banking" },
   { name: "summary", label: "Summary", max: 2000, rows: 4, placeholder: "Two or three sentences on who you are and what you want next." },
-  { name: "experience", label: "Experience", max: 4000, rows: 7, placeholder: "One role per line — where, what, and what changed because of you." },
+  { name: "experience", label: "Experience", max: 4000, rows: 7, placeholder: "One role per line: where, what, and what changed because of you." },
   { name: "skills", label: "Skills", max: 1000, rows: 3, placeholder: "Excel modeling, Python, SQL, valuation" },
 ];
 

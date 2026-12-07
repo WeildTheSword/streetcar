@@ -8,7 +8,7 @@ export function CourseFitPanel({ courses }) {
     <Panel
       data-tour="courses"
       title="Courses for Spring"
-      sub="Ranked by fit to your target — not by what's popular."
+      sub="Ranked by fit to your target, not by what's popular."
       action={
         <Button
           asChild
@@ -50,7 +50,10 @@ export function CourseFitPanel({ courses }) {
               </td>
               <td className="py-3.5 align-top text-[12.5px] text-ink-2">
                 {course.instructor}
-                <div className="text-[11.5px] text-muted-ink-2">{course.meeting}</div>
+                <div className="text-[11.5px] text-muted-ink-2">
+                  {course.meeting}
+                  {course.credits ? ` · ${course.credits} credits` : ""}
+                </div>
               </td>
               <td className="py-3.5 text-right align-top">
                 <span className="text-[15px] font-semibold text-ink tnum">

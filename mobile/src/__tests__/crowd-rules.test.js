@@ -1,4 +1,4 @@
-import { dealWalk, firstCast, pickNext, recast, turnToWalk } from "../components/crowd/cast";
+import { LINE_SPEED, dealWalk, firstCast, lineCast, pickNext, recast, recastLine, turnToWalk } from "../components/crowd/cast";
 import { PEOPLE, WALKERS } from "../components/crowd/people";
 import { BOB, LEAN, ROCK, SQUASH, crossSeconds, poseAt, strideCurves, strideSeconds } from "../components/crowd/walkCycle";
 
@@ -16,7 +16,8 @@ const ids = (walks) => walks.map((walk) => walk.person.id);
 describe("the people", () => {
   test("everyone is their own entry, in the order of the pictures", () => {
     // Arrange
-    const expected = Array.from({ length: 105 }, (_, i) => i);
+    // 0 to 104 from the set, and 105 drawn for Streetcar (the banker)
+    const expected = Array.from({ length: 106 }, (_, i) => i);
 
     // Act
     const order = PEOPLE.map((person) => person.id);
@@ -29,9 +30,10 @@ describe("the people", () => {
     }
   });
 
-  test("the walkers are the same 31 as before, all looking right", () => {
-    // Arrange
-    const before = [1, 2, 4, 11, 13, 20, 22, 23, 26, 35, 37, 42, 43, 44, 45, 48, 54, 63, 68, 69, 71, 75, 76, 78, 79, 80, 81, 91, 94, 98, 102];
+  test("the walkers are 24, all looking right, nobody with the same face as another", () => {
+    // Arrange: 76 and 80 are the same pictures as 20 and 23; 11, 43, 63, 75
+    // and 79 have the faces of 1, 26, 35, 35 and 23 in other clothes
+    const before = [1, 2, 4, 13, 20, 22, 23, 26, 35, 37, 42, 44, 45, 48, 54, 68, 69, 71, 78, 81, 91, 94, 98, 102];
 
     // Act
     const walking = WALKERS.map((person) => person.id);
@@ -214,5 +216,39 @@ describe("the walk cycle", () => {
     // Assert
     expect(strideSeconds(fast)).toBeLessThan(strideSeconds(slow));
     expect(stepsAcrossFast).toBeCloseTo(stepsAcrossSlow);
+  });
+});
+
+describe("a crowd walking in a line", () => {
+  test("everyone walks the same way at the same slow pace, evenly spaced", () => {
+    // Arrange
+    const random = seeded(7);
+
+    // Act
+    const walks = lineCast(WALKERS, 12, random);
+
+    // Assert
+    expect(walks).toHaveLength(12);
+    expect(walks.every((walk) => walk.dir === 1)).toBe(true);
+    expect(walks.every((walk) => walk.speed === LINE_SPEED)).toBe(true);
+    expect(LINE_SPEED).toBeLessThan(0.8);
+    expect(walks.map((walk) => walk.progress)).toEqual(Array.from({ length: 12 }, (_, k) => k / 12));
+    expect(new Set(ids(walks)).size).toBe(12);
+  });
+
+  test("whoever walks off is followed at the start of the street by someone not in the line, the same way and pace", () => {
+    // Arrange
+    const random = seeded(11);
+    const walks = lineCast(WALKERS, 10, random);
+
+    // Act
+    const next = recastLine(walks, 3, WALKERS, random);
+
+    // Assert
+    expect(next[3].progress).toBe(0);
+    expect(next[3].dir).toBe(walks[3].dir);
+    expect(next[3].speed).toBe(LINE_SPEED);
+    expect(ids(walks)).not.toContain(next[3].person.id);
+    expect(next.filter((_, i) => i !== 3)).toEqual(walks.filter((_, i) => i !== 3));
   });
 });

@@ -40,8 +40,8 @@ public class DemoFixtures {
             3.89,
             "Investment Banker",
             87,
-            "Your 3.89 and that A+ in accounting put you right where Freeman's IB hires were "
-                + "— five of last year's class made it.",
+            "Your 3.89 and that A+ in accounting put you right where Freeman's IB hires were: "
+                + "five of last year's class made it.",
             "From Freeman's '24 placements and Tulane alumni hiring data",
             onboarded,
             careerMatches(),
@@ -67,16 +67,16 @@ public class DemoFixtures {
     private static List<Concern> concerns() {
         return List.of(
             new Concern("The technical screen",
-                "Froze on an LBO walk-through in my last mock — need reps before Goldman Round 2.",
+                "Froze on an LBO walk-through in my last mock. Need reps before Goldman Round 2.",
                 "rose"),
             new Concern("NYC cost of living",
                 "No family support for move-in; rent + signing-bonus math isn't adding up.",
                 "amber"),
             new Concern("Feels \"non-traditional\"",
-                "Finance+CS, not pure Wharton pedigree — am I reading the room right?",
+                "Finance+CS, not pure Wharton pedigree. Am I reading the room right?",
                 "violet"),
             new Concern("Consulting fallback",
-                "MBB apps still warm — worth keeping, or full send on banking?",
+                "MBB apps still warm. Worth keeping, or full send on banking?",
                 "sky")
         );
     }
@@ -114,40 +114,45 @@ public class DemoFixtures {
         );
     }
 
-    private static List<RecommendedCourse> recommendedCourses() {
+    /** Mark M McNabb on RateMyProfessors, exactly as tulanecourses.com lists it. */
+    private static final Rating MCNABB_RATING = new Rating(4.4, 5, 2.4, 83,
+            Rating.PROFILE_URL + "3094183");
+
+    /** The curation (code, why, fit) and, should the catalogue hold none of it, the courses shown as they were. */
+    static List<RecommendedCourse> recommendedCourses() {
         return List.of(
-            new RecommendedCourse("FINE 4150", "Advanced Corporate Valuation",
-                "LBO, DCF, and M&A modeling — exactly what Goldman Round 2 will screen for.",
-                "Dr. Pham", "TR 9:30", "A+"),
-            new RecommendedCourse("ACCN 3100", "Financial Statement Analysis",
-                "Extends your ACCN-2010 A+ — writing-intensive, strengthens the banker narrative.",
-                "Dr. Okonkwo", "W 14:00", "A"),
-            new RecommendedCourse("CMPS 3240", "Quantitative Methods in Finance",
-                "Your Finance+CS edge — Python/SQL for trading desks. 4 Goldman alumni took this.",
-                "Prof. Arroyo", "MW 11:00", "A−"),
-            new RecommendedCourse("FINE 3320", "Mergers, Acquisitions & Restructuring",
-                "M&A Consultant adjacent path (71% fit) — hedge if banking Round 2 stalls.",
-                "Dr. Varma", "TR 13:00", "B+")
+            new RecommendedCourse("FINE 4170", "Financial Modeling", 3,
+                "Teaches pro-forma forecasting and Monte Carlo simulation in spreadsheets: the financial modeling an investment banking analyst needs.",
+                "C. Edward Fee", "MW 3:30-4:45 pm", "A+", null, null, null),
+            new RecommendedCourse("ACCN 4130", "Financial Statement Analysis", 3,
+                "Applies FASB and SEC pronouncements to analyze firms: the statement reading behind investment banking valuation work.",
+                "Deen Kemsley", "TR 3:30-4:45 pm", "A", null, null, null),
+            new RecommendedCourse("CMPS 3160", "Introduction to Data Science", 3,
+                "Covers SQL, statistical analysis and data visualization: a data skill to pair with your finance coursework for investment banking.",
+                "Rebecca J Faust", "MWF 9:00-9:50 am", "A−", null, null, null),
+            new RecommendedCourse("FINE 4100", "Advanced Financial Management", 3,
+                "Covers advanced capital budgeting, mergers and acquisitions, and financial distress: the corporate finance behind investment banking deals.",
+                "Mark M McNabb", "MWF 10:00-10:50 am", "B+", MCNABB_RATING, null, null)
         );
     }
 
     private static List<AlumniConversation> alumniConversations() {
         return List.of(
             new AlumniConversation("SK", "Sarah Kim", "Freeman '16 · Goldman IBD",
-                "Happy to chat — Thursday 3pm ET works. I can walk you through how I prepped "
+                "Happy to chat. Thursday 3pm ET works. I can walk you through how I prepped "
                     + "for my LBO round and what stumped me my first pass.",
                 null, "reply", "Replied", "NYC · 1st degree", "12 min", true),
             new AlumniConversation("DC", "David Chen", "Freeman '20 · JPM M&A",
-                "Thanks for the modeling tips — I finished the case prep and would love your "
+                "Thanks for the modeling tips. I finished the case prep and would love your "
                     + "read before Goldman Round 2 on Jan 14.",
                 "You:", "sent", "Sent", "NYC · Warm intro via Bill", "4h", false),
             new AlumniConversation("RP", "Rachel Pham", "Freeman '19 · Evercore M&A",
-                "Hi Rachel — Bill mentioned your path from Freeman into Evercore. I'm targeting "
+                "Hi Rachel, Bill mentioned your path from Freeman into Evercore. I'm targeting "
                     + "IB for Summer '26 and would love 20 minutes to hear how you framed Finance+CS.",
                 "Draft:", "draft", "Draft ready", "NYC · 2nd degree", "Yesterday", false),
             new AlumniConversation("MO", "Marcus Okafor", "Freeman '21 · Analyst Goldman TMT",
                 "Glad the coffee chat helped. Let me know once you hear back from the Goldman "
-                    + "recruiter — happy to ping her a second time if it goes quiet.",
+                    + "recruiter. Happy to ping her a second time if it goes quiet.",
                 null, "warm", "Reply owed", "NYC · 1st degree", "3d", false)
         );
     }
@@ -155,13 +160,13 @@ public class DemoFixtures {
     private static List<ActionItem> weeklyActions() {
         return List.of(
             new ActionItem("Update resume headline",
-                "Swapped \"aspiring\" for \"Finance + CS analyst — IB track.\"",
+                "Swapped \"aspiring\" for \"Finance + CS analyst, IB track.\"",
                 "Done Nov 12", true),
             new ActionItem("Submit 4 more IB applications",
                 "Cohort median is 23 by end of November; you're at 14.",
                 "Due Fri · via 12Twenty", false),
-            new ActionItem("Pre-register FINE 4150",
-                "Spring enrollment opens tomorrow — Dr. Pham's valuation section fills fast.",
+            new ActionItem("Pre-register FINE 4170",
+                "Enrollment opens tomorrow: Financial Modeling meets MW 3:30-4:45 pm with C. Edward Fee.",
                 "Due Wed · Registrar", false),
             new ActionItem("Review Sarah's reply with Bill",
                 "Your next appointment is scheduled for 11:30 today.",
@@ -194,7 +199,7 @@ public class DemoFixtures {
     public List<FeedItem> updates() {
         return List.of(
             new FeedItem("alert", "3 min ago", "Morgan Thibodaux has an interview Thursday",
-                "Goldman Sachs, NYC. Pre-brief auto-generated — 3 alumni intros staged."),
+                "Goldman Sachs, NYC. Pre-brief auto-generated: 3 alumni intros staged."),
             new FeedItem("check", "1 hr ago", "3 Freeman '22 alumni just updated titles",
                 "Two to VP at JPM, one lateral to Blackstone PE. Added to radar."),
             new FeedItem("spark", "Yesterday", "New fingerprint: Diego Ramirez",

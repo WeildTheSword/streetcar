@@ -44,16 +44,16 @@ CREATE TABLE IF NOT EXISTS courses (
 -- The demo catalogue. Each row is inserted only if missing, so a restart keeps
 -- what is already there. This form runs on both H2 and PostgreSQL.
 INSERT INTO courses (id, code, title, description)
-SELECT 1, 'CMPS 1500', 'Introduction to Computer Science',
-    'Foundational programming concepts. Recommended for students pursuing software engineering.'
+SELECT 1, 'CMPS 1500', 'Intro to Computer Science I',
+    'Computational tools are a critical part of our everyday lives. Software is the driving force behind cutting-edge scientific discovery, blockbuster entertainment, and today''s fast-paced marketplace. This course is an introduction to techniques, ideas, and problem-solving approaches that are used to develop some of these tools. At a high level, we focus on developing "computational thinking", which is the practice of using abstraction to design and implement algorithms and software to solve problems that arise in many different areas of our daily lives, such as networks, social media, and scientific computing, to name just a few.'
 WHERE NOT EXISTS (SELECT 1 FROM courses WHERE id = 1);
 INSERT INTO courses (id, code, title, description)
-SELECT 2, 'CMPS 2200', 'Data Structures and Algorithms',
-    'Core data structures and algorithmic analysis. Frequently required for technical interviews.'
+SELECT 2, 'CMPS 2200', 'Intro to Algorithms',
+    'This course is an introduction to the design and analysis of algorithms, and covers several basic algorithmic paradigms and their application to core computational problems in graph theory and optimization, as well as analysis of time and space complexity. The primary focus of the course will be on understanding the divide-and-conquer, greedy and dynamic programming paradigms for algorithm design as well as the problem areas to which they can be applied. Example application areas include graph theory, discrete optimization, numeric and scientific computing and machine learning. Topics usually include: asymptotic analysis and big-O notation; divide-and-conquer algorithms; recurrences and the master method; greedy algorithms; graph algorithms (Breadth-First Search, Depth-First Search, Connectivity and Shortest Paths); dynamic programming; linear programming; lower bounds and computational complexity.'
 WHERE NOT EXISTS (SELECT 1 FROM courses WHERE id = 2);
 INSERT INTO courses (id, code, title, description)
-SELECT 3, 'BSAN 3010', 'Business Analytics',
-    'Data-driven decision making. Suits students exploring analytics career paths.'
+SELECT 3, 'MGSC 3010', 'Introduction to Business Analytics',
+    'This course introduces students to using the computer as a business-modeling tool. The overarching goal is to teach students to use computers to analyze models and interpret data for integrated decision-making across multiple domains, including finance, marketing, accounting, strategy and operations. The course material consists of four modules. The first module concerns data modeling and builds on INFO 1010 by reviewing data modeling in Excel. The second module focuses on deterministic modeling, including decision-making under certainty, and the use of optimization models such as linear programming. This module also covers topics such as portfolio optimization, transportation and assignment, and introduces students to the concepts of problem formulation and sensitivity analysis. The third module focuses on spreadsheet automation, including concepts for programming in Excel. The fourth module covers probabilistic modeling.'
 WHERE NOT EXISTS (SELECT 1 FROM courses WHERE id = 3);
 
 -- One-to-one extensions of a users row, keyed by the same id. Deleting the
@@ -121,3 +121,34 @@ CREATE TABLE IF NOT EXISTS resumes (
     skills VARCHAR(1000) NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
+
+-- The whole Fall 2026 Tulane schedule, loaded from catalog/tulane-202630.json by
+-- CatalogImporter the first time the app starts without it. Separate from the
+-- small "courses" table the recommendations use.
+CREATE TABLE IF NOT EXISTS catalog_courses (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    term VARCHAR(10) NOT NULL,
+    code VARCHAR(20) NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    credits NUMERIC(5,2),
+    credits_text VARCHAR(20),
+    description VARCHAR(4000),
+    CONSTRAINT catalog_courses_term_code_key UNIQUE (term, code)
+);
+
+CREATE TABLE IF NOT EXISTS catalog_sections (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    course_id BIGINT NOT NULL REFERENCES catalog_courses (id) ON DELETE CASCADE,
+    crn VARCHAR(10) NOT NULL,
+    section VARCHAR(10),
+    instructor VARCHAR(300),
+    meeting VARCHAR(200),
+    location VARCHAR(200)
+);
+-- RateMyProfessors figures for the section's primary instructor, null when unmatched.
+ALTER TABLE catalog_sections ADD COLUMN IF NOT EXISTS rmp_score NUMERIC(3,1);
+ALTER TABLE catalog_sections ADD COLUMN IF NOT EXISTS rmp_count INT;
+ALTER TABLE catalog_sections ADD COLUMN IF NOT EXISTS rmp_difficulty NUMERIC(3,1);
+ALTER TABLE catalog_sections ADD COLUMN IF NOT EXISTS rmp_would_take_again INT;
+ALTER TABLE catalog_sections ADD COLUMN IF NOT EXISTS rmp_id BIGINT;
+CREATE INDEX IF NOT EXISTS catalog_sections_course_id_idx ON catalog_sections (course_id);

@@ -1,0 +1,40 @@
+{
+  "scale": 0.34,
+  "line": [
+    {
+      "id": 48,
+      "skin": "#FAD2B4",
+      "clothes": null
+    },
+    {
+      "id": 23,
+      "skin": "#C9CFF5",
+      "clothes": null
+    },
+    {
+      "id": 42,
+      "skin": "#CFE3C8",
+      "clothes": null
+    },
+    {
+      "id": 45,
+      "skin": "#926349",
+      "clothes": null
+    },
+    {
+      "id": 68,
+      "skin": "#F1CDB3",
+      "clothes": null
+    },
+    {
+      "id": 98,
+      "skin": null,
+      "clothes": null
+    },
+    {
+      "id": 44,
+      "skin": null,
+      "clothes": null
+    }
+  ]
+}
