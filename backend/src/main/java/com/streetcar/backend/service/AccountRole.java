@@ -1,7 +1,7 @@
 package com.streetcar.backend.service;
 
 /**
- * One strategy per kind of demo account. Each role knows which fixture profile
+ * One strategy per kind of account. Each role knows which fixture profile
  * it wears, the subtitle a new account starts with, and whether it has to
  * finish onboarding, so {@link AuthService} asks the role instead of branching
  * on it. A new role is a new constant here, not an edit in every method.
