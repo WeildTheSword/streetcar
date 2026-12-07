@@ -10,6 +10,7 @@ import com.streetcar.backend.model.Conversation;
 import com.streetcar.backend.model.User;
 import com.streetcar.backend.repository.AlumniProfileRepository;
 import com.streetcar.backend.repository.ConversationRepository;
+import com.streetcar.backend.repository.StudentResumeRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +19,7 @@ import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Alumni accounts and their conversations with students, read from the
@@ -29,13 +31,15 @@ public class AlumniService {
     private final AlumniProfileRepository profiles;
     private final ConversationRepository conversations;
     private final CharacterService characters;
+    private final StudentResumeRepository resumes;
     private final Clock clock;
 
     public AlumniService(AlumniProfileRepository profiles, ConversationRepository conversations,
-                         CharacterService characters, Clock clock) {
+                         CharacterService characters, StudentResumeRepository resumes, Clock clock) {
         this.profiles = profiles;
         this.conversations = conversations;
         this.characters = characters;
+        this.resumes = resumes;
         this.clock = clock;
     }
 
@@ -82,21 +86,25 @@ public class AlumniService {
     @Transactional(readOnly = true)
     public List<AccountConversation> accountConversationsForStudent(long studentId) {
         return conversations.findByStudentIdOrderByUpdatedAtDesc(studentId).stream()
-                .map(c -> accountConversation(c, c.getAlumnus()))
+                .map(c -> accountConversation(c, c.getAlumnus(), false))
                 .toList();
     }
 
     /** An alum's threads for their account page, each named by the student. */
     @Transactional(readOnly = true)
     public List<AccountConversation> accountConversationsForAlumnus(long alumnusId) {
-        return conversations.findByAlumnusIdOrderByUpdatedAtDesc(alumnusId).stream()
-                .map(c -> accountConversation(c, c.getStudent()))
+        List<Conversation> threads = conversations.findByAlumnusIdOrderByUpdatedAtDesc(alumnusId);
+        List<Long> studentIds = threads.stream().map(c -> c.getStudent().getId()).distinct().toList();
+        // One query for the whole list, so a row can offer "View resume" only when there is one to open.
+        Set<Long> withResume = studentIds.isEmpty() ? Set.of() : Set.copyOf(resumes.findUserIdsWithResume(studentIds));
+        return threads.stream()
+                .map(c -> accountConversation(c, c.getStudent(), withResume.contains(c.getStudent().getId())))
                 .toList();
     }
 
-    private AccountConversation accountConversation(Conversation conversation, User other) {
+    private AccountConversation accountConversation(Conversation conversation, User other, boolean hasResume) {
         return new AccountConversation(conversation.getId(), other.getId(), other.getDisplayName(), conversation.getStatus(),
-                statusLabel(conversation.getStatus()), conversation.getSnippet());
+                statusLabel(conversation.getStatus()), conversation.getSnippet(), hasResume);
     }
 
     private AlumniConversation toAlumniConversation(Conversation conversation) {

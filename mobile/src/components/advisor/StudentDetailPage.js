@@ -1,8 +1,8 @@
 import { useCallback } from "react";
 import { Text, View } from "react-native";
 import { AlumniIcon } from "../character/AlumniIcon";
-import { useLocalSearchParams } from "expo-router";
-import { Body, Card, Loadable, Screen, styles as ui } from "../ui";
+import { router, useLocalSearchParams } from "expo-router";
+import { Body, Button, Card, Loadable, Screen, styles as ui } from "../ui";
 import { api } from "../../lib/api";
 import { useLoad } from "../../lib/useLoad";
 import { MessageButton } from "../chat/MessageButton";
@@ -144,7 +144,18 @@ export function StudentDetailPage() {
                 </View>
               </View>
               {/^\d+$/.test(String(id)) ? (
-                <MessageButton target={{ studentId: Number(id) }} style={{ alignItems: "flex-start", marginTop: 12 }} />
+                <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: 10, marginTop: 12 }}>
+                  <MessageButton target={{ studentId: Number(id) }} style={{ alignItems: "flex-start" }} />
+                  {/* only when a resume read from a PDF is on file */}
+                  {s.hasResume ? (
+                    <Button
+                      title="View resume"
+                      variant="secondary"
+                      onPress={() => router.push(`/resumes/${id}`)}
+                      style={{ minHeight: 34, paddingVertical: 6, paddingHorizontal: 14 }}
+                    />
+                  ) : null}
+                </View>
               ) : null}
             </Card>
             <Submissions items={s.submissions ?? []} />

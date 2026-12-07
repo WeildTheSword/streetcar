@@ -37,7 +37,7 @@ export function ConnectionNotice() {
         {waking && <ActivityIndicator size="small" color={colors.brass} />}
         <Text style={styles.text}>
           {waking
-            ? "Waking the server: the first request can take up to a minute."
+            ? "Starting the server. After a quiet spell this can take up to three minutes, and the app will carry on by itself."
             : "The server could not be reached. Check your connection, then try again."}
         </Text>
       </View>

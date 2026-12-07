@@ -20,7 +20,7 @@ export function ConnectionNotice() {
 
   const Icon = waking ? Loader2 : CloudOff;
   const message = waking
-    ? "Waking the server: the first request can take up to a minute."
+    ? "Starting the server. After a quiet spell this can take up to three minutes, and the page will carry on by itself."
     : "Showing sample data: the server could not be reached.";
 
   return (
