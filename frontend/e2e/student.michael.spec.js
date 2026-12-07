@@ -25,16 +25,16 @@ function unique(label) {
 async function openCreateAccount(page) {
   await page.goto("/");
   await expect(page).toHaveURL(/\/start$/);
-  await page.getByRole("link", { name: "Get started" }).click();
-  await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
+  await page.getByRole("tab", { name: "Get started" }).click();
+  await expect(page.getByLabel("Name")).toBeVisible();
 }
 
 /** Opens the welcome and takes "I already have an account" to the log-in form. */
 async function openStudentSignIn(page) {
   await page.goto("/");
   await expect(page).toHaveURL(/\/start$/);
-  await page.getByRole("link", { name: "I already have an account" }).click();
-  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  await page.getByRole("tab", { name: "I already have an account" }).click();
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
 }
 
 /**
@@ -47,7 +47,7 @@ async function submitDemoStudentSignIn(page) {
   const signInResponse = page.waitForResponse(
     (response) => response.url().endsWith("/auth/login") && response.request().method() === "POST",
   );
-  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
   const response = await signInResponse;
   expect(response.status()).toBe(200);
@@ -75,6 +75,37 @@ async function completeOnboarding(page) {
 }
 
 test.describe("student flows", () => {
+  for (const [label, viewport] of [
+    ["a wide window", { width: 1440, height: 900 }],
+    ["a phone", { width: 390, height: 844 }],
+  ]) {
+    test(`the welcome's six stand inside the sign-in card's sides on ${label}`, async ({ page }) => {
+      // Arrange: the last frame at once, everyone stopped where they stand
+      await page.setViewportSize(viewport);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto("/start");
+      const card = await page.getByTestId("entry-card").boundingBox();
+      // the card's corner radius: nobody may stand over a rounded corner
+      const radius = await page
+        .getByTestId("entry-card")
+        .evaluate((element) => parseFloat(getComputedStyle(element).borderTopLeftRadius));
+
+      // Act
+      const people = page.getByTestId("stopping-walker");
+      await expect(people).toHaveCount(6);
+      const boxes = await people.evaluateAll((all) => all.map((element) => element.getBoundingClientRect().toJSON()));
+
+      // Assert
+      for (const box of boxes) {
+        expect(box.left).toBeGreaterThanOrEqual(card.x + radius - 0.5);
+        expect(box.right).toBeLessThanOrEqual(card.x + card.width - radius + 0.5);
+        // the lower half behind the card: its top edge crosses every one of them
+        expect(box.top).toBeLessThan(card.y);
+        expect(box.bottom).toBeGreaterThan(card.y);
+      }
+    });
+  }
+
   test("the demo student signs in and lands on their own side", async ({ page }) => {
     // Arrange
     await openStudentSignIn(page);

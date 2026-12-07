@@ -297,6 +297,63 @@
     }
 }
 
+/* The same pastel held inside the sign-in pages' brand panel (SCRUM-170)
+   rather than behind the whole window. */
+.pastel-backdrop.pastel-backdrop--panel {
+    position: absolute;
+    z-index: 0;
+}
+
+/* ══ Entry crowd ═══════════════════════════════════════════
+ * The people walking by along the bottom of the sign-in pages' brand panel
+ * (components/entry/WalkingCrowd.jsx). .entry-walker spans the stage and
+ * carries its person, who starts just off its left edge, across and off the
+ * right (a walk to the left is the same walk mirrored). .entry-step is one
+ * step of the phone's walk cycle (mobile/src/components/crowd/walkCycle.js):
+ * the body bobs up and lands like a bouncing ball, leaning the way it walks
+ * and rocking a little either side of the lean, settling on the down. Under
+ * reduced motion both are paused, everyone standing where they got to.
+ */
+.entry-walker {
+    animation-name: entry-cross;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+}
+
+@keyframes entry-cross {
+    from {
+        transform: translateX(0);
+    }
+    to {
+        transform: translateX(calc(100% + var(--w)));
+    }
+}
+
+.entry-step {
+    transform-origin: bottom center;
+    animation-name: entry-step;
+    animation-iteration-count: infinite;
+}
+
+@keyframes entry-step {
+    0%,
+    100% {
+        transform: translateY(0) rotate(2.8deg) scale(1.012, 0.98);
+        animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+    }
+    50% {
+        transform: translateY(-2.16%) rotate(1.2deg) scale(1, 1);
+        animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .entry-walker,
+    .entry-step {
+        animation-play-state: paused;
+    }
+}
+
 /* ══ Huddle ════════════════════════════════════════════════
    lab/Huddle.tsx. The room makes room
    (components/Huddle.jsx, SCRUM-163). Bencho's tokens are mapped onto

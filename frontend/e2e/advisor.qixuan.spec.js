@@ -60,14 +60,14 @@ async function apiCompleteOnboarding(request, session) {
 /** Opens the log-in page and submits the account's credentials. Nobody picks a role: the account has one. */
 async function signInThroughUi(page, account) {
   await page.goto("/sign-in");
-  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
 
   await page.getByLabel("Email").fill(account.email);
   await page.getByLabel("Password").fill(account.password);
   const signInResponse = page.waitForResponse(
     (response) => response.url().endsWith("/auth/login") && response.request().method() === "POST",
   );
-  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   expect((await signInResponse).status()).toBe(200);
 }
 
@@ -79,15 +79,15 @@ function submissionRow(page, major) {
 test.describe("advisor flows", () => {
   test("the demo advisor signs in and sees the advisor dashboard", async ({ page }) => {
     // Arrange
-    // Advisor accounts are reserved emails, not a sign-up choice, so they come in by "Log in".
+    // Advisor accounts are reserved emails, not a sign-up choice, so they come in by "I already have an account".
     await page.goto("/");
-    await page.getByRole("link", { name: "I already have an account" }).click();
-    await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+    await page.getByRole("tab", { name: "I already have an account" }).click();
+    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
 
     // Act
     await page.getByLabel("Email").fill(DEMO_ADVISOR.email);
     await page.getByLabel("Password").fill(DEMO_ADVISOR.password);
-    await page.getByRole("button", { name: "Log in", exact: true }).click();
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
     // Assert
     await expect(page).toHaveURL(/\/advisor$/);

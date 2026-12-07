@@ -23,7 +23,7 @@ const renderPage = () =>
 const logIn = (email, password) => {
   fireEvent.change(screen.getByLabelText("Email"), { target: { value: email } });
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: password } });
-  fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+  fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 };
 
 describe("LoginPage", () => {
@@ -34,18 +34,37 @@ describe("LoginPage", () => {
     useStageTransition.mockReturnValue(transition);
   });
 
-  test("renders the phone's log-in card, with Back to the welcome", () => {
+  test("renders the sign-in card open on I already have an account, under the streetcar", () => {
     // Arrange + Act
     renderPage();
 
     // Assert
-    expect(screen.getByRole("heading", { name: "Welcome back" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Find your path to the right job" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "I already have an account" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Get started" })).toHaveAttribute("aria-selected", "false");
     expect(screen.getByText("Log in to see your path to the job you want.")).toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toHaveAttribute("placeholder", "you@tulane.edu");
     expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
-    expect(screen.getByRole("button", { name: "Log in" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/start");
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Back" })).not.toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Streetcar" })).toBeInTheDocument();
+    expect(screen.getAllByTestId("stopping-walker")).toHaveLength(6);
+    expect(screen.getAllByTestId("walking-crowd")).toHaveLength(2);
+    expect(screen.queryByTestId("standing-crowd")).not.toBeInTheDocument();
+  });
+
+  test("Get started turns the card to making an account", () => {
+    // Arrange
+    renderPage();
+
+    // Act
+    fireEvent.click(screen.getByRole("tab", { name: "Get started" }));
+
+    // Assert
+    expect(screen.getByRole("tab", { name: "Get started" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByLabelText("Name")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Sign in" })).not.toBeInTheDocument();
   });
 
   test("offers no role chooser and no demo accounts", () => {
@@ -61,7 +80,7 @@ describe("LoginPage", () => {
     expect(screen.queryByText("Sarah Kim")).not.toBeInTheDocument();
   });
 
-  test("offers Google, the OR rule and the note for someone new when Supabase is configured", () => {
+  test("offers Google, Apple and the OR rule when Supabase is configured", () => {
     // Arrange
     vi.stubEnv("VITE_SUPABASE_URL", "https://project.supabase.test");
 
@@ -70,14 +89,33 @@ describe("LoginPage", () => {
 
     // Assert
     expect(screen.getByRole("button", { name: "Continue with Google" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue with Apple" })).toBeInTheDocument();
     expect(screen.getByText("OR")).toBeInTheDocument();
-    expect(
-      screen.getByText("New here? Continue with Google and your account is made for you."),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Apple/ })).not.toBeInTheDocument();
   });
 
-  test("without Supabase there is no Google button and no OR rule", () => {
+  test("an Apple sign-in Supabase refuses shows its message in the card", async () => {
+    // Arrange
+    vi.stubEnv("VITE_SUPABASE_URL", "https://project.supabase.test");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        type: "cors",
+        ok: false,
+        status: 400,
+        json: () => Promise.resolve({ msg: "Unsupported provider: provider is not enabled" }),
+      }),
+    );
+    renderPage();
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Continue with Apple" }));
+
+    // Assert
+    expect(await screen.findByRole("alert")).toHaveTextContent("Unsupported provider: provider is not enabled");
+    vi.unstubAllGlobals();
+  });
+
+  test("without Supabase there is no Google or Apple button and no OR rule", () => {
     // Arrange
     vi.stubEnv("VITE_SUPABASE_URL", "");
 
@@ -86,8 +124,8 @@ describe("LoginPage", () => {
 
     // Assert
     expect(screen.queryByRole("button", { name: "Continue with Google" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Continue with Apple" })).not.toBeInTheDocument();
     expect(screen.queryByText("OR")).not.toBeInTheDocument();
-    expect(screen.queryByText(/New here/)).not.toBeInTheDocument();
   });
 
   test.each([
