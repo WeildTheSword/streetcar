@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { Body, Button, Card, Eyebrow, Title, styles as ui } from "../ui";
 import { colors } from "../../theme";
+import { FirmMark } from "../FirmMark";
 import { Initials, Pill, text } from "./parts";
 import { openStudent } from "./StudentLink";
 
@@ -100,9 +101,7 @@ export function TopFirm({ firstName, firm, matchPercent }) {
     <Card>
       <Eyebrow>{firstName}&apos;s top firm pick</Eyebrow>
       <View style={styles.firm}>
-        <View style={styles.firmMark}>
-          <Text style={styles.firmMarkText}>{firm.mark ?? firm.name.slice(0, 2).toUpperCase()}</Text>
-        </View>
+        <FirmMark name={firm.name} mark={firm.mark} />
         <View style={{ flex: 1 }}>
           <Text style={styles.firmName}>{firm.name}</Text>
           <Text style={styles.firmRole}>IB Summer Analyst · NYC</Text>
@@ -238,8 +237,6 @@ const styles = StyleSheet.create({
   concernText: { fontSize: 13, color: colors.muted, lineHeight: 18 },
   concernTitle: { fontWeight: "600", color: colors.ink },
   firm: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.ink, borderRadius: 8, padding: 12 },
-  firmMark: { width: 34, height: 34, borderRadius: 6, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" },
-  firmMarkText: { fontSize: 11, fontWeight: "700", color: "#fff" },
   firmName: { fontSize: 14, fontWeight: "600", color: "#fff" },
   firmRole: { fontSize: 11.5, color: "rgba(255,255,255,0.55)" },
   figure: { flex: 1, borderWidth: 1, borderColor: colors.hairline, borderRadius: 8, padding: 10 },
