@@ -1,6 +1,6 @@
 /* the choices and the copy of the onboarding, as frontend/src/pages/OnboardingPage.jsx */
 export const STAGES = [
-  { label: "Reading registrar degree audit", detail: "48 credits, GPA 3.89" },
+  { label: "Reading registrar degree audit", detail: "48 credits, GPA 4.00" },
   { label: "Matching cohort outcomes", detail: "Freeman '24, 73% placed" },
   { label: "Scanning alumni graph", detail: "1,204 alumni, 38 in IB" },
   { label: "Assembling career fingerprint", detail: "5 signals weighted" },

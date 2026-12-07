@@ -8,7 +8,7 @@ const MORGAN = {
   targetRole: "Investment Banking Analyst",
   transcript: [
     { term: "Fall 2024", code: "FINE 3010", title: "Corporate Finance", credits: 3, grade: "A" },
-    { term: "Spring 2025", code: "CMPS 2200", title: "Data Structures", credits: 4, grade: "A-" },
+    { term: "Spring 2025", code: "CMPS 2200", title: "Data Structures", credits: 4, grade: "A" },
   ],
 };
 

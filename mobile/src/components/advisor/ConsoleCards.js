@@ -34,7 +34,7 @@ export function PreBrief({ student, appointment }) {
       <Eyebrow>Pre-brief · {appointment ? appointment.time : "No appointment booked today"}</Eyebrow>
       <Title>{student.name}</Title>
       <Body muted>
-        {student.year} · {student.major} · GPA {student.gpa}
+        {student.year} · {student.major} · GPA {Number(student.gpa).toFixed(2)}
       </Body>
       <View style={ui.divider} />
       <View style={ui.row}>
