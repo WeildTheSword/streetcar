@@ -13,6 +13,7 @@ import fingerprint from "@/assets/fingerprint.png";
 import { useAuth } from "@/auth/useAuth";
 import { Button } from "@/components/ui/button";
 import { DemoGuide } from "@/components/DemoGuide";
+import { BoardingFrame } from "@/components/onboarding/BoardingFrame";
 import { RecordPhase } from "@/components/onboarding/RecordPhase";
 import { TermSection } from "@/components/onboarding/TermSection";
 import { PROFILE_STEPS, RECORD_STEPS, SCAN_STEPS, TRANSCRIPT_STEPS } from "@/data/guideSteps";
@@ -194,15 +195,13 @@ export function OnboardingPage() {
   /* ---------------- Phase 1: profile form ---------------- */
   if (phase === "profile") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas px-6 py-12">
-        <div className="w-full max-w-[640px] rounded-[10px] border border-hairline bg-surface p-8">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff4ff] px-2.5 py-1 text-[12px] font-semibold text-[#2563eb]">
-            <span className="size-1.5 rounded-full bg-[#2563eb]" />
-            First session
-          </span>
+      <>
+      <BoardingFrame step={0} lede="Your transcript is your ticket to ride. First, tell Streetcar where you are headed.">
+        <div>
+          <span className="text-[12px] font-bold tracking-[0.14em] text-muted-ink uppercase">Step one</span>
 
           <div data-tour="profile">
-            <h1 className="mt-2.5 text-[22px] font-bold tracking-[-0.02em] text-ink">
+            <h1 className="mt-2 text-[30px] leading-none font-black tracking-[-0.035em] text-ink sm:text-[38px]">
               Load your student profile
             </h1>
             <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted-ink">
@@ -303,15 +302,17 @@ export function OnboardingPage() {
             </div>
           </form>
         </div>
-        <DemoGuide key="profile" steps={PROFILE_STEPS} intro />
-      </div>
+      </BoardingFrame>
+      <DemoGuide key="profile" steps={PROFILE_STEPS} intro />
+      </>
     );
   }
 
   /* ---------------- Phase 2: the unofficial transcript, uploaded, checked and saved ---------------- */
   if (phase === "record") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas px-6 py-12">
+      <>
+      <BoardingFrame step={1} lede="Your transcript is your ticket to ride. It tells Streetcar the courses you have taken, so you never type them in.">
         <RecordPhase
           onSaved={(saved, printed) => {
             // In term order, so each term's rows stream in together under its heading.
@@ -320,8 +321,9 @@ export function OnboardingPage() {
             setPhase("transcript");
           }}
         />
-        <DemoGuide key="record" steps={RECORD_STEPS} />
-      </div>
+      </BoardingFrame>
+      <DemoGuide key="record" steps={RECORD_STEPS} />
+      </>
     );
   }
 

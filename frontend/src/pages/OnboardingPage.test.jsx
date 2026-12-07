@@ -120,7 +120,7 @@ describe("OnboardingPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next: upload your transcript" }));
 
     // Assert
-    expect(screen.getByRole("heading", { name: "Upload your unofficial transcript" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Show us your ticket." })).toBeInTheDocument();
     expect(screen.getByLabelText("Choose your transcript PDF")).toBeDisabled();
     expect(readTranscript).not.toHaveBeenCalled();
   });
