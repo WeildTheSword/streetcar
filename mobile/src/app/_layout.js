@@ -1,5 +1,6 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { ConnectionNotice } from "../components/ConnectionNotice";
 import { SessionProvider } from "../lib/session";
 import { colors } from "../theme";
 
@@ -20,6 +21,7 @@ export default function RootLayout() {
         <Stack.Screen name="create-account" />
         <Stack.Screen name="sign-in" />
         <Stack.Screen name="welcome" />
+        <Stack.Screen name="onboarding" options={{ animation: "fade", gestureEnabled: false }} />
         <Stack.Screen name="student" />
         <Stack.Screen name="advisor" />
         <Stack.Screen
@@ -33,6 +35,7 @@ export default function RootLayout() {
           }}
         />
       </Stack>
+      <ConnectionNotice />
     </SessionProvider>
   );
 }

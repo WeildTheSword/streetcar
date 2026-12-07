@@ -1,7 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
-import * as SecureStore from "expo-secure-store";
 import { router } from "expo-router";
-import { STUDENT, backToRealTimers, json, mockApi, renderApp } from "../testing/renderApp";
+import { STUDENT, backToRealTimers, bodiesSent, json, mockApi, renderApp } from "../testing/renderApp";
 
 const CATALOG = [
   {
@@ -18,15 +17,11 @@ const CATALOG = [
   },
   { code: "CMPS 1500", title: "Intro to Computer Science", credits: 4, creditsText: "4", description: "Programming.", term: "Fall 2026", sections: [] },
 ];
-const KEY = "streetcar.schedule.morgan";
+const SAVE_ERROR = "Could not save that. Check your connection and try again.";
 
 describe("the course catalogue", () => {
   afterEach(async () => {
     await backToRealTimers();
-  });
-
-  afterEach(async () => {
-    await SecureStore.deleteItemAsync(KEY);
   });
 
   test("lists the courses and sections that GET /catalog returns", async () => {
@@ -82,9 +77,17 @@ describe("the course catalogue", () => {
     expect(await screen.findByText("No courses match that search.", {}, { timeout: 3000 })).toBeOnTheScreen();
   });
 
-  test("hearting a section puts it on the planner with its time", async () => {
+  test("hearting a section sends it to the server and puts it on the planner with its time", async () => {
     // Arrange
-    mockApi({ "GET /catalog?q=&limit=50": json(CATALOG) });
+    const saved = [];
+    const fetchMock = mockApi({
+      "GET /catalog?q=&limit=50": json(CATALOG),
+      "GET /me/schedule": () => json(saved),
+      "POST /me/schedule": (init) => {
+        saved.push(JSON.parse(init.body));
+        return json(JSON.parse(init.body), 201);
+      },
+    });
     await renderApp({ session: STUDENT, url: "/student/courses" });
     const heart = await screen.findByRole("togglebutton", { name: "Save FINE 4170 section 01 to your schedule" });
 
@@ -94,9 +97,46 @@ describe("the course catalogue", () => {
 
     // Assert
     expect(await screen.findByLabelText("FINE 4170, Monday, 3:30 pm to 4:45 pm")).toBeOnTheScreen();
-    expect(JSON.parse(await SecureStore.getItemAsync(KEY))).toEqual([
-      expect.objectContaining({ code: "FINE 4170", section: "01", crn: "12345", meeting: "MW 3:30-4:45 pm" }),
+    expect(bodiesSent(fetchMock, "POST", "/me/schedule")).toEqual([
+      expect.objectContaining({ code: "FINE 4170", section: "01", crn: "12345", meeting: "MW 3:30-4:45 pm", credits: 3 }),
     ]);
+  });
+
+  test("a heart the server refuses is undone, and the screen says it could not save", async () => {
+    // Arrange
+    mockApi({
+      "GET /catalog?q=&limit=50": json(CATALOG),
+      "GET /me/schedule": json([]),
+      "POST /me/schedule": json({ message: "No" }, 500),
+    });
+    await renderApp({ session: STUDENT, url: "/student/courses" });
+    const heart = await screen.findByRole("togglebutton", { name: "Save FINE 4170 section 01 to your schedule" });
+
+    // Act
+    await fireEvent.press(heart);
+
+    // Assert
+    expect(await screen.findByText(SAVE_ERROR)).toBeOnTheScreen();
+    expect(screen.getByRole("togglebutton", { name: "Save FINE 4170 section 01 to your schedule" }).props.accessibilityState).toEqual({ checked: false });
+  });
+
+  test("a section the server already holds shows as hearted, and a second press removes it", async () => {
+    // Arrange
+    const fetchMock = mockApi({
+      "GET /catalog?q=&limit=50": json(CATALOG),
+      "GET /me/schedule": json([{ code: "FINE 4170", title: "Financial Modeling", credits: 3, instructor: "C. Edward Fee", meeting: "MW 3:30-4:45 pm", section: "01", crn: "12345", rating: null }]),
+      "DELETE /me/schedule/12345": json(null, 204),
+    });
+    await renderApp({ session: STUDENT, url: "/student/courses" });
+    const heart = await screen.findByRole("togglebutton", { name: "Save FINE 4170 section 01 to your schedule" });
+    await waitFor(() => expect(screen.getByRole("togglebutton", { name: "Save FINE 4170 section 01 to your schedule" }).props.accessibilityState).toEqual({ checked: true }));
+
+    // Act
+    await fireEvent.press(heart);
+
+    // Assert
+    expect(screen.getByRole("togglebutton", { name: "Save FINE 4170 section 01 to your schedule" }).props.accessibilityState).toEqual({ checked: false });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("http://api.test/me/schedule/12345", expect.objectContaining({ method: "DELETE" })));
   });
 
   test("a server without /catalog falls back to the plain course list and says so", async () => {

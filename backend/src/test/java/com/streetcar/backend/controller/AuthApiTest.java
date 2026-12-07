@@ -18,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -54,6 +55,9 @@ class AuthApiTest {
     private MockMvc mvc;
 
     @Autowired
+    private JdbcTemplate jdbc;
+
+    @Autowired
     private UserRepository users;
 
     @Autowired
@@ -69,6 +73,7 @@ class AuthApiTest {
     // so start from no accounts and put the demo ones back.
     @BeforeEach
     void keepOnlyTheDemoAccounts() {
+        jdbc.update("DELETE FROM advisor_emails WHERE email <> 'bill.hudlow@tulane.edu'");
         submissions.deleteAll();
         users.deleteAll();
         auth.ensureDemoAccounts();
@@ -93,9 +98,24 @@ class AuthApiTest {
     }
 
     @Test
+    void signUpAskingToBeAnAdvisorWithAnUnreservedEmailMakesAStudent() throws Exception {
+        // Arrange
+        supabaseKnows("dana@tulane.edu", "s3cret");
+
+        // Act
+        postJson("/auth/signup", "{\"name\":\"Dana Roy\",\"email\":\"dana@tulane.edu\",\"password\":\"s3cret\",\"role\":\"ADVISOR\"}")
+                .andExpect(status().isOk())
+
+        // Assert
+                .andExpect(jsonPath("$.role").value("STUDENT"));
+        assertEquals("STUDENT", users.findByEmail("dana@tulane.edu").orElseThrow().getRole());
+    }
+
+    @Test
     void signUpThenLoginReturnsATokenEveryEndpointAccepts() throws Exception {
         // Arrange
         UUID id = supabaseKnows("cher@tulane.edu", "s3cret");
+        jdbc.update("INSERT INTO advisor_emails (email) VALUES ('cher@tulane.edu')");
         postJson("/auth/signup", "{\"name\":\"Cher Vail\",\"email\":\"cher@tulane.edu\",\"password\":\"s3cret\",\"role\":\"ADVISOR\"}")
                 .andExpect(status().isOk());
 

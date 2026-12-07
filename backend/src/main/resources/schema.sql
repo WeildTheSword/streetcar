@@ -153,6 +153,49 @@ ALTER TABLE catalog_sections ADD COLUMN IF NOT EXISTS rmp_would_take_again INT;
 ALTER TABLE catalog_sections ADD COLUMN IF NOT EXISTS rmp_id BIGINT;
 CREATE INDEX IF NOT EXISTS catalog_sections_course_id_idx ON catalog_sections (course_id);
 
+-- The emails reserved for advisors. Signing up with one of these makes an
+-- advisor account; any other email makes a student. Nobody picks the role. Add
+-- a career-center email here (lower case) before that person signs up.
+CREATE TABLE IF NOT EXISTS advisor_emails (
+    email VARCHAR(320) PRIMARY KEY,
+    added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+INSERT INTO advisor_emails (email)
+SELECT 'bill.hudlow@tulane.edu'
+WHERE NOT EXISTS (SELECT 1 FROM advisor_emails WHERE email = 'bill.hudlow@tulane.edu');
+
+-- The courses and sections a student has hearted onto their schedule, oldest
+-- first by id. entry_key is the section's crn when it has one, else the course
+-- code, so a student holds a given section (or course) once. The rating_*
+-- columns are the instructor's RateMyProfessors figures, null when unmatched.
+CREATE TABLE IF NOT EXISTS saved_courses (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    entry_key VARCHAR(40) NOT NULL,
+    code VARCHAR(20) NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    credits NUMERIC(5,2),
+    instructor VARCHAR(300),
+    meeting VARCHAR(200),
+    section VARCHAR(10),
+    crn VARCHAR(20),
+    rating_score NUMERIC(3,1),
+    rating_count INT,
+    rating_difficulty NUMERIC(3,1),
+    rating_would_take_again INT,
+    rating_url VARCHAR(300),
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    CONSTRAINT saved_courses_user_entry_key UNIQUE (user_id, entry_key)
+);
+
+-- The role and the company a student is aiming for, one row per student.
+CREATE TABLE IF NOT EXISTS student_goals (
+    user_id BIGINT PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+    target_role VARCHAR(200) NOT NULL,
+    target_company VARCHAR(200) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL
+);
+
 -- Courses a student has taken, read from their degree audit and confirmed by them.
 -- Past courses are often not in the current catalogue, so there is no foreign key to it.
 CREATE TABLE IF NOT EXISTS completed_courses (

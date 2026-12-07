@@ -87,4 +87,45 @@ export const api = {
   completedCourses: () => request("/me/completed-courses"),
   saveCompletedCourses: (list) => request("/me/completed-courses", { method: "PUT", body: list }),
   deleteSubmission: (id) => request(`/submissions/${id}`, { method: "DELETE" }),
+
+  /* sign-up, onboarding and the demo, as frontend/src/services/api.js */
+  /* no role: the API makes an advisor only for an email on its reserved list */
+  signUp: ({ name, email, password }) =>
+    request("/auth/signup", { method: "POST", body: { name: name.trim(), email: email.trim(), password } }),
+  completeFingerprint: (id) => request(`/students/${id}/fingerprint`, { method: "POST" }),
+  resetDemo: () => request("/auth/reset", { method: "POST" }),
+  account: () => request("/account"),
+
+  /* the signed-in student, as frontend/src/services/studentService.js */
+  summary: () => request("/me/summary"),
+  myAppointments: () => request("/me/appointments"),
+  myAlumni: () => request("/me/alumni"),
+  startConversation: (alumId, message) =>
+    request(`/me/alumni/${alumId}/conversations`, { method: "POST", body: { message } }),
+  applications: () => request("/me/applications"),
+  createApplication: (application) => request("/me/applications", { method: "POST", body: application }),
+  updateApplication: (id, application) => request(`/me/applications/${id}`, { method: "PUT", body: application }),
+  deleteApplication: (id) => request(`/me/applications/${id}`, { method: "DELETE" }),
+  resume: () => request("/me/resume"),
+  saveResume: (resume) => request("/me/resume", { method: "PUT", body: resume }),
+  /* the hearted schedule: one entry added or removed at a time, so two tabs never overwrite each other */
+  schedule: () => request("/me/schedule"),
+  saveToSchedule: (entry) => request("/me/schedule", { method: "POST", body: entry }),
+  removeFromSchedule: (entryKey) => request(`/me/schedule/${encodeURIComponent(entryKey)}`, { method: "DELETE" }),
+  /* null (204) until the student chooses a goal */
+  goal: () => request("/me/goal"),
+  saveGoal: (goal) => request("/me/goal", { method: "PUT", body: goal }),
+
+  /* the signed-in advisor, as frontend/src/services/advisorService.js */
+  advisorStudents: () => request("/advisor/students"),
+  advisorStudent: (id) => request(`/advisor/students/${id}`),
+  advisorAppointments: () => request("/advisor/appointments"),
+  createAppointment: (appointment) => request("/advisor/appointments", { method: "POST", body: appointment }),
+  cancelAppointment: (id) => request(`/advisor/appointments/${id}`, { method: "DELETE" }),
+  advisorAlumni: () => request("/advisor/alumni"),
+  hiringTrends: () => request("/advisor/insights/hiring"),
+  performance: () => request("/advisor/insights/performance"),
+  outcomes: () => request("/advisor/insights/outcomes"),
+  studentReports: () => request("/advisor/reports/students"),
+  logs: () => request("/advisor/logs"),
 };

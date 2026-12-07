@@ -44,7 +44,8 @@ describe("the welcome screen at /start", () => {
 
     // Assert
     expect(await screen.findByRole("header", { name: "Create your account" })).toBeOnTheScreen();
-    expect(screen.queryByPlaceholderText("Password")).not.toBeOnTheScreen();
+    expect(screen.getByPlaceholderText("you@tulane.edu")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeOnTheScreen();
     expect(screen).toHavePathname("/create-account");
   });
 

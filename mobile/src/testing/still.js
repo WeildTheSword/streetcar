@@ -7,9 +7,10 @@ beforeEach(() => {
   jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
 });
 
-/* the saved-courses list is shared in memory across the app; start each test from the store */
+/* the saved courses and the goal are shared in memory across the app; start each test from the server */
 beforeEach(() => {
   require("../lib/useSchedule").forgetSchedules();
+  require("../lib/useGoal").forgetGoals();
 });
 
 /* so is the list of past courses read from the degree audit */

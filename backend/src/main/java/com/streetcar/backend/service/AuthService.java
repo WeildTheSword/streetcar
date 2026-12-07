@@ -9,6 +9,7 @@ import com.streetcar.backend.model.SessionInfo;
 import com.streetcar.backend.model.SignupRequest;
 import com.streetcar.backend.model.SupabaseSession;
 import com.streetcar.backend.model.User;
+import com.streetcar.backend.repository.AdvisorAllowlist;
 import com.streetcar.backend.repository.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -31,6 +32,7 @@ public class AuthService {
     private static final int MAX_NAME = 120;
     private static final int MAX_EMAIL = 255;
 
+    private final AdvisorAllowlist advisors;
     private final UserRepository users;
     private final SupabaseAuthClient supabase;
     private final SupabaseUserService accounts;
@@ -39,8 +41,10 @@ public class AuthService {
     private final DemoSessionState session;
 
     public AuthService(UserRepository users, SupabaseAuthClient supabase, SupabaseUserService accounts,
-                       PasswordEncoder passwords, DemoFixtures fixtures, DemoSessionState session) {
+                       PasswordEncoder passwords, DemoFixtures fixtures, DemoSessionState session,
+                       AdvisorAllowlist advisors) {
         this.users = users;
+        this.advisors = advisors;
         this.supabase = supabase;
         this.accounts = accounts;
         this.passwords = passwords;
@@ -66,7 +70,8 @@ public class AuthService {
         if (users.existsByEmail(email)) {
             return Optional.empty();
         }
-        AccountRole role = AccountRole.fromRequest(request.role());
+        // Nobody chooses to be an advisor: an email on the advisor list makes one, any other a student.
+        AccountRole role = advisors.allows(email) ? AccountRole.ADVISOR : AccountRole.STUDENT;
         SupabaseSession created;
         User user;
         try {
@@ -142,8 +147,7 @@ public class AuthService {
         return request != null
             && !isBlank(request.name())
             && !isBlank(request.email())
-            && !isBlank(request.password())
-            && !isBlank(request.role());
+            && !isBlank(request.password());
     }
 
     private static String normalize(String email) {

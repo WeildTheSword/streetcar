@@ -12,6 +12,8 @@ import com.streetcar.backend.repository.AppointmentRepository;
 import com.streetcar.backend.repository.ConversationRepository;
 import com.streetcar.backend.repository.JobApplicationRepository;
 import com.streetcar.backend.repository.ResumeRepository;
+import com.streetcar.backend.repository.SavedCourseRepository;
+import com.streetcar.backend.repository.StudentGoalRepository;
 import com.streetcar.backend.repository.StudentProfileRepository;
 import com.streetcar.backend.repository.SubmissionRepository;
 import com.streetcar.backend.repository.UserRepository;
@@ -64,6 +66,10 @@ class StudentWorkspaceApiTest {
     private JobApplicationRepository applications;
     @Autowired
     private ResumeRepository resumes;
+    @Autowired
+    private SavedCourseRepository savedCourses;
+    @Autowired
+    private StudentGoalRepository studentGoals;
 
     private MockMvc mvc;
     private long chrisId;
@@ -77,6 +83,8 @@ class StudentWorkspaceApiTest {
 
     @BeforeEach
     void seedTwoStudentsAnAdvisorAndTwoAlumni() {
+        savedCourses.deleteAll();
+        studentGoals.deleteAll();
         resumes.deleteAll();
         applications.deleteAll();
         conversations.deleteAll();
@@ -359,5 +367,125 @@ class StudentWorkspaceApiTest {
         mvc.perform(get("/me/appointments")).andExpect(status().isUnauthorized());
         mvc.perform(get("/me/applications")).andExpect(status().isUnauthorized());
         mvc.perform(get("/me/resume")).andExpect(status().isUnauthorized());
+    }
+
+    private static final String SECTION = "{\"code\":\"FINE 4170\",\"title\":\"Corporate Finance\",\"credits\":3,"
+            + "\"instructor\":\"Dr. Roux\",\"meeting\":\"MW 3:30-4:45 pm\",\"section\":\"01\",\"crn\":\"12345\","
+            + "\"rating\":{\"score\":4.5,\"count\":12,\"difficulty\":3,\"wouldTakeAgain\":80,"
+            + "\"url\":\"https://www.ratemyprofessors.com/professor/2212280\"}}";
+    private static final String COURSE = "{\"code\":\"ECON 3000\",\"title\":\"Intermediate Micro\",\"credits\":null,"
+            + "\"instructor\":null,\"meeting\":null,\"section\":null,\"crn\":null,\"rating\":null}";
+
+    @Test
+    void theScheduleHoldsWhatTheStudentHeartedOldestFirstAndRemovesItByKey() throws Exception {
+        // Act and Assert: empty, then two entries
+        mvc.perform(get("/me/schedule").header(HttpHeaders.AUTHORIZATION, chris))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+        mvc.perform(post("/me/schedule").header(HttpHeaders.AUTHORIZATION, chris)
+                        .contentType(MediaType.APPLICATION_JSON).content(SECTION))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.code").value("FINE 4170"))
+                .andExpect(jsonPath("$.rating.score").value(4.5));
+        mvc.perform(post("/me/schedule").header(HttpHeaders.AUTHORIZATION, chris)
+                        .contentType(MediaType.APPLICATION_JSON).content(COURSE))
+                .andExpect(status().isCreated());
+        mvc.perform(get("/me/schedule").header(HttpHeaders.AUTHORIZATION, chris))
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].crn").value("12345"))
+                .andExpect(jsonPath("$[0].instructor").value("Dr. Roux"))
+                .andExpect(jsonPath("$[0].rating.url").value("https://www.ratemyprofessors.com/professor/2212280"))
+                .andExpect(jsonPath("$[1].code").value("ECON 3000"))
+                .andExpect(jsonPath("$[1].rating").value(nullValue()));
+
+        // Act and Assert: a course is removed by its code, a section by its crn
+        mvc.perform(delete("/me/schedule/{key}", "ECON 3000").header(HttpHeaders.AUTHORIZATION, chris))
+                .andExpect(status().isNoContent());
+        mvc.perform(delete("/me/schedule/{key}", "ECON 3000").header(HttpHeaders.AUTHORIZATION, chris))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/me/schedule").header(HttpHeaders.AUTHORIZATION, chris))
+                .andExpect(jsonPath("$", hasSize(1)));
+        mvc.perform(delete("/me/schedule/12345").header(HttpHeaders.AUTHORIZATION, chris))
+                .andExpect(status().isNoContent());
+        assertEquals(0, savedCourses.count());
+    }
+
+    @Test
+    void savingTheSameSectionTwiceKeepsOneRowAndEachStudentSeesOnlyTheirOwn() throws Exception {
+        // Arrange
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(post("/me/schedule").header(HttpHeaders.AUTHORIZATION, chris)
+                            .contentType(MediaType.APPLICATION_JSON).content(SECTION))
+                    .andExpect(status().isCreated());
+        }
+
+        // Act and Assert
+        assertEquals(1, savedCourses.count());
+        mvc.perform(get("/me/schedule").header(HttpHeaders.AUTHORIZATION, alex))
+                .andExpect(jsonPath("$", hasSize(0)));
+        mvc.perform(delete("/me/schedule/12345").header(HttpHeaders.AUTHORIZATION, alex))
+                .andExpect(status().isNoContent());
+        assertEquals(1, savedCourses.count());
+    }
+
+    @Test
+    void aScheduleEntryWithABadCodeOrRatingIsRefused() throws Exception {
+        // Act and Assert
+        mvc.perform(post("/me/schedule").header(HttpHeaders.AUTHORIZATION, chris)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"finance\",\"title\":\"Corporate Finance\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("That is not a course code."));
+        mvc.perform(post("/me/schedule").header(HttpHeaders.AUTHORIZATION, chris)
+                        .contentType(MediaType.APPLICATION_JSON).content("not json"))
+                .andExpect(status().isBadRequest());
+        assertEquals(0, savedCourses.count());
+    }
+
+    @Test
+    void aGoalIsAbsentThenSavedThenReplaced() throws Exception {
+        // Act and Assert: none before the first save
+        mvc.perform(get("/me/goal").header(HttpHeaders.AUTHORIZATION, chris))
+                .andExpect(status().isNoContent());
+
+        // Act and Assert: saved, then saved again over the same row
+        mvc.perform(put("/me/goal").header(HttpHeaders.AUTHORIZATION, chris)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"targetRole\":\"Equity Research\",\"targetCompany\":\"Evercore\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.targetRole").value("Equity Research"));
+        mvc.perform(put("/me/goal").header(HttpHeaders.AUTHORIZATION, chris)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"targetRole\":\"Investment Banking Analyst\",\"targetCompany\":\"Moelis\"}"))
+                .andExpect(status().isOk());
+        assertEquals(1, studentGoals.count());
+        mvc.perform(get("/me/goal").header(HttpHeaders.AUTHORIZATION, chris))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.targetRole").value("Investment Banking Analyst"))
+                .andExpect(jsonPath("$.targetCompany").value("Moelis"));
+        mvc.perform(get("/me/goal").header(HttpHeaders.AUTHORIZATION, alex))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void aGoalNeedsARoleAndACompany() throws Exception {
+        // Act and Assert
+        mvc.perform(put("/me/goal").header(HttpHeaders.AUTHORIZATION, chris)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"targetRole\":\"Analyst\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Target company is required."));
+    }
+
+    @Test
+    void anAdvisorOrAlumIsRefusedTheScheduleAndGoal() throws Exception {
+        // Act and Assert
+        mvc.perform(get("/me/schedule").header(HttpHeaders.AUTHORIZATION, advisor)).andExpect(status().isForbidden());
+        mvc.perform(post("/me/schedule").header(HttpHeaders.AUTHORIZATION, alum)
+                        .contentType(MediaType.APPLICATION_JSON).content(SECTION))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/me/goal").header(HttpHeaders.AUTHORIZATION, advisor)).andExpect(status().isForbidden());
+        mvc.perform(get("/me/schedule")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/me/goal")).andExpect(status().isUnauthorized());
+        assertEquals(0, savedCourses.count());
     }
 }

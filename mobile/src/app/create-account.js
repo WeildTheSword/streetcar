@@ -1,23 +1,39 @@
-import { StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Redirect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BackButton } from "../components/BackButton";
 import { FrozenCrowd } from "../components/crowd/FrozenCrowd";
 import { FrozenFrame } from "../components/crowd/FrozenFrame";
 import { SOCIAL, SocialButtons } from "../components/SocialButtons";
-import { ErrorText } from "../components/ui";
+import { Rise } from "../components/motion";
+import { Button, ErrorText, Field } from "../components/ui";
 import { useSession } from "../lib/session";
 import { useSignInActions } from "../lib/useSignInActions";
 import { colors } from "../theme";
 
-/** Making an account, from the welcome's "Get started". There is no form:
- *  the first sign-in with Apple or Google makes the account (the API
- *  adds a student the first time it sees one). Dressed like the log-in
+/** Making an account, from the welcome's "Get started": with email, in two
+ *  steps (name and email, then Continue to a password), or in one tap with
+ *  Apple or Google (the API adds a student the first time it sees one).
+ *  Nobody picks a role: the API makes an advisor account only for an email on
+ *  its reserved advisor list, and a student account for any other.
+ *  When the email must be confirmed first, the API's message is shown and
+ *  nobody is signed in yet. Dressed like the log-in
  *  screen: the welcome's frozen frame at the top, the ways in as one
  *  card, people standing frozen around it. */
 export default function CreateAccount() {
   const { session } = useSession();
-  const { error, busy, pending, withProvider } = useSignInActions();
+  const { error, notice, busy, pending, withProvider, withSignUp } = useSignInActions();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  /* step one is the name and email; Continue opens the password */
+  const [step, setStep] = useState("details");
+  const detailsReady = name.trim() !== "" && EMAIL.test(email.trim());
+  const passwordReady = password !== "" && confirm !== "";
+  const next = () => detailsReady && setStep("password");
+  const submit = () => passwordReady && withSignUp({ name, email, password, confirm });
 
   if (session) return <Redirect href="/" />;
 
@@ -32,28 +48,78 @@ export default function CreateAccount() {
         {/* the same width as Back, so the streetcar sits in the middle */}
         <View style={{ width: 52 }} />
       </View>
-      {/* the card sits in the middle of the room above the people */}
-      <View style={styles.content}>
-        <Text accessibilityRole="header" style={styles.title}>
-          Create your account
-        </Text>
-        <Text style={styles.sub}>
-          {SOCIAL.length > 0
-            ? "Use your Tulane Google account or your Apple ID. It takes one tap."
-            : "Making an account is not open in this build yet. Try a demo from the welcome screen."}
-        </Text>
-        <View style={styles.card}>
-          <SocialButtons busy={busy} pending={pending} onPress={withProvider} />
-          <ErrorText>{error}</ErrorText>
-        </View>
-      </View>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        {/* the card sits in the middle of the room above the people */}
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <Text accessibilityRole="header" style={styles.title}>
+            Create your account
+          </Text>
+          <Text style={styles.sub}>
+            {SOCIAL.length > 0
+              ? "Use your Tulane Google account or your Apple ID, or sign up with your email."
+              : "Sign up with your email."}
+          </Text>
+          <View style={styles.card}>
+            <SocialButtons busy={busy} pending={pending} onPress={withProvider} />
+            {SOCIAL.length > 0 && (
+              <View style={styles.or} accessible={false}>
+                <View style={styles.rule} />
+                <Text style={styles.orText}>OR</Text>
+                <View style={styles.rule} />
+              </View>
+            )}
+            {step === "details" ? (
+              <>
+                <Field label="Name" value={name} onChangeText={setName} placeholder="Your full name" editable={!busy} autoComplete="name" textContentType="name" returnKeyType="next" />
+                <Field label="Email" value={email} onChangeText={setEmail} placeholder="you@tulane.edu" autoCapitalize="none" editable={!busy} autoComplete="email" keyboardType="email-address" textContentType="emailAddress" returnKeyType="next" onSubmitEditing={next} />
+              </>
+            ) : (
+              <>
+                <View style={styles.who}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.whoName} numberOfLines={1}>{name.trim()}</Text>
+                    <Text style={styles.whoEmail} numberOfLines={1}>{email.trim()}</Text>
+                  </View>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Edit name and email" disabled={busy} onPress={() => setStep("details")} hitSlop={8}>
+                    <Text style={styles.edit}>Edit</Text>
+                  </Pressable>
+                </View>
+                <Field label="Password" value={password} onChangeText={setPassword} placeholder="Password" secureTextEntry editable={!busy} textContentType="newPassword" />
+                <Field label="Confirm password" value={confirm} onChangeText={setConfirm} placeholder="Confirm password" secureTextEntry editable={!busy} textContentType="newPassword" onSubmitEditing={submit} />
+              </>
+            )}
+            <ErrorText>{error}</ErrorText>
+            {notice && <Text accessibilityRole="alert" style={styles.notice}>{notice}</Text>}
+            <Rise order={SOCIAL.length}>
+              {step === "details" ? (
+                <Button title="Continue" onPress={next} disabled={busy || !detailsReady} style={[styles.submit, !detailsReady && styles.waiting]} />
+              ) : (
+                <Button title="Create account" onPress={submit} busy={busy && pending === null} disabled={busy || !passwordReady} style={[styles.submit, !passwordReady && styles.waiting]} />
+              )}
+            </Rise>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
+/* enough of an address to send: something@something.something */
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 const styles = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 44, paddingHorizontal: 24, paddingTop: 4 },
-  content: { flex: 1, justifyContent: "center", paddingHorizontal: 24, paddingTop: 24, paddingBottom: 220 },
+  content: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 24, paddingTop: 24, paddingBottom: 140 },
+  or: { flexDirection: "row", alignItems: "center", gap: 10, marginVertical: 12 },
+  rule: { flex: 1, height: 1, backgroundColor: "#ecebee" },
+  orText: { fontSize: 12, color: colors.muted2, letterSpacing: 1 },
+  who: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 14, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: colors.canvas },
+  whoName: { fontSize: 15, fontWeight: "600", color: colors.ink },
+  whoEmail: { marginTop: 1, fontSize: 13, color: colors.muted },
+  edit: { fontSize: 14, fontWeight: "600", color: colors.burgundy },
+  waiting: { opacity: 0.35 },
+  notice: { marginBottom: 10, fontSize: 14, lineHeight: 20, color: colors.ink2 },
+  submit: { marginTop: 2, borderRadius: 12, paddingVertical: 14 },
   title: { fontSize: 30, fontWeight: "800", letterSpacing: -0.8, color: colors.ink },
   sub: { marginTop: 4, marginBottom: 14, fontSize: 15, lineHeight: 21, color: colors.muted },
   /* the same card as the log-in form's */

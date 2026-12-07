@@ -3,13 +3,14 @@ import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "rea
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { colors } from "../theme";
 import { FIRM_LOGOS } from "./firmLogos";
+import { SaveError } from "./SaveError";
 
 /* ══ GoalCard ════════════════════════════════════════════
    The first thing on the portal: the role and the company the student is
    aiming for, each a row to tap and change from a sheet of choices. */
 
-/** `goal` { role, company }; `roles` and `companies` the choices, by name. */
-export function GoalCard({ goal, roles, companies, onChange }) {
+/** `goal` { role, company }; `roles` and `companies` the choices, by name; `error` says a change could not be saved. */
+export function GoalCard({ goal, roles, companies, onChange, error }) {
   /* which sheet is open: "role", "company" or null */
   const [picking, setPicking] = useState(null);
   const choices = picking === "role" ? roles : companies;
@@ -20,6 +21,7 @@ export function GoalCard({ goal, roles, companies, onChange }) {
       <Row label="Target role" value={goal.role} onPress={() => setPicking("role")} />
       <View style={styles.rule} />
       <Row label="Target company" value={goal.company} logo={FIRM_LOGOS[goal.company]} onPress={() => setPicking("company")} />
+      <SaveError message={error} />
 
       <Modal visible={picking !== null} transparent animationType="slide" onRequestClose={() => setPicking(null)}>
         <Pressable style={styles.scrim} accessibilityLabel="Close" onPress={() => setPicking(null)} />

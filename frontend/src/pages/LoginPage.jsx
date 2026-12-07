@@ -70,7 +70,7 @@ const ROLE_COPY = {
     noun: "advisor",
     notThisRole: "Not an advisor?",
     signingIn: "Opening your console",
-    signingUp: "Setting up your console",
+    signInOnly: true,
   },
   ALUMNI: {
     label: "Alumni",
@@ -176,7 +176,8 @@ export function LoginPage() {
 
   function chooseRole(next) {
     setRole(next);
-    // Alumni accounts are created by the university, so their door opens on sign-in.
+    // Advisor and alumni accounts are not chosen at sign-up (advisors are reserved emails,
+    // alumni are made by the university), so their doors open on sign-in.
     if (ROLE_COPY[next].signInOnly) setMode("signin");
   }
 

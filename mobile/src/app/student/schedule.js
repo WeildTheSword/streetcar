@@ -4,6 +4,7 @@ import { Body, Button, Card, Eyebrow, Screen, Title, styles as ui } from "../../
 import { AuditImportSheet } from "../../components/audit/AuditImportSheet";
 import { PastCourses } from "../../components/audit/PastCourses";
 import { RmpLine } from "../../components/RmpLine";
+import { SaveError } from "../../components/SaveError";
 import { HeartButton } from "../../components/HeartButton";
 import { WeekGrid } from "../../components/WeekGrid";
 import { conflicts, parseMeeting } from "../../lib/meeting";
@@ -15,7 +16,7 @@ import { colors } from "../../theme";
 /** The weekly planner: the courses hearted on the portal, laid out Monday to Friday. */
 export default function StudentSchedule() {
   const { session } = useSession();
-  const [saved, toggle] = useSchedule(session.profileId);
+  const [saved, toggle, , saveError] = useSchedule(session.profileId);
   const past = useCompletedCourses(session.profileId);
   const [importing, setImporting] = useState(false);
 
@@ -31,6 +32,7 @@ export default function StudentSchedule() {
           Fall 2026
           {withCredits.length > 0 ? ` · ${total} credits` : ""}
         </Body>
+        <SaveError message={saveError} />
       </View>
 
       {past.status !== "loading" && past.courses.length === 0 && (

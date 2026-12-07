@@ -11,6 +11,7 @@ import {
 } from "../../components/ui";
 import { HeartButton } from "../../components/HeartButton";
 import { RmpLine } from "../../components/RmpLine";
+import { SaveError } from "../../components/SaveError";
 import { ApiError, api } from "../../lib/api";
 import { useCompletedCourses } from "../../lib/useCompletedCourses";
 import { useSchedule } from "../../lib/useSchedule";
@@ -49,7 +50,7 @@ export default function Courses() {
   const { session } = useSession();
   const [query, setQuery] = useState("");
   const [term, setTerm] = useState("");
-  const [, toggle, isSaved] = useSchedule(session.profileId);
+  const [, toggle, isSaved, saveError] = useSchedule(session.profileId);
   const { codes: completed } = useCompletedCourses(session.profileId);
 
   /* the search waits for a pause in typing */
@@ -93,6 +94,7 @@ export default function Courses() {
       <View>
         <Title>Course catalogue</Title>
         <Body muted>Fall 2026 · from tulanecourses.com</Body>
+        <SaveError message={saveError} />
       </View>
       <TextInput
         value={query}

@@ -1,5 +1,6 @@
 import { useCallback } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { router } from "expo-router";
 import { Effect } from "../../components/Effect";
 import { Body, Card, Eyebrow, Loadable, Screen, Title, styles as ui } from "../../components/ui";
 import { api } from "../../lib/api";
@@ -17,6 +18,16 @@ function Avatar({ initials }) {
     </View>
   );
 }
+
+/* the insight and record pages the console opens, in the advisor-records stack */
+const LINKS = [
+  { href: "/advisor-records/trends", title: "Hiring trends", detail: "Where students apply and alumni work" },
+  { href: "/advisor-records/performance", title: "Performance", detail: "Your advising load and reach" },
+  { href: "/advisor-records/outcomes", title: "Outcomes", detail: "How applications are converting" },
+  { href: "/advisor-records/reports", title: "Reports", detail: "Every student and their activity" },
+  { href: "/advisor-records/alumni", title: "Alumni database", detail: "Alumni accounts, searchable" },
+  { href: "/advisor-records/logs", title: "Logs", detail: "Recent activity across Streetcar" },
+];
 
 /** The advisor console: today's pre-brief, schedule, updates and alumni radar. */
 export default function AdvisorConsole() {
@@ -65,6 +76,50 @@ export default function AdvisorConsole() {
               </Effect>
             )}
 
+            {d.nextStudent?.conversations?.length > 0 && (
+              <Effect delay={STAGGER_MS}>
+                <Card>
+                  <Eyebrow>{d.nextStudent.name.split(" ")[0]} is talking to</Eyebrow>
+                  {d.nextStudent.conversations.map((c) => (
+                    <View key={c.name} style={[ui.row, { paddingVertical: 6 }]}>
+                      <Avatar initials={c.initials} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.itemTitle}>{c.name}</Text>
+                        <Body muted style={{ fontSize: 13 }}>{c.role}</Body>
+                      </View>
+                      <Text style={styles.meta}>{c.statusLabel}</Text>
+                    </View>
+                  ))}
+                </Card>
+              </Effect>
+            )}
+
+            {d.nextStudent?.firms?.[0] && (
+              <Effect delay={STAGGER_MS}>
+                <Card>
+                  <Eyebrow>{d.nextStudent.name.split(" ")[0]}&apos;s top firm pick</Eyebrow>
+                  <View style={ui.row}>
+                    <Text style={[styles.itemTitle, { flex: 1 }]}>{d.nextStudent.firms[0].name}</Text>
+                    <Text style={styles.match}>{d.nextStudent.matchPercent}% fit</Text>
+                  </View>
+                </Card>
+              </Effect>
+            )}
+
+            {d.nextStudent?.strategies?.length > 0 && (
+              <Effect delay={STAGGER_MS}>
+                <Card>
+                  <Eyebrow>Strategies for {d.nextStudent.name.split(" ")[0]}</Eyebrow>
+                  {d.nextStudent.strategies.map((st) => (
+                    <View key={st.number} style={[ui.row, { paddingVertical: 4, alignItems: "flex-start" }]}>
+                      <Text style={styles.meta}>{st.number}</Text>
+                      <Text style={[styles.itemTitle, { flex: 1 }]}>{st.text}</Text>
+                    </View>
+                  ))}
+                </Card>
+              </Effect>
+            )}
+
             <Effect delay={2 * STAGGER_MS}>
             <Card>
               <Eyebrow>Today&apos;s schedule</Eyebrow>
@@ -100,6 +155,21 @@ export default function AdvisorConsole() {
               </Card>
               </Effect>
             )}
+
+            <Effect delay={3 * STAGGER_MS}>
+              <Card>
+                <Eyebrow>Insights and records</Eyebrow>
+                {LINKS.map((l, i) => (
+                  <View key={l.href}>
+                    {i > 0 && <View style={ui.divider} />}
+                    <Pressable accessibilityRole="link" accessibilityLabel={l.title} onPress={() => router.push(l.href)}>
+                      <Text style={styles.itemTitle}>{l.title}</Text>
+                      <Body muted style={{ fontSize: 13 }}>{l.detail}</Body>
+                    </Pressable>
+                  </View>
+                ))}
+              </Card>
+            </Effect>
 
             {d.alumniRadar?.length > 0 && (
               <Effect delay={4 * STAGGER_MS}>

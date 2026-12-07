@@ -58,6 +58,29 @@ export function SessionProvider({ children }) {
     [save],
   );
 
+  // Makes an account by email. Supabase may want the address confirmed first:
+  // then the API answers 202 with a message and nobody is signed in yet, so
+  // the message comes back; a session signs the new person straight in and
+  // gives null.
+  const signUp = useCallback(
+    async (details) => {
+      const answer = await api.signUp(details);
+      if (answer?.token) {
+        await save(answer);
+        return null;
+      }
+      return answer?.message || "Check your email to confirm your account, then log in.";
+    },
+    [save],
+  );
+
+  // Changes part of the signed-in session, such as onboarded once the
+  // fingerprint is made.
+  const updateSession = useCallback(
+    (patch) => (session ? save({ ...session, ...patch }) : Promise.resolve()),
+    [session, save],
+  );
+
   // Opens "google" or "apple" through Supabase and waits for it to come back.
   // The redirect goes only to this call, never through the app's links, so
   // unlike the web there is no need for a marker proving the sign-in was
@@ -98,8 +121,8 @@ export function SessionProvider({ children }) {
   const signInWithGoogle = useCallback(() => signInWithProvider("google"), [signInWithProvider]);
 
   const value = useMemo(
-    () => ({ session, restoring, signIn, signInWithProvider, signInWithGoogle, signOut }),
-    [session, restoring, signIn, signInWithProvider, signInWithGoogle, signOut],
+    () => ({ session, restoring, signIn, signUp, updateSession, signInWithProvider, signInWithGoogle, signOut }),
+    [session, restoring, signIn, signUp, updateSession, signInWithProvider, signInWithGoogle, signOut],
   );
   return createElement(SessionContext.Provider, { value }, children);
 }

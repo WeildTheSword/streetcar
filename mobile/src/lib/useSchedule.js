@@ -1,67 +1,180 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import * as SecureStore from "expo-secure-store";
+import { ApiError, api } from "./api";
 
-/* The courses and sections a student has hearted onto their schedule, kept on
-   this phone under their profile as a JSON array of entries
-   {code, title, credits, instructor, meeting, section, crn}. An entry is keyed
-   by its crn when it has one (a section), else by its course code. Anything
-   else in the stored array (an older list of bare codes) is dropped. The API has no
-   endpoint for it, so it stays on this phone and does not follow them to
-   another device.
-   The portal and the schedule tab both stay mounted, so every user of the
-   hook shares one list per profile: a heart on one shows on the other. */
+/* The courses and sections a student has hearted onto their schedule, kept in
+   the database through the API (GET, POST and DELETE /me/schedule), so they
+   follow the student to another device. An entry is
+   {code, title, credits, instructor, meeting, section, crn, rating} and is
+   keyed by its crn when it has one (a section), else by its course code.
+
+   The portal, the schedule tab and the courses tab all stay mounted, so every
+   user of the hook shares one list per profile: a heart on one shows on the
+   others. A heart is applied at once and sent in the background; if the server
+   refuses or cannot be reached it is undone and `error` says so.
+
+   Before the API held the list, it lived on this phone in SecureStore. The
+   first time the list loads, anything still there that the server does not have
+   is uploaded and the stored copy is deleted. */
 const key = (profileId) => `streetcar.schedule.${profileId}`;
+
+/** What the hook says when a heart could not be saved. */
+export const SAVE_ERROR = "Could not save that. Check your connection and try again.";
 
 /** What an entry is saved under: its crn when it has one, else its course code. */
 export const entryKey = (entry) => (entry.crn != null && entry.crn !== "" ? String(entry.crn) : entry.code);
 
 const isEntry = (e) => e !== null && typeof e === "object" && typeof e.code === "string";
 
-/* per profile: the entries, once read, and who to tell when they change */
-const lists = new Map();
+const MAX_ENTRIES = 60;
+const EMPTY = Object.freeze({ entries: [], loaded: false, error: null });
+
+/* per profile: what the hook shows (replaced, never edited, so React sees a change), who to tell,
+   whether a read is under way, and how many hearts are still on their way to the server */
+const states = new Map();
 const listeners = new Map();
+const reading = new Set();
+const pending = new Map();
+/* per profile, how many hearts or changes have been made: a read that began before one is out of date */
+const changes = new Map();
+/* bumped by forgetSchedules, so work still in flight from before it cannot write into what follows */
+let epoch = 0;
 
-const tell = (profileId) => listeners.get(profileId)?.forEach((fn) => fn(lists.get(profileId)));
+const read = (profileId) => states.get(profileId) ?? EMPTY;
 
-/** [entries, toggle, isSaved] for `profileId`: entries is the saved list; toggle(entry) adds or
- *  removes it by its key; isSaved(codeOrCrn) says whether that key is on the list. */
+function write(profileId, patch) {
+  states.set(profileId, { ...read(profileId), ...patch });
+  listeners.get(profileId)?.forEach((fn) => fn());
+}
+
+/** The entry as the API takes it: only its own fields, and a rating of null when it has none. */
+const upload = (e) => ({
+  code: e.code,
+  title: e.title,
+  credits: e.credits ?? null,
+  instructor: e.instructor ?? null,
+  meeting: e.meeting ?? null,
+  section: e.section ?? null,
+  crn: e.crn ?? null,
+  rating: e.rating ?? null,
+});
+
+/** Sends what an older version kept on this phone and the server lacks, then deletes the stored copy.
+ *  The copy stays if the server could not be reached, to try again next time; an entry the server
+ *  refuses outright (it is not a valid course) is dropped. */
+async function migrate(profileId, onServer, era) {
+  const raw = await SecureStore.getItemAsync(key(profileId)).catch(() => null);
+  if (!raw || era !== epoch) return;
+  let kept;
+  try {
+    kept = JSON.parse(raw);
+  } catch {
+    kept = [];
+  }
+  const have = new Set(onServer.map(entryKey));
+  const todo = (Array.isArray(kept) ? kept : [])
+    .filter(isEntry)
+    .filter((e) => !have.has(entryKey(e)))
+    .slice(0, Math.max(0, MAX_ENTRIES - onServer.length));
+  let complete = true;
+  for (const e of todo) {
+    try {
+      const saved = await api.saveToSchedule(upload(e));
+      if (era !== epoch) return;
+      const now = read(profileId).entries;
+      if (!now.some((x) => entryKey(x) === entryKey(saved))) write(profileId, { entries: [...now, saved] });
+    } catch (error) {
+      if (!(error instanceof ApiError && error.status === 400)) {
+        complete = false;
+        break;
+      }
+    }
+  }
+  if (complete && era === epoch) await SecureStore.deleteItemAsync(key(profileId)).catch(() => {});
+}
+
+/** Reads the list from the API once per profile, unless a heart is still on its way (it would be overwritten). */
+async function load(profileId) {
+  if (read(profileId).loaded || reading.has(profileId)) return;
+  const era = epoch;
+  const seen = changes.get(profileId) ?? 0;
+  let stale = false;
+  reading.add(profileId);
+  try {
+    const list = await api.schedule();
+    stale = (changes.get(profileId) ?? 0) !== seen;
+    if (era !== epoch || stale || pending.get(profileId)) return;
+    const onServer = Array.isArray(list) ? list.filter(isEntry) : [];
+    write(profileId, { entries: onServer, loaded: true });
+    await migrate(profileId, onServer, era);
+  } catch {
+    /* offline: the list stays as it is, and the next screen to mount tries again */
+  } finally {
+    if (era === epoch) reading.delete(profileId);
+    /* a heart landed while it was being read: read again once they have all been sent */
+    if (era === epoch && stale && !pending.get(profileId)) load(profileId);
+  }
+}
+
+/** Applies a heart at once, sends it, and undoes it if the server does not take it. */
+function change(profileId, entry) {
+  const k = entryKey(entry);
+  const { entries } = read(profileId);
+  const at = entries.findIndex((e) => entryKey(e) === k);
+  const adding = at < 0;
+  write(profileId, { entries: adding ? [...entries, entry] : entries.filter((e) => entryKey(e) !== k), error: null });
+  pending.set(profileId, (pending.get(profileId) ?? 0) + 1);
+  changes.set(profileId, (changes.get(profileId) ?? 0) + 1);
+  const era = epoch;
+
+  const send = adding ? api.saveToSchedule(upload(entry)) : api.removeFromSchedule(k);
+  send
+    .catch(() => {
+      if (era !== epoch) return;
+      const now = read(profileId).entries;
+      const undone = adding
+        ? now.filter((e) => entryKey(e) !== k)
+        : now.some((e) => entryKey(e) === k)
+          ? now
+          : [...now.slice(0, at), entry, ...now.slice(at)];
+      write(profileId, { entries: undone, error: SAVE_ERROR });
+    })
+    .finally(() => {
+      if (era !== epoch) return;
+      pending.set(profileId, pending.get(profileId) - 1);
+      if (!pending.get(profileId)) load(profileId);
+    });
+}
+
+/** [entries, toggle, isSaved, error] for `profileId`: entries is the saved list; toggle(entry) adds or
+ *  removes it by its key; isSaved(codeOrCrn) says whether that key is on the list; error is a message
+ *  once a heart could not be saved, and null again at the next one. */
 export function useSchedule(profileId) {
-  const [entries, setEntries] = useState(() => lists.get(profileId) ?? []);
+  const subscribe = useCallback(
+    (onChange) => {
+      const mine = listeners.get(profileId) ?? new Set();
+      listeners.set(profileId, mine);
+      mine.add(onChange);
+      return () => mine.delete(onChange);
+    },
+    [profileId],
+  );
+  const { entries, error } = useSyncExternalStore(subscribe, () => read(profileId));
 
   useEffect(() => {
-    let alive = true;
-    const mine = listeners.get(profileId) ?? new Set();
-    listeners.set(profileId, mine);
-    const hear = (next) => alive && setEntries(next);
-    mine.add(hear);
-    /* already read (the other tab got there first): useState started from it */
-    if (!lists.has(profileId))
-      SecureStore.getItemAsync(key(profileId))
-        .then((raw) => {
-          const list = raw ? JSON.parse(raw) : null;
-          if (!lists.has(profileId)) lists.set(profileId, Array.isArray(list) ? list.filter(isEntry) : []);
-          tell(profileId);
-        })
-        .catch(() => {});
-    return () => {
-      alive = false;
-      mine.delete(hear);
-    };
+    load(profileId);
   }, [profileId]);
 
-  const toggle = (entry) => {
-    const now = lists.get(profileId) ?? entries;
-    const k = entryKey(entry);
-    const next = now.some((e) => entryKey(e) === k) ? now.filter((e) => entryKey(e) !== k) : [...now, entry];
-    lists.set(profileId, next);
-    tell(profileId);
-    SecureStore.setItemAsync(key(profileId), JSON.stringify(next)).catch(() => {});
-  };
+  const toggle = (entry) => change(profileId, entry);
   const isSaved = (codeOrCrn) => entries.some((e) => entryKey(e) === String(codeOrCrn));
-  return [entries, toggle, isSaved];
+  return [entries, toggle, isSaved, error];
 }
 
 /** Tests only: forget what was read, so each test starts from the store. */
 export function forgetSchedules() {
-  lists.clear();
+  epoch += 1;
+  states.clear();
+  reading.clear();
+  pending.clear();
+  changes.clear();
 }
