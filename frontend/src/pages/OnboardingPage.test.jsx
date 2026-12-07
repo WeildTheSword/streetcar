@@ -2,7 +2,13 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { OnboardingPage } from "./OnboardingPage";
 import { fetchStudent } from "@/services/api";
-import { fetchGoal, fetchOnboarding, saveOnboarding } from "@/services/studentService";
+import {
+  fetchGoal,
+  fetchOnboarding,
+  readTranscript,
+  saveCompletedCourses,
+  saveOnboarding,
+} from "@/services/studentService";
 
 const navigate = vi.fn();
 const finishOnboarding = vi.fn();
@@ -19,15 +25,21 @@ vi.mock("react-router-dom", () => ({ useNavigate: () => navigate }));
 // The walkthrough overlay is its own component with its own timers; it is not under test here.
 vi.mock("@/components/DemoGuide", () => ({ DemoGuide: () => null }));
 
+/* the fixture profile still carries a fixture transcript: the onboarding must not show it */
 const STUDENT = {
   name: "Morgan Avery",
   targetRole: "Investment Banker",
-  transcript: [
-    { term: "Fall '23", code: "ACCN 2010", title: "Financial Accounting", credits: 3, grade: "A" },
-    { term: "Fall '23", code: "CMPS 1500", title: "Intro to Computer Science", credits: 4, grade: "A" },
-    { term: "Spring '24", code: "FINE 3010", title: "Financial Management", credits: 3, grade: "A" },
-  ],
+  transcript: [{ term: "Fall 2020", code: "FIXT 1000", title: "Fixture course", credits: 3, grade: "A" }],
 };
+
+const course = (code, title, term, credits) => ({ code, title, term, grade: "A", credits, status: "COMPLETED" });
+/* what the stubbed reader "read" from the uploaded PDF, and what the save kept */
+const READ = [
+  course("ACCN 2010", "Financial Accounting", "Fall 2023", 3),
+  course("CMPS 1500", "Intro to Computer Science", "Fall 2023", 4),
+  course("FINE 3010", "Financial Management", "Spring 2024", 3),
+];
+const SAVED = READ.map((c) => ({ ...c, inCatalogue: true }));
 
 const ROW_MS = 130;
 const STAGE_MS = 850;
@@ -57,58 +69,95 @@ async function renderSettled() {
   await advance(0);
 }
 
+/** From the profile form: on to the upload step, agree, choose a PDF, and save every course read. */
+async function uploadAndSave() {
+  fireEvent.click(screen.getByRole("button", { name: "Next: upload your transcript" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: /I authorize Streetcar to read my unofficial transcript/ }));
+  fireEvent.change(screen.getByLabelText("Choose your transcript PDF"), {
+    target: { files: [new File(["%PDF-1.7"], "transcript.pdf", { type: "application/pdf" })] },
+  });
+  await advance(0);
+  fireEvent.click(screen.getByRole("button", { name: "Save 3 courses" }));
+  await advance(0);
+}
+
 describe("OnboardingPage", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     fetchStudent.mockResolvedValue(STUDENT);
     fetchOnboarding.mockResolvedValue(null);
     saveOnboarding.mockResolvedValue({});
+    readTranscript.mockResolvedValue({ courses: READ, terms: [] });
+    saveCompletedCourses.mockResolvedValue(SAVED);
   });
 
   afterEach(() => {
     vi.useRealTimers();
   });
 
-  test("renders the profile step with the Splash ID prefilled and the pull button", async () => {
+  test("renders the profile step with no Splash Card field and the button on to the upload", async () => {
     // Arrange
     render(<OnboardingPage />);
 
-    // Act — nothing to act on; this checks what rendered
+    // Act: nothing to act on; this checks what rendered
+
     // Assert
     expect(
       await screen.findByRole("heading", { name: "Load your student profile" }),
     ).toBeInTheDocument();
-    expect(screen.getByDisplayValue("425006469")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Pull my transcript" })).toBeInTheDocument();
+    expect(screen.queryByText(/Splash Card/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/No data leaves Tulane systems/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next: upload your transcript" })).toBeInTheDocument();
     expect(fetchStudent).toHaveBeenCalledWith("s1");
   });
 
-  test("pulling the transcript streams the first row in and keeps the scan locked", async () => {
+  test("the profile form leads to the upload step, whose picker waits for consent", async () => {
+    // Arrange
+    render(<OnboardingPage />);
+    await screen.findByRole("heading", { name: "Load your student profile" });
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Next: upload your transcript" }));
+
+    // Assert
+    expect(screen.getByRole("heading", { name: "Upload your unofficial transcript" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Choose your transcript PDF")).toBeDisabled();
+    expect(readTranscript).not.toHaveBeenCalled();
+  });
+
+  test("saving the checked courses streams the first saved row in and keeps the scan locked", async () => {
     // Arrange
     await renderSettled();
 
     // Act
-    fireEvent.click(screen.getByRole("button", { name: "Pull my transcript" }));
+    await uploadAndSave();
     await advance(ROW_MS);
 
     // Assert
-    expect(screen.getByText("ACCN 2010")).toBeInTheDocument();
-    expect(screen.queryByText("FINE 3010")).not.toBeInTheDocument();
+    expect(saveCompletedCourses).toHaveBeenCalledWith(READ);
+    // newest term first: Spring 2024 before Fall 2023
+    expect(screen.getByRole("heading", { name: "Spring 2024" })).toBeInTheDocument();
+    expect(screen.getByText("FINE 3010")).toBeInTheDocument();
+    expect(screen.queryByText("ACCN 2010")).not.toBeInTheDocument();
     expect(screen.getByText("Reading your record…")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reading your record" })).toBeDisabled();
   });
 
-  test("once every row has streamed in, the credits are totalled and the scan unlocks", async () => {
+  test("once every saved row has streamed in, under its term, the credits are totalled and the scan unlocks", async () => {
     // Arrange
     await renderSettled();
 
     // Act
-    fireEvent.click(screen.getByRole("button", { name: "Pull my transcript" }));
-    await tick(ROW_MS, STUDENT.transcript.length);
+    await uploadAndSave();
+    await tick(ROW_MS, SAVED.length);
 
     // Assert
-    expect(screen.getByText("FINE 3010")).toBeInTheDocument();
+    expect(screen.getByText("ACCN 2010")).toBeInTheDocument();
+    expect(screen.getByText("CMPS 1500")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Fall 2023" })).toBeInTheDocument();
+    expect(screen.getByText("Cumulative: 10 credits · GPA 4.000")).toBeInTheDocument();
     expect(screen.getByText("10")).toBeInTheDocument();
+    expect(screen.queryByText("FIXT 1000")).not.toBeInTheDocument();
     expect(screen.queryByText("Reading your record…")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Build my fingerprint" })).toBeEnabled();
   });
@@ -116,8 +165,8 @@ describe("OnboardingPage", () => {
   test("building the fingerprint runs every scan stage, then reveals the path", async () => {
     // Arrange
     await renderSettled();
-    fireEvent.click(screen.getByRole("button", { name: "Pull my transcript" }));
-    await tick(ROW_MS, STUDENT.transcript.length);
+    await uploadAndSave();
+    await tick(ROW_MS, SAVED.length);
 
     // Act
     fireEvent.click(screen.getByRole("button", { name: "Build my fingerprint" }));
@@ -125,6 +174,8 @@ describe("OnboardingPage", () => {
 
     // Assert
     expect(screen.getByText("Fingerprint complete")).toBeInTheDocument();
+    expect(screen.getByText("Reading your transcript")).toBeInTheDocument();
+    expect(screen.getByText("10 credits · GPA 4.00")).toBeInTheDocument();
     expect(screen.getByText("Investment Banker")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Continue to my path" })).toBeInTheDocument();
   });
@@ -136,8 +187,8 @@ describe("OnboardingPage", () => {
     fireEvent.change(screen.getByDisplayValue("Investment Banking"), {
       target: { value: "Software Engineering" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Pull my transcript" }));
-    await tick(ROW_MS, STUDENT.transcript.length);
+    await uploadAndSave();
+    await tick(ROW_MS, SAVED.length);
 
     // Act
     fireEvent.click(screen.getByRole("button", { name: "Build my fingerprint" }));
@@ -152,8 +203,8 @@ describe("OnboardingPage", () => {
   test("the scan is still running one stage short of the end", async () => {
     // Arrange
     await renderSettled();
-    fireEvent.click(screen.getByRole("button", { name: "Pull my transcript" }));
-    await tick(ROW_MS, STUDENT.transcript.length);
+    await uploadAndSave();
+    await tick(ROW_MS, SAVED.length);
 
     // Act
     fireEvent.click(screen.getByRole("button", { name: "Build my fingerprint" }));
@@ -164,7 +215,7 @@ describe("OnboardingPage", () => {
     expect(screen.queryByRole("button", { name: "Continue to my path" })).not.toBeInTheDocument();
   });
 
-  test("pulling the transcript saves the major, graduation, goal and focus to the account", async () => {
+  test("moving on to the upload saves the major, graduation, goal and focus to the account", async () => {
     // Arrange
     render(<OnboardingPage />);
     await screen.findByRole("heading", { name: "Load your student profile" });
@@ -178,7 +229,7 @@ describe("OnboardingPage", () => {
     fireEvent.change(screen.getByPlaceholderText(/NYC only/), { target: { value: "  NYC only " } });
 
     // Act
-    fireEvent.click(screen.getByRole("button", { name: "Pull my transcript" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next: upload your transcript" }));
 
     // Assert
     expect(saveOnboarding).toHaveBeenCalledTimes(1);
@@ -196,7 +247,7 @@ describe("OnboardingPage", () => {
     await renderSettled();
 
     // Act
-    fireEvent.click(screen.getByRole("button", { name: "Pull my transcript" }));
+    await uploadAndSave();
     await advance(ROW_MS);
 
     // Assert
@@ -207,7 +258,7 @@ describe("OnboardingPage", () => {
       careerGoal: "Investment Banking",
       focus: null,
     });
-    expect(screen.getByText("ACCN 2010")).toBeInTheDocument();
+    expect(screen.getByText("FINE 3010")).toBeInTheDocument();
     expect(screen.queryByText("Unable to reach the server.")).not.toBeInTheDocument();
   });
 

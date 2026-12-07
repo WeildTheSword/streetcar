@@ -101,6 +101,40 @@ describe("httpClient", () => {
     });
   });
 
+  test("a form is sent as multipart: the FormData itself, with no Content-Type of ours", async () => {
+    // Arrange
+    const fetchMock = respond(200, { courses: [] });
+    vi.stubGlobal("fetch", fetchMock);
+    const form = new FormData();
+    form.append("consent", "true");
+
+    // Act
+    const data = await request("/me/transcript", { method: "POST", form });
+
+    // Assert
+    expect(data).toEqual({ courses: [] });
+    expect(fetchMock).toHaveBeenCalledWith(`${API_URL}/me/transcript`, {
+      method: "POST",
+      headers: undefined,
+      body: form,
+    });
+  });
+
+  test("a form still carries the Bearer token, and only the token", async () => {
+    // Arrange
+    const fetchMock = respond(200, { courses: [] });
+    vi.stubGlobal("fetch", fetchMock);
+    setAuthToken("header.payload.signature");
+
+    // Act
+    await request("/me/transcript", { method: "POST", form: new FormData() });
+
+    // Assert
+    expect(fetchMock.mock.calls[0][1].headers).toEqual({
+      Authorization: "Bearer header.payload.signature",
+    });
+  });
+
   test("204 No Content resolves to null without reading a body", async () => {
     // Arrange
     vi.stubGlobal("fetch", respond(204));

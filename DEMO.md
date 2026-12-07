@@ -12,7 +12,10 @@ out of scope, and none of which should be read back into the MVP.
 
 1. **Sign in** — real accounts in Supabase Auth. There are no built-in demo accounts any more: sign up as a student, or use an advisor email on the reserved list.
 2. **Fingerprint onboarding** — a student's first sign-in assembles their career fingerprint.
-   Shown once; completing it is remembered server side.
+   Shown once; completing it is remembered server side. On the website, as on the phone, the student
+   uploads their unofficial transcript as a PDF, checks the courses read from it and saves them
+   (SCRUM-177). Reading it needs `ANTHROPIC_API_KEY` on the backend (see `docs/deployment.md`):
+   without it the upload answers 503 and onboarding cannot be finished, so have a transcript PDF ready.
 3. **Student dashboard** — target role and match score, adjacent paths, courses ranked by fit
    to the goal rather than popularity, alumni conversations, the week's actions.
 4. **Sign out**, then sign in as the advisor.

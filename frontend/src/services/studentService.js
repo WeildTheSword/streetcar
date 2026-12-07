@@ -3,6 +3,7 @@ import { HttpError, NetworkError, request } from "./httpClient";
 const UNREACHABLE = "Unable to reach the server. Check that the API is running and try again.";
 
 // Turns the client's errors into messages a user can read, as advisorService does.
+// `fallbackMessage` may also be a function of the status, for errors that need telling apart.
 async function call(path, options, fallbackMessage) {
   try {
     return await request(path, options);
@@ -11,7 +12,8 @@ async function call(path, options, fallbackMessage) {
       throw new Error(UNREACHABLE);
     }
     if (error instanceof HttpError) {
-      throw new Error(error.body.message || fallbackMessage);
+      const fallback = typeof fallbackMessage === "function" ? fallbackMessage(error.status) : fallbackMessage;
+      throw new Error(error.body.message || fallback);
     }
     throw error;
   }
@@ -81,6 +83,33 @@ export const removeFromSchedule = (entryKey) =>
 /** The courses the student confirmed from their degree audit. */
 export const fetchCompletedCourses = () =>
   call("/me/completed-courses", undefined, "Unable to load your past courses. Please try again.");
+
+/** Plain messages for a transcript the server refused without saying why, by status, as the phone's RecordPhase. */
+export const TRANSCRIPT_ERRORS = {
+  400: "That file is not a PDF. Download your unofficial transcript as a PDF and try again.",
+  413: "That file is too large. The limit is 10 MB.",
+  422: "That file does not look like a Tulane unofficial transcript.",
+  502: "We could not read that transcript. Please try again in a moment.",
+  503: "Reading transcripts is not set up on this server.",
+};
+
+/**
+ * Sends an unofficial transcript PDF to be read, with the student's consent (POST /me/transcript).
+ * Resolves to {courses, terms}: the courses read, for the student to check, and each term's notes
+ * and printed totals. Nothing is saved by this call, and the PDF is not stored.
+ */
+export function readTranscript(file) {
+  const form = new FormData();
+  form.append("file", file, file.name || "unofficial-transcript.pdf");
+  form.append("consent", "true");
+  return call("/me/transcript", { method: "POST", form },
+    (status) => TRANSCRIPT_ERRORS[status] ?? "Something went wrong. Please try again.");
+}
+
+/** Replaces the student's past courses with `courses` (PUT /me/completed-courses). Resolves to the list the server kept. */
+export const saveCompletedCourses = (courses) =>
+  call("/me/completed-courses", { method: "PUT", body: courses },
+    "Unable to save your courses. Please try again.");
 
 /** The role and company the student is aiming for, or null until they choose. */
 export const fetchGoal = () =>

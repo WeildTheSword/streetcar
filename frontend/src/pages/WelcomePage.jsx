@@ -134,7 +134,7 @@ export function WelcomePage() {
         >
           {advisor
             ? "Your console is ready. Your caseload, assembled pre-briefs, and the alumni radar are waiting."
-            : "Next we'll read your degree audit and build your career fingerprint. It takes about a minute."}
+            : "Next we'll read your unofficial transcript and build your career fingerprint. It takes a few minutes."}
         </p>
 
         <div
