@@ -25,16 +25,16 @@ function unique(label) {
 async function openCreateAccount(page) {
   await page.goto("/");
   await expect(page).toHaveURL(/\/start$/);
-  await page.getByRole("link", { name: "Get started" }).click();
-  await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
+  await page.getByRole("tab", { name: "Get started" }).click();
+  await expect(page.getByLabel("Name")).toBeVisible();
 }
 
 /** Opens the welcome and takes "I already have an account" to the log-in form. */
 async function openStudentSignIn(page) {
   await page.goto("/");
   await expect(page).toHaveURL(/\/start$/);
-  await page.getByRole("link", { name: "I already have an account" }).click();
-  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  await page.getByRole("tab", { name: "I already have an account" }).click();
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
 }
 
 /**
@@ -47,7 +47,7 @@ async function submitDemoStudentSignIn(page) {
   const signInResponse = page.waitForResponse(
     (response) => response.url().endsWith("/auth/login") && response.request().method() === "POST",
   );
-  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
   const response = await signInResponse;
   expect(response.status()).toBe(200);
