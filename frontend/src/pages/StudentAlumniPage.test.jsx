@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { PICTURES } from "@/components/character/peeps";
 import { StudentAlumniPage } from "./StudentAlumniPage";
 import { fetchMyAlumni, fetchSummary, startConversation } from "@/services/studentService";
 
@@ -37,6 +38,9 @@ const renderPage = () =>
   );
 
 const rowOf = (name) => screen.getByText(new RegExp(`^${name}`)).closest("li");
+
+/** Drawings whose whole outfit the clothes mask covers. */
+const CHOSEN_PEEPS = [13, 71, 1, 48];
 
 describe("StudentAlumniPage", () => {
   beforeEach(() => {
@@ -213,5 +217,21 @@ describe("StudentAlumniPage", () => {
     const group = screen.getByTestId("alumni-group");
     expect(group).toHaveAttribute("aria-hidden", "true");
     expect(group.querySelectorAll("[data-testid='character-figure']").length).toBeGreaterThan(0);
+  });
+
+  test("draws the four chosen people, whose outfits the clothes mask covers", async () => {
+    // Arrange
+    const many = ["a", "b", "c", "d", "e"].map((id) => ({ ...DEV, id, name: `Alum ${id}`, character: null }));
+    fetchMyAlumni.mockResolvedValue(many);
+
+    // Act
+    renderPage();
+
+    // Assert
+    await screen.findByText(/Alum a/);
+    const group = screen.getByTestId("alumni-group");
+    const pictures = [...group.querySelectorAll("[data-testid='character-figure'] img")].map((img) => img.getAttribute("src"));
+    expect(pictures).toHaveLength(CHOSEN_PEEPS.length);
+    CHOSEN_PEEPS.forEach((peepId, index) => expect(pictures[index]).toBe(PICTURES[peepId]));
   });
 });

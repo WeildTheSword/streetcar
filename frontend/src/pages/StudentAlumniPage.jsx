@@ -2,7 +2,6 @@ import { useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { AlumniIcon } from "@/components/character/AlumniIcon";
 import { CharacterFigure } from "@/components/character/CharacterFigure";
-import { fallbackPeep } from "@/components/character/fallbackPeep";
 import { MagnoliaPetals } from "@/components/MagnoliaPetals";
 import backdrop from "@/assets/alumni/alumni-backdrop.svg";
 import magnoliaCorner from "@/assets/alumni/magnolia-corner.svg";
@@ -97,16 +96,24 @@ function matches(alum, query) {
   );
 }
 
-/** Up to four alumni to stand behind the list: those with a character first, then drawings picked for the rest. */
+/**
+ * The four drawings that stand behind the list. Each one's whole outfit is
+ * covered by its clothes mask, so it turns pastel green all the way across
+ * (some of the drawings wear black that no mask reaches), and they differ in
+ * build and style: a collared shirt, a tee, and two hoodies.
+ */
+const GROUP_PEEPS = [
+  { peepId: 13, skin: "#e3b394" },
+  { peepId: 71, skin: "#926349" },
+  { peepId: 1, skin: "#f1cdb3" },
+  { peepId: 48, skin: "#cf9a7a" },
+];
+
+/** Up to four alumni to stand behind the list, each drawn as one of the chosen people. */
 function groupOf(alumni) {
-  const withCharacter = alumni.filter((alum) => alum.character?.peepId != null);
-  const others = alumni.filter((alum) => alum.character?.peepId == null);
-  return [...withCharacter, ...others].slice(0, 4).map((alum) => ({
+  return alumni.slice(0, GROUP_PEEPS.length).map((alum, index) => ({
     id: alum.id,
-    character:
-      alum.character?.peepId != null
-        ? alum.character
-        : { peepId: fallbackPeep(alum.id, alum.name), skin: null },
+    character: GROUP_PEEPS[index],
   }));
 }
 

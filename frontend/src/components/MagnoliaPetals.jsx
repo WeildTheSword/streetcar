@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef } from "react";
 
 const COUNT = 30;
+/** The width of the sidebar the petals stay out of, used until the layer has been measured. */
+const SIDEBAR = 240;
 
 /** A small repeatable sequence, so the same petals fall on every visit. */
 function seeded(seed) {
@@ -28,14 +30,15 @@ const wantsStillness = () =>
   typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * White magnolia petals falling over the whole page, fixed to the window and
- * deaf to the pointer. Scrolling pushes them down the screen and they drift
+ * White magnolia petals falling over the main column only, fixed to the
+ * window beside the sidebar and deaf to the pointer. Scrolling pushes them down the screen and they drift
  * on their own. Nothing is drawn for a visitor who asks for reduced motion.
  */
 export function MagnoliaPetals() {
   const still = wantsStillness();
   const petals = useMemo(() => makePetals(), []);
   const refs = useRef([]);
+  const layerRef = useRef(null);
 
   useEffect(() => {
     if (still) return undefined;
@@ -48,7 +51,7 @@ export function MagnoliaPetals() {
       queued = false;
       const scrolled = window.scrollY || 0;
       const seconds = (performance.now() - started) / 1000;
-      const width = window.innerWidth;
+      const width = layerRef.current?.clientWidth || window.innerWidth - SIDEBAR;
       const span = window.innerHeight + 400;
       petals.forEach((petal, index) => {
         const node = refs.current[index];
@@ -84,9 +87,10 @@ export function MagnoliaPetals() {
   if (still) return null;
   return (
     <div
+      ref={layerRef}
       data-testid="magnolia-petals"
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-50 overflow-hidden"
+      className="pointer-events-none fixed inset-y-0 right-0 left-[240px] z-50 overflow-hidden"
       style={{ filter: "drop-shadow(0 3px 4px rgba(31, 61, 49, 0.18))" }}
     >
       {petals.map((petal, index) => (

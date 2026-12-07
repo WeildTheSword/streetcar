@@ -51,4 +51,17 @@ describe("MagnoliaPetals", () => {
     expect(options).toMatchObject({ passive: true });
     expect(remove).toHaveBeenCalledWith("scroll", handler);
   });
+
+  test("sits to the right of the sidebar, not over it", () => {
+    // Arrange
+    reducedMotion(false);
+
+    // Act
+    render(<MagnoliaPetals />);
+
+    // Assert
+    const layer = screen.getByTestId("magnolia-petals");
+    expect(layer.className).toContain("left-[240px]");
+    expect(layer.className).not.toContain("inset-0");
+  });
 });
