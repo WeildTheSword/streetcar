@@ -56,3 +56,27 @@ export const fetchResume = () =>
 
 export const saveResume = (resume) =>
   call("/me/resume", { method: "PUT", body: resume }, "Unable to save your resume. Please try again.");
+
+/** The courses and sections the student has hearted onto their schedule, as the phone's useSchedule reads them. */
+export const fetchSchedule = () =>
+  call("/me/schedule", undefined, "Unable to load your schedule. Please try again.");
+
+/** Hearts one course or section. Resolves to the saved entry. */
+export const addToSchedule = (entry) =>
+  call("/me/schedule", { method: "POST", body: entry }, "Could not save that. Please try again.");
+
+/** Removes one entry by its key: the section's crn, or the course code when it has none. */
+export const removeFromSchedule = (entryKey) =>
+  call(`/me/schedule/${encodeURIComponent(entryKey)}`, { method: "DELETE" },
+    "Could not save that. Please try again.");
+
+/** The courses the student confirmed from their degree audit. */
+export const fetchCompletedCourses = () =>
+  call("/me/completed-courses", undefined, "Unable to load your past courses. Please try again.");
+
+/** The role and company the student is aiming for, or null until they choose. */
+export const fetchGoal = () =>
+  call("/me/goal", undefined, "Unable to load your goal. Please try again.");
+
+export const saveGoal = (goal) =>
+  call("/me/goal", { method: "PUT", body: goal }, "Could not save your goal. Please try again.");
