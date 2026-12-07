@@ -143,6 +143,15 @@ CREATE TABLE IF NOT EXISTS resumes (
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
 
+-- A student's resume read from a PDF: the sections as JSON text, never the PDF. One row per account.
+-- VARCHAR rather than TEXT or CLOB so H2 and PostgreSQL treat it the same way.
+CREATE TABLE IF NOT EXISTS student_resumes (
+    user_id BIGINT PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+    data VARCHAR(100000) NOT NULL,
+    file_name VARCHAR(255) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL
+);
+
 -- The whole Fall 2026 Tulane schedule, loaded from catalog/tulane-202630.json by
 -- CatalogImporter the first time the app starts without it. Separate from the
 -- small "courses" table the recommendations use.

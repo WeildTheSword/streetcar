@@ -95,7 +95,7 @@ public class AlumniService {
     }
 
     private AccountConversation accountConversation(Conversation conversation, User other) {
-        return new AccountConversation(conversation.getId(), other.getDisplayName(), conversation.getStatus(),
+        return new AccountConversation(conversation.getId(), other.getId(), other.getDisplayName(), conversation.getStatus(),
                 statusLabel(conversation.getStatus()), conversation.getSnippet());
     }
 

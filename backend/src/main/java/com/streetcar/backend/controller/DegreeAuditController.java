@@ -84,6 +84,11 @@ public class DegreeAuditController {
 
     @ExceptionHandler(DegreeAuditException.class)
     public ResponseEntity<Map<String, String>> audit(DegreeAuditException error) {
+        return respond(error);
+    }
+
+    /** The status each kind of failed read answers with, shared with the resume upload. */
+    static ResponseEntity<Map<String, String>> respond(DegreeAuditException error) {
         HttpStatus status = switch (error.kind()) {
             case NOT_SET_UP -> HttpStatus.SERVICE_UNAVAILABLE;
             case UNREADABLE -> HttpStatus.BAD_GATEWAY;
