@@ -5,53 +5,6 @@
  * presenter can adjust wording without touching page markup.
  */
 
-export const PROFILE_STEPS = [
-  {
-    title: "This is a student's first sign-in",
-    target: "profile",
-    body: "Streetcar starts with a few answers: program, graduation and goal. The record itself comes next, from the student's own unofficial transcript, so they never type their coursework in.",
-  },
-  {
-    title: "The goal is the only opinion they give",
-    target: "goal",
-    body: "\"Where do you want to end up?\" drives everything downstream. Course rankings, alumni matches, and the pre-brief your advisor sees are all weighted to this answer.",
-  },
-];
-
-export const RECORD_STEPS = [
-  {
-    title: "The record comes from their own transcript",
-    target: "upload",
-    body: "The student uploads the unofficial transcript PDF they already have. Claude reads the courses off it, and the student checks every one before anything is saved.",
-  },
-  {
-    title: "Consent is explicit, not buried",
-    target: "consent",
-    body: "Nothing is read until the student ticks this box under the FERPA School-Official Authorization. It says plainly that the PDF goes to Anthropic's Claude to be read, and that Streetcar does not store it.",
-  },
-];
-
-export const TRANSCRIPT_STEPS = [
-  {
-    title: "The record loads itself",
-    target: "transcript",
-    body: "These are the courses the student just checked and saved, term by term, with the totals their transcript prints. No forms, no re-entry, which is exactly why students actually finish onboarding.",
-  },
-  {
-    title: "This is the part that compounds",
-    target: "promises",
-    body: "It stays current on its own. Every course they finish updates the fingerprint, and the same live record is what reaches their advisor before each session.",
-  },
-];
-
-export const SCAN_STEPS = [
-  {
-    title: "What the scan is actually doing",
-    target: "fingerprint",
-    body: "Streetcar weighs the transcript against 1,204 Tulane alumni outcomes and Freeman placement data for the cohort, then ranks the paths that record actually supports.",
-  },
-];
-
 export const STUDENT_STEPS = [
   {
     title: "The match score, and its alternatives",

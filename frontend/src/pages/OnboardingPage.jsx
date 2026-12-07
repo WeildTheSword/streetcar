@@ -12,11 +12,9 @@ import {
 import fingerprint from "@/assets/fingerprint.png";
 import { useAuth } from "@/auth/useAuth";
 import { Button } from "@/components/ui/button";
-import { DemoGuide } from "@/components/DemoGuide";
 import { BoardingFrame } from "@/components/onboarding/BoardingFrame";
 import { RecordPhase } from "@/components/onboarding/RecordPhase";
 import { TermSection } from "@/components/onboarding/TermSection";
-import { PROFILE_STEPS, RECORD_STEPS, SCAN_STEPS, TRANSCRIPT_STEPS } from "@/data/guideSteps";
 import { fetchStudent } from "@/services/api";
 import { fetchGoal, fetchOnboarding, saveOnboarding } from "@/services/studentService";
 import { STAGE_MS, useTranscriptReveal } from "@/hooks/useTranscriptReveal";
@@ -228,7 +226,6 @@ export function OnboardingPage() {
   /* ---------------- Phase 1: profile form ---------------- */
   if (phase === "profile") {
     return (
-      <>
       <BoardingFrame step={0} steps={PROFILE_WALK} at={profileAt}>
         <div onFocusCapture={(event) => walkOf(event) && setProfileAt(Number(walkOf(event)))}>
           <span className="text-[12px] font-bold tracking-[0.14em] text-muted-ink uppercase">Step one</span>
@@ -342,15 +339,12 @@ export function OnboardingPage() {
           </form>
         </div>
       </BoardingFrame>
-      <DemoGuide key="profile" steps={PROFILE_STEPS} intro />
-      </>
     );
   }
 
   /* ---------------- Phase 2: the unofficial transcript, uploaded, checked and saved ---------------- */
   if (phase === "record") {
     return (
-      <>
       <BoardingFrame
         step={1}
         steps={RECORD_WALK}
@@ -366,8 +360,6 @@ export function OnboardingPage() {
           }}
         />
       </BoardingFrame>
-      <DemoGuide key="record" steps={RECORD_STEPS} />
-      </>
     );
   }
 
@@ -478,7 +470,6 @@ export function OnboardingPage() {
             </div>
           </div>
         </div>
-        <DemoGuide key="transcript" steps={TRANSCRIPT_STEPS} />
       </div>
     );
   }
@@ -595,7 +586,6 @@ export function OnboardingPage() {
           Authorization. Every view is attributable.
         </p>
       </div>
-      <DemoGuide key="scan" steps={SCAN_STEPS} tone="dark" />
     </div>
   );
 }

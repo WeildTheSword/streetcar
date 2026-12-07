@@ -86,9 +86,23 @@ describe("StudentDashboard", () => {
     expect(screen.getByRole("link", { name: /Appointments\s*1/ })).toBeInTheDocument();
   });
 
+  test("Dawn first comes in here, after onboarding, and introduces herself before the match score", async () => {
+    // Arrange
+    await renderDashboard();
+    expect(screen.getByText("Hi, I'm Dawn.")).toBeInTheDocument();
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    // Assert
+    expect(screen.getByText("The match score, and its alternatives")).toBeInTheDocument();
+    expect(screen.getByText("2 of 5")).toBeInTheDocument();
+  });
+
   test("advancing the walkthrough moves it from the match score to the courses", async () => {
     // Arrange
     await renderDashboard();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByText("The match score, and its alternatives")).toBeInTheDocument();
 
     // Act
@@ -97,7 +111,7 @@ describe("StudentDashboard", () => {
     // Assert
     expect(screen.getByText("Courses ranked by fit, not popularity")).toBeInTheDocument();
     expect(screen.queryByText("The match score, and its alternatives")).not.toBeInTheDocument();
-    expect(screen.getByText("2 of 4")).toBeInTheDocument();
+    expect(screen.getByText("3 of 5")).toBeInTheDocument();
   });
 
   test("every dashboard action is a link to the page it names", async () => {
