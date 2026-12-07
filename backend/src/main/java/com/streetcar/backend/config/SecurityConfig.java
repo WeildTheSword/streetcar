@@ -59,6 +59,8 @@ public class SecurityConfig {
                         .requestMatchers("/me/character").authenticated()
                         // An appointment's huddle is for both its people, the advisor and the student.
                         .requestMatchers("/me/huddle", "/me/huddle/**").hasAnyRole("STUDENT", "ADVISOR")
+                        // A resume read from a PDF: the student, an advisor or an alum, narrowed per student by the service.
+                        .requestMatchers("/resumes/**").hasAnyRole("STUDENT", "ADVISOR", "ALUMNI")
                         // A student's own tabs: advisors and alumni have none.
                         .requestMatchers("/me/**").hasRole("STUDENT")
                         .anyRequest().authenticated())

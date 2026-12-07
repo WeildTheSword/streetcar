@@ -23,6 +23,6 @@ public record AccountInfo(
     /** An appointment, named by the other side: the student for an advisor, the advisor for a student. */
     public record AccountAppointment(long id, String withName, OffsetDateTime startsAt, List<String> tags) {}
 
-    /** A conversation, named by the other side: the alum for a student, the student for an alum. */
-    public record AccountConversation(long id, String withName, String status, String statusLabel, String snippet) {}
+    /** A conversation, named by the other side (withId is that person's account id): the alum for a student, the student for an alum. */
+    public record AccountConversation(long id, long withId, String withName, String status, String statusLabel, String snippet) {}
 }

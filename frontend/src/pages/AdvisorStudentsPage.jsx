@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AlumniIcon } from "@/components/character/AlumniIcon";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/auth/useAuth";
 import { AppShell } from "@/components/AppShell";
 import { advisorSections, advisorShellUser } from "@/components/advisor/advisorNav";
@@ -44,12 +44,18 @@ function ApplicationsPanel({ applications }) {
 }
 
 /** The student's resume, or a line saying there is none on file. */
-function ResumePanel({ resume }) {
+function ResumePanel({ resume, studentId }) {
   return (
     <Panel
       title="Resume"
       meta={resume?.updatedAt ? `Updated ${formatDateTime(resume.updatedAt)}` : undefined}
     >
+      <Link
+        to={`/resumes/${studentId}`}
+        className="mb-3 inline-block text-[13px] font-medium text-[#2563eb] underline-offset-2 hover:underline"
+      >
+        View resume
+      </Link>
       {!resume ? (
         <p className="text-[13px] text-muted-ink">No resume on file.</p>
       ) : (
@@ -117,7 +123,7 @@ function StudentDetail({ student }) {
 
       <div className="grid grid-cols-2 items-start gap-4">
         <ApplicationsPanel applications={student.applications ?? []} />
-        <ResumePanel resume={student.resume ?? null} />
+        <ResumePanel resume={student.resume ?? null} studentId={student.id} />
       </div>
 
       <div className="grid grid-cols-2 gap-4">

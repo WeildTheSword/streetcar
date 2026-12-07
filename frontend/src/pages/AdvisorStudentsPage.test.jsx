@@ -138,6 +138,19 @@ describe("AdvisorStudentsPage", () => {
     expect(screen.getByText("Summer intern, Hancock Whitney")).toBeInTheDocument();
   });
 
+  test("a student's resume panel links to the resume read from their PDF", async () => {
+    // Arrange
+    fetchStudents.mockResolvedValue(STUDENTS);
+    fetchStudentAccount.mockResolvedValue(CHRIS);
+    renderPage();
+
+    // Act
+    fireEvent.click(await screen.findByRole("button", { name: /Chris Boudreaux/ }));
+
+    // Assert
+    expect(await screen.findByRole("link", { name: "View resume" })).toHaveAttribute("href", "/resumes/4");
+  });
+
   test("a student with no resume or applications says so", async () => {
     // Arrange
     fetchStudents.mockResolvedValue(STUDENTS);
