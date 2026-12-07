@@ -5,9 +5,10 @@ import { AppleSignInButton } from "@/components/AppleSignInButton";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { cn } from "@/lib/utils";
 import { CreateAccountForm } from "./CreateAccountForm";
-import { END_S, easeInOut, polygon, turnAt } from "./pageTurn";
 import { EntryCard, EntryError, OrDivider } from "./EntryParts";
+import { PullString } from "./PullString";
 import { SignInForm } from "./SignInForm";
+import { turnOver } from "./turnOver";
 import { WalkingCrowd } from "./WalkingCrowd";
 import { WelcomeLine, WelcomeScene } from "./WelcomeScene";
 
@@ -24,23 +25,17 @@ const HEADLINE = [
   ["JOB."],
 ];
 
-/* The page turn on signing in (SCRUM-172, see pageTurn.js): the bottom-right
-   corner lifts and folds over to the top-left, the app's pastel ground
-   showing where the page was. */
-const TURN_MS = 1150;
-/* under reduced motion the page only fades */
-const FADE_MS = 300;
-
 /**
  * The signed-out page, at /start, /sign-in and /create-account (SCRUM-170,
  * the product owner's option 5): the sign-in card on the left with the
  * streetcar and its six standing on its top edge, the headline large and
  * right-aligned on the right, and a row of people along the whole bottom.
- * Signed out it is black and white and still (SCRUM-172). When an email
- * sign-in or sign-up goes through, the page turns like a page in a book, its
- * bottom-right corner lifting and folding over to the top-left, the app's
- * pastel ground showing behind (under reduced motion the page fades), and
- * the forms then open the account. The card's switch picks between making
+ * Signed out it is black and white and still (SCRUM-172), with a string from
+ * the back of the streetcar to a pull tag on the page's bottom-right corner.
+ * When an email sign-in or sign-up goes through, the streetcar drives off
+ * pulling the string and the page turns over after it like a page in a book,
+ * the account opening underneath (turnOver.js; under reduced motion the page
+ * fades). The card's switch picks between making
  * an account and signing in; under it come Google and Apple, then the form.
  * `initial` is the side it opens on. A narrow window stacks the headline,
  * the card, then the people.
@@ -59,43 +54,20 @@ export function EntryPage({ initial = "signin" }) {
     setProviderError(null);
   }
 
-  /* the page that turns, and the back of it seen as it folds over */
+  /* the page that turns */
   const sheet = useRef(null);
-  const flap = useRef(null);
 
-  /* the forms wait on this once a sign-in has gone through, then move on */
-  const turnPage = useCallback(() => {
-    setLeaving(true);
-    const page = sheet.current;
-    const back = flap.current;
-    if (still || !page || !back) {
-      if (page) {
-        page.style.transition = `opacity ${FADE_MS}ms ease-out`;
-        page.style.opacity = "0";
-      }
-      return new Promise((resolve) => setTimeout(resolve, FADE_MS));
-    }
-    const W = page.clientWidth;
-    const H = page.clientHeight;
-    return new Promise((resolve) => {
-      const start = performance.now();
-      const frame = (now) => {
-        const t = Math.min(1, (now - start) / TURN_MS);
-        const turn = turnAt(W, H, easeInOut(t) * END_S);
-        page.style.clipPath = polygon(turn.page);
-        back.style.clipPath = polygon(turn.flap);
-        back.style.background = `linear-gradient(${turn.angle}deg, #d8d6cf 0%, #f2f1ec 22%, #fbfaf7 100%)`;
-        if (t < 1) requestAnimationFrame(frame);
-        else resolve();
-      };
-      requestAnimationFrame(frame);
-    });
-  }, [still]);
+  /* the forms call this once a sign-in has gone through, with `go` to open the account */
+  const turnPage = useCallback(
+    (go) => {
+      setLeaving(true);
+      return turnOver(sheet.current, go, { still });
+    },
+    [still],
+  );
 
   return (
     <main data-testid="entry-page" data-leaving={leaving} className="relative min-h-screen overflow-hidden">
-      {/* the app's ground, behind the page, seen as the page turns away */}
-      <div className="pastel-backdrop" aria-hidden="true" />
       <div ref={sheet} data-testid="entry-sheet" className="relative min-h-screen overflow-hidden bg-white">
       {/* people along the whole bottom, behind everything, standing still */}
       <WalkingCrowd count={16} height={230} className="absolute inset-x-0 bottom-0 hidden h-[230px] lg:block" />
@@ -180,10 +152,7 @@ export function EntryPage({ initial = "signin" }) {
           </div>
         </div>
       </div>
-      </div>
-      {/* the back of the page as it folds over, with its shadow on the page below */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 z-20 drop-shadow-[-10px_-6px_18px_rgba(0,0,0,0.22)]">
-        <div ref={flap} data-testid="page-flap" className="absolute inset-0" style={{ clipPath: "polygon(0 0, 0 0, 0 0)" }} />
+      <PullString />
       </div>
     </main>
   );

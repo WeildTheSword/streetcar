@@ -34,6 +34,7 @@ export function WelcomeScene({ className }) {
         <img
           src={wordcar}
           alt="Streetcar"
+          data-turn="car"
           className="absolute max-w-none"
           style={{ left: u(76), top: u(4), width: u(425), height: u(107) }}
         />

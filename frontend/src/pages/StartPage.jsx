@@ -6,7 +6,7 @@ import { EntryPage } from "@/components/entry/EntryPage";
 /**
  * The welcome, where a signed-out person lands: the signed-out page opened on
  * signing in (SCRUM-170). Someone already signed in when it opens is sent on
- * to their side; someone who signs in here stays for the warm-up (SCRUM-172),
+ * to their side; someone who signs in here stays while the page turns (SCRUM-172),
  * and the form moves them on.
  */
 export function StartPage() {

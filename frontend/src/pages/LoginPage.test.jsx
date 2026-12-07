@@ -9,8 +9,10 @@ import { useAuth } from "@/auth/useAuth";
 vi.mock("@/auth/useAuth");
 
 const auth = { login: vi.fn(), logout: vi.fn(), register: vi.fn() };
-/* longer than the page turn (EntryPage TURN_MS) */
-const TURN_DONE_MS = 1300;
+/* longer than the page turn (turnOver.js TURN_MS) */
+const TURN_DONE_MS = 2600;
+/* the copy of the page laid over the next one as it turns, outside the rendered tree */
+const turning = () => document.querySelector('[data-testid="page-turn"]');
 
 const renderPage = () =>
   render(
@@ -66,7 +68,8 @@ describe("LoginPage", () => {
 
     // Assert
     expect(screen.getByTestId("entry-page")).toHaveAttribute("data-leaving", "false");
-    expect(screen.getByTestId("page-flap")).toHaveStyle({ clipPath: "polygon(0 0, 0 0, 0 0)" });
+    expect(turning()).toBeNull();
+    expect(screen.getByTestId("pull-string")).toBeInTheDocument();
     for (const colour of screen.getAllByTestId("in-colour")) {
       expect(colour).toHaveStyle({ opacity: "0" });
     }
@@ -155,7 +158,7 @@ describe("LoginPage", () => {
     ["STUDENT", false, "Onboarding"],
     ["ADVISOR", true, "Advisor console"],
     ["ALUMNI", true, "Alumni account"],
-  ])("a %s sign-in (onboarded: %s) turns the page, then opens that side", async (role, onboarded, home) => {
+  ])("a %s sign-in (onboarded: %s) opens that side under the turning page", async (role, onboarded, home) => {
     // Arrange
     vi.useFakeTimers({ shouldAdvanceTime: true });
     auth.login.mockResolvedValue({ role, onboarded });
@@ -163,16 +166,15 @@ describe("LoginPage", () => {
 
     // Act
     logIn("someone@tulane.edu", "streetcar");
-    await waitFor(() => expect(screen.getByTestId("entry-page")).toHaveAttribute("data-leaving", "true"));
-    await act(() => vi.advanceTimersByTimeAsync(TURN_DONE_MS));
 
     // Assert
     expect(await screen.findByText(home)).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(TURN_DONE_MS));
     expect(auth.login).toHaveBeenCalledWith("someone@tulane.edu", "streetcar");
     expect(auth.logout).not.toHaveBeenCalled();
   });
 
-  test("a sign-in that goes through turns the page over before the account opens", async () => {
+  test("a sign-in that goes through opens the account under a copy of the page, which then turns away", async () => {
     // Arrange
     vi.useFakeTimers({ shouldAdvanceTime: true });
     auth.login.mockResolvedValue({ role: "STUDENT", onboarded: true });
@@ -181,18 +183,17 @@ describe("LoginPage", () => {
     // Act
     logIn("someone@tulane.edu", "streetcar");
 
-    // Assert: the page starts to turn, still in black and white, and nothing opens yet
-    await waitFor(() => expect(screen.getByTestId("entry-page")).toHaveAttribute("data-leaving", "true"));
-    for (const colour of screen.getAllByTestId("in-colour")) {
-      expect(colour).toHaveStyle({ opacity: "0" });
-    }
-    expect(screen.queryByText("Student home")).not.toBeInTheDocument();
+    // Assert: the next page is really there, under a copy of this one, which keeps what was typed
+    expect(await screen.findByText("Student home")).toBeInTheDocument();
+    expect(turning()).toHaveTextContent("FIND YOUR");
+    expect(turning().querySelector("input").value).toBe("someone@tulane.edu");
 
     // Act
     await act(() => vi.advanceTimersByTimeAsync(TURN_DONE_MS));
 
     // Assert
-    expect(await screen.findByText("Student home")).toBeInTheDocument();
+    expect(turning()).toBeNull();
+    expect(screen.getByText("Student home")).toBeInTheDocument();
   });
 
   test("a rejected sign-in says so and goes nowhere", async () => {

@@ -64,31 +64,30 @@ describe("StartPage", () => {
     expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
   });
 
-  test("someone who signs in here stays while the page turns rather than being sent on at once", async () => {
+  test("someone who signs in here is taken to their own side as the page turns over", async () => {
     // Arrange
     const signedIn = { role: "STUDENT", token: "t", onboarded: true };
     const auth = { session: null, login: vi.fn().mockResolvedValue(signedIn), register: vi.fn() };
     useAuth.mockImplementation(() => auth);
-    const { rerender } = renderAt();
-
-    // Act: the sign-in goes through, and the session appears
-    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "someone@tulane.edu" } });
-    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "streetcar" } });
-    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
-    await waitFor(() => expect(screen.getByTestId("entry-page")).toHaveAttribute("data-leaving", "true"));
-    auth.session = signedIn;
-    rerender(
+    render(
       <MemoryRouter initialEntries={["/start"]}>
         <Routes>
           <Route path="/" element={<p>Landing</p>} />
           <Route path="/start" element={<StartPage />} />
+          <Route path="/student" element={<p>Student home</p>} />
         </Routes>
       </MemoryRouter>,
     );
 
-    // Assert
+    // Act
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "someone@tulane.edu" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "streetcar" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    // Assert: straight to their side, not round by the landing page
+    expect(await screen.findByText("Student home")).toBeInTheDocument();
     expect(screen.queryByText("Landing")).not.toBeInTheDocument();
-    expect(screen.getByTestId("entry-page")).toHaveAttribute("data-leaving", "true");
+    expect(document.querySelector('[data-testid="page-turn"]')).not.toBeNull();
   });
 
   test("someone already signed in is sent on to their own side", () => {

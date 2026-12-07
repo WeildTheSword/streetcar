@@ -9,8 +9,10 @@ import { useAuth } from "@/auth/useAuth";
 vi.mock("@/auth/useAuth");
 
 const auth = { login: vi.fn(), logout: vi.fn(), register: vi.fn() };
-/* longer than the page turn (EntryPage TURN_MS) */
-const TURN_DONE_MS = 1300;
+/* longer than the page turn (turnOver.js TURN_MS) */
+const TURN_DONE_MS = 2600;
+/* the copy of the page laid over the next one as it turns, outside the rendered tree */
+const turning = () => document.querySelector('[data-testid="page-turn"]');
 
 const renderPage = () =>
   render(
@@ -129,7 +131,7 @@ describe("CreateAccountPage", () => {
     expect(auth.register).not.toHaveBeenCalled();
   });
 
-  test("a sign-up that signs in sends no role, turns the page, then opens the welcome", async () => {
+  test("a sign-up that signs in sends no role and opens the welcome under the turning page", async () => {
     // Arrange
     vi.useFakeTimers({ shouldAdvanceTime: true });
     auth.register.mockResolvedValue({ token: "header.payload.signature", role: "STUDENT" });
@@ -138,15 +140,11 @@ describe("CreateAccountPage", () => {
     // Act
     signUp();
 
-    // Assert: the page turns first
-    await waitFor(() => expect(screen.getByTestId("entry-page")).toHaveAttribute("data-leaving", "true"));
-    expect(screen.queryByText("Welcome")).not.toBeInTheDocument();
-
-    // Act
-    await act(() => vi.advanceTimersByTimeAsync(TURN_DONE_MS));
-
-    // Assert
+    // Assert: the welcome opens under a copy of the page, which turns away
     expect(await screen.findByText("Welcome")).toBeInTheDocument();
+    expect(turning()).not.toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(TURN_DONE_MS));
+    expect(turning()).toBeNull();
     expect(auth.register).toHaveBeenCalledWith({
       name: "Alex Rivera",
       email: "alex@tulane.edu",

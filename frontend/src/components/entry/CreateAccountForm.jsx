@@ -15,8 +15,9 @@ const MIN_PASSWORD = 8;
  * a password. Nobody picks a role: the API makes an advisor account only for
  * an email on its reserved advisor list, and a student account for any other.
  * When the email must be confirmed first, the API's message is shown and
- * nobody is signed in yet. Once an account is made and signed in, it waits on
- * `onSignedIn` (the page turning over, SCRUM-172), then opens the account.
+ * nobody is signed in yet. Once an account is made and signed in, it hands
+ * `onSignedIn` the step that opens the account, which the page turning over
+ * takes under it (SCRUM-172).
  */
 export function CreateAccountForm({ onSignedIn }) {
   const { register } = useAuth();
@@ -59,8 +60,7 @@ export function CreateAccountForm({ onSignedIn }) {
         setPending(false);
         return;
       }
-      await onSignedIn();
-      navigate("/welcome", { replace: true });
+      await onSignedIn(() => navigate("/welcome", { replace: true }));
     } catch (failure) {
       setError(messageFor(failure, "That email is already registered. Try signing in instead."));
       setPending(false);

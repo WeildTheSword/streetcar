@@ -1,4 +1,4 @@
-import { END_S, polygon, turnAt } from "./pageTurn";
+import { flapShade, polygon, stringPath, turnAt } from "./pageTurn";
 
 describe("turnAt", () => {
   test("before the turn starts the whole page shows and nothing is folded", () => {
@@ -6,40 +6,57 @@ describe("turnAt", () => {
     const [W, H] = [1440, 900];
 
     // Act
-    const { page, flap } = turnAt(W, H, 0);
+    const { page, flap, edge } = turnAt(W, H, 0);
 
     // Assert
     expect(page).toEqual([[0, 0], [W, 0], [W, H], [0, H]]);
     expect(flap).toEqual([]);
+    expect(edge).toBe(W);
   });
 
-  test("early on only the bottom-right corner is cut away and folded up and left", () => {
+  test("part way, the strip right of the fold is cut away and folded over to its left", () => {
     // Arrange
     const [W, H] = [1440, 900];
 
     // Act
-    const { page, flap } = turnAt(W, H, 0.1);
+    const { page, flap, edge } = turnAt(W, H, 300);
 
-    // Assert: the corner is gone from the page
-    expect(page).not.toContainEqual([W, H]);
-    expect(page).toContainEqual([0, 0]);
-    // the flap is the corner's triangle, mirrored over the page: every point up and left of the corner
-    expect(flap).toHaveLength(3);
-    for (const [x, y] of flap) {
-      expect(x).toBeLessThanOrEqual(W + 1e-6);
-      expect(y).toBeLessThanOrEqual(H + 1e-6);
-    }
+    // Assert
+    expect(page).toEqual([[0, 0], [1140, 0], [1140, H], [0, H]]);
+    expect(flap).toEqual([[840, 0], [1140, 0], [1140, H], [840, H]]);
+    expect(edge).toBe(840);
   });
 
-  test("by the end the fold has passed the top-left corner and no page is left", () => {
+  test("once the fold reaches the left edge no page is left", () => {
     // Arrange
     const [W, H] = [1440, 900];
 
     // Act
-    const { page } = turnAt(W, H, END_S);
+    const { page, edge } = turnAt(W, H, W);
 
     // Assert
     expect(page).toEqual([]);
+    expect(edge).toBe(-W);
+  });
+});
+
+describe("flapShade", () => {
+  test("is darkest at the fold and lightest at the flap's edge", () => {
+    // Arrange + Act
+    const shade = flapShade(100);
+
+    // Assert
+    expect(shade).toBe("linear-gradient(to left, #d8d6cf 100.0px, #f2f1ec 122.0px, #fbfaf7 200.0px)");
+  });
+});
+
+describe("stringPath", () => {
+  test("draws the string straight between its ends", () => {
+    // Arrange + Act
+    const path = stringPath([10, 40], [300, 40]);
+
+    // Assert
+    expect(path).toBe("M 10.0 40.0 L 300.0 40.0");
   });
 });
 

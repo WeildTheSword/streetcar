@@ -16,9 +16,9 @@ function homeFor(session) {
  * Signing in, for someone who already has an account (the log-in page's form
  * before SCRUM-170, moved here unchanged but for its button's name). Nobody
  * picks a role: the account says which it is, and the app opens that side.
- * Once the sign-in goes through it waits on `onSignedIn` (the page
- * turning over, SCRUM-172), then opens the account; a failed one
- * does not call it.
+ * Once the sign-in goes through it hands `onSignedIn` the step that opens
+ * the account, which the page turning over takes under it (SCRUM-172); a
+ * failed one does not call it.
  */
 export function SignInForm({ onSignedIn }) {
   const { login } = useAuth();
@@ -34,8 +34,7 @@ export function SignInForm({ onSignedIn }) {
     setPending(true);
     try {
       const session = await login(email, password);
-      await onSignedIn();
-      navigate(homeFor(session), { replace: true });
+      await onSignedIn(() => navigate(homeFor(session), { replace: true }));
     } catch (failure) {
       setError(messageFor(failure, "That email and password combination is not recognized."));
       setPending(false);
