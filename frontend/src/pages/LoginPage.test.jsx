@@ -336,13 +336,23 @@ describe("LoginPage", () => {
     expect(screen.queryByText(/Demo account/)).not.toBeInTheDocument();
   });
 
+  test("no sign-in door offers a demo account or its password", () => {
+    // Arrange
+    renderAs("Student");
+
+    // Act: the student door opens on sign-up, so switch to sign-in
+    fireEvent.click(screen.getByRole("button", { name: "Already have an account? Sign in" }));
+
+    // Assert
+    expect(screen.queryByText("Demo account")).not.toBeInTheDocument();
+    expect(screen.queryByText("streetcar")).not.toBeInTheDocument();
+  });
+
   test("an alumni sign-in plays the alumni transition", async () => {
     // Arrange
     auth.login.mockResolvedValue({ role: "ALUMNI", onboarded: true });
     renderAs("Alumni");
-    fireEvent.change(screen.getByLabelText("Email"), {
-      target: { value: "sarah.kim@alumni.tulane.edu" },
-    });
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "sarah.goldberg@alumni.tulane.edu" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "streetcar" } });
 
     // Act
@@ -352,6 +362,6 @@ describe("LoginPage", () => {
     await waitFor(() =>
       expect(transition.run).toHaveBeenCalledWith("Opening your account", expect.any(Function)),
     );
-    expect(auth.login).toHaveBeenCalledWith("sarah.kim@alumni.tulane.edu", "streetcar");
+    expect(auth.login).toHaveBeenCalledWith("sarah.goldberg@alumni.tulane.edu", "streetcar");
   });
 });
