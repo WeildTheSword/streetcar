@@ -69,7 +69,7 @@ describe("StudentDashboard", () => {
     expect(screen.getByText("Your next advising meeting")).toBeInTheDocument();
     expect(screen.getByText("What's on your mind")).toBeInTheDocument();
     expect(screen.getByText("My top firms")).toBeInTheDocument();
-    expect(screen.getByText("Strategies for me")).toBeInTheDocument();
+    expect(screen.queryByText("Strategies for me")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Recommended courses" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Alumni conversations" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "This week" })).toBeInTheDocument();

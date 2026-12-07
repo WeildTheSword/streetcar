@@ -288,24 +288,28 @@ export const FALLBACK_STUDENT = {
   ],
   "weeklyActions": [
     {
+      "key": "update-resume-headline",
       "title": "Update resume headline",
       "detail": "Swapped \"aspiring\" for \"Finance + CS analyst, IB track.\"",
       "meta": "Done Nov 12",
       "done": true
     },
     {
+      "key": "submit-4-more-ib-applications",
       "title": "Submit 4 more IB applications",
       "detail": "Cohort median is 23 by end of November; you're at 14.",
       "meta": "Due Fri · via 12Twenty",
       "done": false
     },
     {
+      "key": "pre-register-fine-4170",
       "title": "Pre-register FINE 4170",
       "detail": "Enrollment opens tomorrow: Financial Modeling meets MW 3:30-4:45 pm with C. Edward Fee.",
       "meta": "Due Wed · Registrar",
       "done": false
     },
     {
+      "key": "review-sarah-s-reply-with-bill",
       "title": "Review Sarah's reply with Bill",
       "detail": "Your next appointment is scheduled for 11:30 today.",
       "meta": "Today · 11:30",
@@ -605,24 +609,28 @@ export const FALLBACK_ADVISOR_DASHBOARD = {
     ],
     "weeklyActions": [
       {
+        "key": "update-resume-headline",
         "title": "Update resume headline",
         "detail": "Swapped \"aspiring\" for \"Finance + CS analyst, IB track.\"",
         "meta": "Done Nov 12",
         "done": true
       },
       {
+        "key": "submit-4-more-ib-applications",
         "title": "Submit 4 more IB applications",
         "detail": "Cohort median is 23 by end of November; you're at 14.",
         "meta": "Due Fri · via 12Twenty",
         "done": false
       },
       {
+        "key": "pre-register-fine-4170",
         "title": "Pre-register FINE 4170",
         "detail": "Enrollment opens tomorrow: Financial Modeling meets MW 3:30-4:45 pm with C. Edward Fee.",
         "meta": "Due Wed · Registrar",
         "done": false
       },
       {
+        "key": "review-sarah-s-reply-with-bill",
         "title": "Review Sarah's reply with Bill",
         "detail": "Your next appointment is scheduled for 11:30 today.",
         "meta": "Today · 11:30",

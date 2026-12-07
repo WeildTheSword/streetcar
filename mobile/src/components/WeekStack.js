@@ -1,9 +1,12 @@
 import { useState } from "react";
-import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { colors } from "../theme";
 import { colons } from "../lib/prose";
+import { api } from "../lib/api";
 import { usePress } from "./motion";
+import { SaveError } from "./SaveError";
+import { Button, Field } from "./ui";
 
 /* ══ WeekStack ═══════════════════════════════════════════
    This week's tasks as a stack, after Watermelon's ListStack: folded,
@@ -21,14 +24,66 @@ const SHRINK = 0.05;
 const BEHIND = 2;
 const SPRING = { stiffness: 200, damping: 23, mass: 1, useNativeDriver: false };
 
-/** `actions`: { title, detail, meta, done }, the first in front. */
-export function WeekStack({ actions }) {
+const EMPTY_FORM = { title: "", detail: "", due: "" };
+
+/** An action the student added themselves; only these can be removed. */
+const isOwn = (action) => action.key?.startsWith("c-");
+
+/**
+ * `actions`: { key, title, detail, meta, done }, the first in front. A tick, an add and a remove save
+ * through the API; a tick shows at once and is put back, with an error line, if the save fails.
+ */
+export function WeekStack({ actions: given }) {
+  const [actions, setActions] = useState(given);
+  const [seen, setSeen] = useState(given);
+  const [error, setError] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [formError, setFormError] = useState("");
+  const [saving, setSaving] = useState(false);
+  /* a fresh list from the screen replaces ours */
+  if (given !== seen) {
+    setSeen(given);
+    setActions(given);
+  }
   const [open, setOpen] = useState(false);
   const [progress] = useState(() => new Animated.Value(0));
   const press = usePress();
   const n = actions.length;
   const top = Math.min(BEHIND, n - 1) * PEEK;
   const doneCount = actions.filter((a) => a.done).length;
+
+  const save = async (change, call) => {
+    const before = actions;
+    setError("");
+    setActions(change(before));
+    try {
+      setActions(await call());
+    } catch {
+      setActions(before);
+      setError("Could not save that. Please try again.");
+    }
+  };
+  const tick = (a) => save((list) => list.map((x) => (x.key === a.key ? { ...x, done: !a.done } : x)), () => api.setWeeklyAction(a.key, !a.done));
+  const remove = (a) => save((list) => list.filter((x) => x.key !== a.key), () => api.removeWeeklyAction(a.key));
+
+  const closeSheet = () => {
+    setAdding(false);
+    setForm(EMPTY_FORM);
+    setFormError("");
+  };
+  const submit = async () => {
+    setSaving(true);
+    setFormError("");
+    try {
+      setActions(await api.addWeeklyAction({ title: form.title, detail: form.detail, due: form.due }));
+      closeSheet();
+    } catch (failure) {
+      setFormError(failure.message);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const toggle = () => {
     const next = !open;
@@ -56,21 +111,29 @@ export function WeekStack({ actions }) {
             const opacity = progress.interpolate({ inputRange: [0, 1], outputRange: [k > BEHIND ? 0 : 1, 1] });
             return (
               <Animated.View
-                key={a.title}
+                key={a.key ?? a.title}
                 testID="week-row"
-                accessible
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: !!a.done }}
-                accessibilityLabel={[a.title, colons(a.detail), colons(a.meta)]
-                  .filter(Boolean)
-                  .map((part) => part.replace(/\.$/, ""))
-                  .join(". ")}
                 style={[styles.row, { zIndex: n - k, opacity, transform: [{ translateY: y }, { scale }] }]}
               >
-                <View style={[styles.mark, a.done && styles.markDone]}>
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: !!a.done }}
+                  accessibilityLabel={a.done ? `Mark ${a.title} not done` : `Mark ${a.title} done`}
+                  hitSlop={8}
+                  onPress={() => tick(a)}
+                  style={[styles.mark, a.done && styles.markDone]}
+                >
                   <Ionicons name={a.done ? "checkmark" : "ellipse-outline"} size={a.done ? 20 : 18} color={a.done ? "#fff" : colors.muted2} />
-                </View>
-                <View style={{ flex: 1 }}>
+                </Pressable>
+                <View
+                  testID="week-text"
+                  accessible
+                  accessibilityLabel={[a.title, colons(a.detail), colons(a.meta)]
+                    .filter(Boolean)
+                    .map((part) => part.replace(/\.$/, ""))
+                    .join(". ")}
+                  style={{ flex: 1 }}
+                >
                   <Text style={[styles.title, a.done && styles.titleDone]} numberOfLines={1}>
                     {a.title}
                   </Text>
@@ -83,25 +146,52 @@ export function WeekStack({ actions }) {
                     </Text>
                   ) : null}
                 </View>
+                {isOwn(a) && (
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${a.title}`} hitSlop={8} onPress={() => remove(a)}>
+                    <Ionicons name="close" size={18} color={colors.muted2} />
+                  </Pressable>
+                )}
               </Animated.View>
             );
           })}
       </Animated.View>
-      {n > 1 && (
-        <Animated.View style={{ transform: [{ scale: press.scale }], alignSelf: "center" }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={open ? "Show less" : `Show all ${n}`}
-            onPress={toggle}
-            onPressIn={press.onPressIn}
-            onPressOut={press.onPressOut}
-            style={styles.toggle}
-          >
-            <Text style={styles.toggleText}>{open ? "Show less" : `Show all ${n}`}</Text>
-            <Ionicons name={open ? "chevron-up" : "chevron-down"} size={14} color={colors.ink} />
-          </Pressable>
-        </Animated.View>
-      )}
+      <View style={styles.actions}>
+        {n > 1 && (
+          <Animated.View style={{ transform: [{ scale: press.scale }] }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={open ? "Show less" : `Show all ${n}`}
+              onPress={toggle}
+              onPressIn={press.onPressIn}
+              onPressOut={press.onPressOut}
+              style={styles.toggle}
+            >
+              <Text style={styles.toggleText}>{open ? "Show less" : `Show all ${n}`}</Text>
+              <Ionicons name={open ? "chevron-up" : "chevron-down"} size={14} color={colors.ink} />
+            </Pressable>
+          </Animated.View>
+        )}
+        <Pressable accessibilityRole="button" accessibilityLabel="Add an action" onPress={() => setAdding(true)} style={styles.toggle}>
+          <Ionicons name="add" size={16} color={colors.ink} />
+          <Text style={styles.toggleText}>Add an action</Text>
+        </Pressable>
+      </View>
+      <SaveError message={error} />
+      <Modal visible={adding} transparent animationType="slide" onRequestClose={closeSheet}>
+        <View style={styles.scrim}>
+          <View style={styles.sheet}>
+            <Text style={styles.sheetTitle}>Add an action</Text>
+            <Field label="Title" accessibilityLabel="Title" value={form.title} maxLength={120} onChangeText={(v) => setForm((f) => ({ ...f, title: v }))} />
+            <Field label="Details" accessibilityLabel="Details" value={form.detail} maxLength={300} onChangeText={(v) => setForm((f) => ({ ...f, detail: v }))} />
+            <Field label="Due" accessibilityLabel="Due" placeholder="Fri" value={form.due} maxLength={60} onChangeText={(v) => setForm((f) => ({ ...f, due: v }))} />
+            <SaveError message={formError} />
+            <View style={styles.sheetButtons}>
+              <Button title="Cancel" variant="secondary" onPress={closeSheet} style={{ flex: 1 }} />
+              <Button title="Save" onPress={submit} busy={saving} style={{ flex: 1 }} />
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -136,8 +226,12 @@ const styles = StyleSheet.create({
   titleDone: { color: colors.muted, textDecorationLine: "line-through" },
   detail: { marginTop: 2, fontSize: 13, color: colors.muted },
   meta: { marginTop: 2, fontSize: 11.5, color: colors.muted2 },
+  actions: { flexDirection: "row", justifyContent: "center", flexWrap: "wrap", gap: 10, marginTop: 12 },
+  scrim: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.35)" },
+  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 20, paddingBottom: 32 },
+  sheetTitle: { fontSize: 17, fontWeight: "700", color: colors.ink, marginBottom: 14 },
+  sheetButtons: { flexDirection: "row", gap: 10, marginTop: 8 },
   toggle: {
-    marginTop: 12,
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
