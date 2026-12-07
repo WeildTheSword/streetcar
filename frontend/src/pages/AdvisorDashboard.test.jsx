@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { AdvisorDashboard } from "./AdvisorDashboard";
 import { fetchAdvisorDashboard } from "@/services/api";
 import { FALLBACK_ADVISOR_DASHBOARD } from "@/data/fallback";
+import { useAuth } from "@/auth/useAuth";
+import { markTourSeen } from "@/lib/dawnTour";
 
 vi.mock("@/services/api");
 vi.mock("@/auth/useAuth", () => ({
@@ -37,12 +39,12 @@ describe("AdvisorDashboard", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     Element.prototype.scrollIntoView = vi.fn();
-    // Skip the Wave's one-time introduction so the walkthrough opens on the advisor steps.
-    sessionStorage.setItem("streetcar.guideIntroduced", "1");
+    // Skip Dawn's one-time introduction so the walkthrough opens on the advisor steps.
+    markTourSeen(useAuth().session, "intro");
   });
   afterEach(() => {
     Element.prototype.scrollIntoView = originalScrollIntoView;
-    sessionStorage.clear();
+    localStorage.clear();
     vi.restoreAllMocks();
   });
 

@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "../lib/session";
 import { FrozenFrame } from "./crowd/FrozenFrame";
 import { TabIcon } from "./TabIcon";
+import { DawnGuide } from "./dawn/DawnGuide";
 import { colors } from "../theme";
 
 /* how tall the frozen frame stands in the header, pt */
@@ -22,6 +23,7 @@ export function RoleTabs({ role, tabs }) {
   if (session.hasCharacter === false) return <Redirect href="/character" />;
 
   return (
+    <>
     <Tabs
       screenOptions={{
         tabBarActiveTintColor: colors.burgundy,
@@ -46,5 +48,7 @@ export function RoleTabs({ role, tabs }) {
         />
       ))}
     </Tabs>
+    <DawnGuide role={role} tabs={tabs} />
+    </>
   );
 }

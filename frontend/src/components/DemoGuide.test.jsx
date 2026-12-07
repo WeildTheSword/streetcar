@@ -1,0 +1,215 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { DemoGuide } from "./DemoGuide";
+import { Dawn } from "./Dawn";
+import { useAuth } from "@/auth/useAuth";
+import { eyePair } from "@/lib/dawnEyes";
+
+vi.mock("@/auth/useAuth");
+
+const SAM = { role: "STUDENT", displayName: "Sam Rivers" };
+const STEPS = [
+  { title: "Your match", target: "hero", body: "Your best match, with the paths beside it." },
+  { title: "Your courses", target: "courses", body: "Each course says why it is there." },
+];
+const OTHER_STEPS = [{ title: "Your record", target: "transcript", body: "The record loads itself." }];
+const FORWARD = eyePair(0, 0, 1);
+
+const signedInAs = (session) => useAuth.mockReturnValue({ session });
+
+/* what is drawn for an eye */
+const eye = (side) => {
+  const node = screen.getByTestId(`dawn-eye-${side}`);
+  return {
+    width: Number(node.getAttribute("width")),
+    height: Number(node.getAttribute("height")),
+    at: node.parentElement.getAttribute("transform"),
+  };
+};
+
+/* animation frames run by hand, `count` at a time, 16 ms apart */
+function framesByHand() {
+  const queue = [];
+  let time = 1000;
+  vi.spyOn(performance, "now").mockReturnValue(1000);
+  vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => queue.push(callback));
+  vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+  return (count) => {
+    for (let i = 0; i < count; i += 1) {
+      time += 16;
+      queue.splice(0).forEach((callback) => callback(time));
+    }
+  };
+}
+
+const reducedMotion = () =>
+  vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+    matches: query === "(prefers-reduced-motion: reduce)",
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+
+describe("DemoGuide, led by Dawn", () => {
+  beforeEach(() => {
+    signedInAs(SAM);
+    Element.prototype.scrollIntoView = vi.fn();
+    if (!window.matchMedia) window.matchMedia = () => ({ matches: false });
+  });
+  afterEach(() => {
+    localStorage.clear();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  test("renders Dawn, two eyes facing forward, introducing herself", () => {
+    // Arrange
+    reducedMotion();
+
+    // Act
+    render(<DemoGuide steps={STEPS} intro />);
+
+    // Assert
+    expect(screen.getByRole("img", { name: "Dawn, your guide" })).toBeInTheDocument();
+    expect(screen.getByText("Hi, I'm Dawn.")).toBeInTheDocument();
+    expect(screen.getByText("1 of 3")).toBeInTheDocument();
+    expect(eye("left")).toMatchObject({ width: FORWARD[0].w, height: FORWARD[0].h });
+    expect(eye("right")).toMatchObject({ width: eye("left").width, height: eye("left").height });
+  });
+
+  test("Next moves on to the screen's own steps", () => {
+    // Arrange
+    reducedMotion();
+    render(<DemoGuide steps={STEPS} intro />);
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    // Assert
+    expect(screen.getByText("Your match")).toBeInTheDocument();
+    expect(screen.queryByText("Hi, I'm Dawn.")).not.toBeInTheDocument();
+    expect(screen.getByText("2 of 3")).toBeInTheDocument();
+  });
+
+  test("once skipped, a walkthrough does not come back for that account, but does for another", () => {
+    // Arrange
+    reducedMotion();
+    const { unmount } = render(<DemoGuide steps={STEPS} />);
+    fireEvent.click(screen.getByRole("button", { name: "Skip walkthrough" }));
+    unmount();
+
+    // Act
+    const again = render(<DemoGuide steps={STEPS} />);
+    const skippedAgain = screen.queryByText("Your match");
+    again.unmount();
+    signedInAs({ role: "STUDENT", displayName: "Riley Boudreaux" });
+    render(<DemoGuide steps={STEPS} />);
+
+    // Assert
+    expect(skippedAgain).not.toBeInTheDocument();
+    expect(screen.getByText("Your match")).toBeInTheDocument();
+  });
+
+  test("she introduces herself once per account, then other screens start on their own steps", () => {
+    // Arrange
+    reducedMotion();
+    const { unmount } = render(<DemoGuide steps={STEPS} intro />);
+    fireEvent.click(screen.getByRole("button", { name: "Skip walkthrough" }));
+    unmount();
+
+    // Act
+    render(<DemoGuide steps={OTHER_STEPS} intro />);
+
+    // Assert
+    expect(screen.queryByText("Hi, I'm Dawn.")).not.toBeInTheDocument();
+    expect(screen.getByText("Your record")).toBeInTheDocument();
+    expect(screen.getByText("1 of 1")).toBeInTheDocument();
+  });
+
+  test("her line types itself out one letter at a time", () => {
+    // Arrange
+    vi.useFakeTimers();
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 0);
+    render(<DemoGuide steps={OTHER_STEPS} />);
+    const line = screen.getByText("The record loads itself.");
+    expect(line).toHaveClass("text-transparent");
+
+    // Act
+    act(() => {
+      vi.advanceTimersByTime(5 * 68);
+    });
+    const partway = line.parentElement.querySelector("[aria-hidden]").textContent;
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+
+    // Assert
+    expect(partway.length).toBeGreaterThanOrEqual(5);
+    expect("The record loads itself.".startsWith(partway)).toBe(true);
+    expect(line).not.toHaveClass("text-transparent");
+    expect(line.parentElement.querySelector("[aria-hidden]")).toBeNull();
+  });
+
+  test("under reduced motion she holds still and the line is there at once", () => {
+    // Arrange
+    reducedMotion();
+    const frames = vi.spyOn(window, "requestAnimationFrame");
+
+    // Act
+    render(<DemoGuide steps={OTHER_STEPS} />);
+
+    // Assert
+    expect(frames).not.toHaveBeenCalled();
+    expect(screen.getByText("The record loads itself.")).not.toHaveClass("text-transparent");
+    expect(eye("left")).toMatchObject({ width: FORWARD[0].w, height: FORWARD[0].h });
+  });
+});
+
+describe("Dawn's eyes", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test("run their own script: the pointer, a click or a touch changes nothing", () => {
+    // Arrange
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
+    let run = framesByHand();
+    const first = render(<Dawn />);
+    run(30);
+    const untouched = [eye("left"), eye("right")];
+    first.unmount();
+    vi.restoreAllMocks();
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
+    run = framesByHand();
+    render(<Dawn />);
+    const dawn = screen.getByRole("img", { name: "Dawn, your guide" });
+
+    // Act
+    run(15);
+    fireEvent.pointerMove(document, { clientX: 0, clientY: 0 });
+    fireEvent.mouseMove(dawn, { clientX: 900, clientY: 900 });
+    fireEvent.click(dawn);
+    fireEvent.touchStart(dawn, { touches: [{ clientX: 10, clientY: 10 }] });
+    run(15);
+
+    // Assert
+    expect(dawn).toHaveStyle({ pointerEvents: "none" });
+    expect(untouched[0].at).not.toBe(`translate(${FORWARD[0].cx} ${FORWARD[0].cy}) rotate(${FORWARD[0].tilt})`);
+    expect([eye("left"), eye("right")]).toEqual(untouched);
+  });
+
+  test("glance toward what she is talking about", () => {
+    // Arrange
+    const run = framesByHand();
+    render(<Dawn toward={{ x: 1, y: 0 }} />);
+
+    // Act
+    run(60);
+
+    // Assert
+    const { at } = eye("left");
+    const x = Number(at.match(/translate\(([-\d.]+)/)[1]);
+    expect(x).toBeGreaterThan(FORWARD[0].cx);
+    expect(within(document.body).getAllByTestId(/dawn-eye/)).toHaveLength(2);
+  });
+});

@@ -1,52 +1,70 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
-import { WaveGuide } from "@/components/WaveGuide";
+import { useAuth } from "@/auth/useAuth";
+import { Dawn } from "@/components/Dawn";
+import { keyDelay } from "@/lib/dawnEyes";
+import { hasSeenTour, markTourSeen } from "@/lib/dawnTour";
 import { cn } from "@/lib/utils";
 
 const CARD_WIDTH = 380;
-const INTRO_KEY = "streetcar.guideIntroduced";
+/* where Dawn sits in the card, and how big she is */
+const DAWN_INSET = 14;
+const DAWN_SIZE = 50;
 
 const INTRO_STEP = {
-  title: "Hey, I'm the Wave",
-  body: "I'll walk you through Streetcar one piece at a time. I'll point at whatever I'm talking about, so just hit Next when you're ready. Close me with the × any time.",
+  title: "Hi, I'm Dawn.",
+  body: "I'll walk you through Streetcar one piece at a time and look at whatever I'm talking about. Press Next when you're ready, or close me any time.",
   intro: true,
 };
 
-function alreadyIntroduced() {
-  try {
-    return sessionStorage.getItem(INTRO_KEY) === "1";
-  } catch {
-    return false;
-  }
+const stillness = () =>
+  typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/** Her line typed one letter at a time, about 38 ms a key with a little
+ *  jitter. Under reduced motion the whole line is there at once. */
+function useTyping(text) {
+  const [still] = useState(stillness);
+  const [typed, setTyped] = useState({ text: null, count: 0 });
+
+  useEffect(() => {
+    if (still || !text) return undefined;
+    let count = 0;
+    let timer = null;
+    const key = () => {
+      count += 1;
+      setTyped({ text, count });
+      if (count < text.length) timer = setTimeout(key, keyDelay());
+    };
+    timer = setTimeout(key, keyDelay());
+    return () => clearTimeout(timer);
+  }, [text, still]);
+
+  if (still || !text) return text ?? "";
+  return typed.text === text ? text.slice(0, typed.count) : "";
 }
 
-function markIntroduced() {
-  try {
-    sessionStorage.setItem(INTRO_KEY, "1");
-  } catch {
-    // A blocked storage API just means he introduces himself again.
-  }
-}
 const GAP = 18;
 const EDGE = 24;
 
 /**
- * Guided walkthrough.
+ * Guided walkthrough, led by Dawn (SCRUM-162).
  *
  * Each step may name a `target`, matched against `[data-tour="<target>"]`. The
- * targeted element is spotlit — everything else dims — and this card moves to
- * sit beside it. Steps without a target park the card in the bottom-left.
+ * targeted element is spotlit (everything else dims), this card moves to sit
+ * beside it, and Dawn glances toward it. Steps without a target park the card
+ * in the bottom-left.
  *
- * Advancing is manual: the reader clicks Next.
+ * Advancing is manual: the reader clicks Next. Each walkthrough, and Dawn's
+ * introduction, shows once per account; My Account can bring them back.
  */
 export function DemoGuide({ steps: rawSteps, tone = "light", intro = false }) {
-  // The Wave introduces himself once per demo run, on the first screen that asks.
-  const [withIntro] = useState(() => intro && !alreadyIntroduced());
-  const steps = withIntro ? [INTRO_STEP, ...(rawSteps ?? [])] : rawSteps;
-
-  useEffect(() => {
-    if (withIntro) markIntroduced();
-  }, [withIntro]);
+  const { session } = useAuth();
+  // A walkthrough is known by its first step, so each screen's is remembered apart.
+  const name = rawSteps?.[0]?.target ?? rawSteps?.[0]?.title ?? "tour";
+  // Dawn introduces herself once per account, on the first screen that asks.
+  const [withIntro] = useState(() => intro && !hasSeenTour(session, "intro"));
+  const [tourSeen] = useState(() => hasSeenTour(session, name));
+  const steps = [...(withIntro ? [INTRO_STEP] : []), ...(tourSeen ? [] : (rawSteps ?? []))];
 
   const [index, setIndex] = useState(0);
   const [dismissed, setDismissed] = useState(false);
@@ -54,8 +72,15 @@ export function DemoGuide({ steps: rawSteps, tone = "light", intro = false }) {
   const cardRef = useRef(null);
   const [cardHeight, setCardHeight] = useState(210);
 
-  const step = steps?.[Math.min(index, (steps?.length ?? 1) - 1)];
+  const step = steps[Math.min(index, steps.length - 1)];
   const target = step?.target;
+  const typed = useTyping(step?.body);
+
+  const close = () => {
+    if (withIntro) markTourSeen(session, "intro");
+    if (!tourSeen && rawSteps?.length) markTourSeen(session, name);
+    setDismissed(true);
+  };
 
   const measure = useCallback(() => {
     if (!target) {
@@ -90,7 +115,7 @@ export function DemoGuide({ steps: rawSteps, tone = "light", intro = false }) {
     if (cardRef.current) setCardHeight(cardRef.current.offsetHeight);
   }, [index, dismissed]);
 
-  if (dismissed || !steps?.length || !step) return null;
+  if (dismissed || !steps.length || !step) return null;
 
   const isLast = index >= steps.length - 1;
   const dark = tone === "dark";
@@ -111,6 +136,19 @@ export function DemoGuide({ steps: rawSteps, tone = "light", intro = false }) {
       Math.max(EDGE, window.innerWidth - CARD_WIDTH - EDGE),
     );
   }
+
+  // Dawn glances from where she sits in the card toward the target's centre,
+  // rounded to one of sixteen directions so scrolling does not restart her glance.
+  let toward = null;
+  if (rect) {
+    const angle = Math.atan2(
+      rect.top + rect.height / 2 - (placement.top + DAWN_INSET + DAWN_SIZE / 2),
+      rect.left + rect.width / 2 - (placement.left + DAWN_INSET + DAWN_SIZE / 2),
+    );
+    const snapped = Math.round(angle / (Math.PI / 8)) * (Math.PI / 8);
+    toward = { x: Math.round(Math.cos(snapped) * 100) / 100, y: Math.round(Math.sin(snapped) * 100) / 100 };
+  }
+  const typing = typed.length < step.body.length;
 
   return (
     <>
@@ -160,7 +198,15 @@ export function DemoGuide({ steps: rawSteps, tone = "light", intro = false }) {
           transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
         }}
       >
-        <Mascot key={index} large={step.intro} />
+        <Dawn
+          size={DAWN_SIZE}
+          follow={60}
+          bounce={30}
+          cue={index}
+          toward={toward}
+          className="absolute"
+          style={{ top: DAWN_INSET, left: DAWN_INSET }}
+        />
 
         <div className="flex">
           <div className="min-w-0 flex-1">
@@ -170,7 +216,7 @@ export function DemoGuide({ steps: rawSteps, tone = "light", intro = false }) {
               </h3>
               <button
                 type="button"
-                onClick={() => setDismissed(true)}
+                onClick={close}
                 aria-label="Skip walkthrough"
                 className={cn(
                   "-mt-0.5 -mr-0.5 rounded p-1 transition-colors",
@@ -183,13 +229,21 @@ export function DemoGuide({ steps: rawSteps, tone = "light", intro = false }) {
               </button>
             </div>
 
+            {/* Her line types itself out. The whole line is laid out from the
+                start, unseen, so the card keeps its size and a screen reader
+                reads it whole; the typed part sits over it. */}
             <p
               className={cn(
-                "mt-1 text-[12.5px] leading-relaxed",
+                "relative mt-1 text-[12.5px] leading-relaxed",
                 dark ? "text-white/65" : "text-muted-ink",
               )}
             >
-              {step.body}
+              <span className={cn(typing && "text-transparent")}>{step.body}</span>
+              {typing && (
+                <span aria-hidden className="absolute inset-0">
+                  {typed}
+                </span>
+              )}
             </p>
 
             <div className="mt-3 flex items-center gap-2">
@@ -237,7 +291,7 @@ export function DemoGuide({ steps: rawSteps, tone = "light", intro = false }) {
                 <button
                   type="button"
                   onClick={() =>
-                    isLast ? setDismissed(true) : setIndex((current) => current + 1)
+                    isLast ? close() : setIndex((current) => current + 1)
                   }
                   className="flex items-center gap-1 rounded-md bg-[#4A9FE0] px-2.5 py-1 text-[12px] font-medium text-white transition-colors hover:bg-[#3B8FD0]"
                 >
@@ -252,56 +306,3 @@ export function DemoGuide({ steps: rawSteps, tone = "light", intro = false }) {
     </>
   );
 }
-
-/**
- * The Tulane Angry Wave if it has been dropped at public/mascot.png, otherwise
- * the original wave character. Loaded at runtime so a missing file cannot break
- * the build — see public/README-mascot.txt.
- */
-function Mascot({ large = false }) {
-  const [failed, setFailed] = useState(false);
-  // The Angry Wave is a wide mark (248x178), so the box follows its aspect
-  // rather than forcing it into a square where it would render small.
-  const width = large ? 132 : 108;
-  const height = Math.round(width * 0.72);
-
-  // Keyed by step index at the call site, so this replays on every new sentence.
-  return (
-    <>
-      <span
-        className="pointer-events-none absolute -top-9 -left-9 z-10 animate-[sc-talk_680ms_cubic-bezier(0.16,1,0.3,1)]"
-        style={{
-          width,
-          height,
-          transformOrigin: "60% 85%",
-          // Grounds him in front of the bubble rather than pasted on it.
-          filter:
-            "drop-shadow(0 10px 14px rgba(9,10,12,0.32)) drop-shadow(0 2px 3px rgba(9,10,12,0.24))",
-        }}
-      >
-        {failed ? (
-          <WaveGuide className="size-full" />
-        ) : (
-          <img
-            src="/mascot.svg"
-            alt=""
-            onError={() => setFailed(true)}
-            className="size-full object-contain"
-          />
-        )}
-      </span>
-      <style>{`
-        @keyframes sc-talk {
-          0%   { transform: rotate(0deg)    translateY(0)    scale(1); }
-          16%  { transform: rotate(-7deg)   translateY(-4px) scale(1.07); }
-          34%  { transform: rotate(6deg)    translateY(0)    scale(0.97); }
-          52%  { transform: rotate(-4deg)   translateY(-2px) scale(1.04); }
-          70%  { transform: rotate(2.5deg)  translateY(0)    scale(1); }
-          86%  { transform: rotate(-1.2deg) translateY(-1px) scale(1.01); }
-          100% { transform: rotate(0deg)    translateY(0)    scale(1); }
-        }
-      `}</style>
-    </>
-  );
-}
-

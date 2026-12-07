@@ -8,6 +8,7 @@ import { useLoad } from "../lib/useLoad";
 import { useCharacter } from "../lib/useCharacter";
 import { CharacterFigure } from "../components/character/CharacterFigure";
 import { useSession } from "../lib/session";
+import { ShowTourAgain } from "../components/dawn/ShowTourAgain";
 
 const ROLE_LABEL = { STUDENT: "Student", ADVISOR: "Career advisor", ALUMNI: "Alumni" };
 const when = (iso) => new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
@@ -126,6 +127,7 @@ export function AccountScreen() {
       <Loadable loading={loading} error={error} data={account} onRetry={reload}>
         {(data) => <OnFile account={data} />}
       </Loadable>
+      <ShowTourAgain />
       {session.role === "STUDENT" && (
         <Button title="Retake fingerprint" variant="secondary" onPress={() => router.push("/onboarding")} />
       )}
