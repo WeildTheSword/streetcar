@@ -8,4 +8,5 @@ public record AuthResponse(
         String displayName,
         String initials,
         String subtitle,
-        boolean onboarded) {}
+        boolean onboarded,
+        boolean hasCharacter) {}

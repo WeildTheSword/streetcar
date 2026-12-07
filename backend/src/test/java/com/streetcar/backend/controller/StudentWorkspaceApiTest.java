@@ -14,6 +14,7 @@ import com.streetcar.backend.repository.JobApplicationRepository;
 import com.streetcar.backend.repository.ResumeRepository;
 import com.streetcar.backend.repository.SavedCourseRepository;
 import com.streetcar.backend.repository.StudentGoalRepository;
+import com.streetcar.backend.repository.UserCharacterRepository;
 import com.streetcar.backend.repository.StudentProfileRepository;
 import com.streetcar.backend.repository.SubmissionRepository;
 import com.streetcar.backend.repository.UserRepository;
@@ -70,6 +71,8 @@ class StudentWorkspaceApiTest {
     private SavedCourseRepository savedCourses;
     @Autowired
     private StudentGoalRepository studentGoals;
+    @Autowired
+    private UserCharacterRepository userCharacters;
 
     private MockMvc mvc;
     private long chrisId;
@@ -85,6 +88,7 @@ class StudentWorkspaceApiTest {
     void seedTwoStudentsAnAdvisorAndTwoAlumni() {
         savedCourses.deleteAll();
         studentGoals.deleteAll();
+        userCharacters.deleteAll();
         resumes.deleteAll();
         applications.deleteAll();
         conversations.deleteAll();
@@ -487,5 +491,64 @@ class StudentWorkspaceApiTest {
         mvc.perform(get("/me/schedule")).andExpect(status().isUnauthorized());
         mvc.perform(get("/me/goal")).andExpect(status().isUnauthorized());
         assertEquals(0, savedCourses.count());
+    }
+
+    @Test
+    void aCharacterIsAbsentThenSavedThenReplaced() throws Exception {
+        // Act and Assert: none before the first save
+        mvc.perform(get("/me/character").header(HttpHeaders.AUTHORIZATION, chris))
+                .andExpect(status().isNoContent());
+
+        // Act and Assert: saved, then saved again over the same row
+        mvc.perform(put("/me/character").header(HttpHeaders.AUTHORIZATION, chris)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"peepId\":45,\"skin\":\"#E3B394\",\"clothes\":\"#bfddf3\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.peepId").value(45))
+                .andExpect(jsonPath("$.skin").value("#e3b394"));
+        mvc.perform(put("/me/character").header(HttpHeaders.AUTHORIZATION, chris)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"peepId\":2}"))
+                .andExpect(status().isOk());
+        assertEquals(1, userCharacters.count());
+        mvc.perform(get("/me/character").header(HttpHeaders.AUTHORIZATION, chris))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.peepId").value(2))
+                .andExpect(jsonPath("$.skin").value(nullValue()))
+                .andExpect(jsonPath("$.clothes").value(nullValue()));
+        mvc.perform(get("/me/character").header(HttpHeaders.AUTHORIZATION, alex))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void aCharacterWithABadPeepOrColourOrNoBodyIsRefused() throws Exception {
+        // Act and Assert
+        mvc.perform(put("/me/character").header(HttpHeaders.AUTHORIZATION, chris)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"peepId\":3}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("That character is not one of the street crowd."));
+        mvc.perform(put("/me/character").header(HttpHeaders.AUTHORIZATION, chris)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"peepId\":45,\"skin\":\"pink\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put("/me/character").header(HttpHeaders.AUTHORIZATION, chris)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"skin\":\"#e3b394\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put("/me/character").header(HttpHeaders.AUTHORIZATION, chris)
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest());
+        assertEquals(0, userCharacters.count());
+    }
+
+    @Test
+    void anAdvisorCanMakeACharacterAndNoTokenIsRefused() throws Exception {
+        // Act and Assert
+        mvc.perform(put("/me/character").header(HttpHeaders.AUTHORIZATION, advisor)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"peepId\":13,\"clothes\":\"#bfddf3\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/me/character").header(HttpHeaders.AUTHORIZATION, advisor))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.peepId").value(13));
+        mvc.perform(get("/me/character")).andExpect(status().isUnauthorized());
+        mvc.perform(put("/me/character").contentType(MediaType.APPLICATION_JSON).content("{\"peepId\":13}"))
+                .andExpect(status().isUnauthorized());
     }
 }

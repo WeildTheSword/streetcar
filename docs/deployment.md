@@ -23,7 +23,7 @@ Render's environment holds `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` (the Supaba
 **Checked on 2026-12-05 (SCRUM-98)**
 
 - `GET https://streetcar-backend.onrender.com/courses` with no token answers 401: the service is up and the security filter is in front of it.
-- Supabase's Table Editor lists the tables `schema.sql` creates (`users`, `submissions`, `courses`, `student_profiles`, `alumni_profiles`, `appointments`, `conversations`, `applications`, `resumes`, `catalog_courses`, `catalog_sections`), and `users` holds both `DEMO.md` accounts.
+- Supabase's Table Editor lists the tables `schema.sql` creates (`users`, `submissions`, `courses`, `student_profiles`, `alumni_profiles`, `appointments`, `conversations`, `applications`, `resumes`, `catalog_courses`, `catalog_sections`, `saved_courses`, `student_goals`, `completed_courses`, `advisor_emails`, `user_characters`), and `users` holds both `DEMO.md` accounts.
 - Submission 9 ("Sprint 6 UI check", edited in the live UI) was written through the deployed app and is still in Supabase after the Render deploys of Dec 1 and Dec 5, so rows survive a restart.
 - A search of the whole Git history finds no Supabase password or key, JWT secret, Google client secret or deploy hook URL.
 
