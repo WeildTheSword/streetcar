@@ -18,6 +18,8 @@ export function RoleTabs({ role, tabs }) {
   if (restoring) return null;
   if (!session) return <Redirect href="/start" />;
   if (session.role !== role) return <Redirect href="/" />;
+  /* no character yet: that comes first (SCRUM-150) */
+  if (session.hasCharacter === false) return <Redirect href="/character" />;
 
   return (
     <Tabs

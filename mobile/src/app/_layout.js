@@ -22,6 +22,11 @@ export default function RootLayout() {
         <Stack.Screen name="sign-in" />
         <Stack.Screen name="welcome" />
         <Stack.Screen name="onboarding" options={{ animation: "fade", gestureEnabled: false }} />
+        {/* a new account cannot swipe past its character; from Account it can swipe back */}
+        <Stack.Screen
+          name="character"
+          options={({ route }) => ({ animation: route.params?.edit === "1" ? "default" : "fade", gestureEnabled: route.params?.edit === "1" })}
+        />
         <Stack.Screen name="student" />
         <Stack.Screen name="advisor" />
         <Stack.Screen

@@ -11,6 +11,7 @@ beforeEach(() => {
 beforeEach(() => {
   require("../lib/useSchedule").forgetSchedules();
   require("../lib/useGoal").forgetGoals();
+  require("../lib/useCharacter").forgetCharacters();
 });
 
 /* so is the list of past courses read from the degree audit */
