@@ -13,6 +13,8 @@ import com.streetcar.backend.repository.ConversationRepository;
 import com.streetcar.backend.repository.JobApplicationRepository;
 import com.streetcar.backend.repository.ResumeRepository;
 import com.streetcar.backend.repository.SavedCourseRepository;
+import com.streetcar.backend.repository.StudentActionDoneRepository;
+import com.streetcar.backend.repository.StudentActionRepository;
 import com.streetcar.backend.repository.StudentGoalRepository;
 import com.streetcar.backend.repository.StudentOnboardingRepository;
 import com.streetcar.backend.repository.UserCharacterRepository;
@@ -76,6 +78,10 @@ class StudentWorkspaceApiTest {
     private StudentOnboardingRepository studentOnboarding;
     @Autowired
     private UserCharacterRepository userCharacters;
+    @Autowired
+    private StudentActionDoneRepository actionsDone;
+    @Autowired
+    private StudentActionRepository customActions;
 
     private MockMvc mvc;
     private long chrisId;
@@ -93,6 +99,8 @@ class StudentWorkspaceApiTest {
         studentGoals.deleteAll();
         studentOnboarding.deleteAll();
         userCharacters.deleteAll();
+        actionsDone.deleteAll();
+        customActions.deleteAll();
         resumes.deleteAll();
         applications.deleteAll();
         conversations.deleteAll();
@@ -632,5 +640,90 @@ class StudentWorkspaceApiTest {
         mvc.perform(get("/me/character")).andExpect(status().isUnauthorized());
         mvc.perform(put("/me/character").contentType(MediaType.APPLICATION_JSON).content("{\"peepId\":13}"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void aStudentTicksAWeeklyActionAndOnlyTheirOwnRecordChanges() throws Exception {
+        // Act
+        mvc.perform(put("/me/weekly-actions/submit-4-more-ib-applications")
+                        .header(HttpHeaders.AUTHORIZATION, chris)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"done\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[1].key").value("submit-4-more-ib-applications"))
+                .andExpect(jsonPath("$[1].done").value(true))
+                .andExpect(jsonPath("$[1].meta").value(org.hamcrest.Matchers.startsWith("Done ")));
+        mvc.perform(put("/me/weekly-actions/update-resume-headline")
+                        .header(HttpHeaders.AUTHORIZATION, chris)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"done\":false}"))
+                .andExpect(status().isOk());
+
+        // Assert
+        mvc.perform(get("/students/morgan-thibodaux").header(HttpHeaders.AUTHORIZATION, chris))
+                .andExpect(jsonPath("$.weeklyActions[1].done").value(true))
+                .andExpect(jsonPath("$.weeklyActions[0].done").value(false));
+        mvc.perform(get("/students/morgan-thibodaux").header(HttpHeaders.AUTHORIZATION, alex))
+                .andExpect(jsonPath("$.weeklyActions[1].done").value(false))
+                .andExpect(jsonPath("$.weeklyActions[0].done").value(true));
+    }
+
+    @Test
+    void anUnknownWeeklyActionIsNotFoundAndAnAdvisorOrNoTokenIsRefused() throws Exception {
+        // Act and Assert
+        mvc.perform(put("/me/weekly-actions/nope").header(HttpHeaders.AUTHORIZATION, chris)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"done\":true}"))
+                .andExpect(status().isNotFound());
+        mvc.perform(put("/me/weekly-actions/update-resume-headline").header(HttpHeaders.AUTHORIZATION, advisor)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"done\":true}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(put("/me/weekly-actions/update-resume-headline").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"done\":true}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(put("/me/weekly-actions/update-resume-headline").header(HttpHeaders.AUTHORIZATION, chris)
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aStudentAddsTicksAndRemovesTheirOwnWeeklyActionAndNoOneElseSeesIt() throws Exception {
+        // Act
+        String created = mvc.perform(post("/me/weekly-actions").header(HttpHeaders.AUTHORIZATION, chris)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\" Call the career center \",\"due\":\"Fri\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$[4].title").value("Call the career center"))
+                .andExpect(jsonPath("$[4].meta").value("Due Fri"))
+                .andReturn().getResponse().getContentAsString();
+        String key = JsonPath.read(created, "$[4].key");
+        mvc.perform(put("/me/weekly-actions/" + key).header(HttpHeaders.AUTHORIZATION, chris)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"done\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[4].done").value(true))
+                .andExpect(jsonPath("$[4].meta").value(org.hamcrest.Matchers.startsWith("Done ")));
+
+        // Assert
+        mvc.perform(get("/students/morgan-thibodaux").header(HttpHeaders.AUTHORIZATION, chris))
+                .andExpect(jsonPath("$.weeklyActions", hasSize(5)));
+        mvc.perform(get("/students/morgan-thibodaux").header(HttpHeaders.AUTHORIZATION, alex))
+                .andExpect(jsonPath("$.weeklyActions", hasSize(4)));
+        mvc.perform(delete("/me/weekly-actions/" + key).header(HttpHeaders.AUTHORIZATION, alex))
+                .andExpect(status().isNotFound());
+        mvc.perform(delete("/me/weekly-actions/" + key).header(HttpHeaders.AUTHORIZATION, chris))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(4)));
+        mvc.perform(delete("/me/weekly-actions/update-resume-headline").header(HttpHeaders.AUTHORIZATION, chris))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void addingAWeeklyActionWithoutATitleIsRefused() throws Exception {
+        // Act and Assert
+        mvc.perform(post("/me/weekly-actions").header(HttpHeaders.AUTHORIZATION, chris)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"  \"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Give the action a title."));
+        mvc.perform(post("/me/weekly-actions").header(HttpHeaders.AUTHORIZATION, advisor)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"x\"}"))
+                .andExpect(status().isForbidden());
+        assertEquals(0, customActions.count());
     }
 }

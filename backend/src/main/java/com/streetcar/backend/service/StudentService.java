@@ -20,13 +20,15 @@ public class StudentService {
     private final UserRepository users;
     private final AlumniService alumni;
     private final RecommendedCourseService recommended;
+    private final WeeklyActionService weekly;
 
     public StudentService(CurrentProfiles profiles, UserRepository users, AlumniService alumni,
-                          RecommendedCourseService recommended) {
+                          RecommendedCourseService recommended, WeeklyActionService weekly) {
         this.profiles = profiles;
         this.users = users;
         this.alumni = alumni;
         this.recommended = recommended;
+        this.weekly = weekly;
     }
 
     /**
@@ -46,7 +48,9 @@ public class StudentService {
                 new Identity(user.getDisplayName(), Names.initials(user.getDisplayName())),
                 AccountRole.STUDENT.isOnboarded(user)))
             .orElseGet(() -> profiles.morganAs(MORGAN, false));
-        return Optional.of(withCatalogCourses(own).withConversations(alumni.conversationsFor(who.id())));
+        return Optional.of(withCatalogCourses(own)
+            .withConversations(alumni.conversationsFor(who.id()))
+            .withWeeklyActions(weekly.forStudent(who.id())));
     }
 
     private Student withCatalogCourses(Student student) {
