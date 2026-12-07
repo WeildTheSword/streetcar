@@ -9,7 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * The demo's mutable progress: which students have completed the fingerprint
  * onboarding, and the identity a signed-up user wears over a fixture profile.
- * There is no database, so this lives in memory and resets on restart.
+ * It is not kept in the database: it lives in memory and resets on restart.
  */
 @Component
 public class DemoSessionState {

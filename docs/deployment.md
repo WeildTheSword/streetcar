@@ -23,13 +23,13 @@ Render's environment holds `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` (the Supaba
 **Checked on 2026-12-05 (SCRUM-98)**
 
 - `GET https://streetcar-backend.onrender.com/courses` with no token answers 401: the service is up and the security filter is in front of it.
-- Supabase's Table Editor lists all nine tables `schema.sql` creates (`users`, `submissions`, `courses`, `student_profiles`, `alumni_profiles`, `appointments`, `conversations`, `applications`, `resumes`), and `users` holds both `DEMO.md` accounts.
+- Supabase's Table Editor lists the tables `schema.sql` creates (`users`, `submissions`, `courses`, `student_profiles`, `alumni_profiles`, `appointments`, `conversations`, `applications`, `resumes`, `catalog_courses`, `catalog_sections`), and `users` holds both `DEMO.md` accounts.
 - Submission 9 ("Sprint 6 UI check", edited in the live UI) was written through the deployed app and is still in Supabase after the Render deploys of Dec 1 and Dec 5, so rows survive a restart.
 - A search of the whole Git history finds no Supabase password or key, JWT secret, Google client secret or deploy hook URL.
 
 ## How a deploy happens
 
-Every push and pull request runs `.github/workflows/ci.yml`: the `backend` job (tests and coverage gate), the `frontend` job (lint, tests, build) and the `docker` job (builds the image, runs it, and expects `GET /courses` to answer 401). On a push to `main`, once all three pass, `deploy-backend` and `deploy-frontend` POST the Render and Vercel deploy hooks. Neither host deploys on its own, so nothing reaches production without green checks.
+Every push and pull request runs `.github/workflows/ci.yml`: the `backend` job (tests and coverage gate), the `frontend` job (lint, tests, build), the `e2e` job (Playwright against the full stack) and the `docker` job (builds the image, runs it, and expects `GET /courses` to answer 401). On a push to `main`, once those four pass, `deploy-backend` and `deploy-frontend` POST the Render and Vercel deploy hooks. Neither host deploys on its own, so nothing reaches production without green checks.
 
 Until the hook secrets exist, the deploy jobs pass with a "deploy skipped" notice.
 
@@ -63,7 +63,7 @@ The first start with `SUPABASE_SERVICE_ROLE_KEY` set gives each account the app 
 - Clearing the hashes is one-way: a version from before this change cannot sign a linked account in.
 - `users.password_hash` is still in `schema.sql`. Drop it only once no row has a hash, which self-registered rows from before this change keep.
 
-## Known gap: CORS
+## CORS
 
 `config/CorsConfig.java` reads `ALLOWED_ORIGINS` (comma-separated, defaulting to the two Vite dev ports) and always adds the Capacitor app origins (`capacitor://localhost`, `https://localhost`, `http://localhost`).
 

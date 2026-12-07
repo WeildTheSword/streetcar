@@ -78,5 +78,5 @@ two demo accounts above and the seeded directory are added at startup if missing
 users with the same password. The dashboards behind them are still the
 demo's fixtures: a new account wears its own name over its role's fixture profile.
 
-The frontend keeps a generated copy of the fixtures and falls back to them if the API is
+The frontend keeps a hand-kept copy of the fixtures and falls back to them if the API is
 unreachable, so a dead backend degrades the demo rather than ending it mid-pitch.
