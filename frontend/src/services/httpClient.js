@@ -56,25 +56,84 @@ export function onUnauthorized(listener) {
   };
 }
 
+/** How long one request may wait for an answer before it is given up on and, for a GET, sent again. */
+export const REQUEST_TIMEOUT_MS = 20_000;
+/** An upload is read by the server before it answers, so it is given longer. */
+export const UPLOAD_TIMEOUT_MS = 120_000;
+/**
+ * How long a GET keeps being sent again while the server does not answer at all.
+ * Render's free plan sleeps when idle and a cold start has taken close to three minutes.
+ */
+export const WAKE_BUDGET_MS = 180_000;
+const RETRY_FIRST_MS = 2000;
+const RETRY_CAP_MS = 10_000;
+
+let wakeBudgetMs = WAKE_BUDGET_MS;
+
+/** Sets how long a GET is retried. For tests, which would otherwise wait out the real three minutes. */
+export function setWakeBudget(ms) {
+  wakeBudgetMs = ms;
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** One try at the network: a timeout or a network failure becomes a NetworkError, any answer is returned. */
+async function attempt(path, init, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(`${API_URL}${path}`, { ...init, signal: controller.signal });
+  } catch (error) {
+    throw new NetworkError(error);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Sends the request, and while the server does not answer at all (a timeout or a
+ * network error, never an HTTP status) sends a GET again with a growing pause, until
+ * the wake budget is spent. Other methods are sent once: they may have taken effect.
+ */
+async function send(path, init, { timeoutMs, retry }) {
+  const deadline = Date.now() + wakeBudgetMs;
+  let pause = RETRY_FIRST_MS;
+  for (;;) {
+    try {
+      return await attempt(path, init, timeoutMs);
+    } catch (error) {
+      if (!retry || Date.now() + pause >= deadline) throw error;
+    }
+    await sleep(pause);
+    pause = Math.min(pause * 2, RETRY_CAP_MS);
+  }
+}
+
 /**
  * Sends a request to the API and returns its parsed JSON, or null for 204.
  * `body`, when given, is sent as JSON. `form`, a FormData, is sent as multipart
  * instead, with no Content-Type of ours so the browser sets it with the boundary.
  * The signed-in user's token, if any, is attached as a Bearer header.
+ * A request unanswered after `timeoutMs` is abandoned; a GET is then retried (see `send`).
  */
-export async function request(path, { method = "GET", body, form } = {}) {
+export async function request(path, { method = "GET", body, form, timeoutMs } = {}) {
   const json = body !== undefined && form === undefined;
-  // A slow request flags the server as waking up until it settles.
+  // One slow-request timer for the whole of it, retries included, so the UI says "waking" throughout.
   const finish = startRequest();
   let response;
   try {
-    response = await fetch(`${API_URL}${path}`, {
-      method,
-      headers: headersFor(json),
-      body: form ?? (json ? JSON.stringify(body) : undefined),
-    });
-  } catch (error) {
-    throw new NetworkError(error);
+    response = await send(
+      path,
+      {
+        method,
+        headers: headersFor(json),
+        body: form ?? (json ? JSON.stringify(body) : undefined),
+      },
+      {
+        timeoutMs: timeoutMs ?? (form ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS),
+        retry: method === "GET",
+      },
+    );
   } finally {
     finish();
   }
