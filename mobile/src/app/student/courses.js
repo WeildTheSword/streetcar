@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   Body,
   Card,
@@ -48,13 +49,23 @@ const loadRecord = () =>
     latest: latestOf(submissions ?? []),
   }));
 
+/** The record panel's heading, with a document icon so the card reads as the student's own record. */
+function RecordHeading({ style }) {
+  return (
+    <View style={[ui.row, { gap: 6 }, style]}>
+      <Ionicons name="document-text-outline" size={15} color={colors.muted} testID="record-icon" />
+      <Eyebrow style={{ marginBottom: 0 }}>Your record</Eyebrow>
+    </View>
+  );
+}
+
 /** "Your record", as the website's: from the latest submitted profile, the completed courses
  *  the catalogue does not have, or a prompt to submit a profile first. */
 function RecordCard({ record, error }) {
   if (!record) {
     return error ? (
       <Card>
-        <Eyebrow>Your record</Eyebrow>
+        <RecordHeading style={{ marginBottom: 6 }} />
         <Body muted style={styles.small}>Could not load your record. Pull down to try again.</Body>
       </Card>
     ) : null;
@@ -65,7 +76,7 @@ function RecordCard({ record, error }) {
   return (
     <Card>
       <View style={[ui.row, { marginBottom: 6 }]}>
-        <Eyebrow style={{ flex: 1, marginBottom: 0 }}>Your record</Eyebrow>
+        <RecordHeading style={{ flex: 1 }} />
         {record.latest ? <Text style={styles.meta}>{completed.length} completed</Text> : null}
       </View>
       {!record.latest ? (
