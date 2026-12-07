@@ -1,8 +1,8 @@
 CREATE TABLE IF NOT EXISTS users (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     email VARCHAR(255) NOT NULL UNIQUE,
-    -- A BCrypt hash. The plain-text password is never stored.
-    password_hash VARCHAR(100) NOT NULL,
+    -- Unused: Supabase Auth keeps passwords. Only rows from before Supabase hold a BCrypt hash.
+    password_hash VARCHAR(100),
     role VARCHAR(20) NOT NULL,
     display_name VARCHAR(120) NOT NULL
 );

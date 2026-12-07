@@ -16,11 +16,11 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * A sign-in account, stored in the "users" table. Supabase
- * Auth keeps the password. A seeded account holds a BCrypt hash here until it is
- * linked to its Supabase user; a sign-up older than that keeps its hash, unlinked.
- * A Supabase token's subject is the supabaseId; everything else here points at
- * the numeric id.
+ * A person in the "users" table. Supabase Auth keeps every password; nothing
+ * here writes passwordHash any more, and only rows from before Supabase still
+ * hold one. A seeded directory person has neither a hash nor a supabaseId, so
+ * cannot sign in. A Supabase token's subject is the supabaseId; everything else
+ * here points at the numeric id.
  */
 @Entity
 @Table(name = "users")

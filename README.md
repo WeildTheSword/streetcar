@@ -167,7 +167,7 @@ None. All three families (Playfair Display v40, Cormorant Garamond v21, Cinzel v
 | Piece | Host | Configured with (names only) |
 |---|---|---|
 | React SPA (`frontend/`) | Vercel, project `streetcar-nola` | `VITE_API_URL`, `VITE_SUPABASE_URL` |
-| Spring Boot API (`backend/Dockerfile`, [`render.yaml`](render.yaml)) | Render, web service `streetcar-backend` | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ALLOWED_ORIGINS` |
+| Spring Boot API (`backend/Dockerfile`, [`render.yaml`](render.yaml)) | Render, web service `streetcar-backend` | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `ALLOWED_ORIGINS` |
 | Database and sign-in | Supabase (PostgreSQL and Supabase Auth, with Google as a provider) | set in the Supabase dashboard |
 
 **How a deploy happens.** Neither host deploys on its own. A push to `main` runs [`ci.yml`](.github/workflows/ci.yml); once the backend tests and coverage gate, the frontend lint, tests and build, the Docker image check and the Playwright run all pass, the `deploy-backend` and `deploy-frontend` jobs POST the Render and Vercel deploy hooks, kept as the GitHub secrets `RENDER_DEPLOY_HOOK_URL` and `VERCEL_DEPLOY_HOOK_URL`. A red check means nothing ships.
