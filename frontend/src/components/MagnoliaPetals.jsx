@@ -46,13 +46,19 @@ export function MagnoliaPetals() {
     let scrollFrame = 0;
     let queued = false;
     const started = performance.now();
+    // Measured here and on resize, not inside the frame, so a frame never forces a layout.
+    let width = layerRef.current?.clientWidth || window.innerWidth - SIDEBAR;
+    let span = window.innerHeight + 400;
+
+    function measure() {
+      width = layerRef.current?.clientWidth || window.innerWidth - SIDEBAR;
+      span = window.innerHeight + 400;
+    }
 
     function draw() {
       queued = false;
       const scrolled = window.scrollY || 0;
       const seconds = (performance.now() - started) / 1000;
-      const width = layerRef.current?.clientWidth || window.innerWidth - SIDEBAR;
-      const span = window.innerHeight + 400;
       petals.forEach((petal, index) => {
         const node = refs.current[index];
         if (!node) return;
@@ -75,10 +81,20 @@ export function MagnoliaPetals() {
       loopFrame = requestAnimationFrame(loop);
     }
 
+    // A hidden tab draws nothing: the loop stops and starts again when it is shown.
+    function onVisibility() {
+      cancelAnimationFrame(loopFrame);
+      if (!document.hidden) loop();
+    }
+
     window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", measure, { passive: true });
+    document.addEventListener("visibilitychange", onVisibility);
     loop();
     return () => {
       window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", measure);
+      document.removeEventListener("visibilitychange", onVisibility);
       cancelAnimationFrame(loopFrame);
       cancelAnimationFrame(scrollFrame);
     };
@@ -91,18 +107,26 @@ export function MagnoliaPetals() {
       data-testid="magnolia-petals"
       aria-hidden="true"
       className="pointer-events-none fixed inset-y-0 right-0 left-[240px] z-50 overflow-hidden"
-      style={{ filter: "drop-shadow(0 3px 4px rgba(31, 61, 49, 0.18))" }}
     >
+      {/* the soft shadow is part of each petal's own drawing, so it is painted once with the petal
+          and moves with it, instead of a filter on the whole layer that every frame repaints */}
+      <svg width="0" height="0" className="absolute">
+        <defs>
+          <filter id="magnolia-petal-shadow" x="-30%" y="-30%" width="160%" height="190%">
+            <feDropShadow dx="0" dy="3" stdDeviation="2" floodColor="#1f3d31" floodOpacity="0.18" />
+          </filter>
+        </defs>
+      </svg>
       {petals.map((petal, index) => (
         <span
           key={index}
           ref={(node) => {
             refs.current[index] = node;
           }}
-          className="absolute top-0 left-0"
+          className="absolute top-0 left-0 will-change-transform"
           style={{ opacity: petal.opacity }}
         >
-          <svg viewBox="0 0 40 24" width={petal.width} height={petal.height}>
+          <svg viewBox="0 0 40 24" width={petal.width} height={petal.height} overflow="visible" filter="url(#magnolia-petal-shadow)">
             <path d="M2 12 C 10 0, 30 0, 38 12 C 30 24, 10 24, 2 12 Z" fill="#ffffff" stroke="#b9cfc1" strokeWidth="1.6" />
             <path d="M6 12 Q 20 9 34 12" stroke="#e7d9b0" strokeWidth="1" fill="none" />
           </svg>
