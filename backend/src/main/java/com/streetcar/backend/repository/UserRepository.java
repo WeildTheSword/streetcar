@@ -34,4 +34,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Transactional
     @Query("update User u set u.onboardedAt = :at where u.id = :id and u.onboardedAt is null")
     int markOnboarded(@Param("id") long id, @Param("at") OffsetDateTime at);
+
+    /** Points a row at its Supabase user. Only the seeded directory people are linked this way. */
+    @Transactional
+    @Modifying
+    @Query("update User u set u.supabaseId = :supabaseId where u.id = :id")
+    int linkToSupabase(@Param("id") long id, @Param("supabaseId") UUID supabaseId);
 }

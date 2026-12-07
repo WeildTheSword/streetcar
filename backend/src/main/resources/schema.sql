@@ -19,6 +19,24 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS supabase_id UUID;
 CREATE UNIQUE INDEX IF NOT EXISTS users_supabase_id_key ON users (supabase_id);
 ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
 
+-- The seeded alumni sign in with @tulane.edu, not @alumni.tulane.edu (SCRUM-181).
+-- A database seeded before keeps their rows, so move each old address over,
+-- unless someone already holds the new one. Safe to run on every start.
+UPDATE users SET email = 'david.chen@tulane.edu' WHERE email = 'david.chen@alumni.tulane.edu'
+    AND NOT EXISTS (SELECT 1 FROM users WHERE email = 'david.chen@tulane.edu');
+UPDATE users SET email = 'rachel.pham@tulane.edu' WHERE email = 'rachel.pham@alumni.tulane.edu'
+    AND NOT EXISTS (SELECT 1 FROM users WHERE email = 'rachel.pham@tulane.edu');
+UPDATE users SET email = 'marcus.okafor@tulane.edu' WHERE email = 'marcus.okafor@alumni.tulane.edu'
+    AND NOT EXISTS (SELECT 1 FROM users WHERE email = 'marcus.okafor@tulane.edu');
+UPDATE users SET email = 'anna.chen@tulane.edu' WHERE email = 'anna.chen@alumni.tulane.edu'
+    AND NOT EXISTS (SELECT 1 FROM users WHERE email = 'anna.chen@tulane.edu');
+UPDATE users SET email = 'rahul.patel@tulane.edu' WHERE email = 'rahul.patel@alumni.tulane.edu'
+    AND NOT EXISTS (SELECT 1 FROM users WHERE email = 'rahul.patel@tulane.edu');
+UPDATE users SET email = 'sarah.goldberg@tulane.edu' WHERE email = 'sarah.goldberg@alumni.tulane.edu'
+    AND NOT EXISTS (SELECT 1 FROM users WHERE email = 'sarah.goldberg@tulane.edu');
+UPDATE users SET email = 'james.whitfield@tulane.edu' WHERE email = 'james.whitfield@alumni.tulane.edu'
+    AND NOT EXISTS (SELECT 1 FROM users WHERE email = 'james.whitfield@tulane.edu');
+
 CREATE TABLE IF NOT EXISTS submissions (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     gpa NUMERIC(3,2) NOT NULL CHECK (gpa BETWEEN 0 AND 4),

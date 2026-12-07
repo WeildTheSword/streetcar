@@ -63,5 +63,5 @@ only in the dashboard named.
 - Vercel (Production): `VITE_SUPABASE_URL`, which turns the "Continue with Google" button on.
 - The phone app: `EXPO_PUBLIC_SUPABASE_URL`, read from `mobile/.env` (see `mobile/.env.example`). It
   turns the phone's Google and Apple buttons on; without it they stay hidden.
-- Render: `SUPABASE_URL` and `SUPABASE_ANON_KEY` (see
+- Render: `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` (see
   `backend/.env.example` and `docs/deployment.md`).

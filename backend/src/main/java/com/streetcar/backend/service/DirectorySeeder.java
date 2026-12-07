@@ -103,8 +103,8 @@ public class DirectorySeeder {
     }
 
     /**
-     * The row with this email, created if it is missing. It holds no password and
-     * no Supabase id, so nobody can sign in as it: it is only there for the profile.
+     * The row with this email, created if it is missing. It holds no password:
+     * {@link SupabaseAccountLinker} then gives it a Supabase user to sign in as.
      */
     private User account(String email, String name, AccountRole role) {
         return users.findByEmail(email).orElseGet(() ->
