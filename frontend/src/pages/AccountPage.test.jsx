@@ -43,7 +43,7 @@ describe("AccountPage", () => {
       submissionCount: 0,
       appointments: [],
       conversations: [
-        { id: 1, withName: "Morgan Thibodaux", status: "reply", statusLabel: "Replied", snippet: "Thursday works." },
+        { id: 1, withId: 2, withName: "Morgan Thibodaux", status: "reply", statusLabel: "Replied", snippet: "Thursday works." },
       ],
     });
 
@@ -57,6 +57,7 @@ describe("AccountPage", () => {
     expect(screen.getByText("VP · Goldman Sachs")).toBeInTheDocument();
     expect(screen.getByText("Morgan Thibodaux")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Advisor Portal/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View resume" })).toHaveAttribute("href", "/resumes/2");
   });
 
   test("a student sees their account under the student sidebar", async () => {

@@ -510,7 +510,7 @@ describe("the website's sections on the portal", () => {
 
   test("the More card opens a page, and Back returns to the portal", async () => {
     // Arrange
-    mockApi({ "GET /students/morgan": json(FULL), "GET /me/resume": json({ headline: "", summary: "", experience: "", skills: "", updatedAt: null }) });
+    mockApi({ "GET /students/morgan": json(FULL), "GET /me/resume/structured": json(null, 204), "GET /me/resume": json({ headline: "", summary: "", experience: "", skills: "", updatedAt: null }) });
     await renderApp({ session: STUDENT, url: "/student" });
     await screen.findByText("More");
 

@@ -8,7 +8,9 @@ public enum AcademicRecord {
     /** The unofficial degree audit, uploaded from the Schedule tab ({@code POST /me/degree-audit}). */
     DEGREE_AUDIT("degree audit", "audit", "degree audits"),
     /** The unofficial transcript, uploaded during onboarding ({@code POST /me/transcript}). */
-    TRANSCRIPT("unofficial transcript", "transcript", "transcripts");
+    TRANSCRIPT("unofficial transcript", "transcript", "transcripts"),
+    /** A student's resume, uploaded to be shown on their resume page ({@code POST /me/resume/pdf}). */
+    RESUME("resume", "resume", "resumes");
 
     private final String noun;
     private final String shortNoun;

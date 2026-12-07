@@ -262,7 +262,7 @@ class AlumniServiceTest {
         List<AccountConversation> threads = service.accountConversationsForStudent(1);
 
         // Assert
-        assertEquals(List.of(new AccountConversation(4, "Sarah Kim", "warm", "Reply owed", "Snippet 4")), threads);
+        assertEquals(List.of(new AccountConversation(4, 10, "Sarah Kim", "warm", "Reply owed", "Snippet 4")), threads);
     }
 
     @Test
@@ -275,7 +275,7 @@ class AlumniServiceTest {
         List<AccountConversation> threads = service.accountConversationsForAlumnus(10);
 
         // Assert
-        assertEquals(List.of(new AccountConversation(4, "Morgan A. Thibodaux", "draft", "Draft ready", "Snippet 4")),
+        assertEquals(List.of(new AccountConversation(4, 1, "Morgan A. Thibodaux", "draft", "Draft ready", "Snippet 4")),
                 threads);
     }
 
