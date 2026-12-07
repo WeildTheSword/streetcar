@@ -63,7 +63,7 @@ Every account that can sign in is a Supabase user made by signing up. The backen
 
 ## CORS
 
-`config/CorsConfig.java` reads `ALLOWED_ORIGINS` (comma-separated, defaulting to the two Vite dev ports) and always adds the Capacitor app origins (`capacitor://localhost`, `https://localhost`, `http://localhost`).
+`config/CorsConfig.java` reads `ALLOWED_ORIGINS` (comma-separated, defaulting to the two Vite dev ports). The phone app calls the API natively and sends no Origin, so it needs no entry.
 
 ## Notes
 
