@@ -6,6 +6,7 @@ import { AppShell } from "@/components/AppShell";
 import { advisorSections, advisorShellUser } from "@/components/advisor/advisorNav";
 import { studentSections } from "@/components/student/studentNav";
 import { Initials, PageHeading, Panel, Pill } from "@/components/PagePanel";
+import { ShowTourAgain } from "@/components/ShowTourAgain";
 import { useStudentCounts } from "@/hooks/useStudentCounts";
 import { formatDateTime, initialsOf } from "@/lib/format";
 import { fetchAccount } from "@/services/advisorService";
@@ -60,7 +61,9 @@ export function AccountPage() {
 
   return (
     <AppShell sections={sections} user={user} onSignOut={logout}>
-      <PageHeading title="My Account" lede="What Streetcar has on file for you." />
+      <PageHeading title="My Account" lede="What Streetcar has on file for you.">
+        <ShowTourAgain />
+      </PageHeading>
 
       {error && <p role="alert" className="mt-5 text-[13.5px] text-rose">{error}</p>}
       {!account && !error && <p className="mt-5 text-[13.5px] text-muted-ink">Loading your account…</p>}

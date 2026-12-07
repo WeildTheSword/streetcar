@@ -40,6 +40,8 @@ describe("StudentDashboard", () => {
   });
   afterEach(() => {
     Element.prototype.scrollIntoView = originalScrollIntoView;
+    // Dawn remembers a walkthrough once it is closed; each test starts unseen.
+    localStorage.clear();
     vi.restoreAllMocks();
   });
 

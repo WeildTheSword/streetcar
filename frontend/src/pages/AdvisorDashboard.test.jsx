@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { AdvisorDashboard } from "./AdvisorDashboard";
 import { fetchAdvisorDashboard } from "@/services/api";
 import { FALLBACK_ADVISOR_DASHBOARD } from "@/data/fallback";
+import { useAuth } from "@/auth/useAuth";
+import { markTourSeen } from "@/lib/dawnTour";
 
 vi.mock("@/services/api");
 vi.mock("@/auth/useAuth", () => ({
@@ -38,12 +40,12 @@ describe("AdvisorDashboard", () => {
     Element.prototype.scrollIntoView = vi.fn();
     // Today's schedule hides sessions that are over, so the console is drawn at 9:00 AM, before them all.
     vi.spyOn(Date, "now").mockReturnValue(new Date(2026, 11, 7, 9, 0).getTime());
-    // Skip the Wave's one-time introduction so the walkthrough opens on the advisor steps.
-    sessionStorage.setItem("streetcar.guideIntroduced", "1");
+    // Skip Dawn's one-time introduction so the walkthrough opens on the advisor steps.
+    markTourSeen(useAuth().session, "intro");
   });
   afterEach(() => {
     Element.prototype.scrollIntoView = originalScrollIntoView;
-    sessionStorage.clear();
+    localStorage.clear();
     vi.restoreAllMocks();
   });
 

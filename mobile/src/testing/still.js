@@ -18,3 +18,8 @@ beforeEach(() => {
 beforeEach(() => {
   require("../lib/useCompletedCourses").forgetCompletedCourses();
 });
+
+/* and so is whether Dawn's tour is due or seen, kept in the keychain */
+beforeEach(async () => {
+  await require("../lib/useGuide").forgetTours();
+});

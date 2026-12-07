@@ -8,6 +8,7 @@ import { CLOTHES_SWATCHES, PEEP_IDS, SKIN_SWATCHES, randomCharacter } from "../c
 import { Button, ErrorText } from "../components/ui";
 import { useCharacter } from "../lib/useCharacter";
 import { useSession } from "../lib/session";
+import { markTourDue } from "../lib/useGuide";
 import { colors } from "../theme";
 
 /** Making your character (SCRUM-150): one of the street crowd's people, with
@@ -41,6 +42,8 @@ export default function CharacterScreen() {
       setBusy(false);
       return;
     }
+    /* a new account: Dawn's tour is due once it reaches its side (SCRUM-162) */
+    if (!editing) await markTourDue(session);
     if (editing && router.canGoBack()) router.back();
     else router.replace("/");
   }
