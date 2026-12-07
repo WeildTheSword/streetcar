@@ -9,9 +9,12 @@ CREATE TABLE IF NOT EXISTS users (
 
 -- The role check is named and replaced on every start, so databases created
 -- when only STUDENT and ADVISOR existed (PostgreSQL named that check
--- users_role_check) accept ALUMNI too.
+-- users_role_check) accept ALUMNI too. It is written = ANY (ARRAY[...]) and not IN (...)
+-- because H2 2.4 turns an IN list of constants into a set that keeps the session that
+-- added the constraint, so once the pool retires that connection (after about half an
+-- hour) every insert fails with "Check constraint invalid: USERS_ROLE_CHECK". SCRUM-185.
 ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
-ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('STUDENT', 'ADVISOR', 'ALUMNI'));
+ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role = ANY (ARRAY['STUDENT', 'ADVISOR', 'ALUMNI']));
 
 -- The "sub" of the account's Supabase tokens. Null until the account has one, and
 -- such an account keeps no password here, so the hash becomes optional.
