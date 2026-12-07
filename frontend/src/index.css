@@ -492,29 +492,3 @@
 .hdl-figure > img, .hdl-tint { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 .hdl-tint { -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
-
-/* The streetcar on onboarding's track (SCRUM-179, BoardingFrame): it drives
- * slowly left, the way its speed lines say, from past the right edge to past
- * the left one, and comes round again. Still under Reduce Motion, parked
- * near the right. */
-.boarding-car {
-    left: 100%;
-    animation: boarding-car-ride 48s linear infinite;
-    will-change: transform;
-}
-
-@keyframes boarding-car-ride {
-    from {
-        transform: translateX(0);
-    }
-    to {
-        transform: translateX(calc(-100vw - 100%));
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .boarding-car {
-        animation: none;
-        transform: translateX(calc(-100% - 8vw));
-    }
-}

@@ -75,6 +75,28 @@ function visibleGroups(groups, count) {
 
 const EMPTY = [];
 
+/* The walk through beside each step (SCRUM-179): what to do, in order. */
+const PROFILE_WALK = [
+  "Choose your major and when you graduate.",
+  "Pick where you want to end up.",
+  "Add anything Streetcar should weigh, if you like.",
+  "Press Next to bring your ticket: your unofficial transcript.",
+];
+const RECORD_WALK = [
+  "Sign in to Tulane's student records.",
+  "Download your unofficial transcript as a PDF.",
+  "Tick the box so Streetcar may read it.",
+  "Choose the PDF on your ticket.",
+  "Check each course, then save.",
+];
+/* where the record step's walk stands at each of RecordPhase's stages */
+const RECORD_AT = { consent: 2, choose: 3, reading: 3, review: 4 };
+/* how long the walk dwells on each of the first two lines, which happen away from Streetcar */
+const WALK_MS = 2600;
+
+/* the profile walk's line for the field `event` landed on (its data-walk), if any */
+const walkOf = (event) => event.target.closest?.("[data-walk]")?.dataset.walk;
+
 /**
  * Saves the profile form's answers to the account (PUT /me/onboarding) without holding up
  * the transcript step. One that does not get through is tried once more, then let go quietly.
@@ -135,6 +157,10 @@ export function OnboardingPage() {
   const navigate = useNavigate();
 
   const [phase, setPhase] = useState("profile");
+  /* the walk through: the profile line the student is on, and the record step's stage and first lines */
+  const [profileAt, setProfileAt] = useState(0);
+  const [recordStage, setRecordStage] = useState("consent");
+  const [recordIntro, setRecordIntro] = useState(0);
   const [student, setStudent] = useState(null);
   // The courses saved from the transcript, in term order: what the transcript step streams in.
   const [record, setRecord] = useState(EMPTY);
@@ -179,6 +205,13 @@ export function OnboardingPage() {
     [record],
   );
 
+  /* the record step's walk dwells on its first two lines, done away from Streetcar, before the tick box */
+  useEffect(() => {
+    if (phase !== "record") return undefined;
+    const timers = [1, 2].map((line) => setTimeout(() => setRecordIntro(line), WALK_MS * line));
+    return () => timers.forEach(clearTimeout);
+  }, [phase]);
+
   const { shown, credits, transcriptDone, stage, scanComplete } = useTranscriptReveal({
     transcript: record,
     streaming: phase === "transcript",
@@ -196,8 +229,8 @@ export function OnboardingPage() {
   if (phase === "profile") {
     return (
       <>
-      <BoardingFrame step={0} lede="Your transcript is your ticket to ride. First, tell Streetcar where you are headed.">
-        <div>
+      <BoardingFrame step={0} steps={PROFILE_WALK} at={profileAt}>
+        <div onFocusCapture={(event) => walkOf(event) && setProfileAt(Number(walkOf(event)))}>
           <span className="text-[12px] font-bold tracking-[0.14em] text-muted-ink uppercase">Step one</span>
 
           <div data-tour="profile">
@@ -230,6 +263,7 @@ export function OnboardingPage() {
             <Field label="Major / program">
               <select
                 value={major}
+                data-walk="0"
                 onChange={edit("major")}
                 className={controlClass}
               >
@@ -242,6 +276,7 @@ export function OnboardingPage() {
             <Field label="Expected graduation">
               <select
                 value={gradTerm}
+                data-walk="0"
                 onChange={edit("expectedGraduation")}
                 className={controlClass}
               >
@@ -258,6 +293,7 @@ export function OnboardingPage() {
               >
                 <select
                   value={goal}
+                  data-walk="1"
                   onChange={edit("careerGoal")}
                   className={controlClass}
                 >
@@ -280,6 +316,7 @@ export function OnboardingPage() {
                 <input
                   type="text"
                   value={focus}
+                  data-walk="2"
                   onChange={edit("focus")}
                   placeholder="e.g. NYC only, and I need to understand the cost of living math"
                   className={controlClass}
@@ -294,6 +331,7 @@ export function OnboardingPage() {
               </span>
               <Button
                 type="submit"
+                data-walk="3"
                 className="h-9 rounded-lg bg-ink text-[13px] font-medium hover:bg-ink-2"
               >
                 Next: upload your transcript
@@ -312,8 +350,13 @@ export function OnboardingPage() {
   if (phase === "record") {
     return (
       <>
-      <BoardingFrame step={1} lede="Your transcript is your ticket to ride. It tells Streetcar the courses you have taken, so you never type them in.">
+      <BoardingFrame
+        step={1}
+        steps={RECORD_WALK}
+        at={recordStage === "consent" ? Math.min(recordIntro, RECORD_AT.consent) : RECORD_AT[recordStage]}
+      >
         <RecordPhase
+          onStage={setRecordStage}
           onSaved={(saved, printed) => {
             // In term order, so each term's rows stream in together under its heading.
             setRecord(inTermOrder(saved));

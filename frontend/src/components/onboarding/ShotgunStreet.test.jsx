@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
-import { ShotgunStreet } from "./ShotgunStreet";
+import { ROOF_TOP, ShotgunStreet } from "./ShotgunStreet";
 
 describe("ShotgunStreet", () => {
   test("draws a row of houses with the track in front, hidden from screen readers, at the height asked", () => {
@@ -24,5 +24,10 @@ describe("ShotgunStreet", () => {
 
     // Assert
     expect(second).toBe(first);
+  });
+
+  test("keeps every roof inside the street, so none is cut off at the top", () => {
+    // Arrange + Act + Assert
+    expect(ROOF_TOP).toBeGreaterThanOrEqual(8);
   });
 });

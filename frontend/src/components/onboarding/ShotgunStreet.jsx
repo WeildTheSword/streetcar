@@ -22,8 +22,9 @@ function layout() {
   const houses = [];
   for (let x = -20, i = 0; x < STREET_W; i++) {
     const w = 120 + Math.round(next() * 40);
-    const h = 150 + Math.round(next() * 70);
-    const roof = 46 + Math.round(next() * 16);
+    /* short enough that the tallest roof, with its eave, stays inside the street's top edge */
+    const h = 120 + Math.round(next() * 60);
+    const roof = 40 + Math.round(next() * 14);
     const balcony = next() > 0.45;
     houses.push({ x, w, h, roof, balcony, fill: PASTELS[i % PASTELS.length] });
     x += w + 14;
@@ -31,6 +32,8 @@ function layout() {
   return houses;
 }
 const HOUSES = layout();
+/** The highest any roof reaches, in the street's units from its top edge (for the tests). */
+export const ROOF_TOP = Math.min(...HOUSES.map(({ h, roof }) => BASE - h - roof - 6));
 
 function House({ x, w, h, roof, balcony, fill }) {
   const top = BASE - h;

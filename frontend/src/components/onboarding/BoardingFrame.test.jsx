@@ -3,20 +3,39 @@ import { describe, expect, test } from "vitest";
 import { BoardingFrame, TransferSlip } from "./BoardingFrame";
 
 describe("BoardingFrame", () => {
-  test("renders the hero, the lede, the step inside the transfer slip, and the street with its streetcar", () => {
+  test("renders the streetcar with its six, ALL ABOARD., the walk through, the step on the slip and the street", () => {
     // Arrange + Act
     render(
-      <BoardingFrame step={0} lede="Your transcript is your ticket to ride.">
+      <BoardingFrame step={0} steps={["Choose your major.", "Pick a goal.", "Press Next."]} at={1}>
         <h1>Load your student profile</h1>
       </BoardingFrame>,
     );
 
     // Assert
-    expect(screen.getByText(/ALL/)).toHaveTextContent("ALLABOARD.");
-    expect(screen.getByText("Your transcript is your ticket to ride.")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Streetcar" })).toBeInTheDocument();
+    expect(screen.getAllByTestId("boarding-person")).toHaveLength(6);
+    expect(screen.getByText("ALL")).toBeInTheDocument();
+    expect(screen.getByText("ABOARD.")).toBeInTheDocument();
+    const walk = within(screen.getByRole("list", { name: "What to do" })).getAllByRole("listitem");
+    expect(walk[0]).toHaveTextContent("Choose your major. (done)");
+    expect(walk[1]).toHaveAttribute("aria-current", "step");
+    expect(walk[2]).not.toHaveAttribute("aria-current");
     expect(within(screen.getByTestId("transfer-slip")).getByRole("heading", { name: "Load your student profile" })).toBeInTheDocument();
     expect(screen.getByTestId("shotgun-street")).toBeInTheDocument();
-    expect(screen.getByTestId("riding-car")).toHaveClass("boarding-car");
+  });
+
+  test("the walk through moves on when the student does", () => {
+    // Arrange
+    const steps = ["Tick the box.", "Choose the PDF."];
+    const { rerender } = render(<BoardingFrame step={1} steps={steps} at={0}>slip</BoardingFrame>);
+
+    // Act
+    rerender(<BoardingFrame step={1} steps={steps} at={1}>slip</BoardingFrame>);
+
+    // Assert
+    const walk = within(screen.getByRole("list", { name: "What to do" })).getAllByRole("listitem");
+    expect(walk[0]).toHaveTextContent("(done)");
+    expect(walk[1]).toHaveAttribute("aria-current", "step");
   });
 });
 

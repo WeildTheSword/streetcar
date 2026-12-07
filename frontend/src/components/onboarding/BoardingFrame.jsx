@@ -1,4 +1,5 @@
 import { Check } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
 import wordcar from "@/assets/entry/streetcar-wordcar.png";
 import { cn } from "@/lib/utils";
 import { ShotgunStreet } from "./ShotgunStreet";
@@ -9,6 +10,11 @@ const TABS = [
   ["Transcript", "#f7c5cc"],
   ["Fingerprint", "#bfddf3"],
 ];
+
+/* the six standing in front of the streetcar, as in the logo, in their colours */
+const SIX = Object.values(import.meta.glob("../../assets/entry/line/peep-*.png", { eager: true, import: "default" }));
+
+const EASE = [0.16, 1, 0.3, 1];
 
 /**
  * The streetcar transfer that holds an onboarding step (SCRUM-179): a column
@@ -64,35 +70,125 @@ export function TransferSlip({ step, children }) {
   );
 }
 
+/** The streetcar with its six standing in front of it, as in the logo; they arrive one after another. */
+function StreetcarWithSix({ still }) {
+  return (
+    <div className="relative w-[min(78vw,330px)] lg:w-[min(34vw,460px)]" style={{ aspectRatio: "1275 / 470" }}>
+      <motion.img
+        src={wordcar}
+        alt="Streetcar"
+        className="absolute top-0 left-0 w-full"
+        initial={still ? false : { opacity: 0, x: 80 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.9, ease: EASE }}
+      />
+      <div aria-hidden className="absolute right-[24%] bottom-0 left-[7%] flex items-end justify-between">
+        {SIX.map((src, i) => (
+          <motion.img
+            key={src}
+            src={src}
+            alt=""
+            data-testid="boarding-person"
+            className="-mx-[2%] h-auto w-[19%]"
+            initial={still ? false : { opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.5 + i * 0.09, ease: EASE }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The walk through on the left: what to do, one line at a time, the lines
+ * before `at` ticked off and `at` itself standing out, so the student always
+ * sees the next thing to do.
+ */
+function Walkthrough({ steps, at, still }) {
+  return (
+    <ol aria-label="What to do" className="mt-6 grid max-w-[460px] gap-2.5 lg:mt-8">
+      {steps.map((text, i) => {
+        const done = i < at;
+        const current = i === at;
+        return (
+          <motion.li
+            key={text}
+            aria-current={current ? "step" : undefined}
+            initial={still ? false : { opacity: 0, x: -16 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5, delay: 1.3 + i * 0.12, ease: EASE }}
+            className={cn(
+              "relative flex items-start gap-3 rounded-[14px] px-3 py-2.5 text-[15px] leading-snug transition-colors duration-300 lg:text-[16.5px]",
+              current ? "font-semibold text-ink" : done ? "text-muted-ink" : "text-muted-ink-2",
+            )}
+          >
+            {current && (
+              <motion.span
+                layoutId="walkthrough-current"
+                aria-hidden
+                className="absolute inset-0 rounded-[14px] border-[2px] border-ink bg-[#f7c5cc]/70"
+                transition={still ? { duration: 0 } : { duration: 0.45, ease: EASE }}
+              />
+            )}
+            <span
+              aria-hidden
+              className={cn(
+                "relative flex size-6 shrink-0 items-center justify-center rounded-full border-[2px] border-ink text-[12px] font-bold",
+                done ? "bg-[#bfe8cf]" : current ? "bg-ink text-white" : "bg-white",
+              )}
+            >
+              {done ? <Check className="size-3.5" strokeWidth={3.5} /> : i + 1}
+            </span>
+            <span className="relative">
+              {text}
+              {done && <span className="sr-only"> (done)</span>}
+            </span>
+          </motion.li>
+        );
+      })}
+    </ol>
+  );
+}
+
 /**
  * The onboarding page around a step (SCRUM-179, the product owner's pick of
- * two mockups put together): the pastel ground, "ALL ABOARD." with the
- * streetcar on the left, the step on a TransferSlip on the right, and a
- * street of shotgun houses along the bottom, the streetcar driving slowly
- * along its track. A narrow window stacks them.
- * `lede` is the line under the hero.
+ * two mockups put together): the pastel ground; on the left the streetcar
+ * with its six, "ALL ABOARD." and a walk through of what to do (`steps`, the
+ * one at `at` standing out), all arriving in turn; the step itself on a
+ * TransferSlip on the right; and a street of shotgun houses along the bottom.
+ * A narrow window stacks them. Still under Reduce Motion.
  */
-export function BoardingFrame({ step, lede, children }) {
+export function BoardingFrame({ step, steps, at = 0, children }) {
+  const still = useReducedMotion();
+  const line = (delay) => ({
+    initial: still ? false : { y: "105%" },
+    animate: { y: "0%" },
+    transition: { duration: 0.8, delay, ease: EASE },
+  });
   return (
     <div className="relative min-h-screen overflow-hidden">
       <div className="pastel-backdrop" aria-hidden="true" />
       <ShotgunStreet height={220} className="absolute inset-x-0 bottom-0" />
-      {/* the streetcar on the track, driving slowly along it (index.css, .boarding-car) */}
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-[14px] h-[70px] overflow-hidden">
-        <img src={wordcar} alt="" data-testid="riding-car" className="boarding-car absolute bottom-0 w-[260px]" />
-      </div>
-      <div className="relative mx-auto flex min-h-screen max-w-[1440px] flex-col gap-8 px-5 pt-8 pb-[200px] sm:px-10 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,640px)] lg:items-start lg:gap-14 lg:px-[clamp(3rem,7vw,120px)] lg:pt-14 lg:pb-[170px]">
-        <div className="lg:pt-6">
-          <img src={wordcar} alt="Streetcar" className="w-[min(70vw,300px)] lg:w-[min(32vw,440px)]" />
+      <div className="relative mx-auto flex min-h-screen max-w-[1440px] flex-col gap-8 px-5 pt-8 pb-[200px] sm:px-10 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,640px)] lg:items-start lg:gap-14 lg:px-[clamp(3rem,7vw,120px)] lg:pt-12 lg:pb-[170px]">
+        <div>
+          <StreetcarWithSix still={still} />
           <p
             aria-hidden
-            className="mt-6 text-[min(16vw,64px)] leading-[0.95] font-black tracking-[-0.04em] text-ink lg:mt-10 lg:text-[min(8vw,104px)]"
+            className="mt-5 text-[min(16vw,64px)] leading-[0.95] font-black tracking-[-0.04em] text-ink lg:mt-7 lg:text-[min(7vw,96px)]"
           >
-            ALL
-            <br />
-            ABOARD.
+            <span className="block overflow-hidden pb-[0.04em]">
+              <motion.span className="block" {...line(0.7)}>
+                ALL
+              </motion.span>
+            </span>
+            <span className="block overflow-hidden pb-[0.04em]">
+              <motion.span className="block" {...line(0.85)}>
+                ABOARD.
+              </motion.span>
+            </span>
           </p>
-          <p className="mt-4 max-w-[440px] text-[16px] leading-[1.45] text-muted-ink lg:mt-6 lg:text-[19px]">{lede}</p>
+          <Walkthrough steps={steps} at={at} still={still} />
         </div>
         <TransferSlip step={step}>{children}</TransferSlip>
       </div>

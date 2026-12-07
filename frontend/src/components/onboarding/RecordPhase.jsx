@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FileUp, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FerpaDialog } from "@/components/FerpaDialog";
@@ -44,9 +44,14 @@ function ErrorText({ children }) {
  * term, and saves them (PUT /me/completed-courses). `onSaved(saved, terms)` moves on with the list
  * the server kept and the reading's per-term notes and totals. The PDF itself is never stored.
  */
-export function RecordPhase({ onSaved }) {
+export function RecordPhase({ onSaved, onStage }) {
   const [step, setStep] = useState("choose"); // choose, reading, review, saving
   const [consent, setConsent] = useState(false);
+  /* where the student is, for the walk through beside the step: consent, choose, reading or review */
+  const stage = step === "choose" ? (consent ? "choose" : "consent") : step === "reading" ? "reading" : "review";
+  useEffect(() => {
+    onStage?.(stage);
+  }, [stage, onStage]);
   const [courses, setCourses] = useState([]);
   const [terms, setTerms] = useState([]);
   const [error, setError] = useState(null);
