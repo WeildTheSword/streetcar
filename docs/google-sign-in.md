@@ -65,3 +65,5 @@ only in the dashboard named.
   turns the phone's Google and Apple buttons on; without it they stay hidden.
 - Render: `SUPABASE_URL` and `SUPABASE_ANON_KEY` (see
   `backend/.env.example` and `docs/deployment.md`).
+
+Apple sign-in is set up the same way; see [apple-sign-in.md](apple-sign-in.md).
