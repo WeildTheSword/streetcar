@@ -18,7 +18,7 @@ Browser ──> Vercel (React SPA, frontend/) ──> Render (Spring Boot API, b
 | Site | Vercel project `streetcar-nola` (Git deploys off) | https://streetcar-nola.vercel.app |
 | Database and auth | Supabase project `streetcar` | the Supabase dashboard |
 
-Render's environment holds `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` (the Supabase Session pooler), `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and `ALLOWED_ORIGINS`. Its deploy hook is the GitHub secret `RENDER_DEPLOY_HOOK_URL`. None of these values is in the repository.
+Render's environment holds `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` (the Supabase Session pooler), `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY` and `ALLOWED_ORIGINS`. Its deploy hook is the GitHub secret `RENDER_DEPLOY_HOOK_URL`. None of these values is in the repository.
 
 **Checked on 2026-12-05 (SCRUM-98)**
 
@@ -42,6 +42,7 @@ These steps need dashboard access and are done once by a person.
    - `SUPABASE_URL`: the Supabase project URL, `https://<project-ref>.supabase.co`. Tokens are checked against its public keys.
    - `SUPABASE_ANON_KEY`: the project's anon key. Sign-up and sign-in go through Supabase Auth with it.
    - `SUPABASE_SERVICE_ROLE_KEY`: the project's service role key, which links the accounts the app seeds, and no others, to Supabase users at startup. It bypasses every rule in the project: set it on Render only, never in Vercel, the frontend or a commit.
+   - `ANTHROPIC_API_KEY`: an Anthropic API key. Claude reads the degree audit PDFs students upload with it. Optional: without it the app starts and uploading an audit answers 503 with "Reading degree audits is not set up on this server." It is a billable credential: set it on Render only, never in Vercel, the frontend, the phone app or a commit.
    - `ALLOWED_ORIGINS`: the Vercel production URL, e.g. `https://streetcar.vercel.app` (comma-separate several).
 
    Note the service URL, e.g. `https://streetcar-backend.onrender.com`.

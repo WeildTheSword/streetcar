@@ -1,0 +1,248 @@
+package com.streetcar.backend.controller;
+
+import com.streetcar.backend.TestTokens;
+import com.streetcar.backend.model.AuditCourse;
+import com.streetcar.backend.model.AuditReading;
+import com.streetcar.backend.model.User;
+import com.streetcar.backend.repository.CompletedCourseRepository;
+import com.streetcar.backend.repository.UserRepository;
+import com.streetcar.backend.service.DegreeAuditException;
+import com.streetcar.backend.service.DegreeAuditReader;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
+import static org.hamcrest.Matchers.hasSize;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** The degree audit endpoints under /me through the real mappings, security and schema.sql, with a stub reader. */
+@SpringBootTest
+@AutoConfigureMockMvc
+class DegreeAuditApiTest {
+    /** Clearly fake bytes with the PDF marker, never a real audit. */
+    private static final byte[] FAKE_PDF = "%PDF-1.7 synthetic test bytes".getBytes(StandardCharsets.US_ASCII);
+
+    @Autowired
+    private MockMvc mvc;
+    @Autowired
+    private UserRepository users;
+    @Autowired
+    private CompletedCourseRepository completed;
+    @MockitoBean
+    private DegreeAuditReader reader;
+
+    private String alex;
+    private String chris;
+    private String advisor;
+
+    @BeforeEach
+    void seed() {
+        completed.deleteAll();
+        users.deleteAll();
+        User alexUser = users.save(new User("alex@tulane.edu", "not-a-real-hash", "STUDENT", "Alex Rivera"));
+        User chrisUser = users.save(new User("chris@tulane.edu", "not-a-real-hash", "STUDENT", "Chris Boudreaux"));
+        User bill = users.save(new User("bill@tulane.edu", "not-a-real-hash", "ADVISOR", "Bill Hudlow"));
+        alex = TestTokens.bearer(alexUser.getId(), "STUDENT");
+        chris = TestTokens.bearer(chrisUser.getId(), "STUDENT");
+        advisor = TestTokens.bearer(bill.getId(), "ADVISOR");
+    }
+
+    private static MockMultipartFile pdf(byte[] bytes) {
+        return new MockMultipartFile("file", "audit.pdf", "application/pdf", bytes);
+    }
+
+    private static String list(String... courses) {
+        return "[" + String.join(",", courses) + "]";
+    }
+
+    private static String entry(String code, String term, String status) {
+        return "{\"code\":\"" + code + "\",\"title\":\"A course\",\"term\":\"" + term
+                + "\",\"grade\":null,\"credits\":3,\"status\":\"" + status + "\"}";
+    }
+
+    @Test
+    void withoutATokenOrAsAnAdvisorEveryEndpointIsRefused() throws Exception {
+        mvc.perform(multipart("/me/degree-audit").file(pdf(FAKE_PDF)).param("consent", "true"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/me/completed-courses")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/me/completed-courses").header(HttpHeaders.AUTHORIZATION, advisor))
+                .andExpect(status().isForbidden());
+        mvc.perform(multipart("/me/degree-audit").file(pdf(FAKE_PDF)).param("consent", "true")
+                        .header(HttpHeaders.AUTHORIZATION, advisor))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void anUploadReturnsTheCoursesReadAndSavesNothing() throws Exception {
+        // Arrange
+        when(reader.read(any())).thenReturn(new AuditReading(true, List.of(
+                new AuditCourse("ACCT 2010", "Financial Accounting", "Fall 2024", "A", 3, "COMPLETED"))));
+
+        // Act and Assert
+        mvc.perform(multipart("/me/degree-audit").file(pdf(FAKE_PDF)).param("consent", "true")
+                        .header(HttpHeaders.AUTHORIZATION, alex))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.courses", hasSize(1)))
+                .andExpect(jsonPath("$.courses[0].code").value("ACCT 2010"))
+                .andExpect(jsonPath("$.courses[0].grade").value("A"));
+        mvc.perform(get("/me/completed-courses").header(HttpHeaders.AUTHORIZATION, alex))
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void anUploadWithoutConsentIsRefusedBeforeAnythingIsRead() throws Exception {
+        // Act and Assert
+        mvc.perform(multipart("/me/degree-audit").file(pdf(FAKE_PDF)).header(HttpHeaders.AUTHORIZATION, alex))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(
+                        "Please agree to send your audit to be read before uploading it."));
+        mvc.perform(multipart("/me/degree-audit").file(pdf(FAKE_PDF)).param("consent", "false")
+                        .header(HttpHeaders.AUTHORIZATION, alex))
+                .andExpect(status().isBadRequest());
+        verify(reader, never()).read(any());
+    }
+
+    @Test
+    void aFileThatIsNotAPdfIsRefusedWhateverItsContentType() throws Exception {
+        // Act and Assert
+        mvc.perform(multipart("/me/degree-audit")
+                        .file(new MockMultipartFile("file", "audit.pdf", "application/pdf",
+                                "<html>not a pdf</html>".getBytes(StandardCharsets.UTF_8)))
+                        .param("consent", "true").header(HttpHeaders.AUTHORIZATION, alex))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(
+                        "That file is not a PDF. Save your degree audit as a PDF and try again."));
+        verify(reader, never()).read(any());
+    }
+
+    @Test
+    void aMissingFileOrAnEmptyOneIsABadRequest() throws Exception {
+        // Act and Assert
+        mvc.perform(multipart("/me/degree-audit").param("consent", "true").header(HttpHeaders.AUTHORIZATION, alex))
+                .andExpect(status().isBadRequest());
+        mvc.perform(multipart("/me/degree-audit").file(pdf(new byte[0])).param("consent", "true")
+                        .header(HttpHeaders.AUTHORIZATION, alex))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aFileOverTenMegabytesIsRefusedAsTooLarge() throws Exception {
+        // Arrange
+        byte[] big = new byte[10 * 1024 * 1024 + 1];
+        System.arraycopy(FAKE_PDF, 0, big, 0, FAKE_PDF.length);
+
+        // Act and Assert
+        mvc.perform(multipart("/me/degree-audit").file(pdf(big)).param("consent", "true")
+                        .header(HttpHeaders.AUTHORIZATION, alex))
+                .andExpect(status().isPayloadTooLarge())
+                .andExpect(jsonPath("$.message").value("That file is too large. The limit is 10 MB."));
+        verify(reader, never()).read(any());
+    }
+
+    @Test
+    void aDocumentThatIsNotADegreeAuditAnswers422() throws Exception {
+        // Arrange
+        when(reader.read(any())).thenReturn(new AuditReading(false, List.of()));
+
+        // Act and Assert
+        mvc.perform(multipart("/me/degree-audit").file(pdf(FAKE_PDF)).param("consent", "true")
+                        .header(HttpHeaders.AUTHORIZATION, alex))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.message").value("That file does not look like a Tulane degree audit."));
+    }
+
+    @Test
+    void aReaderThatCannotReadTheFileAnswers502() throws Exception {
+        // Arrange
+        when(reader.read(any())).thenThrow(DegreeAuditException.unreadable());
+
+        // Act and Assert
+        mvc.perform(multipart("/me/degree-audit").file(pdf(FAKE_PDF)).param("consent", "true")
+                        .header(HttpHeaders.AUTHORIZATION, alex))
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.message").value("We could not read that audit. Please try again in a moment."));
+    }
+
+    @Test
+    void savingReplacesTheListAndEachStudentSeesOnlyTheirOwn() throws Exception {
+        // Act
+        mvc.perform(put("/me/completed-courses").header(HttpHeaders.AUTHORIZATION, alex)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(list(entry("TEST 1000", "Fall 2024", "COMPLETED"),
+                                entry("OLDX 1000", "Fall 2021", "TRANSFER"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].inCatalogue").value(true))
+                .andExpect(jsonPath("$[1].inCatalogue").value(false));
+        mvc.perform(put("/me/completed-courses").header(HttpHeaders.AUTHORIZATION, alex)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(list(entry("TEST 2000", "Spring 2025", "IN_PROGRESS"))))
+                .andExpect(status().isOk());
+
+        // Assert
+        mvc.perform(get("/me/completed-courses").header(HttpHeaders.AUTHORIZATION, alex))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].code").value("TEST 2000"))
+                .andExpect(jsonPath("$[0].status").value("IN_PROGRESS"))
+                .andExpect(jsonPath("$[0].inCatalogue").value(true));
+        mvc.perform(get("/me/completed-courses").header(HttpHeaders.AUTHORIZATION, chris))
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void aBadEntryRefusesTheWholeListAndKeepsTheSavedOne() throws Exception {
+        // Arrange
+        mvc.perform(put("/me/completed-courses").header(HttpHeaders.AUTHORIZATION, alex)
+                .contentType(MediaType.APPLICATION_JSON).content(list(entry("TEST 1000", "Fall 2024", "COMPLETED"))));
+
+        // Act and Assert
+        mvc.perform(put("/me/completed-courses").header(HttpHeaders.AUTHORIZATION, alex)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(list(entry("TEST 2000", "Fall 2024", "COMPLETED"),
+                                entry("lower 1000", "Fall 2024", "COMPLETED"))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Course 2: the code must look like ACCT 2010."));
+        mvc.perform(put("/me/completed-courses").header(HttpHeaders.AUTHORIZATION, alex)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"not\":\"a list\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("That request could not be read."));
+        mvc.perform(get("/me/completed-courses").header(HttpHeaders.AUTHORIZATION, alex))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].code").value("TEST 1000"));
+    }
+
+    @Test
+    void anEmptyListClearsWhatWasSaved() throws Exception {
+        // Arrange
+        mvc.perform(put("/me/completed-courses").header(HttpHeaders.AUTHORIZATION, alex)
+                .contentType(MediaType.APPLICATION_JSON).content(list(entry("TEST 1000", "Fall 2024", "COMPLETED"))));
+
+        // Act
+        mvc.perform(put("/me/completed-courses").header(HttpHeaders.AUTHORIZATION, alex)
+                        .contentType(MediaType.APPLICATION_JSON).content("[]"))
+                .andExpect(status().isOk());
+
+        // Assert
+        mvc.perform(get("/me/completed-courses").header(HttpHeaders.AUTHORIZATION, alex))
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+}

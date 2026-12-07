@@ -33,5 +33,9 @@ services:
       # project, so it belongs only here, never in Vercel or the frontend.
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      # Claude reads the degree audit PDFs students upload. Optional; without it
+      # uploading an audit answers 503. Backend only.
+      - key: ANTHROPIC_API_KEY
+        sync: false
       - key: ALLOWED_ORIGINS
         sync: false

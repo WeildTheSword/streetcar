@@ -44,12 +44,14 @@ public class TestTokens {
         database = jdbc;
     }
 
-    /** Sets supabase.url before auto-configuration reads it, with no keys whatever the shell has. Registered in the test META-INF/spring.factories. */
+    /** Sets supabase.url before auto-configuration reads it, with no keys whatever the shell has (the Anthropic one included). Registered in the test META-INF/spring.factories. */
     static class Url implements EnvironmentPostProcessor {
         @Override
         public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
             environment.getPropertySources().addFirst(new MapPropertySource("test-supabase", Map.of(
-                    "supabase.url", URL, "supabase.anon-key", "", "supabase.service-role-key", "")));
+                    "supabase.url", URL, "supabase.anon-key", "", "supabase.service-role-key", "",
+                    // An ANTHROPIC_API_KEY in the shell must not let a test reach the real API.
+                    "anthropic.api-key", "")));
         }
     }
 
