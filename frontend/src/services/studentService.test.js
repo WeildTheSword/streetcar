@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   addToSchedule,
+  addWeeklyAction,
+  removeWeeklyAction,
   createApplication,
   deleteApplication,
   fetchApplications,
@@ -18,6 +20,7 @@ import {
   saveGoal,
   saveOnboarding,
   saveResume,
+  setWeeklyAction,
   startConversation,
   updateApplication,
 } from "./studentService";
@@ -56,6 +59,9 @@ describe("studentService through the HTTP client", () => {
     ["deleteApplication", deleteApplication, [4], "DELETE", "/me/applications/4", undefined],
     ["fetchResume", fetchResume, [], "GET", "/me/resume", undefined],
     ["saveResume", saveResume, [{ headline: "Hi" }], "PUT", "/me/resume", { headline: "Hi" }],
+    ["setWeeklyAction", setWeeklyAction, ["reply-to-sarah", true], "PUT", "/me/weekly-actions/reply-to-sarah", { done: true }],
+    ["addWeeklyAction", addWeeklyAction, [{ title: "Call", due: "Fri" }], "POST", "/me/weekly-actions", { title: "Call", due: "Fri" }],
+    ["removeWeeklyAction", removeWeeklyAction, ["c-7"], "DELETE", "/me/weekly-actions/c-7", undefined],
     ["fetchOnboarding", fetchOnboarding, [], "GET", "/me/onboarding", undefined],
     ["saveOnboarding", saveOnboarding, [{ major: "Finance" }], "PUT", "/me/onboarding", { major: "Finance" }],
     ["fetchSchedule", fetchSchedule, [], "GET", "/me/schedule", undefined],

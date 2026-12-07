@@ -117,3 +117,17 @@ export const fetchGoal = () =>
 
 export const saveGoal = (goal) =>
   call("/me/goal", { method: "PUT", body: goal }, "Could not save your goal. Please try again.");
+
+/** Ticks or unticks one "this week" action by its key (PUT /me/weekly-actions/{key}). Resolves to the updated list. */
+export const setWeeklyAction = (key, done) =>
+  call(`/me/weekly-actions/${encodeURIComponent(key)}`, { method: "PUT", body: { done } },
+    "Could not save that. Please try again.");
+
+/** Adds an action of the student's own ({ title, detail, due }). Resolves to the updated list. */
+export const addWeeklyAction = (action) =>
+  call("/me/weekly-actions", { method: "POST", body: action }, "Could not add that action. Please try again.");
+
+/** Removes one of the student's own actions. Resolves to the updated list. */
+export const removeWeeklyAction = (key) =>
+  call(`/me/weekly-actions/${encodeURIComponent(key)}`, { method: "DELETE" },
+    "Could not remove that action. Please try again.");
