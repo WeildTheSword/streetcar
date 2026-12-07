@@ -6,36 +6,40 @@ import com.streetcar.backend.model.Student;
 import org.springframework.stereotype.Component;
 
 import static com.streetcar.backend.service.DemoFixtures.BILL;
-import static com.streetcar.backend.service.DemoFixtures.BILL_ID;
 import static com.streetcar.backend.service.DemoFixtures.MORGAN;
-import static com.streetcar.backend.service.DemoFixtures.MORGAN_ID;
 
 /**
- * The demo profiles as they stand right now: the fixture content from
- * {@link DemoFixtures}, under whatever name a sign-up gave it and at the
- * onboarding state held in {@link DemoSessionState}. The student and advisor
- * services both read the profiles through here, so that combination is written once.
+ * The demo profiles, built from the fixture content in {@link DemoFixtures}
+ * under the name of whoever is looking. Nothing is shared between people: the
+ * caller says whose name and onboarding state to wear. The student and advisor
+ * services both read the profiles through here.
  */
 @Component
 public class CurrentProfiles {
 
     private final DemoFixtures fixtures;
-    private final DemoSessionState session;
 
-    public CurrentProfiles(DemoFixtures fixtures, DemoSessionState session) {
+    public CurrentProfiles(DemoFixtures fixtures) {
         this.fixtures = fixtures;
-        this.session = session;
     }
 
-    public Identity morganIdentity() {
-        return session.identityOr(MORGAN_ID, MORGAN);
-    }
-
+    /** The demo student as an advisor sees them: the fixture's own name, with onboarding done. */
     public Student morgan() {
-        return fixtures.morgan(morganIdentity(), session.isOnboarded(MORGAN_ID));
+        return fixtures.morgan(MORGAN, true);
     }
 
+    /** The demo student's record under a signed-in student's own name and onboarding state. */
+    public Student morganAs(Identity who, boolean onboarded) {
+        return fixtures.morgan(who, onboarded);
+    }
+
+    /** The demo advisor under the signed-in advisor's own name. */
+    public Advisor billAs(Identity who) {
+        return fixtures.bill(who);
+    }
+
+    /** The demo advisor under the fixture's name. */
     public Advisor bill() {
-        return fixtures.bill(session.identityOr(BILL_ID, BILL));
+        return fixtures.bill(BILL);
     }
 }

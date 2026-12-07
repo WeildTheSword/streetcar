@@ -35,18 +35,15 @@ public class AuthService {
     private final UserRepository users;
     private final SupabaseAuthClient supabase;
     private final SupabaseUserService accounts;
-    private final DemoSessionState session;
     private final UserCharacterRepository characters;
 
     public AuthService(UserRepository users, SupabaseAuthClient supabase, SupabaseUserService accounts,
-                       DemoSessionState session,
                        AdvisorAllowlist advisors, UserCharacterRepository characters) {
         this.characters = characters;
         this.users = users;
         this.advisors = advisors;
         this.supabase = supabase;
         this.accounts = accounts;
-        this.session = session;
     }
 
     /**
@@ -110,21 +107,18 @@ public class AuthService {
             session.initials(), session.subtitle(), session.onboarded(), session.hasCharacter());
     }
 
-    /** Wears the user's name over their role's fixture profile and describes the signed-in session. */
+    /** Describes the signed-in session: the user's own name over their role's fixture profile, and their own onboarding. */
     private SessionInfo wearProfile(User user) {
         AccountRole role = AccountRole.valueOf(user.getRole());
         String profileId = role.fixtureProfileId();
         Identity who = new Identity(user.getDisplayName(), Names.initials(user.getDisplayName()));
-        if (profileId != null) {
-            session.setIdentity(profileId, who);
-        }
         return new SessionInfo(
             role.name(),
             profileId,
             who.name(),
             who.initials(),
             role.defaultSubtitle(),
-            role.isOnboarded(profileId, session),
+            role.isOnboarded(user),
             user.getId() != null && characters.existsById(user.getId()),
             user.getEmail());
     }

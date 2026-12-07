@@ -2,11 +2,14 @@ package com.streetcar.backend.service;
 
 import com.streetcar.backend.model.AlumniConversation;
 import com.streetcar.backend.model.AuthenticatedUser;
-import com.streetcar.backend.model.Identity;
 import com.streetcar.backend.model.RecommendedCourse;
 import com.streetcar.backend.model.Student;
+import com.streetcar.backend.model.User;
+import com.streetcar.backend.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.junit.jupiter.api.Test;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -14,11 +17,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.ignoreStubs;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 class StudentServiceTest {
-    private DemoSessionState session;
+    private UserRepository users;
     private static final AuthenticatedUser MORGAN = new AuthenticatedUser(1, "STUDENT");
     private static final AuthenticatedUser BILL = new AuthenticatedUser(3, "ADVISOR");
 
@@ -28,11 +37,21 @@ class StudentServiceTest {
 
     @BeforeEach
     void setUp() {
-        session = new DemoSessionState();
+        users = mock(UserRepository.class);
+        when(users.findById(1L)).thenReturn(Optional.of(user(1, "Morgan A. Thibodaux", false)));
         alumni = mock(AlumniService.class);
         recommended = mock(RecommendedCourseService.class);
         when(recommended.fromCatalog(any())).thenAnswer(i -> i.getArgument(0));
-        service = new StudentService(new CurrentProfiles(new DemoFixtures(), session), session, alumni, recommended);
+        service = new StudentService(new CurrentProfiles(new DemoFixtures()), users, alumni, recommended);
+    }
+
+    private static User user(long id, String name, boolean onboarded) {
+        User user = new User(name.toLowerCase().replace(' ', '.') + "@tulane.edu", null, "STUDENT", name);
+        ReflectionTestUtils.setField(user, "id", id);
+        if (onboarded) {
+            ReflectionTestUtils.setField(user, "onboardedAt", OffsetDateTime.now());
+        }
+        return user;
     }
 
     @Test
@@ -85,7 +104,7 @@ class StudentServiceTest {
     }
 
     @Test
-    void completeFingerprintMarksStudentOnboarded() {
+    void completeFingerprintMarksOnlyTheSignedInAccount() {
         // Arrange
         String id = "morgan-thibodaux";
 
@@ -94,7 +113,8 @@ class StudentServiceTest {
 
         // Assert
         assertTrue(student.isPresent());
-        assertTrue(session.isOnboarded(id));
+        verify(users).markOnboarded(eq(1L), any(OffsetDateTime.class));
+        verifyNoMoreInteractions(ignoreStubs(users));
     }
 
     @Test
@@ -107,21 +127,42 @@ class StudentServiceTest {
 
         // Assert
         assertTrue(student.isEmpty());
-        assertFalse(session.isOnboarded(id));
+        verify(users, never()).markOnboarded(anyLong(), any());
     }
 
     @Test
-    void getStudentShowsSignUpNameOverTheFixture() {
-        // Arrange
-        session.setIdentity("morgan-thibodaux", new Identity("Jordan Lee", "JL"));
+    void anAdvisorCompletingTheFingerprintMarksNobody() {
+        // Act
+        service.completeFingerprint("morgan-thibodaux", BILL);
 
+        // Assert
+        verify(users, never()).markOnboarded(anyLong(), any());
+    }
+
+    @Test
+    void eachStudentSeesTheirOwnNameAndOnboardingState() {
+        // Arrange
+        when(users.findById(2L)).thenReturn(Optional.of(user(2, "Jordan Lee", true)));
+
+        // Act
+        Student first = service.getStudent("morgan-thibodaux", MORGAN).orElseThrow();
+        Student second = service.getStudent("morgan-thibodaux", new AuthenticatedUser(2, "STUDENT")).orElseThrow();
+
+        // Assert
+        assertEquals("Morgan A. Thibodaux", first.name());
+        assertFalse(first.onboarded());
+        assertEquals("Jordan Lee", second.name());
+        assertEquals("JL", second.initials());
+        assertTrue(second.onboarded());
+    }
+
+    @Test
+    void anAdvisorSeesTheFixtureStudentUnderTheFixtureName() {
         // Act
         Student student = service.getStudent("morgan-thibodaux", BILL).orElseThrow();
 
         // Assert
-        assertEquals("Jordan Lee", student.name());
-        assertEquals("JL", student.initials());
-        assertFalse(student.onboarded());
+        assertEquals("Morgan A. Thibodaux", student.name());
     }
 
     @Test

@@ -3,7 +3,12 @@ package com.streetcar.backend.repository;
 import com.streetcar.backend.model.User;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -23,4 +28,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
     List<User> findByRole(String role, Sort sort);
 
     long countByRole(String role);
+
+    /** Records that this account finished the fingerprint, keeping the first time if it had already. */
+    @Modifying
+    @Transactional
+    @Query("update User u set u.onboardedAt = :at where u.id = :id and u.onboardedAt is null")
+    int markOnboarded(@Param("id") long id, @Param("at") OffsetDateTime at);
 }

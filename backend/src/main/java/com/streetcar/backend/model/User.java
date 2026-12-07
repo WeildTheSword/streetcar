@@ -46,6 +46,10 @@ public class User {
     @Column(name = "display_name", nullable = false)
     private String displayName;
 
+    /** When the student finished the fingerprint onboarding, or null. Written only by UserRepository.markOnboarded. */
+    @Column(name = "onboarded_at", insertable = false, updatable = false)
+    private OffsetDateTime onboardedAt;
+
     /** Set by the database when the row is inserted, so Hibernate never writes it. */
     @Column(name = "created_at", insertable = false, updatable = false)
     private OffsetDateTime createdAt;
@@ -82,5 +86,6 @@ public class User {
     public String getRole() { return role; }
     public String getDisplayName() { return displayName; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
+    public OffsetDateTime getOnboardedAt() { return onboardedAt; }
     public List<Submission> getSubmissions() { return Collections.unmodifiableList(submissions); }
 }
