@@ -4,6 +4,7 @@ import { Redirect, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StoppingLine } from "../components/crowd/StoppingLine";
 import { HeadlineOpening } from "../components/HeadlineOpening";
+import { Shine } from "../components/Shine";
 import { Button } from "../components/ui";
 import { useSession } from "../lib/session";
 import { colors } from "../theme";
@@ -246,7 +247,10 @@ export default function Start() {
         onLayout={(e) => setPanelH(e.nativeEvent.layout.height)}
         style={[styles.bottom, { opacity: bottomShow, transform: [{ translateY: bottomMove }] }]}
       >
-        <Button title="Get started" onPress={() => router.push("/create-account")} style={styles.big} />
+        {/* the way in for someone new, catching the light every so often */}
+        <Shine loop loopDelay={500} style={styles.shine}>
+          <Button title="Get started" onPress={() => router.push("/create-account")} style={styles.big} />
+        </Shine>
         <Button
           title="I already have an account"
           variant="secondary"
@@ -311,5 +315,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.canvas,
   },
   big: { paddingVertical: 17, borderRadius: 14 },
+  shine: { borderRadius: 14 },
   outline: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: "#e2e1dc" },
 });
