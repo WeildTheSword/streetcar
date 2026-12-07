@@ -88,7 +88,7 @@ class StudentDirectoryServiceTest {
         when(users.findById(4L)).thenReturn(Optional.of(chrisUser));
         when(profiles.findById(4L)).thenReturn(Optional.of(new StudentProfile(chrisUser, "Junior")));
         AlumniConversation thread = new AlumniConversation("AC", "Anna Chen", "Freeman '22 · VP", "Hi", null,
-                "reply", "Replied", "New York, NY", "1h", false);
+                "reply", "Replied", "New York, NY", "1h", false, null);
         AppointmentEntry session = new AppointmentEntry(10, 4, "Chris Boudreaux", "CB",
                 OffsetDateTime.parse("2026-11-17T17:30:00Z"), List.of("First session"));
         when(alumni.conversationsFor(4)).thenReturn(List.of(thread));

@@ -680,6 +680,19 @@ describe("the portal's head and its shortcuts", () => {
     expect(screen).toHavePathname("/student/courses");
   });
 
+  test("each alumni conversation shows the alum as an icon labelled with their name", async () => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json(FULL) });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student" });
+    const icon = await screen.findByLabelText("Sarah Kim");
+
+    // Assert
+    expect(icon).toHaveProp("accessibilityRole", "image");
+    expect(screen.queryByText("SK")).toBeNull();
+  });
+
   test("Inbox on the alumni conversations opens the alumni page", async () => {
     // Arrange
     mockApi({ "GET /students/morgan": json(FULL), "GET /me/alumni": json([]) });

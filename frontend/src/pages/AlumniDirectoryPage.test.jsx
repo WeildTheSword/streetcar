@@ -49,6 +49,24 @@ describe("AlumniDirectoryPage", () => {
     vi.resetAllMocks();
   });
 
+  test("each alumnus is an icon labelled with their name, tinted with their character", async () => {
+    // Arrange
+    fetchAlumni.mockResolvedValue([
+      { ...ALUMNI[0], character: { peepId: 20, skin: "#e3b394", clothes: "#bfddf3" } },
+      ALUMNI[1],
+    ]);
+
+    // Act
+    renderPage();
+
+    // Assert
+    const drawn = await screen.findByRole("img", { name: "Sarah Kim" });
+    expect(drawn.querySelectorAll("span[style*='background-color']")).toHaveLength(2);
+    const plain = screen.getByRole("img", { name: "Rahul Patel" });
+    expect(plain.querySelector("img")).not.toBeNull();
+    expect(plain.querySelectorAll("span[style*='background-color']")).toHaveLength(0);
+  });
+
   test("renders every alumni account with role, city and student count", async () => {
     // Arrange
     fetchAlumni.mockResolvedValue(ALUMNI);

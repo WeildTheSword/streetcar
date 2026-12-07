@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
+import { AlumniIcon } from "../character/AlumniIcon";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Body, Card, Eyebrow, styles as ui } from "../ui";
 import { colons } from "../../lib/prose";
@@ -138,9 +139,7 @@ export function AlumniConversationsCard({ conversations }) {
         <View key={c.name}>
           {i > 0 && <View style={ui.divider} />}
           <View style={ui.row}>
-            <View style={[styles.avatar, { backgroundColor: "#d7d2c8" }]}>
-              <Text style={[styles.avatarText, { color: "#3d3a35" }]}>{c.initials}</Text>
-            </View>
+            <AlumniIcon name={c.name} character={c.character} size={36} />
             <View style={{ flex: 1 }}>
               <Text style={styles.name}>{c.name}</Text>
               <Text style={styles.sub}>{c.role}</Text>
