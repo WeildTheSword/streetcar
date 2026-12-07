@@ -5,7 +5,6 @@ import {
   Check,
   Database,
   Loader2,
-  Search,
   ShieldCheck,
   UserCheck,
   Waypoints,
@@ -13,16 +12,27 @@ import {
 import fingerprint from "@/assets/fingerprint.png";
 import { useAuth } from "@/auth/useAuth";
 import { Button } from "@/components/ui/button";
-import { FerpaDialog } from "@/components/FerpaDialog";
 import { DemoGuide } from "@/components/DemoGuide";
-import { PROFILE_STEPS, SCAN_STEPS, TRANSCRIPT_STEPS } from "@/data/guideSteps";
+import { RecordPhase } from "@/components/onboarding/RecordPhase";
+import { TermSection } from "@/components/onboarding/TermSection";
+import { PROFILE_STEPS, RECORD_STEPS, SCAN_STEPS, TRANSCRIPT_STEPS } from "@/data/guideSteps";
 import { fetchStudent } from "@/services/api";
-import { fetchOnboarding, saveOnboarding } from "@/services/studentService";
+import { fetchGoal, fetchOnboarding, saveOnboarding } from "@/services/studentService";
 import { STAGE_MS, useTranscriptReveal } from "@/hooks/useTranscriptReveal";
+import { creditsLabel, earnedCredits } from "@/lib/pastCourses";
+import { inTermOrder, termGpa, termGroups } from "@/lib/termGroups";
 import { cn } from "@/lib/utils";
 
-const STAGES = [
-  { label: "Reading registrar degree audit", detail: "48 credits · GPA 4.00" },
+/** The first scan stage's detail: the saved record's earned credits, and its GPA when anything is graded. */
+function recordDetail(record) {
+  const gpa = termGpa(record);
+  return [creditsLabel(earnedCredits(record)), gpa != null ? `GPA ${gpa.toFixed(2)}` : null]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** The scan's stages after the first, which reads the student's saved transcript. */
+const LATER_STAGES = [
   { label: "Matching cohort outcomes", detail: "Freeman '24 · 73% placed" },
   { label: "Scanning alumni graph", detail: "1,204 alumni · 38 in IB" },
   { label: "Assembling career fingerprint", detail: "5 signals weighted" },
@@ -50,14 +60,32 @@ const GRAD_TERMS = ["May 2027", "December 2026", "May 2028"];
 /** The options, with a saved answer that is not one of them (typed in on the phone) first. */
 const withSaved = (options, value) => (value && !options.includes(value) ? [value, ...options] : options);
 
+/** The first `count` rows of `groups` (whole terms in order): each term that has a row shown, with its rows. */
+function visibleGroups(groups, count) {
+  const out = [];
+  let left = count;
+  for (const group of groups) {
+    if (left <= 0) break;
+    out.push({ group, rows: group.courses.slice(0, left) });
+    left -= group.courses.length;
+  }
+  return out;
+}
+
+const EMPTY = [];
+
 /**
  * Saves the profile form's answers to the account (PUT /me/onboarding) without holding up
  * the transcript step. One that does not get through is tried once more, then let go quietly.
+ * Resolves to whether the answers were saved.
  */
 function saveAnswers(answers) {
-  saveOnboarding(answers)
+  return saveOnboarding(answers)
     .catch(() => saveOnboarding(answers))
-    .catch(() => {});
+    .then(
+      () => true,
+      () => false,
+    );
 }
 
 /** What Streetcar does with the record once it is loaded. */
@@ -107,7 +135,10 @@ export function OnboardingPage() {
 
   const [phase, setPhase] = useState("profile");
   const [student, setStudent] = useState(null);
-  const [splashId, setSplashId] = useState("425006469");
+  // The courses saved from the transcript, in term order: what the transcript step streams in.
+  const [record, setRecord] = useState(EMPTY);
+  // The reading's per-term notes and printed totals, for the transcript step (not saved).
+  const [terms, setTerms] = useState(EMPTY);
   // What the student answered last time (GET /me/onboarding), and what they have changed here.
   // A field they have not touched shows the saved answer, so one arriving late never overwrites a change.
   const [saved, setSaved] = useState(null);
@@ -118,6 +149,9 @@ export function OnboardingPage() {
   const goal = edits.careerGoal ?? saved?.careerGoal ?? CAREER_GOALS[0];
   const focus = edits.focus ?? saved?.focus ?? "";
   const [pending, setPending] = useState(false);
+  // The career goal is the goal on My Path (SCRUM-173): once the answers are saved, the goal's
+  // role is read back from GET /me/goal, and the scan names it.
+  const [goalRole, setGoalRole] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -139,13 +173,16 @@ export function OnboardingPage() {
     };
   }, []);
 
-  const transcript = useMemo(() => student?.transcript ?? [], [student]);
+  const stages = useMemo(
+    () => [{ label: "Reading your transcript", detail: recordDetail(record) }, ...LATER_STAGES],
+    [record],
+  );
 
   const { shown, credits, transcriptDone, stage, scanComplete } = useTranscriptReveal({
-    transcript,
+    transcript: record,
     streaming: phase === "transcript",
     scanning: phase === "scan",
-    stageCount: STAGES.length,
+    stageCount: stages.length,
   });
 
   async function handleContinue() {
@@ -164,14 +201,16 @@ export function OnboardingPage() {
             First session
           </span>
 
-          <h1 className="mt-2.5 text-[22px] font-bold tracking-[-0.02em] text-ink">
-            Load your student profile
-          </h1>
-          <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted-ink">
-            Streetcar will pull your degree audit and assemble your career fingerprint:
-            your match scores, the courses that actually move you toward your goal, and the
-            alumni already doing that work.
-          </p>
+          <div data-tour="profile">
+            <h1 className="mt-2.5 text-[22px] font-bold tracking-[-0.02em] text-ink">
+              Load your student profile
+            </h1>
+            <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted-ink">
+              Streetcar will read your unofficial transcript and assemble your career
+              fingerprint: your match scores, the courses that actually move you toward your
+              goal, and the alumni already doing that work.
+            </p>
+          </div>
 
           <form
             className="mt-6 grid grid-cols-2 gap-x-5 gap-y-5"
@@ -182,37 +221,13 @@ export function OnboardingPage() {
                 expectedGraduation: gradTerm,
                 careerGoal: goal,
                 focus: focus.trim() || null,
-              });
-              setPhase("transcript");
+              })
+                .then((saved) => (saved ? fetchGoal() : null))
+                .then((read) => read?.targetRole && setGoalRole(read.targetRole))
+                .catch(() => {});
+              setPhase("record");
             }}
           >
-            <div className="col-span-2" data-tour="splash">
-              <Field
-                label="Student Splash Card ID"
-                required
-                hint="Nine digits, no letters. Your information is pulled directly from the registrar degree audit."
-              >
-                <div className="relative">
-                  <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-ink-2" />
-                  <input
-                    type="text"
-                    required
-                    inputMode="numeric"
-                    pattern="\d{9}"
-                    maxLength={9}
-                    title="Splash Card numbers are 9 digits, no letters."
-                    value={splashId}
-                    // Splash Card IDs are 9 digits — strip anything else as it is typed.
-                    onChange={(event) =>
-                      setSplashId(event.target.value.replace(/\D/g, "").slice(0, 9))
-                    }
-                    placeholder="Tap or scan Splash Card, or enter 9-digit ID"
-                    className={cn(controlClass, "pl-9 tnum tracking-[0.04em]")}
-                  />
-                </div>
-              </Field>
-            </div>
-
             <Field label="Major / program">
               <select
                 value={major}
@@ -273,38 +288,16 @@ export function OnboardingPage() {
               </Field>
             </div>
 
-            <div
-              data-tour="consent"
-              className="col-span-2 flex items-start gap-3 rounded-[10px] border border-hairline bg-[#fafafa] p-4"
-            >
-              <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-[3px] bg-[#2563eb]">
-                <Check className="size-3 text-white" strokeWidth={3} />
-              </span>
-              <div className="flex-1 text-[12.5px] leading-relaxed">
-                <p className="font-semibold text-ink">
-                  I authorize Streetcar to read my degree audit under the FERPA
-                  School-Official Authorization.
-                </p>
-                <p className="mt-1 text-muted-ink">
-                  Streetcar logs every lookup to the audit trail. Every view is
-                  attributable.
-                </p>
-                <div className="mt-2">
-                  <FerpaDialog />
-                </div>
-              </div>
-            </div>
-
             <div className="col-span-2 flex items-center justify-between gap-4 border-t border-hairline pt-5">
               <span className="flex items-center gap-1.5 text-[12px] text-muted-ink">
                 <ShieldCheck className="size-4 text-mint" />
-                Read-only. No data leaves Tulane systems.
+                Nothing is read until you agree on the next step.
               </span>
               <Button
                 type="submit"
                 className="h-9 rounded-lg bg-ink text-[13px] font-medium hover:bg-ink-2"
               >
-                Pull my transcript
+                Next: upload your transcript
                 <ArrowRight className="size-4" />
               </Button>
             </div>
@@ -315,7 +308,24 @@ export function OnboardingPage() {
     );
   }
 
-  /* ---------------- Phase 2: transcript + what happens next ---------------- */
+  /* ---------------- Phase 2: the unofficial transcript, uploaded, checked and saved ---------------- */
+  if (phase === "record") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-canvas px-6 py-12">
+        <RecordPhase
+          onSaved={(saved, printed) => {
+            // In term order, so each term's rows stream in together under its heading.
+            setRecord(inTermOrder(saved));
+            setTerms(printed ?? EMPTY);
+            setPhase("transcript");
+          }}
+        />
+        <DemoGuide key="record" steps={RECORD_STEPS} />
+      </div>
+    );
+  }
+
+  /* ---------------- Phase 3: the saved transcript + what happens next ---------------- */
   if (phase === "transcript") {
     return (
       <div className="flex min-h-screen items-center justify-center bg-canvas px-6 py-12">
@@ -325,7 +335,7 @@ export function OnboardingPage() {
             <div className="flex items-baseline justify-between gap-4">
               <div>
                 <div className="text-[10.5px] font-medium tracking-[0.1em] text-muted-ink-2 uppercase">
-                  Registrar · degree audit
+                  Your unofficial transcript
                 </div>
                 <h2 className="mt-1.5 text-[18px] font-semibold tracking-[-0.015em] text-ink">
                   {student?.name ?? session.displayName}
@@ -340,46 +350,29 @@ export function OnboardingPage() {
             </div>
 
             <div className="mt-4">
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr className="border-b border-hairline text-left">
-                    <th className="pb-2 text-[10.5px] font-medium tracking-wide text-muted-ink-2 uppercase">
-                      Term
-                    </th>
-                    <th className="pb-2 text-[10.5px] font-medium tracking-wide text-muted-ink-2 uppercase">
-                      Course
-                    </th>
-                    <th className="pb-2 text-right text-[10.5px] font-medium tracking-wide text-muted-ink-2 uppercase">
-                      Cr
-                    </th>
-                    <th className="pb-2 text-right text-[10.5px] font-medium tracking-wide text-muted-ink-2 uppercase">
-                      Grade
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shown.map((entry) => (
-                    <tr
-                      key={entry.code}
-                      className="animate-in fade-in slide-in-from-bottom-1 border-b border-hairline duration-300 last:border-0"
-                    >
-                      <td className="py-1.5 text-[11.5px] whitespace-nowrap text-muted-ink-2">
-                        {entry.term}
-                      </td>
-                      <td className="py-1.5">
-                        <div className="text-[12.5px] font-medium text-ink">{entry.code}</div>
-                        <div className="text-[11.5px] text-muted-ink">{entry.title}</div>
-                      </td>
-                      <td className="py-1.5 text-right text-[12px] text-muted-ink tnum">
-                        {entry.credits}
-                      </td>
-                      <td className="py-1.5 text-right text-[12.5px] font-semibold text-ink tnum">
-                        {entry.grade}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              {visibleGroups(termGroups(record, terms), shown.length).map(({ group, rows }) => (
+                <TermSection key={group.term} group={group} complete={rows.length === group.courses.length}>
+                  <ul>
+                    {rows.map((entry, index) => (
+                      <li
+                        key={`${entry.code}-${index}`}
+                        className="animate-in fade-in slide-in-from-bottom-1 flex items-center gap-3 border-t border-hairline py-1.5 duration-300 first:border-t-0"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[12.5px] font-medium text-ink">{entry.code}</div>
+                          <div className="text-[11.5px] text-muted-ink">{entry.title}</div>
+                        </div>
+                        <span className="text-[12px] whitespace-nowrap text-muted-ink tnum">
+                          {entry.credits} cr
+                        </span>
+                        <span className="w-7 text-right text-[12.5px] font-semibold text-ink tnum">
+                          {entry.grade || (entry.status === "IN_PROGRESS" ? "IP" : "")}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </TermSection>
+              ))}
 
               {!transcriptDone && (
                 <div className="flex items-center gap-2 py-3 text-[12px] text-muted-ink">
@@ -444,7 +437,7 @@ export function OnboardingPage() {
     );
   }
 
-  /* ---------------- Phase 3 & 4: fingerprint scan and reveal ---------------- */
+  /* ---------------- Phase 4 & 5: fingerprint scan and reveal ---------------- */
   return (
     <div className="flex min-h-screen items-center justify-center bg-ink px-6 py-12">
       <div className="w-full max-w-[860px]">
@@ -467,7 +460,7 @@ export function OnboardingPage() {
               <div
                 className="absolute inset-x-0 h-px bg-brass shadow-[0_0_18px_4px_rgba(184,147,90,0.55)]"
                 style={{
-                  top: `${(stage / STAGES.length) * 100}%`,
+                  top: `${(stage / stages.length) * 100}%`,
                   transition: `top ${STAGE_MS}ms cubic-bezier(0.16, 1, 0.3, 1)`,
                 }}
               />
@@ -483,7 +476,7 @@ export function OnboardingPage() {
                 <>
                   {session?.displayName?.split(" ")[0] ?? "Morgan"}, your strongest path
                   <br />
-                  is <span className="text-brass">{student?.targetRole ?? "Investment Banker"}</span>.
+                  is <span className="text-brass">{goalRole ?? student?.targetRole ?? "Investment Banker"}</span>.
                 </>
               ) : (
                 <>
@@ -495,7 +488,7 @@ export function OnboardingPage() {
             </h1>
 
             <ul className="mt-8 flex flex-col gap-3">
-              {STAGES.map((item, index) => {
+              {stages.map((item, index) => {
                 const done = index < stage;
                 const active = index === stage;
                 return (

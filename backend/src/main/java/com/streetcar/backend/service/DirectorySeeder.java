@@ -16,7 +16,6 @@ import com.streetcar.backend.service.DirectorySeedData.Alum;
 import com.streetcar.backend.service.DirectorySeedData.SeedApplication;
 import com.streetcar.backend.service.DirectorySeedData.SeedConversation;
 import com.streetcar.backend.service.DirectorySeedData.SeedStudent;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,21 +38,18 @@ public class DirectorySeeder {
     private final SubmissionRepository submissions;
     private final ConversationRepository conversations;
     private final JobApplicationRepository applications;
-    private final PasswordEncoder passwords;
     private final Clock clock;
 
     public DirectorySeeder(UserRepository users, AlumniProfileRepository alumniProfiles,
                            StudentProfileRepository studentProfiles, SubmissionRepository submissions,
                            ConversationRepository conversations,
-                           JobApplicationRepository applications,
-                           PasswordEncoder passwords, Clock clock) {
+                           JobApplicationRepository applications, Clock clock) {
         this.users = users;
         this.alumniProfiles = alumniProfiles;
         this.studentProfiles = studentProfiles;
         this.submissions = submissions;
         this.conversations = conversations;
         this.applications = applications;
-        this.passwords = passwords;
         this.clock = clock;
     }
 
@@ -106,9 +102,12 @@ public class DirectorySeeder {
         });
     }
 
-    /** The account with this email, created with the demo password's BCrypt hash, for linking to Supabase, if it is missing. */
+    /**
+     * The row with this email, created if it is missing. It holds no password and
+     * no Supabase id, so nobody can sign in as it: it is only there for the profile.
+     */
     private User account(String email, String name, AccountRole role) {
         return users.findByEmail(email).orElseGet(() ->
-                users.save(new User(email, passwords.encode(DirectorySeedData.PASSWORD), role.name(), name)));
+                users.save(new User(email, null, role.name(), name)));
     }
 }

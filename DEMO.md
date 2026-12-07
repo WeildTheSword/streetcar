@@ -12,7 +12,10 @@ out of scope, and none of which should be read back into the MVP.
 
 1. **Sign in** — real accounts in Supabase Auth. There are no built-in demo accounts any more: sign up as a student, or use an advisor email on the reserved list.
 2. **Fingerprint onboarding** — a student's first sign-in assembles their career fingerprint.
-   Shown once; completing it is remembered server side.
+   Shown once; completing it is remembered server side. On the website, as on the phone, the student
+   uploads their unofficial transcript as a PDF, checks the courses read from it and saves them
+   (SCRUM-177). Reading it needs `ANTHROPIC_API_KEY` on the backend (see `docs/deployment.md`):
+   without it the upload answers 503 and onboarding cannot be finished, so have a transcript PDF ready.
 3. **Student dashboard** — target role and match score, adjacent paths, courses ranked by fit
    to the goal rather than popularity, alumni conversations, the week's actions.
 4. **Sign out**, then sign in as the advisor.
@@ -36,19 +39,17 @@ Nothing to install. Open https://streetcar-nola.vercel.app and use the accounts 
 
 ```bash
 # From the Supabase project. SUPABASE_URL is required, or the backend will not start.
-# Without the two keys it starts, but signing in answers 503.
-export SUPABASE_URL=... SUPABASE_ANON_KEY=... SUPABASE_SERVICE_ROLE_KEY=...
+# Without the anon key it starts, but signing in answers 503.
+export SUPABASE_URL=... SUPABASE_ANON_KEY=...
 cd backend  && ./mvnw spring-boot:run    # :8080
 cd frontend && npm install && npm run dev # :5173, or :5174 if 5173 is taken
 ```
 
 VS Code's **Full Stack** compound launch config starts both together.
 
-Set `DB_URL` and its user and password too when using the team's Supabase project. Seeded accounts
-are tied to their rows in that database, so a local H2 file would not match them, and starting one
-with the service role key first would claim the demo emails for its own rows. To run without
-Supabase, start the tests' stand-in instead, in its own terminal and with the same three variables
-in both. Use made-up keys and `http://127.0.0.1:9998` as the URL. It forgets every account when it
+Set `DB_URL` and its user and password too when using the team's Supabase project, so accounts
+made on the live site are there. To run without Supabase, start the tests' stand-in instead, in its
+own terminal and with the same two variables in both. Use made-up keys and `http://127.0.0.1:9998` as the URL. It forgets every account when it
 stops, so give the backend a database that does too (`DB_URL='jdbc:h2:mem:demo;DB_CLOSE_DELAY=-1'`):
 
 ```bash
@@ -73,8 +74,8 @@ Spring Boot serves the demo data — `/auth/login`, `/students/{id}`, `/advisors
 alongside the original `/courses`. Accounts are real: `/auth/signup` and `/auth/login` go
 through Supabase Auth and return its access token, and the `users` table adds the name and role. The
 seeded directory (other students and alumni, their conversations and applications) is added at
-startup if missing, and given Supabase users with a shared seed password; the three accounts this
-file used to list are not seeded. The dashboards behind them are still the
+startup if missing, as profiles only: nobody can sign in as them (SCRUM-174). The three accounts
+this file used to list are not seeded. The dashboards behind them are still the
 demo's fixtures: a new account wears its own name over its role's fixture profile.
 
 The frontend keeps a hand-kept copy of the fixtures and falls back to them if the API is

@@ -1,8 +1,8 @@
 CREATE TABLE IF NOT EXISTS users (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     email VARCHAR(255) NOT NULL UNIQUE,
-    -- A BCrypt hash. The plain-text password is never stored.
-    password_hash VARCHAR(100) NOT NULL,
+    -- Unused: Supabase Auth keeps passwords. Only rows from before Supabase hold a BCrypt hash.
+    password_hash VARCHAR(100),
     role VARCHAR(20) NOT NULL,
     display_name VARCHAR(120) NOT NULL
 );
@@ -188,26 +188,55 @@ CREATE TABLE IF NOT EXISTS saved_courses (
     CONSTRAINT saved_courses_user_entry_key UNIQUE (user_id, entry_key)
 );
 
--- The role and the company a student is aiming for, one row per student.
+-- The role and the company a student is aiming for, one row per student. It is
+-- also their onboarding career goal (SCRUM-173): onboarding sets the role, so
+-- the company is null until the student picks one on My Path.
 CREATE TABLE IF NOT EXISTS student_goals (
     user_id BIGINT PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
     target_role VARCHAR(200) NOT NULL,
-    target_company VARCHAR(200) NOT NULL,
+    target_company VARCHAR(200),
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
+ALTER TABLE student_goals ALTER COLUMN target_company DROP NOT NULL;
 
 -- What a student answered on the first onboarding step: their major, when they
--- expect to graduate, the work they want to end up in and anything else they
--- want weighed (null when left blank). One row per student; typed answers that
--- are not in the app's lists are kept as typed.
+-- expect to graduate and anything else they want weighed (null when left
+-- blank). One row per student; typed answers that are not in the app's lists
+-- are kept as typed. The work they want to end up in is their goal in
+-- student_goals (SCRUM-173). career_goal held it before then and is no longer
+-- written; it stays, always null, so the copy below can run on every start.
 CREATE TABLE IF NOT EXISTS student_onboarding (
     user_id BIGINT PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
     major VARCHAR(120) NOT NULL,
     expected_graduation VARCHAR(120) NOT NULL,
-    career_goal VARCHAR(120) NOT NULL,
+    career_goal VARCHAR(120),
     focus VARCHAR(120),
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
+ALTER TABLE student_onboarding ALTER COLUMN career_goal DROP NOT NULL;
+
+-- A career goal saved on onboarding before SCRUM-173 becomes the student's goal,
+-- unless they already have one: a goal they set on My Path wins. The answer is
+-- mapped to a role as CareerGoals.roleFor maps it (typed answers kept as typed,
+-- "Still exploring" names no role), then cleared, so this does nothing once run.
+INSERT INTO student_goals (user_id, target_role, target_company, updated_at)
+SELECT o.user_id,
+       CASE LOWER(TRIM(o.career_goal))
+           WHEN 'investment banking' THEN 'Investment Banker'
+           WHEN 'private equity' THEN 'Private Equity Analyst'
+           WHEN 'management consulting' THEN 'Management Consultant'
+           WHEN 'product management' THEN 'Product Manager'
+           WHEN 'software engineering' THEN 'Software Engineer'
+           ELSE TRIM(o.career_goal)
+       END,
+       CAST(NULL AS VARCHAR(200)),
+       o.updated_at
+FROM student_onboarding o
+WHERE o.career_goal IS NOT NULL
+  AND TRIM(o.career_goal) <> ''
+  AND LOWER(TRIM(o.career_goal)) <> 'still exploring'
+  AND NOT EXISTS (SELECT 1 FROM student_goals g WHERE g.user_id = o.user_id);
+UPDATE student_onboarding SET career_goal = NULL WHERE career_goal IS NOT NULL;
 
 -- Courses a student has taken, read from their degree audit and confirmed by them.
 -- Past courses are often not in the current catalogue, so there is no foreign key to it.

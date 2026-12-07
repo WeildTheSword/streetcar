@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { MASKS, PICTURES } from "./peeps";
 
 /*
  * The street crowd's people (Pablo Stanley's Open Peeps, CC0), copied from
@@ -9,16 +10,6 @@ import { cn } from "@/lib/utils";
 const PICTURE_W = 240;
 const PICTURE_H = 324;
 
-const idOf = (path) => Number(path.match(/-(\d+)\.png$/)[1]);
-
-const byId = (modules) =>
-  Object.fromEntries(Object.entries(modules).map(([path, url]) => [idOf(path), url]));
-
-const PICTURES = byId(import.meta.glob("../../assets/peeps/peep-*.png", { eager: true, import: "default" }));
-const SKINS = byId(import.meta.glob("../../assets/peeps/tint/skin-*.png", { eager: true, import: "default" }));
-const CLOTHES = byId(import.meta.glob("../../assets/peeps/tint/clothes-*.png", { eager: true, import: "default" }));
-
-const MASKS = { skin: SKINS, clothes: CLOTHES };
 
 /** One part's colour, laid over the picture through that part's mask, as the phone's tintColor does. */
 function Tint({ mask, colour }) {

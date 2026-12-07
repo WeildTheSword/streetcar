@@ -12,7 +12,6 @@ import com.streetcar.backend.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
@@ -26,6 +25,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -60,12 +60,10 @@ class DirectorySeederTest {
         submissions = mock(SubmissionRepository.class);
         conversations = mock(ConversationRepository.class);
         applications = mock(JobApplicationRepository.class);
-        PasswordEncoder passwords = mock(PasswordEncoder.class);
-        when(passwords.encode(anyString())).thenReturn("hashed");
         when(users.findByEmail(anyString())).thenAnswer(call -> Optional.ofNullable(accounts.get(call.<String>getArgument(0))));
         when(users.save(any(User.class))).thenAnswer(call -> store(call.getArgument(0)));
         seeder = new DirectorySeeder(users, alumniProfiles, studentProfiles, submissions, conversations,
-                applications, passwords, CLOCK);
+                applications, CLOCK);
     }
 
     private User store(User user) {
@@ -75,7 +73,7 @@ class DirectorySeederTest {
     }
 
     private User existing(String email, String role, String name) {
-        return store(new User(email, "hashed", role, name));
+        return store(new User(email, null, role, name));
     }
 
     @Test
@@ -100,6 +98,19 @@ class DirectorySeederTest {
         assertEquals("offer", mckinsey.getStatus());
         assertEquals(LocalDate.parse("2026-10-10"), mckinsey.getAppliedOn());
         assertEquals(accounts.get("jasmine.okoye@tulane.edu"), mckinsey.getStudent());
+    }
+
+    @Test
+    void noSeededPersonCanSignIn() {
+        // Act
+        seeder.ensureDirectory();
+
+        // Assert
+        assertEquals(DirectorySeedData.emails().size(), accounts.size());
+        for (User seeded : accounts.values()) {
+            assertNull(seeded.getPasswordHash(), seeded.getEmail());
+            assertNull(seeded.getSupabaseId(), seeded.getEmail());
+        }
     }
 
     @Test

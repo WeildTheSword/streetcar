@@ -5,25 +5,22 @@
  * with an ES256 key it makes when it starts and publishes as a JWKS.
  *
  * It is not secure and must never run anywhere real. Users live in memory, and
- * passwords with them. It cannot check a BCrypt hash without a dependency, so a
- * user created with one signs in with the demo password and nothing else.
+ * passwords with them.
  *
- * Reads SUPABASE_URL (its own address), SUPABASE_ANON_KEY and
- * SUPABASE_SERVICE_ROLE_KEY, the same three variables the backend does.
+ * Reads SUPABASE_URL (its own address) and SUPABASE_ANON_KEY, the same two
+ * variables the backend does.
  */
 import { createServer } from "node:http";
 import { generateKeyPairSync, randomUUID, sign } from "node:crypto";
 
-const DEMO_PASSWORD = "streetcar";
 const MIN_PASSWORD = 6;
 const LIFETIME_SECONDS = 3600;
 const KEY_ID = "e2e-key";
 
 const origin = process.env.SUPABASE_URL ?? "http://127.0.0.1:9998";
 const anonKey = process.env.SUPABASE_ANON_KEY;
-const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-if (!anonKey || !serviceRoleKey) {
-  console.error("fake-supabase: set SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY.");
+if (!anonKey) {
+  console.error("fake-supabase: set SUPABASE_ANON_KEY.");
   process.exit(1);
 }
 
@@ -69,14 +66,14 @@ function refusal(status, errorCode, msg) {
   return [status, { code: status, error_code: errorCode, msg }];
 }
 
-function addUser(email, { userMetadata = {}, appMetadata = {}, acceptsPassword }) {
+function addUser(email, { userMetadata = {}, acceptsPassword }) {
   const record = {
     id: randomUUID(),
     aud: "authenticated",
     role: "authenticated",
     email,
     email_confirmed_at: new Date().toISOString(),
-    app_metadata: { provider: "email", providers: ["email"], ...appMetadata },
+    app_metadata: { provider: "email", providers: ["email"] },
     user_metadata: userMetadata,
     identities: [{ provider: "email" }],
   };
@@ -102,40 +99,13 @@ function signIn({ email, password }) {
   return [200, session(found.record)];
 }
 
-function adminCreate({ email, password, password_hash: hash, app_metadata: appMetadata, user_metadata: userMetadata }) {
-  const address = email?.trim().toLowerCase();
-  if (!address) return refusal(400, "validation_failed", "Cannot create a user without an email");
-  if (users.has(address)) return refusal(422, "email_exists", "A user with this email address has already been registered");
-  if (hash && !/^\$2[aby]\$\d\d\$.{53}$/.test(hash)) return refusal(400, "validation_failed", "Invalid password hash");
-  const accepted = hash ? DEMO_PASSWORD : password;
-  const user = addUser(address, {
-    appMetadata,
-    userMetadata,
-    acceptsPassword: (given) => accepted !== undefined && given === accepted,
-  });
-  return [200, user];
-}
-
-function adminList(query) {
-  const page = Number(query.get("page") ?? 1);
-  const perPage = Number(query.get("per_page") ?? 50);
-  const all = [...users.values()].map(({ record }) => record);
-  return [200, { users: all.slice((page - 1) * perPage, page * perPage), aud: "authenticated" }];
-}
-
 function route(method, url, headers, body) {
   const path = `${method} ${url.pathname}`;
   if (path === "GET /auth/v1/.well-known/jwks.json") return [200, jwks];
 
-  const isAdmin = url.pathname.startsWith("/auth/v1/admin/");
-  const key = isAdmin ? serviceRoleKey : anonKey;
-  if (headers.apikey !== key || (isAdmin && headers.authorization !== `Bearer ${key}`)) {
-    return [401, { message: "Invalid API key" }];
-  }
+  if (headers.apikey !== anonKey) return [401, { message: "Invalid API key" }];
   if (path === "POST /auth/v1/signup") return signUp(body);
   if (path === "POST /auth/v1/token" && url.searchParams.get("grant_type") === "password") return signIn(body);
-  if (path === "POST /auth/v1/admin/users") return adminCreate(body);
-  if (path === "GET /auth/v1/admin/users") return adminList(url.searchParams);
   return [404, { message: "Not found" }];
 }
 

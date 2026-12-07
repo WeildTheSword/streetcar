@@ -11,7 +11,6 @@ import { defineConfig, devices } from "@playwright/test";
 const E2E_ENV = {
   SUPABASE_URL: "http://127.0.0.1:9998",
   SUPABASE_ANON_KEY: "e2e-only-anon-key",
-  SUPABASE_SERVICE_ROLE_KEY: "e2e-only-service-role-key",
   DB_URL: "jdbc:h2:mem:e2e;DB_CLOSE_DELAY=-1",
   DB_USERNAME: "sa",
   DB_PASSWORD: "",
@@ -37,7 +36,7 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {
-      // First, because the backend gives its seeded accounts Supabase users as it starts.
+      // First, because the backend reads its JWKS to check tokens.
       command: "node e2e/support/fake-supabase.mjs",
       env: E2E_ENV,
       url: "http://127.0.0.1:9998/auth/v1/.well-known/jwks.json",

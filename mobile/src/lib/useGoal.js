@@ -5,7 +5,8 @@ import { SAVE_ERROR } from "./useSchedule";
 
 /* A student's goal, the role and the company they are aiming for, kept in the
    database through the API (GET and PUT /me/goal), so it follows them to another
-   device. Until they choose, `fallback` stands in. A change shows at once and is
+   device. It is also their onboarding career goal: onboarding sets the role.
+   Until they choose, `fallback` stands in. A change shows at once and is
    undone, with `error` set, if the server does not take it.
 
    Before the API held it, the goal lived on this phone in SecureStore. The first
@@ -32,7 +33,8 @@ function write(profileId, patch) {
   listeners.get(profileId)?.forEach((fn) => fn());
 }
 
-const fromServer = (g) => (g && g.targetRole && g.targetCompany ? { role: g.targetRole, company: g.targetCompany } : null);
+/* onboarding sets the role alone (SCRUM-173), so the company can be null: the fallback's stands in for it */
+const fromServer = (g) => (g && g.targetRole ? { role: g.targetRole, company: g.targetCompany || null } : null);
 
 /** Sends the goal an older version kept on this phone, then deletes it. It stays if the server could
  *  not be reached; one the server refuses outright is dropped. */
@@ -59,7 +61,7 @@ async function migrate(profileId, era) {
 
 /** Reads the goal from the API once per profile, unless a change is still on its way (it would be overwritten). */
 async function load(profileId) {
-  if (read(profileId).loaded || reading.has(profileId)) return;
+  if (!profileId || read(profileId).loaded || reading.has(profileId)) return;
   const era = epoch;
   const seen = changes.get(profileId) ?? 0;
   let stale = false;
@@ -116,6 +118,16 @@ export function useGoal(profileId, fallback) {
       });
   };
   return [goal, setGoal, error];
+}
+
+/** Reads the goal again for `profileId`, after something other than this hook changed it on the
+ *  server: saving the onboarding answers sets the goal's role. A read already under way is
+ *  treated as out of date and made again. */
+export function refreshGoal(profileId) {
+  if (!profileId) return;
+  changes.set(profileId, (changes.get(profileId) ?? 0) + 1);
+  write(profileId, { loaded: false });
+  load(profileId);
 }
 
 /** Tests only: forget what was read, so each test starts from the store. */

@@ -1,7 +1,6 @@
 package com.streetcar.backend.service;
 
 import com.streetcar.backend.model.SupabaseSession;
-import com.streetcar.backend.model.SupabaseUser;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
@@ -54,7 +53,7 @@ class SupabaseAuthClientTest {
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         server.createContext("/", this::answer);
         server.start();
-        client = client("anon-key", "service-key");
+        client = client("anon-key");
     }
 
     @AfterEach
@@ -62,8 +61,8 @@ class SupabaseAuthClientTest {
         server.stop(0);
     }
 
-    private SupabaseAuthClient client(String anonKey, String serviceKey) {
-        return new SupabaseAuthClient(url(), anonKey, serviceKey, Duration.ofMillis(500));
+    private SupabaseAuthClient client(String anonKey) {
+        return new SupabaseAuthClient(url(), anonKey, Duration.ofMillis(500));
     }
 
     private String url() {
@@ -241,82 +240,11 @@ class SupabaseAuthClientTest {
     @Test
     void withNoAnonKeyNothingIsSent() {
         // Arrange
-        SupabaseAuthClient unset = client(" ", "service-key");
+        SupabaseAuthClient unset = client(" ");
 
         // Act + Assert
         assertThrows(SupabaseUnavailableException.class, () -> unset.signIn("alex@tulane.edu", "s3cret"));
         assertThrows(SupabaseUnavailableException.class, () -> unset.signUp("alex@tulane.edu", "s3cret", "Alex"));
-        assertTrue(requests.isEmpty());
-    }
-
-    @Test
-    void creatingAUserSendsTheHashAndTheRowIdWithTheServiceRoleKey() {
-        // Arrange
-        answers(200, USER);
-
-        // Act
-        UUID created = client.createUser("alex@tulane.edu", "$2a$10$hash", 42);
-
-        // Assert
-        assertEquals(ID, created);
-        Request sent = requests.get(0);
-        assertEquals("POST", sent.method());
-        assertEquals("/auth/v1/admin/users", sent.uri());
-        assertEquals("service-key", sent.apikey());
-        assertEquals("Bearer service-key", sent.authorization());
-        assertEquals("alex@tulane.edu", sent.body().path("email").asString());
-        assertEquals("$2a$10$hash", sent.body().path("password_hash").asString());
-        assertTrue(sent.body().path("email_confirm").asBoolean());
-        assertEquals(42, sent.body().path("app_metadata").path("streetcar_user_id").asLong());
-        assertFalse(sent.body().has("password"));
-    }
-
-    @Test
-    void creatingAUserWhoExistsIsAConflict() {
-        // Arrange
-        answers(422, error("email_exists"));
-
-        // Act + Assert
-        assertThrows(ConflictException.class, () -> client.createUser("alex@tulane.edu", "$2a$10$hash", 42));
-    }
-
-    @Test
-    void creatingAUserSupabaseRejectsIsReported() {
-        // Arrange
-        answers(400, error("validation_failed"));
-
-        // Act + Assert
-        assertThrows(IllegalArgumentException.class, () -> client.createUser("alex", "$2a$10$hash", 42));
-    }
-
-    @Test
-    void listingUsersReadsEveryPage() {
-        // Arrange
-        answers(200, "{\"users\":[{\"id\":\"" + ID + "\",\"email\":\"Alex@tulane.edu\",\"app_metadata\":{\"streetcar_user_id\":42}}]}");
-        answers(200, "{\"users\":[{\"id\":\"" + ID + "\",\"email\":\"sam@tulane.edu\",\"app_metadata\":{}},"
-                + "{\"id\":\"" + ID + "\",\"phone\":\"15045550100\"}]}");
-        answers(200, "{\"users\":[]}");
-
-        // Act
-        List<SupabaseUser> users = client.listUsers();
-
-        // Assert
-        assertEquals(List.of(new SupabaseUser(ID, "alex@tulane.edu", 42L), new SupabaseUser(ID, "sam@tulane.edu", null),
-                new SupabaseUser(ID, "", null)), users);
-        assertEquals("/auth/v1/admin/users?page=2&per_page=200", requests.get(1).uri());
-        assertEquals("Bearer service-key", requests.get(1).authorization());
-    }
-
-    @Test
-    void withNoServiceRoleKeyTheAdminCallsAreOff() {
-        // Arrange
-        SupabaseAuthClient unset = client("anon-key", "");
-
-        // Act + Assert
-        assertTrue(client.canManageUsers());
-        assertFalse(unset.canManageUsers());
-        assertThrows(SupabaseUnavailableException.class, () -> unset.createUser("alex@tulane.edu", "hash", 42));
-        assertThrows(SupabaseUnavailableException.class, unset::listUsers);
         assertTrue(requests.isEmpty());
     }
 
@@ -335,14 +263,14 @@ class SupabaseAuthClientTest {
         try {
             client.signIn("alex@tulane.edu", "s3cret");
             assertThrows(SupabaseUnavailableException.class, () -> client.signIn("alex@tulane.edu", "s3cret"));
-            client.createUser("alex@tulane.edu", "$2a$10$hash", 42);
+            client.signUp("alex@tulane.edu", "s3cret", "Alex Rivera");
         } finally {
             spring.setLevel(before);
         }
 
         // Assert
         assertTrue(output.getAll().contains("500"), "an outage should be logged");
-        for (String secret : List.of("s3cret", "the-token", "anon-key", "service-key", "$2a$10$hash", "alex@tulane.edu")) {
+        for (String secret : List.of("s3cret", "the-token", "anon-key", "alex@tulane.edu")) {
             assertFalse(output.getAll().contains(secret), secret);
         }
     }

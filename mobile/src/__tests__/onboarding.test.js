@@ -299,6 +299,36 @@ describe("a new student's onboarding", () => {
     expect((await savedSession()).onboarded).toBe(true);
   });
 
+  test("the scan names the role the career goal set, read back from the goal on My Path (SCRUM-173)", async () => {
+    // Arrange: the server makes the career goal the goal's role once the answers are saved
+    picked();
+    let goal = null;
+    await openUpload({
+      "GET /me/onboarding": json(null, 204),
+      "PUT /me/onboarding": (init) => {
+        goal = { targetRole: "Software Engineer", targetCompany: null };
+        return json(JSON.parse(init.body));
+      },
+      "GET /me/goal": () => (goal ? json(goal) : json(null, 204)),
+      "POST /me/transcript": json({ courses: READ, terms: TERMS }),
+      "PUT /me/completed-courses": json(READ.map((c) => ({ ...c, inCatalogue: true }))),
+    });
+    await agree();
+    await choose();
+    await screen.findByRole("header", { name: "Check your courses" });
+    await fireEvent.press(screen.getByRole("button", { name: /^Save \d courses$/ }));
+    await advance(0);
+    await advance(ROW_MS * 6);
+
+    // Act
+    await fireEvent.press(screen.getByRole("button", { name: "Build my fingerprint" }));
+    await advance(STAGE_MS * 5);
+
+    // Assert
+    expect(screen.getByLabelText(/^Your strongest path is Software Engineer/)).toBeOnTheScreen();
+    expect(screen.queryByText("Investment Banking Analyst")).toBeNull();
+  });
+
   test("a save the server refuses keeps the review open with the reason", async () => {
     // Arrange
     picked();

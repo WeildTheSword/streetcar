@@ -18,7 +18,7 @@ Browser ──> Vercel (React SPA, frontend/) ──> Render (Spring Boot API, b
 | Site | Vercel project `streetcar-nola` (Git deploys off) | https://streetcar-nola.vercel.app |
 | Database and auth | Supabase project `streetcar` | the Supabase dashboard |
 
-Render's environment holds `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` (the Supabase Session pooler), `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY` and `ALLOWED_ORIGINS`. Its deploy hook is the GitHub secret `RENDER_DEPLOY_HOOK_URL`. None of these values is in the repository.
+Render's environment holds `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` (the Supabase Session pooler), `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `ANTHROPIC_API_KEY` and `ALLOWED_ORIGINS`. It may still hold `SUPABASE_SERVICE_ROLE_KEY`, which nothing reads since SCRUM-174 and can be deleted. Its deploy hook is the GitHub secret `RENDER_DEPLOY_HOOK_URL`. None of these values is in the repository.
 
 **Checked on 2026-12-05 (SCRUM-98)**
 
@@ -41,7 +41,7 @@ These steps need dashboard access and are done once by a person.
    - `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`: the Supabase Session pooler JDBC URL, user and password.
    - `SUPABASE_URL`: the Supabase project URL, `https://<project-ref>.supabase.co`. Tokens are checked against its public keys.
    - `SUPABASE_ANON_KEY`: the project's anon key. Sign-up and sign-in go through Supabase Auth with it.
-   - `SUPABASE_SERVICE_ROLE_KEY`: the project's service role key, which links the accounts the app seeds, and no others, to Supabase users at startup. It bypasses every rule in the project: set it on Render only, never in Vercel, the frontend or a commit.
+   - `SUPABASE_SERVICE_ROLE_KEY`: not needed. `render.yaml` still lists it until it is deleted from Render; leave it empty.
    - `ANTHROPIC_API_KEY`: an Anthropic API key. Claude reads the degree audit PDFs students upload with it. Optional: without it the app starts and uploading an audit answers 503 with "Reading degree audits is not set up on this server." It is a billable credential: set it on Render only, never in Vercel, the frontend, the phone app or a commit.
    - `ALLOWED_ORIGINS`: the Vercel production URL, e.g. `https://streetcar.vercel.app` (comma-separate several).
 
@@ -53,20 +53,17 @@ These steps need dashboard access and are done once by a person.
 6. **Add both hooks as GitHub secrets.** Repository **Settings > Secrets and variables > Actions**: `RENDER_DEPLOY_HOOK_URL` and `VERCEL_DEPLOY_HOOK_URL`. A deploy hook URL is a credential: anyone holding it can trigger a deploy, so never commit or paste it anywhere else.
 7. **Check it.** Push to `main` (or re-run CI on `main`) and confirm both deploy jobs log "deploy triggered" and a new deploy appears on each host. Confirm Vercel did not also start a Git deploy.
 
-## Moving accounts to Supabase Auth
+## Accounts and Supabase Auth
 
-The first start with `SUPABASE_SERVICE_ROLE_KEY` set gives each account the app seeds itself (the `DEMO.md` accounts and the directory) a Supabase user with the same password, saves its id and clears the hash. Accounts that fail are logged by row id and tried again at the next start. One warning needs a person: "Did not link users row" means someone else already signed up to Supabase with that email, and that row stays unlinked until the Supabase user is removed.
+Every account that can sign in is a Supabase user made by signing up. The backend creates no Supabase users and holds no service role key. The seeded directory people (`DirectorySeedData`) are profiles only: their `users` rows have no password hash and no Supabase id (SCRUM-174). Until SCRUM-174 the backend gave each of them a Supabase user with a shared password; those users may still exist in the project and can be deleted under **Authentication > Users**. A row whose `supabase_id` points at a deleted user keeps working as a profile.
 
-- Self-registered accounts are not linked. Linking marks an email as confirmed in Supabase, and nobody verified theirs. A row is linked only while its email, role, name and password are all still the seeded ones, so a sign-up that took a seeded email with other details is left alone too. The start logs how many rows it left, without their emails, and those accounts cannot sign in.
 - Turn email confirmation on in Supabase (**Authentication > Sign In / Providers > Email > Confirm email**) before enabling Google. Supabase signs a Google user into an existing user with the same confirmed email, and with confirmation off every sign-up counts as confirmed, including one under someone else's address.
-- Link only against the shared database. A backend on a local H2 file with the real service role key would create the demo users for its own row ids, and the shared rows could then not be linked.
 - With email confirmation on in Supabase, `/auth/signup` answers 202 and the person confirms before signing in.
-- Clearing the hashes is one-way: a version from before this change cannot sign a linked account in.
-- `users.password_hash` is still in `schema.sql`. Drop it only once no row has a hash, which self-registered rows from before this change keep.
+- `users.password_hash` is still in `schema.sql`, nullable, and nothing writes it. Only rows from before Supabase Auth hold a hash, and those accounts cannot sign in. Dropping the column is a separate change.
 
 ## CORS
 
-`config/CorsConfig.java` reads `ALLOWED_ORIGINS` (comma-separated, defaulting to the two Vite dev ports) and always adds the Capacitor app origins (`capacitor://localhost`, `https://localhost`, `http://localhost`).
+`config/CorsConfig.java` reads `ALLOWED_ORIGINS` (comma-separated, defaulting to the two Vite dev ports). The phone app calls the API natively and sends no Origin, so it needs no entry.
 
 ## Notes
 

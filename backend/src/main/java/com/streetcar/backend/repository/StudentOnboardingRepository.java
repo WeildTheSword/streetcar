@@ -17,7 +17,7 @@ public interface StudentOnboardingRepository extends JpaRepository<StudentOnboar
      */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update StudentOnboarding o set o.major = :major, o.expectedGraduation = :graduation, "
-            + "o.careerGoal = :goal, o.focus = :focus, o.updatedAt = :updatedAt where o.userId = :userId")
+            + "o.focus = :focus, o.updatedAt = :updatedAt where o.userId = :userId")
     int replace(@Param("userId") Long userId, @Param("major") String major, @Param("graduation") String graduation,
-                @Param("goal") String goal, @Param("focus") String focus, @Param("updatedAt") OffsetDateTime updatedAt);
+                @Param("focus") String focus, @Param("updatedAt") OffsetDateTime updatedAt);
 }

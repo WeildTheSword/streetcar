@@ -1,5 +1,6 @@
 package com.streetcar.backend.service;
 
+import com.streetcar.backend.model.GoalEntry;
 import com.streetcar.backend.model.OnboardingAnswers;
 import com.streetcar.backend.model.StudentOnboarding;
 import com.streetcar.backend.model.User;
@@ -36,6 +37,7 @@ class OnboardingServiceTest {
             new OnboardingAnswers("Finance", "May 2027", "Investment Banking", "NYC only");
 
     private StudentOnboardingRepository answers;
+    private GoalService goals;
     private UserRepository users;
     private OnboardingService service;
     private User morgan;
@@ -43,8 +45,9 @@ class OnboardingServiceTest {
     @BeforeEach
     void setUp() {
         answers = mock(StudentOnboardingRepository.class);
+        goals = mock(GoalService.class);
         users = mock(UserRepository.class);
-        service = new OnboardingService(answers, users, CLOCK);
+        service = new OnboardingService(answers, goals, users, CLOCK);
         morgan = new User("morgan@tulane.edu", "not-a-real-hash", "STUDENT", "Morgan A. Thibodaux");
         ReflectionTestUtils.setField(morgan, "id", 5L);
     }
@@ -62,9 +65,10 @@ class OnboardingServiceTest {
     }
 
     @Test
-    void findReturnsTheSavedAnswers() {
+    void findReturnsTheSavedAnswersWithTheGoalsRoleAsTheCareerGoal() {
         // Arrange
-        when(answers.findById(5L)).thenReturn(Optional.of(new StudentOnboarding(morgan, MORGANS, NOW)));
+        when(answers.findById(5L)).thenReturn(Optional.of(onboarded()));
+        when(goals.find(5L)).thenReturn(Optional.of(new GoalEntry("Investment Banker", "Evercore")));
 
         // Act
         Optional<OnboardingAnswers> found = service.find(5);
@@ -74,10 +78,74 @@ class OnboardingServiceTest {
     }
 
     @Test
+    void findShowsARoleChangedOnMyPath() {
+        // Arrange: onboarding said Investment Banking, then My Path changed the role
+        when(answers.findById(5L)).thenReturn(Optional.of(onboarded()));
+        when(goals.find(5L)).thenReturn(Optional.of(new GoalEntry("M&A Consultant", "Evercore")));
+
+        // Act
+        Optional<OnboardingAnswers> found = service.find(5);
+
+        // Assert
+        assertEquals("M&A Consultant", found.orElseThrow().careerGoal());
+    }
+
+    @Test
+    void findIsStillExploringWithoutAGoal() {
+        // Arrange
+        when(answers.findById(5L)).thenReturn(Optional.of(onboarded()));
+        when(goals.find(5L)).thenReturn(Optional.empty());
+
+        // Act
+        Optional<OnboardingAnswers> found = service.find(5);
+
+        // Assert
+        assertEquals("Still exploring", found.orElseThrow().careerGoal());
+        assertEquals("Finance", found.orElseThrow().major());
+    }
+
+    @Test
+    void saveMakesTheCareerGoalTheGoalsRole() {
+        // Arrange
+        when(users.findById(5L)).thenReturn(Optional.of(morgan));
+
+        // Act
+        service.save(5, new OnboardingAnswers("Finance", "May 2027", "Software Engineering", null));
+
+        // Assert
+        verify(goals).chooseRole(5L, "Software Engineer");
+    }
+
+    @Test
+    void saveKeepsATypedCareerGoalAsTheRole() {
+        // Arrange
+        when(users.findById(5L)).thenReturn(Optional.of(morgan));
+
+        // Act
+        service.save(5, new OnboardingAnswers("Finance", "May 2027", " Museum curator ", null));
+
+        // Assert
+        verify(goals).chooseRole(5L, "Museum curator");
+    }
+
+    @Test
+    void stillExploringLeavesTheGoalAsItWas() {
+        // Arrange
+        when(users.findById(5L)).thenReturn(Optional.of(morgan));
+
+        // Act
+        OnboardingAnswers saved = service.save(5, new OnboardingAnswers("Finance", "May 2027", "Still exploring", null));
+
+        // Assert
+        assertEquals("Still exploring", saved.careerGoal());
+        verify(goals, never()).chooseRole(anyLong(), any());
+    }
+
+    @Test
     void theFirstSaveInsertsARowTrimmed() {
         // Arrange
         when(users.findById(5L)).thenReturn(Optional.of(morgan));
-        when(answers.replace(5L, "Finance", "May 2027", "Investment Banking", "NYC only", NOW)).thenReturn(0);
+        when(answers.replace(5L, "Finance", "May 2027", "NYC only", NOW)).thenReturn(0);
         ArgumentCaptor<StudentOnboarding> stored = ArgumentCaptor.forClass(StudentOnboarding.class);
 
         // Act
@@ -90,13 +158,14 @@ class OnboardingServiceTest {
         assertEquals(morgan, stored.getValue().getUser());
         assertEquals("May 2027", stored.getValue().getExpectedGraduation());
         assertEquals(NOW, stored.getValue().getUpdatedAt());
+        verify(goals).chooseRole(5L, "Investment Banker");
     }
 
     @Test
     void aLaterSaveReplacesTheRowInsteadOfInsertingAnother() {
         // Arrange
         when(users.findById(5L)).thenReturn(Optional.of(morgan));
-        when(answers.replace(5L, "Finance", "May 2027", "Investment Banking", "NYC only", NOW)).thenReturn(1);
+        when(answers.replace(5L, "Finance", "May 2027", "NYC only", NOW)).thenReturn(1);
 
         // Act
         service.save(5, MORGANS);
@@ -116,7 +185,7 @@ class OnboardingServiceTest {
 
         // Assert
         assertEquals(new OnboardingAnswers("Linguistics", "Summer 2029", "Museum curator", null), saved);
-        verify(answers).replace(5L, "Linguistics", "Summer 2029", "Museum curator", null, NOW);
+        verify(answers).replace(5L, "Linguistics", "Summer 2029", null, NOW);
         assertNull(saved.focus());
     }
 
@@ -153,7 +222,8 @@ class OnboardingServiceTest {
         }
         assertThrows(IllegalArgumentException.class, () -> service.save(5, null));
         verify(answers, never()).save(any());
-        verify(answers, never()).replace(anyLong(), any(), any(), any(), any(), any());
+        verify(answers, never()).replace(anyLong(), any(), any(), any(), any());
+        verify(goals, never()).chooseRole(anyLong(), any());
     }
 
     @Test
@@ -163,5 +233,10 @@ class OnboardingServiceTest {
 
         // Act and Assert
         assertThrows(NoSuchElementException.class, () -> service.save(5, MORGANS));
+        verify(goals, never()).chooseRole(anyLong(), any());
+    }
+
+    private StudentOnboarding onboarded() {
+        return new StudentOnboarding(morgan, "Finance", "May 2027", "NYC only", NOW);
     }
 }
