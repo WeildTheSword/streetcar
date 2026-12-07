@@ -7,6 +7,7 @@ import { WeekStack } from "../../components/WeekStack";
 import { Effect } from "../../components/Effect";
 import { ScrollFade } from "../../components/ScrollFade";
 import { HeartButton } from "../../components/HeartButton";
+import { RmpLine } from "../../components/RmpLine";
 import { api } from "../../lib/api";
 import { useLoad } from "../../lib/useLoad";
 import { colons } from "../../lib/prose";
@@ -67,6 +68,8 @@ function CourseRow({ course: c, first, saved, onSave }) {
         {c.instructor} · {c.meeting}
         {c.credits ? ` · ${c.credits} credits` : ""}
       </Text>
+      {/* the professor's RateMyProfessors figures, when the API has them */}
+      {"rating" in c && <RmpLine rating={c.rating} instructor={c.instructor} />}
     </View>
   );
 }
@@ -77,13 +80,12 @@ export default function StudentHome() {
   const { session } = useSession();
   const load = useCallback(() => api.student(session.profileId), [session.profileId]);
   const { data, error, loading, reload } = useLoad(load);
-  const [schedule, toggleSaved] = useSchedule(session.profileId);
+  const [saved, toggleSaved, isSaved] = useSchedule(session.profileId);
 
   return (
     <Screen refreshing={loading && !!data} onRefresh={reload}>
       <Loadable loading={loading} error={error} data={data} onRetry={reload}>
         {(s) => {
-          const saved = (s.courses ?? []).filter((c) => schedule.includes(c.code));
           return (
             <>
               <Effect>
@@ -114,8 +116,19 @@ export default function StudentHome() {
                           key={c.code}
                           course={c}
                           first={i === 0}
-                          saved={schedule.includes(c.code)}
-                          onSave={() => toggleSaved(c.code)}
+                          saved={isSaved(c.crn ?? c.code)}
+                          onSave={() =>
+                            toggleSaved({
+                              code: c.code,
+                              title: c.title,
+                              credits: c.credits ?? null,
+                              instructor: c.instructor ?? null,
+                              meeting: c.meeting ?? null,
+                              section: c.section ?? null,
+                              crn: c.crn ?? null,
+                              rating: c.rating ?? null,
+                            })
+                          }
                         />
                       ))}
                     </ScrollFade>
@@ -129,13 +142,13 @@ export default function StudentHome() {
                   <Card>
                     <Eyebrow>Your schedule</Eyebrow>
                     {saved.map((c, i) => (
-                      <View key={c.code} testID="schedule-row">
+                      <View key={c.crn ?? c.code} testID="schedule-row">
                         {i > 0 && <View style={ui.divider} />}
                         <Text style={styles.itemTitle}>
                           {c.code} · {c.title}
                         </Text>
                         <Text style={styles.source}>
-                          {c.instructor} · {c.meeting}
+                          {[c.instructor, c.meeting].filter(Boolean).join(" · ")}
                         </Text>
                       </View>
                     ))}

@@ -78,7 +78,7 @@ export function StudentCoursesPage() {
                         {completedKeys.has(normalize(course.code)) ? (
                           <Pill tone="mint">Completed</Pill>
                         ) : (
-                          <span className="text-[12px] text-muted-ink-2">—</span>
+                          <span className="text-[12px] text-muted-ink-2">-</span>
                         )}
                       </td>
                     </tr>

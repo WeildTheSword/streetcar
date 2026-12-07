@@ -33,7 +33,7 @@ describe("ConnectionNotice", () => {
 
     // Assert
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Showing sample data — the server could not be reached.",
+      "Showing sample data: the server could not be reached.",
     );
   });
 
@@ -57,7 +57,7 @@ describe("ConnectionNotice", () => {
     });
 
     // Assert
-    expect(whileWaiting).toBe("Waking the server — the first request can take up to a minute.");
+    expect(whileWaiting).toBe("Waking the server: the first request can take up to a minute.");
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 });

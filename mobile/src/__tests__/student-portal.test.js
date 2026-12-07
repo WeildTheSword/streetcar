@@ -285,7 +285,9 @@ describe("saving a recommended course to your schedule", () => {
     // Assert
     expect(screen.getByText("Your schedule")).toBeOnTheScreen();
     expect(within(screen.getByTestId("schedule-row")).getByText("FINE 3010 · Corporate Finance")).toBeOnTheScreen();
-    expect(JSON.parse(await SecureStore.getItemAsync("streetcar.schedule.morgan"))).toEqual(["FINE 3010"]);
+    expect(JSON.parse(await SecureStore.getItemAsync("streetcar.schedule.morgan"))).toEqual([
+      expect.objectContaining({ code: "FINE 3010", title: "Corporate Finance", instructor: "Dr. Roux", meeting: "MW 10:00" }),
+    ]);
 
     // Act
     await act(async () => fireEvent.press(heart));

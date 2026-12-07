@@ -51,7 +51,7 @@ export function ProfilesScreen() {
         <Body muted>
           {isAdvisor
             ? "Every submitted academic profile. Tap one to edit it."
-            : "Your GPA, completed courses, major and career goal — what Streetcar recommends from."}
+            : "Your GPA, completed courses, major and career goal: what Streetcar recommends from."}
         </Body>
       </Effect>
       <Effect delay={2 * STAGGER_MS}>

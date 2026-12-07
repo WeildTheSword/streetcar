@@ -54,7 +54,7 @@ export function StudentAppointmentsPage() {
       onSignOut={logout}
       onRestart={restartDemo}
     >
-      <PageHeading title="Appointments" lede="Your advising sessions — what is coming up, and what you have had." />
+      <PageHeading title="Appointments" lede="Your advising sessions: what is coming up, and what you have had." />
 
       {error && <LoadError className="mt-5" message={error} onRetry={reload} />}
       {!data && !error && <p className="mt-5 text-[13.5px] text-muted-ink">Loading appointments…</p>}

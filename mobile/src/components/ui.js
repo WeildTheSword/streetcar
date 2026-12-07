@@ -44,8 +44,12 @@ export function Title({ children, style }) {
   return <Text style={[styles.title, style]}>{children}</Text>;
 }
 
-export function Body({ children, style, muted }) {
-  return <Text style={[styles.body, muted && styles.muted, style]}>{children}</Text>;
+export function Body({ children, style, muted, numberOfLines }) {
+  return (
+    <Text style={[styles.body, muted && styles.muted, style]} numberOfLines={numberOfLines}>
+      {children}
+    </Text>
+  );
 }
 
 /* a Pressable whose scale can be animated, for the press */

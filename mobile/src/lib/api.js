@@ -68,6 +68,8 @@ export const api = {
   student: (id) => request(`/students/${id}`),
   advisorDashboard: (id) => request(`/advisors/${id}/dashboard`),
   courses: () => request("/courses"),
+  catalog: (q = "", limit = 50) =>
+    request(`/catalog?q=${encodeURIComponent(q.trim())}&limit=${limit}`),
   submissions: () => request("/submissions"),
   submission: (id) => request(`/submissions/${id}`),
   createSubmission: (values) => request("/submissions", { method: "POST", body: values }),

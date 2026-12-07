@@ -29,14 +29,14 @@ const record = {
 const renderWithRecord = async (role = "ADVISOR") => {
   fetchSubmissions.mockResolvedValue([record]);
   renderPage(role);
-  await screen.findByText("Computer Science — Data analyst");
+  await screen.findByText("Computer Science: Data analyst");
 };
 
 // The create form and the edit form carry the same labels, so edit queries are
 // scoped to the edit fieldset — its legend gives the group its accessible name.
 const editForm = () => within(screen.getByRole("group", { name: "Edit profile" }));
 
-describe("SubmissionsPage — the submitted list", () => {
+describe("SubmissionsPage: the submitted list", () => {
   beforeEach(() => vi.resetAllMocks());
   afterEach(() => vi.restoreAllMocks());
 
@@ -71,7 +71,7 @@ describe("SubmissionsPage — the submitted list", () => {
 
     // Assert
     expect(await screen.findByRole("alert")).toHaveTextContent("You do not have permission to do that.");
-    expect(screen.getByText("Computer Science — Data analyst")).toBeInTheDocument();
+    expect(screen.getByText("Computer Science: Data analyst")).toBeInTheDocument();
   });
 
   test("a student's list is headed as their own", async () => {
@@ -116,7 +116,7 @@ describe("SubmissionsPage — the submitted list", () => {
       major: "Computer Science",
       careerGoal: "Data engineer",
     });
-    expect(await screen.findByText("Computer Science — Data engineer")).toBeInTheDocument();
+    expect(await screen.findByText("Computer Science: Data engineer")).toBeInTheDocument();
   });
 
   test("the edit form opens pre-filled with the record's current values", async () => {
@@ -128,7 +128,7 @@ describe("SubmissionsPage — the submitted list", () => {
 
     // Assert
     expect(editForm().getByLabelText("Major")).toHaveValue("Computer Science");
-    expect(editForm().getByLabelText("GPA (0–4)")).toHaveValue(3.5);
+    expect(editForm().getByLabelText("GPA (0-4)")).toHaveValue(3.5);
   });
 
   test("cancelling an edit leaves the record untouched", async () => {
@@ -140,7 +140,7 @@ describe("SubmissionsPage — the submitted list", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     // Assert
-    expect(screen.getByText("Computer Science — Data analyst")).toBeInTheDocument();
+    expect(screen.getByText("Computer Science: Data analyst")).toBeInTheDocument();
     expect(updateSubmission).not.toHaveBeenCalled();
   });
 
@@ -168,7 +168,7 @@ describe("SubmissionsPage — the submitted list", () => {
 
     // Assert
     expect(deleteSubmission).not.toHaveBeenCalled();
-    expect(screen.getByText("Computer Science — Data analyst")).toBeInTheDocument();
+    expect(screen.getByText("Computer Science: Data analyst")).toBeInTheDocument();
   });
 
   test("a failed delete keeps the row and shows the error", async () => {
@@ -182,6 +182,6 @@ describe("SubmissionsPage — the submitted list", () => {
 
     // Assert
     expect(await screen.findByText("Unable to reach the server.")).toBeInTheDocument();
-    expect(screen.getByText("Computer Science — Data analyst")).toBeInTheDocument();
+    expect(screen.getByText("Computer Science: Data analyst")).toBeInTheDocument();
   });
 });

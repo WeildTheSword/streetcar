@@ -1,54 +1,118 @@
-import { fireEvent, screen } from "@testing-library/react-native";
-import { STUDENT, json, mockApi, renderApp } from "../testing/renderApp";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import * as SecureStore from "expo-secure-store";
+import { router } from "expo-router";
+import { STUDENT, backToRealTimers, json, mockApi, renderApp } from "../testing/renderApp";
 
-const COURSES = [
-  { id: 1, code: "CMPS 1500", title: "Intro to Computer Science", description: "Programming in Python." },
-  { id: 2, code: "FINE 3010", title: "Corporate Finance", description: "Valuation and capital budgeting." },
+const CATALOG = [
+  {
+    code: "FINE 4170",
+    title: "Financial Modeling",
+    credits: 3,
+    creditsText: "3",
+    description: "Building valuation models in Excel.",
+    term: "Fall 2026",
+    sections: [
+      { crn: "12345", section: "01", instructor: "C. Edward Fee", meeting: "MW 3:30-4:45 pm", location: "Goldring 101", rating: { score: 4.4, count: 5, difficulty: 2.4, wouldTakeAgain: 83, url: "https://www.ratemyprofessors.com/professor/1" } },
+      { crn: "12346", section: "02", instructor: null, meeting: null, location: "Online", rating: null },
+    ],
+  },
+  { code: "CMPS 1500", title: "Intro to Computer Science", credits: 4, creditsText: "4", description: "Programming.", term: "Fall 2026", sections: [] },
 ];
+const KEY = "streetcar.schedule.morgan";
 
-describe("Courses", () => {
-  beforeEach(() => {
-    mockApi({ "GET /courses": json(COURSES) });
+describe("the course catalogue", () => {
+  afterEach(async () => {
+    await backToRealTimers();
   });
 
-  test("renders every course that GET /courses returns", async () => {
-    // Arrange and Act
+  afterEach(async () => {
+    await SecureStore.deleteItemAsync(KEY);
+  });
+
+  test("lists the courses and sections that GET /catalog returns", async () => {
+    // Arrange
+    mockApi({ "GET /catalog?q=&limit=50": json(CATALOG) });
+
+    // Act
     await renderApp({ session: STUDENT, url: "/student/courses" });
 
     // Assert
-    expect(await screen.findByText("CMPS 1500")).toBeOnTheScreen();
-    expect(screen.getByText("Intro to Computer Science")).toBeOnTheScreen();
-    expect(screen.getByText("Programming in Python.")).toBeOnTheScreen();
-    expect(screen.getByText("FINE 3010")).toBeOnTheScreen();
-    expect(screen.getByText("Corporate Finance")).toBeOnTheScreen();
+    expect(await screen.findByText("FINE 4170")).toBeOnTheScreen();
+    expect(screen.getByText("Fall 2026 · from tulanecourses.com")).toBeOnTheScreen();
+    expect(screen.getByText("Financial Modeling")).toBeOnTheScreen();
+    expect(screen.getByText("3 credits")).toBeOnTheScreen();
+    expect(screen.getByText("C. Edward Fee · MW 3:30-4:45 pm · Goldring 101")).toBeOnTheScreen();
+    expect(screen.getByText("CMPS 1500")).toBeOnTheScreen();
+    expect(screen.getByText("4.4 RMP · 5 ratings · difficulty 2.4")).toBeOnTheScreen();
+    expect(screen.getByText("No RMP rating")).toBeOnTheScreen();
   });
 
-  test.each([
-    ["code", "fine 3010"],
-    ["title", "corporate"],
-    ["topic", "  Valuation  "],
-  ])("searching by %s leaves only the matching course", async (_, query) => {
+  test("typing a search and pressing search asks the catalogue for it", async () => {
     // Arrange
+    const fetchMock = mockApi({
+      "GET /catalog?q=&limit=50": json(CATALOG),
+      "GET /catalog?q=modeling&limit=50": json([CATALOG[0]]),
+    });
     await renderApp({ session: STUDENT, url: "/student/courses" });
     await screen.findByText("CMPS 1500");
 
     // Act
-    await fireEvent.changeText(screen.getByPlaceholderText("Search by code, title or topic"), query);
+    const box = screen.getByPlaceholderText("Search by code, title or topic");
+    await fireEvent.changeText(box, "modeling");
+    await fireEvent(box, "submitEditing");
 
     // Assert
-    expect(screen.getByText("FINE 3010")).toBeOnTheScreen();
-    expect(screen.queryByText("CMPS 1500")).not.toBeOnTheScreen();
+    await waitFor(() => expect(screen.queryByText("CMPS 1500")).toBeNull(), { timeout: 3000 });
+    expect(screen.getByText("FINE 4170")).toBeOnTheScreen();
+    expect(fetchMock).toHaveBeenCalledWith("http://api.test/catalog?q=modeling&limit=50", expect.anything());
   });
 
   test("a search nothing matches says so", async () => {
     // Arrange
+    mockApi({ "GET /catalog?q=&limit=50": json(CATALOG), "GET /catalog?q=astronomy&limit=50": json([]) });
     await renderApp({ session: STUDENT, url: "/student/courses" });
     await screen.findByText("CMPS 1500");
 
     // Act
-    await fireEvent.changeText(screen.getByPlaceholderText("Search by code, title or topic"), "astronomy");
+    const box = screen.getByPlaceholderText("Search by code, title or topic");
+    await fireEvent.changeText(box, "astronomy");
+    await fireEvent(box, "submitEditing");
 
     // Assert
-    expect(screen.getByText("No courses match that search.")).toBeOnTheScreen();
+    expect(await screen.findByText("No courses match that search.", {}, { timeout: 3000 })).toBeOnTheScreen();
+  });
+
+  test("hearting a section puts it on the planner with its time", async () => {
+    // Arrange
+    mockApi({ "GET /catalog?q=&limit=50": json(CATALOG) });
+    await renderApp({ session: STUDENT, url: "/student/courses" });
+    const heart = await screen.findByRole("togglebutton", { name: "Save FINE 4170 section 01 to your schedule" });
+
+    // Act
+    await fireEvent.press(heart);
+    await act(async () => router.push("/student/schedule"));
+
+    // Assert
+    expect(await screen.findByLabelText("FINE 4170, Monday, 3:30 pm to 4:45 pm")).toBeOnTheScreen();
+    expect(JSON.parse(await SecureStore.getItemAsync(KEY))).toEqual([
+      expect.objectContaining({ code: "FINE 4170", section: "01", crn: "12345", meeting: "MW 3:30-4:45 pm" }),
+    ]);
+  });
+
+  test("a server without /catalog falls back to the plain course list and says so", async () => {
+    // Arrange
+    mockApi({
+      "GET /catalog?q=&limit=50": json({ message: "Not found" }, 404),
+      "GET /courses": json([{ id: 1, code: "FINE 3010", title: "Corporate Finance", description: "Valuation." }]),
+    });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student/courses" });
+
+    // Assert
+    expect(await screen.findByText("FINE 3010")).toBeOnTheScreen();
+    expect(screen.getByText("Valuation.")).toBeOnTheScreen();
+    expect(screen.getByText("The full Fall 2026 catalogue arrives with the next server update.")).toBeOnTheScreen();
+    expect(screen.queryByRole("togglebutton")).toBeNull();
   });
 });

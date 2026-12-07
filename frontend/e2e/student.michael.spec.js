@@ -135,30 +135,30 @@ test.describe("student flows", () => {
     const createForm = page.locator("form").filter({ has: page.getByRole("button", { name: "Save profile" }) });
 
     // Act
-    await createForm.getByLabel("GPA (0–4)").fill("3.42");
+    await createForm.getByLabel("GPA (0-4)").fill("3.42");
     await createForm.getByLabel("Completed courses (or None)").fill("CMPS 1500, CMPS 2200");
     await createForm.getByLabel("Major").fill(major);
     await createForm.getByLabel("Career goal").fill(firstGoal);
     await createForm.getByRole("button", { name: "Save profile" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Academic profile saved." })).toBeVisible();
 
-    const created = page.getByRole("listitem").filter({ hasText: `${major} — ${firstGoal}` });
+    const created = page.getByRole("listitem").filter({ hasText: `${major}: ${firstGoal}` });
     await expect(created).toBeVisible();
     await created.getByRole("button", { name: "Edit" }).click();
 
     const editing = page.getByRole("listitem").filter({ has: page.getByRole("group", { name: "Edit profile" }) });
     await editing.getByLabel("Career goal").fill(editedGoal);
-    await editing.getByLabel("GPA (0–4)").fill("3.71");
+    await editing.getByLabel("GPA (0-4)").fill("3.71");
     await editing.getByRole("button", { name: "Save changes" }).click();
 
     // Assert
-    const updated = page.getByRole("listitem").filter({ hasText: `${major} — ${editedGoal}` });
+    const updated = page.getByRole("listitem").filter({ hasText: `${major}: ${editedGoal}` });
     await expect(updated).toBeVisible();
     await expect(updated).toContainText("GPA: 3.71");
-    await expect(page.getByText(`${major} — ${firstGoal}`)).toHaveCount(0);
+    await expect(page.getByText(`${major}: ${firstGoal}`)).toHaveCount(0);
 
     // The edit reached the API, not only the list in memory.
     await page.reload();
-    await expect(page.getByRole("listitem").filter({ hasText: `${major} — ${editedGoal}` })).toBeVisible();
+    await expect(page.getByRole("listitem").filter({ hasText: `${major}: ${editedGoal}` })).toBeVisible();
   });
 });

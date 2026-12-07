@@ -77,7 +77,7 @@ export function StudentFingerprintPage() {
                     <li key={course.code} className="py-2.5 leading-tight first:pt-0 last:pb-0">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[13px] font-semibold text-ink">
-                          {course.code} — {course.title}
+                          {course.code}: {course.title}
                         </span>
                         {course.fit && <Pill tone="mint">Fit {course.fit}</Pill>}
                       </div>

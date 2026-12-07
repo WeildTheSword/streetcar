@@ -51,7 +51,7 @@ const PROMISES = [
   {
     icon: Waypoints,
     title: "Tracked live",
-    body: "Every course you add or finish updates your fingerprint automatically — you never re-enter anything.",
+    body: "Every course you add or finish updates your fingerprint automatically. You never re-enter anything.",
   },
   {
     icon: UserCheck,
@@ -139,7 +139,7 @@ export function OnboardingPage() {
             Load your student profile
           </h1>
           <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted-ink">
-            Streetcar will pull your degree audit and assemble your career fingerprint —
+            Streetcar will pull your degree audit and assemble your career fingerprint:
             your match scores, the courses that actually move you toward your goal, and the
             alumni already doing that work.
           </p>
@@ -232,7 +232,7 @@ export function OnboardingPage() {
                   type="text"
                   value={focus}
                   onChange={(event) => setFocus(event.target.value)}
-                  placeholder="e.g. NYC only — and I need to understand the cost of living math"
+                  placeholder="e.g. NYC only, and I need to understand the cost of living math"
                   className={controlClass}
                 />
               </Field>

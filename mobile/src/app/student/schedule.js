@@ -1,84 +1,73 @@
-import { useCallback } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Body, Card, Eyebrow, Loadable, Screen, Title, styles as ui } from "../../components/ui";
+import { Body, Card, Eyebrow, Screen, Title, styles as ui } from "../../components/ui";
+import { RmpLine } from "../../components/RmpLine";
 import { HeartButton } from "../../components/HeartButton";
 import { WeekGrid } from "../../components/WeekGrid";
-import { api } from "../../lib/api";
 import { conflicts, parseMeeting } from "../../lib/meeting";
-import { useLoad } from "../../lib/useLoad";
-import { useSchedule } from "../../lib/useSchedule";
+import { entryKey, useSchedule } from "../../lib/useSchedule";
 import { useSession } from "../../lib/session";
 import { colors } from "../../theme";
 
 /** The weekly planner: the courses hearted on the portal, laid out Monday to Friday. */
 export default function StudentSchedule() {
   const { session } = useSession();
-  const load = useCallback(() => api.student(session.profileId), [session.profileId]);
-  const { data, error, loading, reload } = useLoad(load);
-  const [codes, toggle] = useSchedule(session.profileId);
+  const [saved, toggle] = useSchedule(session.profileId);
+
+  const withCredits = saved.filter((c) => c.credits);
+  const total = withCredits.reduce((sum, c) => sum + Number(c.credits), 0);
+  const clashes = conflicts(saved);
 
   return (
-    <Screen refreshing={loading && !!data} onRefresh={reload}>
-      <Loadable loading={loading} error={error} data={data} onRetry={reload}>
-        {(s) => {
-          const saved = (s.courses ?? []).filter((c) => codes.includes(c.code));
-          const withCredits = saved.filter((c) => c.credits);
-          const total = withCredits.reduce((sum, c) => sum + Number(c.credits), 0);
-          const clashes = conflicts(saved);
-          return (
-            <>
-              <View>
-                <Title>Your schedule</Title>
-                <Body muted>
-                  Fall 2026
-                  {withCredits.length > 0 ? ` · ${total} credits` : ""}
-                </Body>
-              </View>
+    <Screen>
+      <View>
+        <Title>Your schedule</Title>
+        <Body muted>
+          Fall 2026
+          {withCredits.length > 0 ? ` · ${total} credits` : ""}
+        </Body>
+      </View>
 
-              {saved.length === 0 ? (
-                <Card>
-                  <Body muted>Nothing saved yet. Heart a recommended course on the portal to plan it here.</Body>
-                </Card>
-              ) : (
-                <>
-                  {clashes.length > 0 && (
-                    <View style={styles.notice} accessibilityRole="alert">
-                      <Text style={styles.noticeTitle}>Time conflict</Text>
-                      {clashes.map(([a, b]) => (
-                        <Text key={`${a}-${b}`} style={styles.noticeText}>
-                          {a} overlaps {b}
-                        </Text>
-                      ))}
-                    </View>
-                  )}
-                  <Card>
-                    <WeekGrid courses={saved} />
-                  </Card>
-                  <Card>
-                    <Eyebrow>Saved courses</Eyebrow>
-                    {saved.map((c, i) => (
-                      <View key={c.code} testID="schedule-item">
-                        {i > 0 && <View style={ui.divider} />}
-                        <View style={styles.row}>
-                          <View style={{ flex: 1 }}>
-                            <Text style={styles.itemTitle}>
-                              {c.code} · {c.title}
-                            </Text>
-                            <Text style={styles.source}>
-                              {c.instructor} · {parseMeeting(c.meeting) ? c.meeting : "Time to be announced"}
-                            </Text>
-                          </View>
-                          <HeartButton on onPress={() => toggle(c.code)} label={`Remove ${c.code} from your schedule`} />
-                        </View>
-                      </View>
-                    ))}
-                  </Card>
-                </>
-              )}
-            </>
-          );
-        }}
-      </Loadable>
+      {saved.length === 0 ? (
+        <Card>
+          <Body muted>Nothing saved yet. Heart a recommended course on the portal to plan it here.</Body>
+        </Card>
+      ) : (
+        <>
+          {clashes.length > 0 && (
+            <View style={styles.notice} accessibilityRole="alert">
+              <Text style={styles.noticeTitle}>Time conflict</Text>
+              {clashes.map(([a, b]) => (
+                <Text key={`${a}-${b}`} style={styles.noticeText}>
+                  {a} overlaps {b}
+                </Text>
+              ))}
+            </View>
+          )}
+          <Card>
+            <WeekGrid courses={saved} />
+          </Card>
+          <Card>
+            <Eyebrow>Saved courses</Eyebrow>
+            {saved.map((c, i) => (
+              <View key={entryKey(c)} testID="schedule-item">
+                {i > 0 && <View style={ui.divider} />}
+                <View style={styles.row}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.itemTitle}>
+                      {c.code} · {c.title}
+                    </Text>
+                    <Text style={styles.source}>
+                      {[c.instructor, parseMeeting(c.meeting) ? c.meeting : "Time to be announced"].filter(Boolean).join(" · ")}
+                    </Text>
+                    {"rating" in c && <RmpLine rating={c.rating} instructor={c.instructor} />}
+                  </View>
+                  <HeartButton on onPress={() => toggle(c)} label={`Remove ${c.code} from your schedule`} />
+                </View>
+              </View>
+            ))}
+          </Card>
+        </>
+      )}
     </Screen>
   );
 }

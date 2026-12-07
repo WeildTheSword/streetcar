@@ -15,7 +15,7 @@ export const FALLBACK_STUDENT = {
   "gpa": 3.89,
   "targetRole": "Investment Banker",
   "matchPercent": 87,
-  "matchBasis": "Your 3.89 and that A+ in accounting put you right where Freeman's IB hires were — five of last year's class made it.",
+  "matchBasis": "Your 3.89 and that A+ in accounting put you right where Freeman's IB hires were: five of last year's class made it.",
   "matchSource": "From Freeman's '24 placements and Tulane alumni hiring data",
   "onboarded": false,
   "adjacentPaths": [
@@ -39,7 +39,7 @@ export const FALLBACK_STUDENT = {
   "concerns": [
     {
       "title": "The technical screen",
-      "detail": "Froze on an LBO walk-through in my last mock — need reps before Goldman Round 2.",
+      "detail": "Froze on an LBO walk-through in my last mock. Need reps before Goldman Round 2.",
       "tone": "rose"
     },
     {
@@ -49,12 +49,12 @@ export const FALLBACK_STUDENT = {
     },
     {
       "title": "Feels \"non-traditional\"",
-      "detail": "Finance+CS, not pure Wharton pedigree — am I reading the room right?",
+      "detail": "Finance+CS, not pure Wharton pedigree. Am I reading the room right?",
       "tone": "violet"
     },
     {
       "title": "Consulting fallback",
-      "detail": "MBB apps still warm — worth keeping, or full send on banking?",
+      "detail": "MBB apps still warm. Worth keeping, or full send on banking?",
       "tone": "sky"
     }
   ],
@@ -183,7 +183,7 @@ export const FALLBACK_STUDENT = {
       "code": "FINE 4170",
       "title": "Financial Modeling",
       "credits": 3,
-      "why": "Teaches pro-forma forecasting and Monte Carlo simulation in spreadsheets — the financial modeling an investment banking analyst needs.",
+      "why": "Teaches pro-forma forecasting and Monte Carlo simulation in spreadsheets: the financial modeling an investment banking analyst needs.",
       "instructor": "C. Edward Fee",
       "meeting": "MW 3:30-4:45 pm",
       "fit": "A+"
@@ -192,7 +192,7 @@ export const FALLBACK_STUDENT = {
       "code": "ACCN 4130",
       "title": "Financial Statement Analysis",
       "credits": 3,
-      "why": "Applies FASB and SEC pronouncements to analyze firms — the statement reading behind investment banking valuation work.",
+      "why": "Applies FASB and SEC pronouncements to analyze firms: the statement reading behind investment banking valuation work.",
       "instructor": "Deen Kemsley",
       "meeting": "TR 3:30-4:45 pm",
       "fit": "A"
@@ -201,7 +201,7 @@ export const FALLBACK_STUDENT = {
       "code": "CMPS 3160",
       "title": "Introduction to Data Science",
       "credits": 3,
-      "why": "Covers SQL, statistical analysis and data visualization — a data skill to pair with your finance coursework for investment banking.",
+      "why": "Covers SQL, statistical analysis and data visualization: a data skill to pair with your finance coursework for investment banking.",
       "instructor": "Rebecca J Faust",
       "meeting": "MWF 9:00-9:50 am",
       "fit": "A−"
@@ -210,7 +210,7 @@ export const FALLBACK_STUDENT = {
       "code": "FINE 4100",
       "title": "Advanced Financial Management",
       "credits": 3,
-      "why": "Covers advanced capital budgeting, mergers and acquisitions, and financial distress — the corporate finance behind investment banking deals.",
+      "why": "Covers advanced capital budgeting, mergers and acquisitions, and financial distress: the corporate finance behind investment banking deals.",
       "instructor": "Mark M McNabb",
       "meeting": "MWF 10:00-10:50 am",
       "fit": "B+"
@@ -221,7 +221,7 @@ export const FALLBACK_STUDENT = {
       "initials": "SK",
       "name": "Sarah Kim",
       "role": "Freeman '16 · Goldman IBD",
-      "snippet": "Happy to chat — Thursday 3pm ET works. I can walk you through how I prepped for my LBO round and what stumped me my first pass.",
+      "snippet": "Happy to chat. Thursday 3pm ET works. I can walk you through how I prepped for my LBO round and what stumped me my first pass.",
       "prefix": null,
       "status": "reply",
       "statusLabel": "Replied",
@@ -233,7 +233,7 @@ export const FALLBACK_STUDENT = {
       "initials": "DC",
       "name": "David Chen",
       "role": "Freeman '20 · JPM M&A",
-      "snippet": "Thanks for the modeling tips — I finished the case prep and would love your read before Goldman Round 2 on Jan 14.",
+      "snippet": "Thanks for the modeling tips. I finished the case prep and would love your read before Goldman Round 2 on Jan 14.",
       "prefix": "You:",
       "status": "sent",
       "statusLabel": "Sent",
@@ -245,7 +245,7 @@ export const FALLBACK_STUDENT = {
       "initials": "RP",
       "name": "Rachel Pham",
       "role": "Freeman '19 · Evercore M&A",
-      "snippet": "Hi Rachel — Bill mentioned your path from Freeman into Evercore. I'm targeting IB for Summer '26 and would love 20 minutes to hear how you framed Finance+CS.",
+      "snippet": "Hi Rachel, Bill mentioned your path from Freeman into Evercore. I'm targeting IB for Summer '26 and would love 20 minutes to hear how you framed Finance+CS.",
       "prefix": "Draft:",
       "status": "draft",
       "statusLabel": "Draft ready",
@@ -257,7 +257,7 @@ export const FALLBACK_STUDENT = {
       "initials": "MO",
       "name": "Marcus Okafor",
       "role": "Freeman '21 · Analyst Goldman TMT",
-      "snippet": "Glad the coffee chat helped. Let me know once you hear back from the Goldman recruiter — happy to ping her a second time if it goes quiet.",
+      "snippet": "Glad the coffee chat helped. Let me know once you hear back from the Goldman recruiter. Happy to ping her a second time if it goes quiet.",
       "prefix": null,
       "status": "warm",
       "statusLabel": "Reply owed",
@@ -269,7 +269,7 @@ export const FALLBACK_STUDENT = {
   "weeklyActions": [
     {
       "title": "Update resume headline",
-      "detail": "Swapped \"aspiring\" for \"Finance + CS analyst — IB track.\"",
+      "detail": "Swapped \"aspiring\" for \"Finance + CS analyst, IB track.\"",
       "meta": "Done Nov 12",
       "done": true
     },
@@ -281,7 +281,7 @@ export const FALLBACK_STUDENT = {
     },
     {
       "title": "Pre-register FINE 4170",
-      "detail": "Enrollment opens tomorrow — Financial Modeling meets MW 3:30-4:45 pm with C. Edward Fee.",
+      "detail": "Enrollment opens tomorrow: Financial Modeling meets MW 3:30-4:45 pm with C. Edward Fee.",
       "meta": "Due Wed · Registrar",
       "done": false
     },
@@ -312,7 +312,7 @@ export const FALLBACK_ADVISOR_DASHBOARD = {
     "gpa": 3.89,
     "targetRole": "Investment Banker",
     "matchPercent": 87,
-    "matchBasis": "Your 3.89 and that A+ in accounting put you right where Freeman's IB hires were — five of last year's class made it.",
+    "matchBasis": "Your 3.89 and that A+ in accounting put you right where Freeman's IB hires were: five of last year's class made it.",
     "matchSource": "From Freeman's '24 placements and Tulane alumni hiring data",
     "onboarded": false,
     "adjacentPaths": [
@@ -336,7 +336,7 @@ export const FALLBACK_ADVISOR_DASHBOARD = {
     "concerns": [
       {
         "title": "The technical screen",
-        "detail": "Froze on an LBO walk-through in my last mock — need reps before Goldman Round 2.",
+        "detail": "Froze on an LBO walk-through in my last mock. Need reps before Goldman Round 2.",
         "tone": "rose"
       },
       {
@@ -346,12 +346,12 @@ export const FALLBACK_ADVISOR_DASHBOARD = {
       },
       {
         "title": "Feels \"non-traditional\"",
-        "detail": "Finance+CS, not pure Wharton pedigree — am I reading the room right?",
+        "detail": "Finance+CS, not pure Wharton pedigree. Am I reading the room right?",
         "tone": "violet"
       },
       {
         "title": "Consulting fallback",
-        "detail": "MBB apps still warm — worth keeping, or full send on banking?",
+        "detail": "MBB apps still warm. Worth keeping, or full send on banking?",
         "tone": "sky"
       }
     ],
@@ -480,7 +480,7 @@ export const FALLBACK_ADVISOR_DASHBOARD = {
         "code": "FINE 4170",
         "title": "Financial Modeling",
         "credits": 3,
-        "why": "Teaches pro-forma forecasting and Monte Carlo simulation in spreadsheets — the financial modeling an investment banking analyst needs.",
+        "why": "Teaches pro-forma forecasting and Monte Carlo simulation in spreadsheets: the financial modeling an investment banking analyst needs.",
         "instructor": "C. Edward Fee",
         "meeting": "MW 3:30-4:45 pm",
         "fit": "A+"
@@ -489,7 +489,7 @@ export const FALLBACK_ADVISOR_DASHBOARD = {
         "code": "ACCN 4130",
         "title": "Financial Statement Analysis",
         "credits": 3,
-        "why": "Applies FASB and SEC pronouncements to analyze firms — the statement reading behind investment banking valuation work.",
+        "why": "Applies FASB and SEC pronouncements to analyze firms: the statement reading behind investment banking valuation work.",
         "instructor": "Deen Kemsley",
         "meeting": "TR 3:30-4:45 pm",
         "fit": "A"
@@ -498,7 +498,7 @@ export const FALLBACK_ADVISOR_DASHBOARD = {
         "code": "CMPS 3160",
         "title": "Introduction to Data Science",
         "credits": 3,
-        "why": "Covers SQL, statistical analysis and data visualization — a data skill to pair with your finance coursework for investment banking.",
+        "why": "Covers SQL, statistical analysis and data visualization: a data skill to pair with your finance coursework for investment banking.",
         "instructor": "Rebecca J Faust",
         "meeting": "MWF 9:00-9:50 am",
         "fit": "A−"
@@ -507,7 +507,7 @@ export const FALLBACK_ADVISOR_DASHBOARD = {
         "code": "FINE 4100",
         "title": "Advanced Financial Management",
         "credits": 3,
-        "why": "Covers advanced capital budgeting, mergers and acquisitions, and financial distress — the corporate finance behind investment banking deals.",
+        "why": "Covers advanced capital budgeting, mergers and acquisitions, and financial distress: the corporate finance behind investment banking deals.",
         "instructor": "Mark M McNabb",
         "meeting": "MWF 10:00-10:50 am",
         "fit": "B+"
@@ -518,7 +518,7 @@ export const FALLBACK_ADVISOR_DASHBOARD = {
         "initials": "SK",
         "name": "Sarah Kim",
         "role": "Freeman '16 · Goldman IBD",
-        "snippet": "Happy to chat — Thursday 3pm ET works. I can walk you through how I prepped for my LBO round and what stumped me my first pass.",
+        "snippet": "Happy to chat. Thursday 3pm ET works. I can walk you through how I prepped for my LBO round and what stumped me my first pass.",
         "prefix": null,
         "status": "reply",
         "statusLabel": "Replied",
@@ -530,7 +530,7 @@ export const FALLBACK_ADVISOR_DASHBOARD = {
         "initials": "DC",
         "name": "David Chen",
         "role": "Freeman '20 · JPM M&A",
-        "snippet": "Thanks for the modeling tips — I finished the case prep and would love your read before Goldman Round 2 on Jan 14.",
+        "snippet": "Thanks for the modeling tips. I finished the case prep and would love your read before Goldman Round 2 on Jan 14.",
         "prefix": "You:",
         "status": "sent",
         "statusLabel": "Sent",
@@ -542,7 +542,7 @@ export const FALLBACK_ADVISOR_DASHBOARD = {
         "initials": "RP",
         "name": "Rachel Pham",
         "role": "Freeman '19 · Evercore M&A",
-        "snippet": "Hi Rachel — Bill mentioned your path from Freeman into Evercore. I'm targeting IB for Summer '26 and would love 20 minutes to hear how you framed Finance+CS.",
+        "snippet": "Hi Rachel, Bill mentioned your path from Freeman into Evercore. I'm targeting IB for Summer '26 and would love 20 minutes to hear how you framed Finance+CS.",
         "prefix": "Draft:",
         "status": "draft",
         "statusLabel": "Draft ready",
@@ -554,7 +554,7 @@ export const FALLBACK_ADVISOR_DASHBOARD = {
         "initials": "MO",
         "name": "Marcus Okafor",
         "role": "Freeman '21 · Analyst Goldman TMT",
-        "snippet": "Glad the coffee chat helped. Let me know once you hear back from the Goldman recruiter — happy to ping her a second time if it goes quiet.",
+        "snippet": "Glad the coffee chat helped. Let me know once you hear back from the Goldman recruiter. Happy to ping her a second time if it goes quiet.",
         "prefix": null,
         "status": "warm",
         "statusLabel": "Reply owed",
@@ -566,7 +566,7 @@ export const FALLBACK_ADVISOR_DASHBOARD = {
     "weeklyActions": [
       {
         "title": "Update resume headline",
-        "detail": "Swapped \"aspiring\" for \"Finance + CS analyst — IB track.\"",
+        "detail": "Swapped \"aspiring\" for \"Finance + CS analyst, IB track.\"",
         "meta": "Done Nov 12",
         "done": true
       },
@@ -578,7 +578,7 @@ export const FALLBACK_ADVISOR_DASHBOARD = {
       },
       {
         "title": "Pre-register FINE 4170",
-        "detail": "Enrollment opens tomorrow — Financial Modeling meets MW 3:30-4:45 pm with C. Edward Fee.",
+        "detail": "Enrollment opens tomorrow: Financial Modeling meets MW 3:30-4:45 pm with C. Edward Fee.",
         "meta": "Due Wed · Registrar",
         "done": false
       },
@@ -670,7 +670,7 @@ export const FALLBACK_ADVISOR_DASHBOARD = {
       "kind": "alert",
       "time": "3 min ago",
       "title": "Morgan Thibodaux has an interview Thursday",
-      "detail": "Goldman Sachs, NYC. Pre-brief auto-generated — 3 alumni intros staged."
+      "detail": "Goldman Sachs, NYC. Pre-brief auto-generated: 3 alumni intros staged."
     },
     {
       "kind": "check",

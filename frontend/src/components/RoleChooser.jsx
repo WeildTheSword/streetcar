@@ -159,7 +159,7 @@ export function RoleChooser({ onSelect }) {
           </div>
 
           <p className="mt-6 text-center text-[12px] text-muted-ink-2">
-            Not sure? Choose <span className="text-muted-ink">Student</span> — switching
+            Not sure? Choose <span className="text-muted-ink">Student</span>. Switching
             takes one sign-out.
           </p>
         </div>

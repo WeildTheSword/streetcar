@@ -67,7 +67,7 @@ export function AdvisorReportsPage() {
                       <StudentLink id={row.id} name={row.name} />
                     </td>
                     <td className="py-2.5 pr-3 text-[12.5px] text-muted-ink">{row.email}</td>
-                    <td className="py-2.5 pr-3 text-[12.5px] text-ink-2 tnum">{row.classYear ?? "—"}</td>
+                    <td className="py-2.5 pr-3 text-[12.5px] text-ink-2 tnum">{row.classYear ?? "-"}</td>
                     {NUMBER_COLUMNS.map((key) => (
                       <td key={key} className="py-2.5 pr-3 text-[13px] text-ink tnum">
                         {row[key]}

@@ -24,7 +24,7 @@ const SHOWN = 3;
 const BEHIND_Y = 12;
 const BEHIND_SCALE = 0.05;
 /* the card without firms, and each firm's box with the gap above it */
-const CARD_BASE_H = 150;
+const CARD_BASE_H = 168;
 const FIRM_H = 52;
 /* the firms' pile: how many show, and how much of each one under the top shows */
 const FIRMS_SHOWN = 3;

@@ -103,7 +103,7 @@ describe("AdvisorStudentsPage", () => {
     // Assert
     expect(await screen.findByRole("heading", { name: "Chris Boudreaux" })).toBeInTheDocument();
     expect(fetchStudentAccount).toHaveBeenCalledWith(4);
-    expect(screen.getByText("Finance — Analyst")).toBeInTheDocument();
+    expect(screen.getByText("Finance: Analyst")).toBeInTheDocument();
     expect(screen.getByText("Sarah Kim")).toBeInTheDocument();
     expect(screen.getByText("First session")).toBeInTheDocument();
   });

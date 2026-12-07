@@ -1,18 +1,17 @@
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import * as SecureStore from "expo-secure-store";
-import { STUDENT, json, mockApi, renderApp } from "../testing/renderApp";
+import { STUDENT, renderApp } from "../testing/renderApp";
 
 const KEY = "streetcar.schedule.morgan";
-const course = (code, meeting, extra = {}) => ({
+const entry = (code, meeting, extra = {}) => ({
   code,
   title: `${code} title`,
-  why: "Fits.",
+  credits: null,
   instructor: "Dr. Roux",
   meeting,
-  fit: "A",
   ...extra,
 });
-const portal = (courses) => ({ id: "morgan", targetRole: "Banker", matchPercent: 80, courses });
+const save = (...entries) => SecureStore.setItemAsync(KEY, JSON.stringify(entries));
 
 describe("the schedule planner", () => {
   afterEach(async () => {
@@ -20,10 +19,7 @@ describe("the schedule planner", () => {
   });
 
   test("with nothing saved, says how to add a course", async () => {
-    // Arrange
-    mockApi({ "GET /students/morgan": json(portal([course("FINE 4170", "MW 3:30-4:45 pm")])) });
-
-    // Act
+    // Arrange and Act
     await renderApp({ session: STUDENT, url: "/student/schedule" });
 
     // Assert
@@ -33,8 +29,7 @@ describe("the schedule planner", () => {
 
   test("a saved course is a block on the grid, labelled by day and time, with the credits total", async () => {
     // Arrange
-    await SecureStore.setItemAsync(KEY, JSON.stringify(["FINE 4170"]));
-    mockApi({ "GET /students/morgan": json(portal([course("FINE 4170", "MW 3:30-4:45 pm", { credits: 3 })])) });
+    await save(entry("FINE 4170", "MW 3:30-4:45 pm", { credits: 3 }));
 
     // Act
     await renderApp({ session: STUDENT, url: "/student/schedule" });
@@ -49,10 +44,7 @@ describe("the schedule planner", () => {
 
   test("two overlapping saved courses show the conflict notice", async () => {
     // Arrange
-    await SecureStore.setItemAsync(KEY, JSON.stringify(["FINE 4170", "ECON 3000"]));
-    mockApi({
-      "GET /students/morgan": json(portal([course("FINE 4170", "MW 3:30-4:45 pm"), course("ECON 3000", "MW 4:00-5:15 pm")])),
-    });
+    await save(entry("FINE 4170", "MW 3:30-4:45 pm"), entry("ECON 3000", "MW 4:00-5:15 pm"));
 
     // Act
     await renderApp({ session: STUDENT, url: "/student/schedule" });
@@ -65,8 +57,7 @@ describe("the schedule planner", () => {
 
   test("a course with no readable time is listed as to be announced and left off the grid", async () => {
     // Arrange
-    await SecureStore.setItemAsync(KEY, JSON.stringify(["FINE 4999"]));
-    mockApi({ "GET /students/morgan": json(portal([course("FINE 4999", "Arranged")])) });
+    await save(entry("FINE 4999", "Arranged"));
 
     // Act
     await renderApp({ session: STUDENT, url: "/student/schedule" });
@@ -79,8 +70,7 @@ describe("the schedule planner", () => {
 
   test("the heart takes a course off the schedule", async () => {
     // Arrange
-    await SecureStore.setItemAsync(KEY, JSON.stringify(["FINE 4170"]));
-    mockApi({ "GET /students/morgan": json(portal([course("FINE 4170", "MW 3:30-4:45 pm")])) });
+    await save(entry("FINE 4170", "MW 3:30-4:45 pm"));
     await renderApp({ session: STUDENT, url: "/student/schedule" });
     const heart = await screen.findByRole("togglebutton", { name: "Remove FINE 4170 from your schedule" });
 
@@ -90,5 +80,16 @@ describe("the schedule planner", () => {
     // Assert
     expect(screen.getByText(/^Nothing saved yet/)).toBeOnTheScreen();
     expect(JSON.parse(await SecureStore.getItemAsync(KEY))).toEqual([]);
+  });
+
+  test("an older list of bare course codes is ignored rather than crashing", async () => {
+    // Arrange
+    await SecureStore.setItemAsync(KEY, JSON.stringify(["FINE 4170", null, 7]));
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student/schedule" });
+
+    // Assert
+    expect(await screen.findByText(/^Nothing saved yet/)).toBeOnTheScreen();
   });
 });

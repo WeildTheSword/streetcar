@@ -8,7 +8,7 @@ export function CourseFitPanel({ courses }) {
     <Panel
       data-tour="courses"
       title="Courses for Spring"
-      sub="Ranked by fit to your target — not by what's popular."
+      sub="Ranked by fit to your target, not by what's popular."
       action={
         <Button
           asChild
