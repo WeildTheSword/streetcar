@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react-native";
 import { AlumniIcon, fallbackPeep } from "../components/character/AlumniIcon";
+import { FACE } from "../components/character/FaceFigure";
 import { PEEP_IDS } from "../components/character/palette";
 
 describe("AlumniIcon", () => {
@@ -14,6 +15,13 @@ describe("AlumniIcon", () => {
     const icon = screen.getByLabelText("David Chen");
     expect(icon).toHaveStyle({ width: 34, height: 34, borderRadius: 17 });
     expect(screen.getByTestId("alumni-icon-figure")).toBeOnTheScreen();
+    const k = 34 / FACE.size;
+    expect(screen.getByTestId("alumni-icon-figure")).toHaveStyle({
+      position: "absolute",
+      left: -FACE.x * k,
+      top: -FACE.y * k,
+      height: 324 * k,
+    });
     expect(screen.getByTestId("alumni-icon-figure-skin")).toBeOnTheScreen();
     expect(screen.getByTestId("alumni-icon-figure-clothes")).toBeOnTheScreen();
   });

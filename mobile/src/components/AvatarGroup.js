@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Pressable, StyleSheet, Text, View } from "react-native";
-import { CharacterFigure } from "./character/CharacterFigure";
+import { FaceFigure } from "./character/FaceFigure";
 import { PEOPLE } from "./crowd/people";
 import { colors } from "../theme";
 
@@ -39,19 +39,12 @@ function summary(names, total) {
   return `${total} ${total === 1 ? "classmate" : "classmates"}: ${list}`;
 }
 
-/** One person's face: their character cropped to head and shoulders, or their initials. */
+/** One person's face: their character cut to the face, or their initials. */
 function Face({ person, size }) {
   if (hasFigure(person.character)) {
     const { peepId, skin, clothes } = person.character;
     return (
-      <CharacterFigure
-        testID="avatar-figure"
-        peepId={peepId}
-        skin={skin}
-        clothes={clothes}
-        size={size * 1.55}
-        style={{ marginTop: size * 0.06 }}
-      />
+      <FaceFigure testID="avatar-figure" peepId={peepId} skin={skin} clothes={clothes} size={size - 2 * RING} />
     );
   }
   return <Text style={[styles.initials, { fontSize: size * 0.36 }]}>{person.initials || "?"}</Text>;

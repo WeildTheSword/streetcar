@@ -6,7 +6,7 @@ import { Body, Button, Card, Eyebrow, Loadable, Screen, Title, styles as ui } fr
 import { API_URL, api } from "../lib/api";
 import { useLoad } from "../lib/useLoad";
 import { useCharacter } from "../lib/useCharacter";
-import { CharacterFigure } from "../components/character/CharacterFigure";
+import { FaceFigure } from "../components/character/FaceFigure";
 import { useSession } from "../lib/session";
 import { ShowTourAgain } from "../components/dawn/ShowTourAgain";
 
@@ -118,7 +118,7 @@ export function AccountScreen() {
           {/* their character once it has loaded, otherwise their initials */}
           {character ? (
             <View style={styles.figure}>
-              <CharacterFigure testID="account-character" peepId={character.peepId} skin={character.skin} clothes={character.clothes} size={64} />
+              <FaceFigure testID="account-character" peepId={character.peepId} skin={character.skin} clothes={character.clothes} size={64} />
             </View>
           ) : (
             <View style={styles.avatar}>
@@ -181,8 +181,6 @@ const styles = StyleSheet.create({
     height: 64,
     borderRadius: 32,
     backgroundColor: "#efece6",
-    alignItems: "center",
-    justifyContent: "flex-end",
     overflow: "hidden",
   },
 });

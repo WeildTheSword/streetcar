@@ -1,3 +1,4 @@
+import { FACE } from "./character/FaceFigure";
 import { useMemo, useState } from "react";
 import { Animated, Image, PanResponder, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { colors } from "../theme";
@@ -166,14 +167,12 @@ const ROLE_PEOPLE = {
   "Hedge Fund Research": 54,
 };
 const ANYONE = [13, 44, 20, 37, 54];
-/* the part of a 240 x 324 drawing that is head and shoulders */
-const HEAD = { x: 40, y: 30, size: 170 };
 const BADGE = 52;
 
-/** Someone who looks the part, head and shoulders, their skin the card's pastel. */
+/** Someone who looks the part, cut to the face, their skin the card's pastel. */
 function Person({ id, tint }) {
-  const k = BADGE / HEAD.size;
-  const place = { position: "absolute", left: -HEAD.x * k, top: -HEAD.y * k, width: 240 * k, height: 324 * k };
+  const k = BADGE / FACE.size;
+  const place = { position: "absolute", left: -FACE.x * k, top: -FACE.y * k, width: 240 * k, height: 324 * k };
   const person = PEOPLE.find((p) => p.id === id);
   return (
     <View testID="path-person" nativeID={String(id)} style={[styles.badge, { backgroundColor: tint }]}>

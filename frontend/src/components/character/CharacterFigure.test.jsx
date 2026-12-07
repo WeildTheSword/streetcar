@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { FACE } from "@/components/character/faceCrop";
 import { describe, expect, test } from "vitest";
 import { CharacterAvatar, CharacterFigure } from "@/components/character/CharacterFigure";
 
@@ -37,5 +38,22 @@ describe("CharacterFigure", () => {
     // Assert
     expect(screen.getByText(initials)).toBeInTheDocument();
     expect(screen.queryByTestId("character-figure")).not.toBeInTheDocument();
+  });
+
+  test("the avatar cuts a known character to the face, centred in the circle", () => {
+    // Arrange
+    const character = { peepId: 26, skin: null, clothes: null };
+    const size = 52;
+
+    // Act
+    render(<CharacterAvatar character={character} initials="MT" size={size} />);
+
+    // Assert
+    const k = size / FACE.size;
+    expect(screen.getByTestId("face-figure")).toHaveStyle({ left: `${-FACE.x * k}px`, top: `${-FACE.y * k}px` });
+    expect(screen.getByTestId("character-figure")).toHaveStyle({ height: `${324 * k}px` });
+    expect(screen.queryByText("MT")).not.toBeInTheDocument();
+    // the face centre of the drawing lands at the middle of the circle
+    expect((FACE.x + FACE.size / 2) * k - FACE.x * k).toBeCloseTo(size / 2);
   });
 });
