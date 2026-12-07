@@ -17,6 +17,7 @@ describe("AlumniIcon", () => {
     expect(icon).toHaveStyle({ width: "36px", height: "36px" });
     expect(icon.className).toContain("rounded-full");
     expect(container.querySelectorAll("span[style*='background-color']")).toHaveLength(2);
+    expect(screen.getByTestId("face-figure")).toHaveStyle({ left: `${(-50 * 36) / 156}px`, top: `${(-18 * 36) / 156}px` });
   });
 
   test("with no character it draws the same untinted drawing every time", () => {

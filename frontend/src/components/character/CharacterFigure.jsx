@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { FACE } from "./faceCrop";
 import { MASKS, PICTURES } from "./peeps";
 
 /*
@@ -54,9 +55,24 @@ export function CharacterFigure({ character, size = 44, className }) {
   );
 }
 
+/** Someone's character cut to the face and drawn to fill a `size` px square, to sit inside a round, clipping frame. */
+export function FaceFigure({ character, size }) {
+  const k = size / FACE.size;
+  return (
+    <span
+      data-testid="face-figure"
+      className="absolute block"
+      style={{ left: -FACE.x * k, top: -FACE.y * k }}
+    >
+      <CharacterFigure character={character} size={PICTURE_H * k} />
+    </span>
+  );
+}
+
 /**
- * The phone's round frame for a character, cut at the waist, or the initials
- * when there is no character to show. Decorative: the name beside it says who.
+ * A round frame for a character, cut to the face so it sits in the middle of
+ * the circle, or the initials when there is no character to show. Decorative:
+ * the name beside it says who.
  */
 export function CharacterAvatar({ character, initials, size = 44, className }) {
   const known = PICTURES[character?.peepId] != null;
@@ -64,14 +80,14 @@ export function CharacterAvatar({ character, initials, size = 44, className }) {
     <span
       aria-hidden="true"
       className={cn(
-        "flex shrink-0 overflow-hidden rounded-full bg-[#efece6]",
-        known ? "items-end justify-center" : "items-center justify-center bg-[#d7d2c8]",
+        "relative flex shrink-0 overflow-hidden rounded-full bg-[#efece6]",
+        !known && "items-center justify-center bg-[#d7d2c8]",
         className,
       )}
       style={{ width: size, height: size }}
     >
       {known ? (
-        <CharacterFigure character={character} size={size} />
+        <FaceFigure character={character} size={size} />
       ) : (
         <span className="font-semibold text-[#3d3a35]" style={{ fontSize: Math.round(size * 0.36) }}>
           {initials}

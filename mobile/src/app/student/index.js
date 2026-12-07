@@ -27,7 +27,7 @@ import { useGoal } from "../../lib/useGoal";
 import { useSchedule } from "../../lib/useSchedule";
 import { useSession } from "../../lib/session";
 import { useCharacter } from "../../lib/useCharacter";
-import { CharacterFigure } from "../../components/character/CharacterFigure";
+import { FaceFigure } from "../../components/character/FaceFigure";
 import { colors } from "../../theme";
 
 /* the portal's sections come in one after another, this far apart */
@@ -105,7 +105,7 @@ export default function StudentHome() {
                   figure={
                     character && (
                       <View style={styles.me}>
-                        <CharacterFigure testID="portal-character" peepId={character.peepId} skin={character.skin} clothes={character.clothes} size={44} />
+                        <FaceFigure testID="portal-character" peepId={character.peepId} skin={character.skin} clothes={character.clothes} size={44} />
                       </View>
                     )
                   }
@@ -210,7 +210,7 @@ export default function StudentHome() {
 
 const styles = StyleSheet.create({
   /* a round frame for the character, cut at the waist */
-  me: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#efece6", alignItems: "center", justifyContent: "flex-end", overflow: "hidden" },
+  me: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#efece6", overflow: "hidden" },
   source: { fontSize: 11.5, color: colors.muted2, marginTop: 8 },
   fitNote: { fontSize: 13, marginTop: -4, marginBottom: 8 },
   itemTitle: { fontSize: 14.5, fontWeight: "600", color: colors.ink },

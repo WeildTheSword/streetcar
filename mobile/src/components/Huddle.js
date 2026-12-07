@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { CharacterFigure } from "./character/CharacterFigure";
-import { PICTURE_H, PICTURE_W } from "./crowd/people";
+import { FaceFigure } from "./character/FaceFigure";
 import { colors } from "../theme";
 
 /* ══ Huddle ════════════════════════════════════════════════
@@ -15,7 +14,7 @@ import { colors } from "../theme";
    website's components/Huddle.jsx, for SCRUM-163. framer-motion,
    phosphor and the web avatar library do not run here, so the pop is an
    Animated spring at the source's numbers, the icons are Ionicons, and
-   each orb is the person's character (CharacterFigure), or their
+   each orb is the person's character (FaceFigure), or their
    initials on the source's peach. There is no audio: "talking" is
    whoever has joined, in turn, and Mute only keeps the wave off you.
    Under Reduce Motion nobody pops and the wave holds still.
@@ -95,12 +94,11 @@ function Face({ person }) {
   const c = person.character;
   if (c && typeof c.peepId === "number") {
     return (
-      <CharacterFigure
+      <FaceFigure
         peepId={c.peepId}
         skin={c.skin ?? null}
         clothes={c.clothes ?? null}
-        size={(ORB * PICTURE_H) / PICTURE_W}
-        style={styles.figure}
+        size={ORB}
         testID={`huddle-character-${person.id}`}
       />
     );
@@ -261,8 +259,6 @@ const styles = StyleSheet.create({
   orb: { width: ORB, height: ORB, borderRadius: ORB / 2, overflow: "hidden", backgroundColor: W6 },
   /* your orb dims while you are muted */
   orbMuted: { opacity: 0.45 },
-  /* the drawing full width, head and shoulders showing */
-  figure: { position: "absolute", left: 0, top: 3 },
   initialsOrb: { alignItems: "center", justifyContent: "center", backgroundColor: PEACH },
   initials: { fontSize: 16, fontWeight: "600", color: colors.ink },
   /* over a face the white bars need a soft dark wash behind them */

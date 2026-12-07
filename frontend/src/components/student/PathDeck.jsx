@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CharacterFigure } from "@/components/character/CharacterFigure";
+import { FaceFigure } from "@/components/character/CharacterFigure";
 import { FirmMark } from "@/components/FirmMark";
 import { dealPaths, firmWhy, retitleTarget } from "@/lib/paths";
 
@@ -31,15 +31,12 @@ const ROLE_PEOPLE = {
   "Hedge Fund Research": 54,
 };
 const ANYONE = [13, 44, 20, 37, 54];
-/* the part of a 240 x 324 drawing that is head and shoulders */
-const HEAD = { x: 40, y: 30, size: 170 };
 const BADGE = 52;
 
 const ORDINAL = ["Best", "2nd best", "3rd best", "4th best", "5th best", "6th best", "7th best"];
 
-/** Someone who looks the part, head and shoulders, their skin the card's pastel. */
+/** Someone who looks the part, cut to the face, their skin the card's pastel. */
 function Person({ id, tint }) {
-  const k = BADGE / HEAD.size;
   return (
     <span
       data-testid="path-person"
@@ -47,9 +44,7 @@ function Person({ id, tint }) {
       className="relative block shrink-0 overflow-hidden rounded-full"
       style={{ width: BADGE, height: BADGE, backgroundColor: tint }}
     >
-      <span className="absolute" style={{ left: -HEAD.x * k, top: -HEAD.y * k }}>
-        <CharacterFigure character={{ peepId: id, skin: tint }} size={324 * k} />
-      </span>
+      <FaceFigure character={{ peepId: id, skin: tint }} size={BADGE} />
     </span>
   );
 }
