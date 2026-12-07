@@ -28,6 +28,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -44,6 +45,7 @@ class StudentWorkspaceServiceTest {
     private JobApplicationRepository applications;
     private AppointmentService appointments;
     private CharacterService characters;
+    private ChatService chat;
     private StudentWorkspaceService service;
 
     private final User morgan = user(5, "STUDENT", "Morgan A. Thibodaux");
@@ -63,8 +65,9 @@ class StudentWorkspaceServiceTest {
         applications = mock(JobApplicationRepository.class);
         appointments = mock(AppointmentService.class);
         characters = mock(CharacterService.class);
+        chat = mock(ChatService.class);
         service = new StudentWorkspaceService(users, alumniProfiles, conversations, appointmentRows, applications,
-                appointments, characters, CLOCK);
+                appointments, characters, chat, CLOCK);
     }
 
     private static User user(long id, String role, String name) {
@@ -189,6 +192,7 @@ class StudentWorkspaceServiceTest {
         assertEquals(morgan, saved.getValue().getStudent());
         assertEquals(NOW, saved.getValue().getUpdatedAt());
         assertEquals(false, saved.getValue().isUnread());
+        verify(chat).deliverOpeningMessage(5, 21, "Could I ask about APM roles?", null, NOW);
     }
 
     @Test
@@ -198,6 +202,7 @@ class StudentWorkspaceServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.startConversation(5, 21, "   "));
         assertThrows(IllegalArgumentException.class, () -> service.startConversation(5, 21, "x".repeat(501)));
         verify(conversations, never()).save(any());
+        verify(chat, never()).deliverOpeningMessage(anyLong(), anyLong(), any(), any(), any());
     }
 
     @Test

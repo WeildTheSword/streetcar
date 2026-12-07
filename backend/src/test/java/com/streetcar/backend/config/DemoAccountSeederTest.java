@@ -1,5 +1,6 @@
 package com.streetcar.backend.config;
 
+import com.streetcar.backend.service.ChatBackfill;
 import com.streetcar.backend.service.DirectorySeeder;
 import com.streetcar.backend.service.SupabaseAccountLinker;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,13 +17,15 @@ import static org.mockito.Mockito.verify;
 class DemoAccountSeederTest {
     private DirectorySeeder directory;
     private SupabaseAccountLinker linker;
+    private ChatBackfill chat;
     private DemoAccountSeeder seeder;
 
     @BeforeEach
     void setUp() {
         directory = mock(DirectorySeeder.class);
         linker = mock(SupabaseAccountLinker.class);
-        seeder = new DemoAccountSeeder(directory, linker);
+        chat = mock(ChatBackfill.class);
+        seeder = new DemoAccountSeeder(directory, linker, chat);
     }
 
     @Test
@@ -31,9 +34,19 @@ class DemoAccountSeederTest {
         seeder.run(null);
 
         // Assert
-        InOrder order = inOrder(directory, linker);
+        InOrder order = inOrder(directory, linker, chat);
         order.verify(directory).ensureDirectory();
         order.verify(linker).linkAll();
+        order.verify(chat).run();
+    }
+
+    @Test
+    void conversationsThatCannotBeCopiedIntoChatDoNotStopTheStart() {
+        // Arrange
+        doThrow(new DataIntegrityViolationException("no chat tables")).when(chat).run();
+
+        // Act + Assert
+        assertDoesNotThrow(() -> seeder.run(null));
     }
 
     @Test

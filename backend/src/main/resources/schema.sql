@@ -339,3 +339,37 @@ CREATE TABLE IF NOT EXISTS huddle_presence (
     PRIMARY KEY (appointment_id, user_id)
 );
 CREATE INDEX IF NOT EXISTS huddle_presence_user_idx ON huddle_presence (user_id);
+
+-- Live chat (SCRUM-196). A conversation has its people in chat_participants, so
+-- it could hold more than two one day; today every one is one to one.
+-- legacy_conversation_id is the "conversations" row it was made from, if any:
+-- ChatBackfill copies each of those into chat on every start and uses it to
+-- know which ones it has already copied. It is not a foreign key, so the
+-- conversations table can lose a row without touching the chat.
+CREATE TABLE IF NOT EXISTS chat_conversations (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    legacy_conversation_id BIGINT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS chat_conversations_legacy_key ON chat_conversations (legacy_conversation_id);
+
+-- Who is in each conversation, and the newest message each of them has read
+-- (null until they read one). Deleting the account removes them from it.
+CREATE TABLE IF NOT EXISTS chat_participants (
+    conversation_id BIGINT NOT NULL REFERENCES chat_conversations (id) ON DELETE CASCADE,
+    user_id BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    last_read_message_id BIGINT,
+    PRIMARY KEY (conversation_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS chat_participants_user_idx ON chat_participants (user_id);
+
+CREATE TABLE IF NOT EXISTS chat_messages (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    conversation_id BIGINT NOT NULL REFERENCES chat_conversations (id) ON DELETE CASCADE,
+    sender_id BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    body VARCHAR(4000) NOT NULL,
+    sent_at TIMESTAMP WITH TIME ZONE NOT NULL
+);
+CREATE INDEX IF NOT EXISTS chat_messages_conversation_idx ON chat_messages (conversation_id, id);
+CREATE INDEX IF NOT EXISTS chat_messages_sender_idx ON chat_messages (sender_id);

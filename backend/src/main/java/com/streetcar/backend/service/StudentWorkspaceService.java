@@ -40,12 +40,13 @@ public class StudentWorkspaceService {
     private final JobApplicationRepository applications;
     private final AppointmentService appointments;
     private final CharacterService characters;
+    private final ChatService chat;
     private final Clock clock;
 
     public StudentWorkspaceService(UserRepository users, AlumniProfileRepository alumniProfiles,
                                    ConversationRepository conversations, AppointmentRepository appointmentRows,
                                    JobApplicationRepository applications, AppointmentService appointments,
-                                   CharacterService characters, Clock clock) {
+                                   CharacterService characters, ChatService chat, Clock clock) {
         this.users = users;
         this.alumniProfiles = alumniProfiles;
         this.conversations = conversations;
@@ -53,6 +54,7 @@ public class StudentWorkspaceService {
         this.applications = applications;
         this.appointments = appointments;
         this.characters = characters;
+        this.chat = chat;
         this.clock = clock;
     }
 
@@ -81,7 +83,7 @@ public class StudentWorkspaceService {
                 .toList();
     }
 
-    /** Opens a thread with an alum the student is not yet talking to. */
+    /** Opens a thread with an alum the student is not yet talking to; the message lands in their live chat too. */
     @Transactional
     public AlumniContact startConversation(long studentId, long alumId, String message) {
         String text = message == null ? "" : message.strip();
@@ -98,6 +100,7 @@ public class StudentWorkspaceService {
         }
         Conversation saved = conversations.save(new Conversation(student(studentId), alum, "sent", text,
                 OffsetDateTime.now(clock).truncatedTo(ChronoUnit.MICROS), false));
+        chat.deliverOpeningMessage(studentId, alumId, text, saved.getId(), saved.getUpdatedAt());
         return contact(profile, saved);
     }
 
