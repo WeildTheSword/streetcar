@@ -182,7 +182,7 @@ test.describe("student flows", () => {
 
     // A new account makes its character first, then boards.
     await expect(page).toHaveURL(/\/character$/, { timeout: 15_000 });
-    await page.getByRole("radio", { name: "Person 2" }).click();
+    await page.getByRole("radio", { name: "Person 2", exact: true }).click();
     await page.getByRole("radiogroup", { name: "Clothes" }).getByRole("radio", { name: "Mint" }).click();
     await page.getByRole("button", { name: "This is me" }).click();
     await expect(page.getByRole("heading", { name: "Load your student profile" })).toBeVisible({
