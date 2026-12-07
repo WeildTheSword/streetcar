@@ -131,13 +131,6 @@ class SecurityConfigTest {
     }
 
     @Test
-    void theDemoResetNeedsASignedInUser() throws Exception {
-        // Act + Assert
-        mvc.perform(post("/auth/reset")).andExpect(status().isUnauthorized());
-        mvc.perform(post("/auth/reset").header(HttpHeaders.AUTHORIZATION, student)).andExpect(status().isNoContent());
-    }
-
-    @Test
     void aStudentCannotDeleteAndTheRecordSurvives() throws Exception {
         // Arrange
         long id = createSubmission();

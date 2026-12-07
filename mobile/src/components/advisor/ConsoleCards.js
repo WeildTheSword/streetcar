@@ -2,8 +2,11 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { Body, Button, Card, Eyebrow, Title, styles as ui } from "../ui";
 import { colors } from "../../theme";
-import { Initials, Pill, text } from "./parts";
+import { FirmMark } from "../FirmMark";
+import { Countdown, Initials, Pill, text } from "./parts";
 import { openStudent } from "./StudentLink";
+import { condenseSchedule } from "../../lib/countdown";
+import { useNow } from "../../lib/useNow";
 
 /* The advisor console's cards, after frontend/src/components/advisor/: PreBriefHero,
    ConcernsCard, TopFirmCard, StrategiesCard, TodaySchedule and AlumniRadar. */
@@ -34,7 +37,7 @@ export function PreBrief({ student, appointment }) {
       <Eyebrow>Pre-brief · {appointment ? appointment.time : "No appointment booked today"}</Eyebrow>
       <Title>{student.name}</Title>
       <Body muted>
-        {student.year} · {student.major} · GPA {student.gpa}
+        {student.year} · {student.major} · GPA {Number(student.gpa).toFixed(2)}
       </Body>
       <View style={ui.divider} />
       <View style={ui.row}>
@@ -100,9 +103,7 @@ export function TopFirm({ firstName, firm, matchPercent }) {
     <Card>
       <Eyebrow>{firstName}&apos;s top firm pick</Eyebrow>
       <View style={styles.firm}>
-        <View style={styles.firmMark}>
-          <Text style={styles.firmMarkText}>{firm.mark ?? firm.name.slice(0, 2).toUpperCase()}</Text>
-        </View>
+        <FirmMark name={firm.name} mark={firm.mark} />
         <View style={{ flex: 1 }}>
           <Text style={styles.firmName}>{firm.name}</Text>
           <Text style={styles.firmRole}>IB Summer Analyst · NYC</Text>
@@ -139,8 +140,62 @@ export function Strategies({ firstName, strategies }) {
 const bookAppointment = () => router.push({ pathname: "/advisor/appointments", params: { book: "1" } });
 const fullSchedule = () => router.push({ pathname: "/advisor/appointments", params: { book: "0" } });
 
-/** Today's appointments, each opening that student's record; the next student's is outlined in brass. */
+/** The next session in full, outlined in brass, with its live countdown. */
+function NextSlot({ a, start, now }) {
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel={`Open ${a.studentName}`} onPress={() => openStudent(a.studentId)}>
+      {({ pressed }) => (
+        <View testID="schedule-next" style={[styles.slot, styles.slotNext, pressed && { opacity: 0.8 }]}>
+          <View style={ui.row}>
+            <Initials>{a.initials}</Initials>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.itemTitle}>{a.studentName}</Text>
+              <Text style={text.sub}>
+                {[a.major, a.year, a.gpa != null ? `GPA ${a.gpa}` : null].filter(Boolean).join(" · ")}
+              </Text>
+            </View>
+            <Text style={styles.time}>{a.time}</Text>
+          </View>
+          <View style={[ui.row, { justifyContent: "space-between", marginTop: 6 }]}>
+            <Text style={styles.nextLabel}>Next up</Text>
+            <Countdown start={start} now={now} testID="schedule-next-countdown" />
+          </View>
+          {a.track ? <Text style={styles.track}>Track: {a.track}</Text> : null}
+          {a.tags?.length > 0 && (
+            <View style={styles.tags}>
+              {a.tags.map((t) => (
+                <Pill key={t}>{t}</Pill>
+              ))}
+            </View>
+          )}
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+/** A later session on one line: initials, name, time and countdown. */
+function CompactSlot({ a, start, now }) {
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel={`Open ${a.studentName}`} onPress={() => openStudent(a.studentId)}>
+      {({ pressed }) => (
+        <View testID="schedule-row" style={[styles.compact, pressed && { opacity: 0.8 }]}>
+          <Initials small>{a.initials}</Initials>
+          <Text style={[styles.compactName, { flex: 1 }]} numberOfLines={1}>
+            {a.studentName}
+          </Text>
+          <Text style={styles.compactTime}>{a.time}</Text>
+          <Countdown start={start} now={now} style={styles.compactCountdown} />
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+/** Today's appointments, condensed: the next in full, a few more on one line each, the rest on the Appointments page. */
 export function TodaySchedule({ schedule, nextStudentId }) {
+  const now = new Date(useNow());
+  const { next, rows, more } = condenseSchedule(schedule, nextStudentId, now);
   return (
     <Card>
       <View style={[ui.row, { justifyContent: "space-between", marginBottom: 6 }]}>
@@ -149,46 +204,29 @@ export function TodaySchedule({ schedule, nextStudentId }) {
       </View>
       <Button title="New appointment" onPress={bookAppointment} style={styles.small} />
       {schedule.length === 0 && <Body muted style={{ marginTop: 10 }}>No appointments booked for today.</Body>}
-      <View style={{ gap: 8, marginTop: 10 }}>
-        {schedule.map((a) => {
-          const next = nextStudentId != null && String(a.studentId) === String(nextStudentId);
-          return (
+      {schedule.length > 0 && !next && <Body muted style={{ marginTop: 10 }}>Today&apos;s appointments are all done.</Body>}
+      {next && (
+        <View style={{ marginTop: 10 }}>
+          <NextSlot a={next.a} start={next.start} now={now} />
+          {rows.map((r, i) => (
+            <View key={r.a.id}>
+              {i > 0 && <View style={styles.rowDivider} />}
+              <CompactSlot a={r.a} start={r.start} now={now} />
+            </View>
+          ))}
+          {more > 0 && (
             <Pressable
-              key={a.id}
               accessibilityRole="link"
-              accessibilityLabel={`Open ${a.studentName}`}
-              onPress={() => openStudent(a.studentId)}
+              accessibilityLabel={`See ${more} more on the full schedule`}
+              onPress={fullSchedule}
+              hitSlop={8}
+              style={styles.more}
             >
-              {({ pressed }) => (
-                <View
-                  testID={next ? "schedule-next" : undefined}
-                  style={[styles.slot, next && styles.slotNext, pressed && { opacity: 0.8 }]}
-                >
-                  <View style={ui.row}>
-                    <Initials>{a.initials}</Initials>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.itemTitle}>{a.studentName}</Text>
-                      <Text style={text.sub}>
-                        {[a.major, a.year, a.gpa != null ? `GPA ${a.gpa}` : null].filter(Boolean).join(" · ")}
-                      </Text>
-                    </View>
-                    <Text style={styles.time}>{a.time}</Text>
-                  </View>
-                  {next && <Text style={styles.nextLabel}>Next up</Text>}
-                  {a.track ? <Text style={styles.track}>Track: {a.track}</Text> : null}
-                  {a.tags?.length > 0 && (
-                    <View style={styles.tags}>
-                      {a.tags.map((t) => (
-                        <Pill key={t}>{t}</Pill>
-                      ))}
-                    </View>
-                  )}
-                </View>
-              )}
+              <Text style={styles.moreText}>+{more} more</Text>
             </Pressable>
-          );
-        })}
-      </View>
+          )}
+        </View>
+      )}
     </Card>
   );
 }
@@ -238,8 +276,6 @@ const styles = StyleSheet.create({
   concernText: { fontSize: 13, color: colors.muted, lineHeight: 18 },
   concernTitle: { fontWeight: "600", color: colors.ink },
   firm: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.ink, borderRadius: 8, padding: 12 },
-  firmMark: { width: 34, height: 34, borderRadius: 6, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" },
-  firmMarkText: { fontSize: 11, fontWeight: "700", color: "#fff" },
   firmName: { fontSize: 14, fontWeight: "600", color: "#fff" },
   firmRole: { fontSize: 11.5, color: "rgba(255,255,255,0.55)" },
   figure: { flex: 1, borderWidth: 1, borderColor: colors.hairline, borderRadius: 8, padding: 10 },
@@ -273,7 +309,14 @@ const styles = StyleSheet.create({
   small: { minHeight: 36, paddingVertical: 6, paddingHorizontal: 14, alignSelf: "flex-start" },
   slot: { borderWidth: 1, borderColor: colors.hairline, borderRadius: 10, padding: 12, backgroundColor: colors.surface },
   slotNext: { borderColor: colors.brass, backgroundColor: HIGHLIGHT },
-  nextLabel: { fontSize: 11, fontWeight: "600", color: colors.brass, marginTop: 6, letterSpacing: 0.5, textTransform: "uppercase" },
+  nextLabel: { fontSize: 11, fontWeight: "600", color: colors.brass, letterSpacing: 0.5, textTransform: "uppercase" },
+  compact: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 9, paddingHorizontal: 4 },
+  compactName: { fontSize: 13.5, fontWeight: "600", color: colors.ink },
+  compactTime: { fontSize: 12.5, fontWeight: "600", color: colors.burgundy },
+  compactCountdown: { minWidth: 76, textAlign: "right" },
+  rowDivider: { height: 1, backgroundColor: colors.hairline },
+  more: { paddingTop: 8, paddingHorizontal: 4, alignSelf: "flex-start" },
+  moreText: { fontSize: 13, fontWeight: "600", color: colors.ink },
   track: { fontSize: 12.5, color: colors.ink2, marginTop: 6 },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 },
 });

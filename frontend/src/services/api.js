@@ -140,10 +140,3 @@ export function fetchAdvisorDashboard(id) {
   );
 }
 
-export function resetDemo() {
-  offlineOnboarded = false;
-  return withFallback(
-    () => request("/auth/reset", { method: "POST" }),
-    () => null,
-  );
-}

@@ -12,11 +12,11 @@ const SECTIONS = advisorSections("outcomes");
 
 /** Outcomes: the application funnel across every student, the offers, and who is applying. */
 export function AdvisorOutcomesPage() {
-  const { session, logout, restartDemo } = useAuth();
+  const { session, logout } = useAuth();
   const { data: outcomes, error, reload } = useLoad(fetchOutcomes);
 
   return (
-    <AppShell sections={SECTIONS} user={advisorShellUser(session)} onSignOut={logout} onRestart={restartDemo}>
+    <AppShell sections={SECTIONS} user={advisorShellUser(session)} onSignOut={logout}>
       <PageHeading title="Outcomes" lede="How student applications are converting, across every student account." />
 
       {error && <LoadError className="mt-5" message={error} onRetry={reload} />}
