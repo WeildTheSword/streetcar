@@ -9,7 +9,7 @@ import { fetchStudent } from "@/services/api";
 
 /** Fingerprint: the career fingerprint Streetcar assembled, and a way to take it again. */
 export function StudentFingerprintPage() {
-  const { session, logout, restartDemo } = useAuth();
+  const { session, logout } = useAuth();
   const { counts } = useStudentCounts();
   const { data: student, error, reload } = useLoad(() => fetchStudent(session.profileId));
 
@@ -22,7 +22,7 @@ export function StudentFingerprintPage() {
       sections={studentSections("fingerprint", counts)}
       user={studentShellUser(session)}
       onSignOut={logout}
-      onRestart={restartDemo}
+     
     >
       <PageHeading title="Fingerprint" lede="The career fingerprint Streetcar built from your record.">
         <Link
@@ -41,7 +41,7 @@ export function StudentFingerprintPage() {
           <div className="grid grid-cols-4 gap-3">
             <StatTile label="Major" value={student.major} />
             <StatTile label="Year" value={student.year} />
-            <StatTile label="GPA" value={student.gpa} />
+            <StatTile label="GPA" value={Number(student.gpa).toFixed(2)} />
             <StatTile label="Match" value={`${student.matchPercent}%`} hint={student.targetRole} />
           </div>
 

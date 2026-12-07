@@ -11,17 +11,17 @@ export function WeeklyActionsPanel({ actions }) {
       title="This week"
       sub={`${actions.length} actions`}
       action={
-        <span className="text-[12px] text-muted-ink tnum">
+        <span className="text-[13px] font-semibold text-muted-ink tnum">
           {doneCount} of {actions.length} done
         </span>
       }
     >
-      <div className="flex flex-col gap-3.5">
+      <div className="flex flex-col gap-4">
         {actions.map((action) => (
           <div key={action.title} className="flex gap-3">
             <span
               className={cn(
-                "mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-md border",
+                "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border",
                 action.done
                   ? "border-mint bg-mint text-white"
                   : "border-hairline-strong bg-white",
@@ -30,11 +30,11 @@ export function WeeklyActionsPanel({ actions }) {
               {action.done && <Check className="size-3" strokeWidth={3} />}
             </span>
             <div className={cn(action.done && "opacity-55")}>
-              <h5 className="text-[13px] font-medium text-ink">{action.title}</h5>
-              <p className="mt-0.5 text-[12px] leading-snug text-muted-ink">
+              <h5 className="text-[14.5px] font-semibold text-ink">{action.title}</h5>
+              <p className="mt-0.5 text-[13.5px] leading-snug text-muted-ink">
                 {action.detail}
               </p>
-              <div className="mt-1 text-[11px] text-muted-ink-2">{action.meta}</div>
+              <div className="mt-1 text-[12px] text-muted-ink-2">{action.meta}</div>
             </div>
           </div>
         ))}

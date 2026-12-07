@@ -41,7 +41,7 @@ function Detail({ label, value }) {
 
 /** My Account: the signed-in user's own record, for students, advisors and alumni alike. */
 export function AccountPage() {
-  const { session, logout, restartDemo } = useAuth();
+  const { session, logout } = useAuth();
   const role = sessionRole(session);
   const [account, setAccount] = useState(null);
   const [error, setError] = useState(null);
@@ -60,7 +60,7 @@ export function AccountPage() {
   const { sections, user } = chromeFor(role, session, counts);
 
   return (
-    <AppShell sections={sections} user={user} onSignOut={logout} onRestart={restartDemo}>
+    <AppShell sections={sections} user={user} onSignOut={logout}>
       <PageHeading title="My Account" lede="What Streetcar has on file for you.">
         <ShowTourAgain />
       </PageHeading>

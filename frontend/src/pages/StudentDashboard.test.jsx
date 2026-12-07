@@ -1,10 +1,10 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { StudentDashboard } from "./StudentDashboard";
 import { fetchStudent } from "@/services/api";
 import { FALLBACK_STUDENT } from "@/data/fallback";
-import { fetchSummary } from "@/services/studentService";
+import { addToSchedule, fetchGoal, fetchSummary, saveGoal } from "@/services/studentService";
 
 vi.mock("@/services/api");
 vi.mock("@/services/studentService");
@@ -17,7 +17,6 @@ vi.mock("@/auth/useAuth", () => ({
       initials: "MT",
     },
     logout: vi.fn(),
-    restartDemo: vi.fn(),
   }),
 }));
 
@@ -53,12 +52,13 @@ describe("StudentDashboard", () => {
     // Act — nothing to act on; this checks what rendered
     // Assert
     expect(fetchStudent).toHaveBeenCalledWith("morgan-thibodaux");
-    expect(screen.getByText(FALLBACK_STUDENT.targetRole)).toBeInTheDocument();
+    // In the hero, and as the goal's target role.
+    expect(screen.getAllByText(FALLBACK_STUDENT.targetRole).length).toBeGreaterThan(1);
     expect(screen.getByText("Your next advising meeting")).toBeInTheDocument();
     expect(screen.getByText("What's on your mind")).toBeInTheDocument();
     expect(screen.getByText("My top firms")).toBeInTheDocument();
     expect(screen.getByText("Strategies for me")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Courses for Spring" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Recommended courses" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Alumni conversations" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "This week" })).toBeInTheDocument();
     expect(screen.getByText(FALLBACK_STUDENT.courses[0].title)).toBeInTheDocument();
@@ -66,7 +66,10 @@ describe("StudentDashboard", () => {
     expect(
       screen.getByText(`${first.meeting} · ${first.credits} credits`),
     ).toBeInTheDocument();
-    expect(screen.getByText(FALLBACK_STUDENT.firms[0].name)).toBeInTheDocument();
+    expect(screen.getByText(FALLBACK_STUDENT.firms[0].name, { ignore: "option" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: `${FALLBACK_STUDENT.firms[0].name} logo` }),
+    ).toBeInTheDocument();
     expect(screen.getByText(FALLBACK_STUDENT.conversations[0].name)).toBeInTheDocument();
   });
 
@@ -104,7 +107,7 @@ describe("StudentDashboard", () => {
       "Log a move": "/student/applications",
       "Book with Bill": "/student/appointments",
       "View fingerprint →": "/student/fingerprint",
-      "See all 8 →": "/student/courses",
+      "See all →": "/student/courses",
       "Inbox →": "/student/alumni",
       "Open Sarah's reply": "/student/alumni",
       "Send Rachel's draft": "/student/alumni",
@@ -118,5 +121,51 @@ describe("StudentDashboard", () => {
       expect(screen.getByRole("link", { name })).toHaveAttribute("href", href);
     }
     expect(screen.queryByText("Open full playbook →")).not.toBeInTheDocument();
+  });
+
+  test("the goal starts from the API's target role and likeliest firm, and a change is saved to /me/goal", async () => {
+    // Arrange
+    fetchGoal.mockResolvedValue(null);
+    saveGoal.mockImplementation((goal) => Promise.resolve(goal));
+    await renderDashboard();
+    const role = screen.getByRole("combobox", { name: "Target role" });
+    expect(role).toHaveValue("Investment Banker");
+    expect(screen.getByRole("combobox", { name: "Target company" })).toHaveValue("Goldman Sachs");
+
+    // Act
+    fireEvent.change(role, { target: { value: "Private Equity Analyst" } });
+
+    // Assert
+    expect(role).toHaveValue("Private Equity Analyst");
+    await waitFor(() =>
+      expect(saveGoal).toHaveBeenCalledWith({ targetRole: "Private Equity Analyst", targetCompany: "Goldman Sachs" }),
+    );
+  });
+
+  test("a saved goal from the API replaces the default", async () => {
+    // Arrange
+    fetchGoal.mockResolvedValue({ targetRole: "M&A Consultant", targetCompany: "Morgan Stanley" });
+
+    // Act
+    await renderDashboard();
+
+    // Assert
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Target role" })).toHaveValue("M&A Consultant"));
+    expect(screen.getByRole("combobox", { name: "Target company" })).toHaveValue("Morgan Stanley");
+  });
+
+  test("hearting a recommended course saves it and lists it under Your schedule", async () => {
+    // Arrange
+    addToSchedule.mockImplementation((entry) => Promise.resolve(entry));
+    await renderDashboard();
+    const first = FALLBACK_STUDENT.courses[0];
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: `Save ${first.code} to your schedule` }));
+
+    // Assert
+    await waitFor(() => expect(addToSchedule).toHaveBeenCalledWith(expect.objectContaining({ code: first.code, title: first.title })));
+    expect(screen.getByRole("heading", { name: "Your schedule" })).toBeInTheDocument();
+    expect(screen.getByTestId("schedule-row")).toHaveTextContent(`${first.code} · ${first.title}`);
   });
 });

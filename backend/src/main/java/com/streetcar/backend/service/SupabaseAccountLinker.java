@@ -1,6 +1,5 @@
 package com.streetcar.backend.service;
 
-import com.streetcar.backend.model.DemoUser;
 import com.streetcar.backend.model.SupabaseUser;
 import com.streetcar.backend.model.User;
 import com.streetcar.backend.repository.UserRepository;
@@ -33,14 +32,12 @@ public class SupabaseAccountLinker {
 
     private final UserRepository users;
     private final SupabaseAuthClient supabase;
-    private final DemoFixtures fixtures;
     private final PasswordEncoder passwords;
 
-    public SupabaseAccountLinker(UserRepository users, SupabaseAuthClient supabase, DemoFixtures fixtures,
+    public SupabaseAccountLinker(UserRepository users, SupabaseAuthClient supabase,
                                  PasswordEncoder passwords) {
         this.users = users;
         this.supabase = supabase;
-        this.fixtures = fixtures;
         this.passwords = passwords;
     }
 
@@ -74,12 +71,9 @@ public class SupabaseAccountLinker {
         }
     }
 
-    /** What {@link AuthService#ensureDemoAccounts} and {@link DirectorySeeder} write. */
+    /** What {@link DirectorySeeder} writes. */
     private List<SeededAccount> seededAccounts() {
         List<SeededAccount> seeds = new ArrayList<>();
-        for (DemoUser demo : fixtures.users()) {
-            seeds.add(new SeededAccount(demo.email(), demo.password(), demo.role(), demo.displayName()));
-        }
         for (Alum alum : DirectorySeedData.ALUMNI) {
             seeds.add(new SeededAccount(alum.email(), DirectorySeedData.PASSWORD, AccountRole.ALUMNI.name(), alum.name()));
         }

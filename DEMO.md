@@ -10,7 +10,7 @@ out of scope, and none of which should be read back into the MVP.
 
 ## The walkthrough
 
-1. **Sign in** — real accounts in Supabase Auth, plus two built-in demo accounts.
+1. **Sign in** — real accounts in Supabase Auth. There are no built-in demo accounts any more: sign up as a student, or use an advisor email on the reserved list.
 2. **Fingerprint onboarding** — a student's first sign-in assembles their career fingerprint.
    Shown once; completing it is remembered server side.
 3. **Student dashboard** — target role and match score, adjacent paths, courses ranked by fit
@@ -55,27 +55,26 @@ stops, so give the backend a database that does too (`DB_URL='jdbc:h2:mem:demo;D
 node frontend/e2e/support/fake-supabase.mjs
 ```
 
-| Account | Email | Password |
-|---|---|---|
-| Student — Morgan A. Thibodaux | `morgan@tulane.edu` | `streetcar` |
-| Advisor — Bill Hudlow | `bill.hudlow@tulane.edu` | `streetcar` |
-
-The sign-in page has one-click buttons for both, so no typing during a demo. The account menu at
-the bottom of the sidebar has **Restart demo**, which resets onboarding server side so the
-fingerprint splash plays again on the next run-through.
+There are no shared demo accounts or passwords (SCRUM-160). Sign up for a student account before
+the demo; an advisor signs up with an email in the reserved `advisor_emails` list, which still holds
+`bill.hudlow@tulane.edu`. To sign in on the website, choose **I already have an account** on the
+welcome and type the account in, as on the phone. There is no **Restart demo** control: Streetcar is
+live, so onboarding is not reset from the app.
 
 ## How it is built
 
-The React app renders the two high-fidelity mockups in [`ui_kits/`](ui_kits/) — Tailwind v4 plus
-shadcn/ui, with the mockups' own tokens (Inter, 10px radius, cream and brass) lifted into a theme
-layer. Note this follows the `ui_kits/` product language, **not** the heritage playbill brand
+The React app wears the phone app's look (SCRUM-167, a product-owner decision of 2026-12-06 that
+replaced the earlier rule of following the mockups in [`ui_kits/`](ui_kits/)): Tailwind v4 plus
+shadcn/ui, with the phone's tokens, pastel background, eyebrow labels and cards in a theme layer,
+and each user's phone character beside their name. Note this is **not** the heritage playbill brand
 documented in [`README.md`](README.md); that divergence is deliberate.
 
 Spring Boot serves the demo data — `/auth/login`, `/students/{id}`, `/advisors/{id}/dashboard` —
 alongside the original `/courses`. Accounts are real: `/auth/signup` and `/auth/login` go
 through Supabase Auth and return its access token, and the `users` table adds the name and role. The
-two demo accounts above and the seeded directory are added at startup if missing, and given Supabase
-users with the same password. The dashboards behind them are still the
+seeded directory (other students and alumni, their conversations and applications) is added at
+startup if missing, and given Supabase users with a shared seed password; the three accounts this
+file used to list are not seeded. The dashboards behind them are still the
 demo's fixtures: a new account wears its own name over its role's fixture profile.
 
 The frontend keeps a hand-kept copy of the fixtures and falls back to them if the API is

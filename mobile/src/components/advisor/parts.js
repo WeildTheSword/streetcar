@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { BackButton } from "../BackButton";
 import { Body, Card, Eyebrow, Title } from "../ui";
 import { colors } from "../../theme";
+import { formatCountdown } from "../../lib/countdown";
 
 /* Small pieces the advisor pages share, after frontend/src/components/PagePanel.jsx. */
 
@@ -16,12 +17,24 @@ export function PageHead({ title, lede }) {
   );
 }
 
-/** A round badge with initials. */
-export function Initials({ children }) {
+/** A round badge with initials; `small` for a one-line row. */
+export function Initials({ children, small = false }) {
   return (
-    <View style={styles.avatar}>
-      <Text style={styles.avatarText}>{children}</Text>
+    <View style={[styles.avatar, small && styles.avatarSmall]}>
+      <Text style={[styles.avatarText, small && styles.avatarTextSmall]}>{children}</Text>
     </View>
+  );
+}
+
+/** How long until a session starts ("in 42 min", "Now", "Done"), or nothing without a start. */
+export function Countdown({ start, now, style, testID }) {
+  const label = formatCountdown(start, now);
+  if (!label) return null;
+  const tone = label === "Now" ? styles.countdownNow : label === "Done" ? styles.countdownDone : null;
+  return (
+    <Text testID={testID} style={[styles.countdown, tone, style]}>
+      {label}
+    </Text>
   );
 }
 
@@ -103,6 +116,11 @@ export const text = StyleSheet.create({
 const styles = StyleSheet.create({
   avatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: "#d7d2c8", alignItems: "center", justifyContent: "center" },
   avatarText: { fontSize: 12, fontWeight: "700", color: "#3d3a35" },
+  avatarSmall: { width: 26, height: 26, borderRadius: 13 },
+  avatarTextSmall: { fontSize: 10 },
+  countdown: { fontSize: 12, fontWeight: "600", color: colors.muted, fontVariant: ["tabular-nums"] },
+  countdownNow: { color: colors.green },
+  countdownDone: { color: colors.muted2, fontWeight: "500" },
   pill: { borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2, alignSelf: "flex-start" },
   pillText: { fontSize: 11 },
   tile: { flexGrow: 1, flexBasis: "45%" },

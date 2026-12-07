@@ -17,4 +17,16 @@ public final class Names {
         String last = parts.size() > 1 ? parts.get(parts.size() - 1).substring(0, 1) : "";
         return (first + last).toUpperCase();
     }
+
+    /** "Morgan A. Thibodaux" becomes "Morgan T.": the first name and the last initial, the one name alone,
+     *  or "A classmate" for a blank name. */
+    public static String firstAndInitial(String name) {
+        List<String> parts = Stream.of(name.trim().split("\\s+"))
+            .filter(part -> !part.isEmpty())
+            .toList();
+        if (parts.isEmpty()) return "A classmate";
+        String first = parts.get(0);
+        if (parts.size() == 1) return first;
+        return first + " " + parts.get(parts.size() - 1).substring(0, 1).toUpperCase() + ".";
+    }
 }

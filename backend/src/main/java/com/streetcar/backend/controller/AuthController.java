@@ -6,7 +6,6 @@ import com.streetcar.backend.model.AuthenticatedUser;
 import com.streetcar.backend.model.SessionInfo;
 import com.streetcar.backend.model.SignupRequest;
 import com.streetcar.backend.service.AuthService;
-import com.streetcar.backend.service.DemoResetService;
 import com.streetcar.backend.service.EmailNotConfirmedException;
 import com.streetcar.backend.service.SupabaseUnavailableException;
 import org.springframework.http.HttpStatus;
@@ -26,11 +25,9 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
-    private final DemoResetService demoReset;
 
-    public AuthController(AuthService authService, DemoResetService demoReset) {
+    public AuthController(AuthService authService) {
         this.authService = authService;
-        this.demoReset = demoReset;
     }
 
     @PostMapping("/login")
@@ -55,13 +52,6 @@ public class AuthController {
     @GetMapping("/me")
     public ResponseEntity<SessionInfo> me(@AuthenticationPrincipal AuthenticatedUser who) {
         return ResponseEntity.of(authService.currentSession(who));
-    }
-
-    /** Puts the demo back to its opening state so the splash can be shown again. */
-    @PostMapping("/reset")
-    public ResponseEntity<Void> reset() {
-        demoReset.reset();
-        return ResponseEntity.noContent().build();
     }
 
     /** Signing in before confirming the email. Signing up answers 202 instead: that worked. */
