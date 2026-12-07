@@ -5,12 +5,15 @@ import com.streetcar.backend.model.AdvisingAppointment;
 import com.streetcar.backend.model.Appointment;
 import com.streetcar.backend.model.AppointmentEntry;
 import com.streetcar.backend.model.AppointmentRequest;
+import com.streetcar.backend.model.CharacterEntry;
 import com.streetcar.backend.model.StudentProfile;
 import com.streetcar.backend.model.Submission;
 import com.streetcar.backend.model.User;
+import com.streetcar.backend.model.UserCharacter;
 import com.streetcar.backend.repository.AppointmentRepository;
 import com.streetcar.backend.repository.StudentProfileRepository;
 import com.streetcar.backend.repository.SubmissionRepository;
+import com.streetcar.backend.repository.UserCharacterRepository;
 import com.streetcar.backend.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,6 +48,7 @@ class AppointmentServiceTest {
     private UserRepository users;
     private SubmissionRepository submissions;
     private StudentProfileRepository profiles;
+    private UserCharacterRepository characters;
     private AppointmentService service;
 
     private final User bill = user(1, "ADVISOR", "Bill Hudlow");
@@ -56,7 +60,8 @@ class AppointmentServiceTest {
         users = mock(UserRepository.class);
         submissions = mock(SubmissionRepository.class);
         profiles = mock(StudentProfileRepository.class);
-        service = new AppointmentService(appointments, users, submissions, profiles, CLOCK);
+        characters = mock(UserCharacterRepository.class);
+        service = new AppointmentService(appointments, users, submissions, profiles, characters, CLOCK);
     }
 
     private static User user(long id, String role, String name) {
@@ -149,7 +154,7 @@ class AppointmentServiceTest {
         List<AccountAppointment> rows = service.forAccount(bill);
 
         // Assert
-        assertEquals(List.of(new AccountAppointment(9, "Morgan A. Thibodaux", AT_1130, List.of("First session"))), rows);
+        assertEquals(List.of(new AccountAppointment(9, 5, "Morgan A. Thibodaux", null, AT_1130, List.of("First session"))), rows);
     }
 
     @Test
@@ -163,6 +168,37 @@ class AppointmentServiceTest {
 
         // Assert
         assertEquals("Bill Hudlow", rows.get(0).withName());
+    }
+
+    @Test
+    void aStudentsAppointmentCarriesTheAdvisorsAccountIdAndDrawing() {
+        // Arrange
+        when(appointments.findByStudentIdOrderByStartsAtAsc(5L)).thenReturn(List.of(
+                appointment(9, bill, morgan, AT_1130, "")));
+        when(characters.findById(1L)).thenReturn(Optional.of(
+                new UserCharacter(bill, 12, "#d9a07b", "#2f5d4b", AT_1130)));
+
+        // Act
+        AccountAppointment row = service.forAccount(morgan).get(0);
+
+        // Assert
+        assertEquals(1, row.withId());
+        assertEquals(new CharacterEntry(12, "#d9a07b", "#2f5d4b"), row.withCharacter());
+    }
+
+    @Test
+    void anAdvisorWithNoDrawingHasNoCharacter() {
+        // Arrange
+        when(appointments.findByStudentIdOrderByStartsAtAsc(5L)).thenReturn(List.of(
+                appointment(9, bill, morgan, AT_1130, "")));
+        when(characters.findById(1L)).thenReturn(Optional.empty());
+
+        // Act
+        AccountAppointment row = service.forAccount(morgan).get(0);
+
+        // Assert
+        assertEquals(1, row.withId());
+        assertEquals(null, row.withCharacter());
     }
 
     @Test

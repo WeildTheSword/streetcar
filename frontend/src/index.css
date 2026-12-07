@@ -496,3 +496,53 @@
 .hdl-figure > img, .hdl-tint { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 .hdl-tint { -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+
+/* ══ Advising meeting pill ═════════════════════════════════
+ * The student's next meeting at the top of My Path
+ * (components/student/AdvisingMeetingCard.jsx, SCRUM-204): it slides down
+ * on arrival, a soft shine sweeps across it every 3 s, the advisor waves
+ * and each countdown digit flips as it changes. Under reduced motion all of
+ * that stops and the numbers simply change.
+ */
+.meeting-pill { animation: meeting-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+.meeting-pill-shine { animation: meeting-shine 3s ease-in-out infinite; }
+
+/* the figure (or the initials) inside the avatar's round frame */
+.meeting-pill-avatar > * > * { transform-origin: 50% 60%; animation: meeting-wave 3s ease-in-out infinite; }
+
+.meeting-flip { animation: meeting-flip 0.5s ease-in-out both; }
+
+.meeting-now-dot { animation: meeting-pulse 1.6s infinite; }
+
+@keyframes meeting-in { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+
+@keyframes meeting-shine { 0% { transform: translateX(-120%); } 60%, 100% { transform: translateX(320%); } }
+
+@keyframes meeting-wave {
+    0%, 60%, 100% { transform: rotate(0); }
+    10%, 30% { transform: rotate(-8deg); }
+    20%, 40% { transform: rotate(8deg); }
+}
+
+@keyframes meeting-flip {
+    0% { transform: rotateX(0); }
+    45% { transform: rotateX(-90deg); }
+    55% { transform: rotateX(90deg); }
+    100% { transform: rotateX(0); }
+}
+
+@keyframes meeting-pulse {
+    0% { box-shadow: 0 0 0 0 rgb(31 122 77 / 0.45); }
+    70% { box-shadow: 0 0 0 10px rgb(31 122 77 / 0); }
+    100% { box-shadow: 0 0 0 0 rgb(31 122 77 / 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .meeting-pill,
+    .meeting-pill-avatar > * > *,
+    .meeting-flip,
+    .meeting-now-dot { animation: none; }
+
+    .meeting-pill-shine { display: none; }
+}

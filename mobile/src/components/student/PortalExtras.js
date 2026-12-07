@@ -87,28 +87,6 @@ export function TopFirmsCard({ firms }) {
   );
 }
 
-/** The highlighted card for the next session with the navigator, as the website's AdvisingMeetingCard. */
-export function AdvisingMeetingCard() {
-  return (
-    <Card style={styles.meeting}>
-      <Eyebrow>Your next advising meeting</Eyebrow>
-      <View style={[ui.row, { marginTop: 4 }]}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>BH</Text>
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.name}>Bill Hudlow</Text>
-          <Text style={styles.sub}>Freeman Career Consultant · Your navigator</Text>
-        </View>
-      </View>
-      <View style={ui.divider} />
-      <Body style={{ fontSize: 13 }}>
-        <Text style={styles.name}>Today · 11:30</Text> · Goldring-Woldenberg 340. Pre-brief auto-loaded; bring questions on Goldman Round 2.
-      </Body>
-    </Card>
-  );
-}
-
 /* the concerns card, with its editor and microphone, lives in Concerns.js */
 export { ConcernsCard } from "./Concerns";
 
@@ -181,9 +159,6 @@ export function MoreCard({ counts }) {
 }
 
 const styles = StyleSheet.create({
-  meeting: { backgroundColor: "#fdf8e8", borderColor: "#f3e7c4" },
-  avatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#3d3a35", alignItems: "center", justifyContent: "center" },
-  avatarText: { fontSize: 12, fontWeight: "600", color: "#f4efe2" },
   name: { fontSize: 14, fontWeight: "600", color: colors.ink },
   sub: { fontSize: 11.5, color: colors.muted2 },
   link: { fontSize: 13, fontWeight: "600", color: colors.burgundy },

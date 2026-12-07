@@ -91,6 +91,9 @@ export function StudentDashboard() {
 
   return (
     <AppShell sections={sections} user={shellUser} onSignOut={logout}>
+      {/* the next advising meeting leads the page, above the welcome (SCRUM-204) */}
+      <AdvisingMeetingCard className="mb-6" />
+
       {/* the signed-in user's own name, as the phone greets them */}
       <PathHeader firstName={session.displayName.split(" ")[0]} />
 
@@ -136,7 +139,6 @@ export function StudentDashboard() {
         </div>
 
         <div className="flex flex-col gap-5">
-          <AdvisingMeetingCard />
           <ConcernsCard concerns={student.concerns} />
           <TopFirmsCard firms={student.firms} />
           <AlumniConversationsPanel conversations={student.conversations} />

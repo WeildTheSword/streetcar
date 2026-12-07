@@ -108,7 +108,7 @@ class StudentWorkspaceServiceTest {
     @Test
     void appointmentsAreTheStudentsAccountAppointments() {
         // Arrange
-        AccountAppointment session = new AccountAppointment(1, "Bill Hudlow", NOW, List.of("First session"));
+        AccountAppointment session = new AccountAppointment(1, 1, "Bill Hudlow", null, NOW, List.of("First session"));
         when(users.findById(5L)).thenReturn(Optional.of(morgan));
         when(appointments.forAccount(morgan)).thenReturn(List.of(session));
 

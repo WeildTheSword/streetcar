@@ -58,7 +58,7 @@ class AccountServiceTest {
         Submission one = new Submission(1L, new BigDecimal("3.50"), "CMPS 1500", "Finance", "Analyst", AT);
         User chris = stored(4, "STUDENT", "Chris Boudreaux", one);
         when(studentProfiles.findById(4L)).thenReturn(Optional.of(new StudentProfile(chris, "Junior")));
-        List<AccountAppointment> sessions = List.of(new AccountAppointment(9, "Bill Hudlow", AT, List.of()));
+        List<AccountAppointment> sessions = List.of(new AccountAppointment(9, 1, "Bill Hudlow", null, AT, List.of()));
         List<AccountConversation> threads = List.of(new AccountConversation(2, 3, "Sarah Kim", "reply", "Replied", "Hi", false));
         when(appointments.forAccount(chris)).thenReturn(sessions);
         when(alumni.accountConversationsForStudent(4)).thenReturn(threads);
@@ -91,7 +91,7 @@ class AccountServiceTest {
     void anAdvisorSeesTheirAppointmentsAndNoStudentFields() {
         // Arrange
         User bill = stored(1, "ADVISOR", "Bill Hudlow");
-        List<AccountAppointment> sessions = List.of(new AccountAppointment(9, "Chris Boudreaux", AT, List.of("First")));
+        List<AccountAppointment> sessions = List.of(new AccountAppointment(9, 4, "Chris Boudreaux", null, AT, List.of("First")));
         when(appointments.forAccount(bill)).thenReturn(sessions);
 
         // Act
