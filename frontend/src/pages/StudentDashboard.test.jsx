@@ -73,17 +73,17 @@ describe("StudentDashboard", () => {
     expect(screen.getByRole("heading", { name: "Recommended courses" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Alumni conversations" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "This week" })).toBeInTheDocument();
-    expect(screen.getByText(FALLBACK_STUDENT.courses[0].title)).toBeInTheDocument();
+    expect(screen.getByText(`${FALLBACK_STUDENT.courses[0].code} · ${FALLBACK_STUDENT.courses[0].title}`)).toBeInTheDocument();
     const first = FALLBACK_STUDENT.courses[0];
     expect(
-      screen.getByText(`${first.meeting} · ${first.credits} credits`),
+      screen.getByText(`${first.instructor} · ${first.meeting} · ${first.credits} credits`),
     ).toBeInTheDocument();
     expect(screen.getAllByRole("img", { name: /^Fit for your target role: \d of 5$/ })).toHaveLength(
       FALLBACK_STUDENT.courses.length,
     );
     expect(screen.getByText(FALLBACK_STUDENT.firms[0].name, { ignore: "option" })).toBeInTheDocument();
-    // On the path card's firm pile and in My top firms.
-    expect(screen.getAllByRole("img", { name: `${FALLBACK_STUDENT.firms[0].name} logo` })).toHaveLength(2);
+    // On the goal card, the path card's firm pile and in My top firms.
+    expect(screen.getAllByRole("img", { name: `${FALLBACK_STUDENT.firms[0].name} logo` })).toHaveLength(3);
     expect(screen.getByText(FALLBACK_STUDENT.conversations[0].name)).toBeInTheDocument();
   });
 
@@ -134,13 +134,10 @@ describe("StudentDashboard", () => {
     const destinations = {
       "Log a move": "/student/applications",
       "Book with Bill": "/student/appointments",
-      "View fingerprint →": "/student/fingerprint",
-      "See all →": "/student/courses",
-      "Inbox →": "/student/alumni",
-      "Open Sarah's reply": "/student/alumni",
-      "Send Rachel's draft": "/student/alumni",
-      "Articulate your concerns →": "/student/appointments",
-      "Refine your target list →": "/student/applications",
+      "View fingerprint": "/student/fingerprint",
+      "See all": "/student/courses",
+      "Inbox": "/student/alumni",
+      "Refine your target list": "/student/applications",
     };
 
     // Act — nothing to act on; this checks where each action leads
@@ -149,22 +146,30 @@ describe("StudentDashboard", () => {
       expect(screen.getByRole("link", { name })).toHaveAttribute("href", href);
     }
     expect(screen.queryByText("Open full playbook →")).not.toBeInTheDocument();
+    // The phone's alumni and concerns cards have no buttons of their own.
+    expect(screen.queryByRole("link", { name: "Open Sarah's reply" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Articulate your concerns/ })).not.toBeInTheDocument();
   });
+
+  const goalRow = (label, value) => screen.getByRole("button", { name: `${label}: ${value}. Change` });
+  const choose = (label, value, choice) => {
+    fireEvent.click(goalRow(label, value));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: choice }));
+  };
 
   test("the goal starts from the API's target role and likeliest firm, and a change is saved to /me/goal", async () => {
     // Arrange
     fetchGoal.mockResolvedValue(null);
     saveGoal.mockImplementation((goal) => Promise.resolve(goal));
     await renderDashboard();
-    const role = screen.getByRole("combobox", { name: "Target role" });
-    expect(role).toHaveValue("Investment Banker");
-    expect(screen.getByRole("combobox", { name: "Target company" })).toHaveValue("Goldman Sachs");
+    expect(goalRow("Target role", "Investment Banker")).toBeInTheDocument();
+    expect(goalRow("Target company", "Goldman Sachs")).toBeInTheDocument();
 
     // Act
-    fireEvent.change(role, { target: { value: "Private Equity Analyst" } });
+    choose("Target role", "Investment Banker", "Private Equity Analyst");
 
     // Assert
-    expect(role).toHaveValue("Private Equity Analyst");
+    expect(goalRow("Target role", "Private Equity Analyst")).toBeInTheDocument();
     await waitFor(() =>
       expect(saveGoal).toHaveBeenCalledWith({ targetRole: "Private Equity Analyst", targetCompany: "Goldman Sachs" }),
     );
@@ -180,7 +185,7 @@ describe("StudentDashboard", () => {
     expect(within(top).getByTestId("your-target")).toBeInTheDocument();
 
     // Act
-    fireEvent.change(screen.getByRole("combobox", { name: "Target role" }), { target: { value: "M&A Consultant" } });
+    choose("Target role", "Investment Banker", "M&A Consultant");
 
     // Assert
     expect(within(screen.getByTestId("path-card-top")).queryByTestId("your-target")).not.toBeInTheDocument();
@@ -188,6 +193,22 @@ describe("StudentDashboard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next path" }));
     expect(within(screen.getByTestId("path-card-top")).getByRole("heading")).toHaveTextContent("M&A Consultant");
     expect(within(screen.getByTestId("path-card-top")).getByTestId("your-target")).toBeInTheDocument();
+  });
+
+  test("choosing a company from the logo list saves it", async () => {
+    // Arrange
+    fetchGoal.mockResolvedValue(null);
+    saveGoal.mockImplementation((goal) => Promise.resolve(goal));
+    await renderDashboard();
+
+    // Act
+    choose("Target company", "Goldman Sachs", "Morgan Stanley");
+
+    // Assert
+    await waitFor(() =>
+      expect(saveGoal).toHaveBeenCalledWith({ targetRole: "Investment Banker", targetCompany: "Morgan Stanley" }),
+    );
+    expect(goalRow("Target company", "Morgan Stanley")).toBeInTheDocument();
   });
 
   test("a saved goal from the API replaces the default", async () => {
@@ -198,8 +219,8 @@ describe("StudentDashboard", () => {
     await renderDashboard();
 
     // Assert
-    await waitFor(() => expect(screen.getByRole("combobox", { name: "Target role" })).toHaveValue("M&A Consultant"));
-    expect(screen.getByRole("combobox", { name: "Target company" })).toHaveValue("Morgan Stanley");
+    expect(await screen.findByRole("button", { name: "Target role: M&A Consultant. Change" })).toBeInTheDocument();
+    expect(goalRow("Target company", "Morgan Stanley")).toBeInTheDocument();
   });
 
   test("a role set by onboarding, with no company yet, shows beside the likeliest firm (SCRUM-173)", async () => {
@@ -210,8 +231,21 @@ describe("StudentDashboard", () => {
     await renderDashboard();
 
     // Assert
-    await waitFor(() => expect(screen.getByRole("combobox", { name: "Target role" })).toHaveValue("Software Engineer"));
-    expect(screen.getByRole("combobox", { name: "Target company" })).toHaveValue("Goldman Sachs");
+    expect(await screen.findByRole("button", { name: "Target role: Software Engineer. Change" })).toBeInTheDocument();
+    expect(goalRow("Target company", "Goldman Sachs")).toBeInTheDocument();
+  });
+
+  test("this week is the phone's stack, and Show all opens the full list", async () => {
+    // Arrange
+    await renderDashboard();
+    const total = FALLBACK_STUDENT.weeklyActions.length;
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: `Show all ${total}` }));
+
+    // Assert
+    expect(screen.getByTestId("week-stack-cards")).toHaveAttribute("data-open", "true");
+    expect(screen.getByRole("button", { name: "Show less" })).toBeInTheDocument();
   });
 
   test("hearting a recommended course saves it and lists it under Your schedule", async () => {

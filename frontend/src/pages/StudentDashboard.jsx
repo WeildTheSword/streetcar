@@ -12,7 +12,8 @@ import { PathDeck } from "@/components/student/PathDeck";
 import { PathHeader } from "@/components/student/PathHeader";
 import { StrategiesCard } from "@/components/student/StrategiesCard";
 import { TopFirmsCard } from "@/components/student/TopFirmsCard";
-import { WeeklyActionsPanel } from "@/components/student/WeeklyActionsPanel";
+import { WeekStack } from "@/components/student/WeekStack";
+import { GoalCard } from "@/components/student/GoalCard";
 import { Panel } from "@/components/PagePanel";
 import { RmpLine } from "@/components/student/RmpLine";
 import { useGoal } from "@/hooks/useGoal";
@@ -27,52 +28,6 @@ const rolesByFit = ({ targetRole, matchPercent, adjacentPaths = [] }) =>
   [{ title: targetRole, percent: matchPercent }, ...adjacentPaths.map((p) => ({ title: p.title, percent: p.fitPercent }))]
     .sort((a, b) => b.percent - a.percent)
     .map((role) => role.title);
-
-const SELECT_CLASS = "h-10 w-full rounded-[10px] border border-hairline-strong bg-surface px-3 text-[14px] text-ink";
-
-/** The role and company the student is aiming for, saved to GET and PUT /me/goal, as the phone's goal card. */
-function GoalPanel({ student, goal, setGoal, error }) {
-  const firms = firmsByLikelihood(student.firms);
-  const roles = rolesByFit(student);
-  const companies = firms.map((firm) => firm.name);
-  // A saved choice the lists no longer offer still shows as chosen.
-  const withChoice = (list, value) => (value && !list.includes(value) ? [value, ...list] : list);
-  return (
-    <Panel title="Your goal" className="mt-7">
-      <div className="grid grid-cols-2 gap-4">
-        <label className="flex flex-col gap-1.5 text-[13px] font-medium text-muted-ink">
-          Target role
-          <select value={goal.role} onChange={(event) => setGoal({ role: event.target.value })} className={SELECT_CLASS}>
-            {withChoice(roles, goal.role).map((role) => (
-              <option key={role} value={role}>
-                {role}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1.5 text-[13px] font-medium text-muted-ink">
-          Target company
-          <select
-            value={goal.company}
-            onChange={(event) => setGoal({ company: event.target.value })}
-            className={SELECT_CLASS}
-          >
-            {withChoice(companies, goal.company).map((company) => (
-              <option key={company} value={company}>
-                {company}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {error && (
-        <p role="alert" className="mt-2.5 text-[13.5px] text-rose">
-          {error}
-        </p>
-      )}
-    </Panel>
-  );
-}
 
 /** What the student has hearted, from GET /me/schedule, as the phone's portal lists it. */
 function SchedulePanel({ entries }) {
@@ -141,7 +96,14 @@ export function StudentDashboard() {
       <PathHeader firstName={session.displayName.split(" ")[0]} />
 
       {/* The phone's order: the goal, the hero, then this week, the courses, the schedule, and the cards that follow them */}
-      <GoalPanel student={student} goal={goal} setGoal={setGoal} error={goalError} />
+      <GoalCard
+        className="mt-7 max-w-[560px]"
+        goal={goal}
+        roles={rolesByFit(student)}
+        companies={firmsByLikelihood(student.firms).map((firm) => firm.name)}
+        onChange={setGoal}
+        error={goalError}
+      />
 
       <div className="mt-5">
         <PathDeck portal={student} goalRole={goal.role} />
@@ -149,7 +111,7 @@ export function StudentDashboard() {
 
       <div className="mt-5 grid grid-cols-[minmax(0,1fr)_380px] items-start gap-5">
         <div className="flex flex-col gap-5">
-          <WeeklyActionsPanel actions={student.weeklyActions} />
+          {student.weeklyActions?.length > 0 && <WeekStack actions={student.weeklyActions} />}
           {saveError && (
             <p role="alert" className="text-[14px] text-rose">
               {saveError}

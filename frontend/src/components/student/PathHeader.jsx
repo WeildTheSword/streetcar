@@ -43,7 +43,7 @@ export function PathHeader({ firstName }) {
           to="/student/fingerprint"
           className="ml-auto shrink-0 text-[14px] font-semibold text-burgundy hover:underline"
         >
-          View fingerprint →
+          View fingerprint
         </Link>
       </div>
     </div>
