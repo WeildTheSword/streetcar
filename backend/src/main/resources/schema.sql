@@ -196,6 +196,19 @@ CREATE TABLE IF NOT EXISTS student_goals (
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
 
+-- What a student answered on the first onboarding step: their major, when they
+-- expect to graduate, the work they want to end up in and anything else they
+-- want weighed (null when left blank). One row per student; typed answers that
+-- are not in the app's lists are kept as typed.
+CREATE TABLE IF NOT EXISTS student_onboarding (
+    user_id BIGINT PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+    major VARCHAR(120) NOT NULL,
+    expected_graduation VARCHAR(120) NOT NULL,
+    career_goal VARCHAR(120) NOT NULL,
+    focus VARCHAR(120),
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL
+);
+
 -- Courses a student has taken, read from their degree audit and confirmed by them.
 -- Past courses are often not in the current catalogue, so there is no foreign key to it.
 CREATE TABLE IF NOT EXISTS completed_courses (

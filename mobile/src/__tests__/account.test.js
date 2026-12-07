@@ -28,6 +28,22 @@ describe("the account screen", () => {
     expect(screen.getByRole("button", { name: "Retake fingerprint" })).toBeOnTheScreen();
   });
 
+  test("a student sees the major and expected graduation saved from their onboarding", async () => {
+    // Arrange
+    mockApi({
+      ...STUDENT_ROUTES,
+      "GET /me/onboarding": json({ major: "Linguistics", expectedGraduation: "May 2028", careerGoal: "Still exploring", focus: null }),
+    });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student/account" });
+
+    // Assert
+    expect(await screen.findByText("Linguistics")).toBeOnTheScreen();
+    expect(screen.getByText("May 2028")).toBeOnTheScreen();
+    expect(screen.getByText("Expected graduation")).toBeOnTheScreen();
+  });
+
   test("an advisor has no fingerprint to retake", async () => {
     // Arrange
     mockApi({ "GET /account": json({ ...ACCOUNT, role: "ADVISOR" }), "GET /advisors/bill/dashboard": json({}) });

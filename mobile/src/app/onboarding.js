@@ -9,7 +9,7 @@ import { ScanPhase } from "../components/onboarding/ScanPhase";
 import { STAGES } from "../components/onboarding/data";
 import { TranscriptPhase } from "../components/onboarding/TranscriptPhase";
 import { useTranscriptReveal } from "../components/onboarding/useTranscriptReveal";
-import { api } from "../lib/api";
+import { ApiError, api } from "../lib/api";
 import { useSession } from "../lib/session";
 import { colors } from "../theme";
 
@@ -18,12 +18,16 @@ import { colors } from "../theme";
  *  and saved (SCRUM-153), those saved courses read in row by row, then the
  *  fingerprint scan.
  *  Continuing makes the fingerprint (POST /students/{id}/fingerprint) and
- *  opens the student's side. Also where "Retake fingerprint" leads. */
+ *  opens the student's side. Also where "Retake fingerprint" leads.
+ *  The profile form's answers are saved to the account as the student moves
+ *  on (SCRUM-159), and fill the form in again when they come back. */
 export default function Onboarding() {
   const { session, updateSession } = useSession();
   const router = useRouter();
   const [phase, setPhase] = useState("profile");
   const [student, setStudent] = useState(null);
+  /* what they answered on the profile form last time, to fill it in again */
+  const [answers, setAnswers] = useState(null);
   /* the courses saved from the transcript: what the transcript step shows */
   const [record, setRecord] = useState(EMPTY);
   /* the reading's per-term notes and printed totals, for the transcript step (not saved) */
@@ -43,6 +47,19 @@ export default function Onboarding() {
       cancelled = true;
     };
   }, [profileId]);
+
+  const isStudent = session?.role === "STUDENT";
+  useEffect(() => {
+    if (!isStudent) return undefined;
+    let cancelled = false;
+    api
+      .onboarding()
+      .then((saved) => !cancelled && setAnswers(saved))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isStudent]);
 
   const { shown, credits, transcriptDone, stage, scanComplete } = useTranscriptReveal({
     transcript: record,
@@ -94,7 +111,16 @@ export default function Onboarding() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.canvas }}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {phase === "profile" && <ProfilePhase onSubmit={() => setPhase("record")} />}
+        {phase === "profile" && (
+          <ProfilePhase
+            saved={answers}
+            onSubmit={(given) => {
+              saveAnswers(given);
+              setAnswers(given);
+              setPhase("record");
+            }}
+          />
+        )}
         {phase === "record" && (
           <RecordPhase
             profileId={profileId}
@@ -122,6 +148,19 @@ export default function Onboarding() {
 }
 
 const EMPTY = [];
+
+/** Saves the profile form's answers to the account (PUT /me/onboarding) without holding up the
+ *  transcript step. One that does not get through is tried once more, unless the server refused
+ *  it; after that it is let go quietly, and the form asks again next time. */
+function saveAnswers(answers) {
+  api
+    .saveOnboarding(answers)
+    .catch((error) => {
+      if (error instanceof ApiError && error.status >= 400 && error.status < 500) return undefined;
+      return api.saveOnboarding(answers);
+    })
+    .catch(() => {});
+}
 
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 48 },

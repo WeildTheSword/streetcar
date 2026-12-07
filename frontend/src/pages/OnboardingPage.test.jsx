@@ -1,12 +1,14 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { OnboardingPage } from "./OnboardingPage";
 import { fetchStudent } from "@/services/api";
+import { fetchOnboarding, saveOnboarding } from "@/services/studentService";
 
 const navigate = vi.fn();
 const finishOnboarding = vi.fn();
 
 vi.mock("@/services/api");
+vi.mock("@/services/studentService");
 vi.mock("@/auth/useAuth", () => ({
   useAuth: () => ({
     session: { profileId: "s1", displayName: "Morgan Avery" },
@@ -59,6 +61,8 @@ describe("OnboardingPage", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     fetchStudent.mockResolvedValue(STUDENT);
+    fetchOnboarding.mockResolvedValue(null);
+    saveOnboarding.mockResolvedValue({});
   });
 
   afterEach(() => {
@@ -138,5 +142,71 @@ describe("OnboardingPage", () => {
     // Assert
     expect(screen.getByText("Building your fingerprint")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Continue to my path" })).not.toBeInTheDocument();
+  });
+
+  test("pulling the transcript saves the major, graduation, goal and focus to the account", async () => {
+    // Arrange
+    render(<OnboardingPage />);
+    await screen.findByRole("heading", { name: "Load your student profile" });
+    fireEvent.change(screen.getByDisplayValue("Finance + Computer Science"), {
+      target: { value: "Economics" },
+    });
+    fireEvent.change(screen.getByDisplayValue("May 2027"), { target: { value: "May 2028" } });
+    fireEvent.change(screen.getByDisplayValue("Investment Banking"), {
+      target: { value: "Private Equity" },
+    });
+    fireEvent.change(screen.getByPlaceholderText(/NYC only/), { target: { value: "  NYC only " } });
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Pull my transcript" }));
+
+    // Assert
+    expect(saveOnboarding).toHaveBeenCalledTimes(1);
+    expect(saveOnboarding).toHaveBeenCalledWith({
+      major: "Economics",
+      expectedGraduation: "May 2028",
+      careerGoal: "Private Equity",
+      focus: "NYC only",
+    });
+  });
+
+  test("a save that fails is tried once more and the transcript still streams in", async () => {
+    // Arrange
+    saveOnboarding.mockRejectedValue(new Error("Unable to reach the server."));
+    await renderSettled();
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Pull my transcript" }));
+    await advance(ROW_MS);
+
+    // Assert
+    expect(saveOnboarding).toHaveBeenCalledTimes(2);
+    expect(saveOnboarding.mock.calls[0][0]).toEqual({
+      major: "Finance + Computer Science",
+      expectedGraduation: "May 2027",
+      careerGoal: "Investment Banking",
+      focus: null,
+    });
+    expect(screen.getByText("ACCN 2010")).toBeInTheDocument();
+    expect(screen.queryByText("Unable to reach the server.")).not.toBeInTheDocument();
+  });
+
+  test("a student coming back finds the form filled with what they saved, typed answers included", async () => {
+    // Arrange
+    fetchOnboarding.mockResolvedValue({
+      major: "Linguistics",
+      expectedGraduation: "December 2029",
+      careerGoal: "Still exploring",
+      focus: "New Orleans only",
+    });
+
+    // Act
+    render(<OnboardingPage />);
+
+    // Assert
+    await waitFor(() => expect(screen.getByDisplayValue("Linguistics")).toBeInTheDocument());
+    expect(screen.getByDisplayValue("December 2029")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Still exploring")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("New Orleans only")).toBeInTheDocument();
   });
 });

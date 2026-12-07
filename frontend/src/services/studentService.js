@@ -56,3 +56,11 @@ export const fetchResume = () =>
 
 export const saveResume = (resume) =>
   call("/me/resume", { method: "PUT", body: resume }, "Unable to save your resume. Please try again.");
+
+/** The student's onboarding answers ({ major, expectedGraduation, careerGoal, focus }), or null before they have any. */
+export const fetchOnboarding = () =>
+  call("/me/onboarding", undefined, "Unable to load your onboarding answers. Please try again.");
+
+export const saveOnboarding = (answers) =>
+  call("/me/onboarding", { method: "PUT", body: answers },
+    "Unable to save your onboarding answers. Please try again.");

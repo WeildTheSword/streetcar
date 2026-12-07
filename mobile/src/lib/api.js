@@ -119,6 +119,9 @@ export const api = {
   /* null (204) until the student chooses a goal */
   goal: () => request("/me/goal"),
   saveGoal: (goal) => request("/me/goal", { method: "PUT", body: goal }),
+  /* the first onboarding step's answers, {major, expectedGraduation, careerGoal, focus}: null (204) until saved */
+  onboarding: () => request("/me/onboarding"),
+  saveOnboarding: (answers) => request("/me/onboarding", { method: "PUT", body: answers }),
   /* the person the user made at sign-up, {peepId, skin, clothes}: null (204) until they have made one */
   character: () => request("/me/character"),
   saveCharacter: (character) => request("/me/character", { method: "PUT", body: character }),

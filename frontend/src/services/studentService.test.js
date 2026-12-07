@@ -5,8 +5,10 @@ import {
   fetchApplications,
   fetchMyAlumni,
   fetchMyAppointments,
+  fetchOnboarding,
   fetchResume,
   fetchSummary,
+  saveOnboarding,
   saveResume,
   startConversation,
   updateApplication,
@@ -46,6 +48,8 @@ describe("studentService through the HTTP client", () => {
     ["deleteApplication", deleteApplication, [4], "DELETE", "/me/applications/4", undefined],
     ["fetchResume", fetchResume, [], "GET", "/me/resume", undefined],
     ["saveResume", saveResume, [{ headline: "Hi" }], "PUT", "/me/resume", { headline: "Hi" }],
+    ["fetchOnboarding", fetchOnboarding, [], "GET", "/me/onboarding", undefined],
+    ["saveOnboarding", saveOnboarding, [{ major: "Finance" }], "PUT", "/me/onboarding", { major: "Finance" }],
   ])("%s calls %s %s", async (_name, fn, args, method, path, body) => {
     // Arrange
     const fetchMock = respond(200, { ok: true });
