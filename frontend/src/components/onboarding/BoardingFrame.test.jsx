@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { BoardingFrame, TransferSlip } from "./BoardingFrame";
 
 describe("BoardingFrame", () => {
-  test("renders the hero, the lede, the step inside the transfer slip and the street", () => {
+  test("renders the hero, the lede, the step inside the transfer slip, and the street with its streetcar", () => {
     // Arrange + Act
     render(
       <BoardingFrame step={0} lede="Your transcript is your ticket to ride.">
@@ -16,6 +16,7 @@ describe("BoardingFrame", () => {
     expect(screen.getByText("Your transcript is your ticket to ride.")).toBeInTheDocument();
     expect(within(screen.getByTestId("transfer-slip")).getByRole("heading", { name: "Load your student profile" })).toBeInTheDocument();
     expect(screen.getByTestId("shotgun-street")).toBeInTheDocument();
+    expect(screen.getByTestId("riding-car")).toHaveClass("boarding-car");
   });
 });
 

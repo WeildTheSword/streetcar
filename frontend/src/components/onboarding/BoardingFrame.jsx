@@ -68,7 +68,8 @@ export function TransferSlip({ step, children }) {
  * The onboarding page around a step (SCRUM-179, the product owner's pick of
  * two mockups put together): the pastel ground, "ALL ABOARD." with the
  * streetcar on the left, the step on a TransferSlip on the right, and a
- * street of shotgun houses along the bottom. A narrow window stacks them.
+ * street of shotgun houses along the bottom, the streetcar driving slowly
+ * along its track. A narrow window stacks them.
  * `lede` is the line under the hero.
  */
 export function BoardingFrame({ step, lede, children }) {
@@ -76,6 +77,10 @@ export function BoardingFrame({ step, lede, children }) {
     <div className="relative min-h-screen overflow-hidden">
       <div className="pastel-backdrop" aria-hidden="true" />
       <ShotgunStreet height={220} className="absolute inset-x-0 bottom-0" />
+      {/* the streetcar on the track, driving slowly along it (index.css, .boarding-car) */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-[14px] h-[70px] overflow-hidden">
+        <img src={wordcar} alt="" data-testid="riding-car" className="boarding-car absolute bottom-0 w-[260px]" />
+      </div>
       <div className="relative mx-auto flex min-h-screen max-w-[1440px] flex-col gap-8 px-5 pt-8 pb-[200px] sm:px-10 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,640px)] lg:items-start lg:gap-14 lg:px-[clamp(3rem,7vw,120px)] lg:pt-14 lg:pb-[170px]">
         <div className="lg:pt-6">
           <img src={wordcar} alt="Streetcar" className="w-[min(70vw,300px)] lg:w-[min(32vw,440px)]" />
