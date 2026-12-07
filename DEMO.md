@@ -66,9 +66,10 @@ fingerprint splash plays again on the next run-through.
 
 ## How it is built
 
-The React app renders the two high-fidelity mockups in [`ui_kits/`](ui_kits/) — Tailwind v4 plus
-shadcn/ui, with the mockups' own tokens (Inter, 10px radius, cream and brass) lifted into a theme
-layer. Note this follows the `ui_kits/` product language, **not** the heritage playbill brand
+The React app wears the phone app's look (SCRUM-167, a product-owner decision of 2026-12-06 that
+replaced the earlier rule of following the mockups in [`ui_kits/`](ui_kits/)): Tailwind v4 plus
+shadcn/ui, with the phone's tokens, pastel background, eyebrow labels and cards in a theme layer,
+and each user's phone character beside their name. Note this is **not** the heritage playbill brand
 documented in [`README.md`](README.md); that divergence is deliberate.
 
 Spring Boot serves the demo data — `/auth/login`, `/students/{id}`, `/advisors/{id}/dashboard` —

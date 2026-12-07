@@ -8,24 +8,28 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { CharacterAvatar } from "@/components/character/CharacterFigure";
+import { useCharacter } from "@/hooks/useCharacter";
 import { cn } from "@/lib/utils";
+import streetcarFrozen from "@/assets/streetcar-frozen.png";
 
 function NavItem({ icon: Icon, label, count, active, to }) {
+  // The phone's tab bar: muted until chosen, then burgundy, icon and label alike.
   const className = cn(
-    "flex w-full items-center gap-2.5 rounded-[7px] px-2.5 py-[7px] text-left",
-    "text-[13.5px] font-normal text-ink-2 transition-colors duration-150",
-    "hover:bg-[#efedea] focus-visible:ring-[3px] focus-visible:ring-burgundy/25 focus-visible:outline-none",
-    active && "bg-[#ebe9e5] font-medium",
+    "flex w-full items-center gap-3 rounded-[10px] border border-transparent px-3 py-2 text-left",
+    "text-[14px] font-medium text-muted-ink transition-colors duration-150",
+    "hover:bg-white/70 hover:text-ink focus-visible:ring-[3px] focus-visible:ring-burgundy/25 focus-visible:outline-none",
+    active && "border-hairline bg-surface font-semibold text-burgundy hover:bg-surface hover:text-burgundy",
   );
   const content = (
     <>
       <Icon
-        className={cn("size-[17px] shrink-0", active ? "text-ink" : "text-muted-ink")}
-        strokeWidth={1.6}
+        className={cn("size-[18px] shrink-0", active ? "text-burgundy" : "text-muted-ink-2")}
+        strokeWidth={active ? 2 : 1.7}
       />
       {label}
       {count != null && (
-        <span className="ml-auto rounded-full border border-hairline bg-white px-1.5 py-px text-[11px] text-muted-ink-2 tnum">
+        <span className="ml-auto rounded-full bg-hairline/80 px-2 py-px text-[11.5px] font-semibold text-muted-ink tnum">
           {count}
         </span>
       )}
@@ -48,29 +52,27 @@ function NavItem({ icon: Icon, label, count, active, to }) {
 }
 
 /**
- * The two-pane chrome shared by both products: a 240px sidebar and the page
- * body. Grid and sidebar values follow ui_kits/ exactly.
+ * The two-pane chrome shared by both products, in the phone app's look: the
+ * pastel background behind everything, a sidebar in the colour of the
+ * phone's tab bar with the phone's header art at its head, and the page body.
  */
 export function AppShell({ sections, user, onSignOut, onRestart, children }) {
+  const character = useCharacter();
   return (
-    <div className="grid min-h-screen grid-cols-[240px_1fr] bg-canvas">
-      {/* Sticky so the account menu — and sign out — stay reachable on long pages. */}
+    <div className="relative isolate grid min-h-screen grid-cols-[240px_1fr]">
+      <div className="pastel-backdrop" aria-hidden="true" />
+      {/* Sticky so the account menu, and sign out, stay reachable on long pages. */}
       <aside className="sticky top-0 flex h-screen flex-col overflow-y-auto border-r border-hairline bg-sidebar-bg px-3 py-4">
-        <div className="flex items-center gap-2.5 px-2.5 pt-2 pb-[18px] text-[15px] font-semibold tracking-[-0.01em] text-ink">
-          <span className="flex size-[26px] items-center justify-center rounded-[7px] bg-ink text-[13px] font-bold text-white">
-            S
-          </span>
-          Streetcar
+        <div className="flex justify-center px-2.5 pt-1 pb-4">
+          <img src={streetcarFrozen} alt="Streetcar" className="h-[58px] w-auto" draggable={false} />
         </div>
 
         {sections.map((section) => (
           <div key={section.label ?? "root"}>
             {section.label && (
-              <div className="px-2.5 pt-3.5 pb-1.5 text-[11px] font-medium text-muted-ink-2">
-                {section.label}
-              </div>
+              <div className="eyebrow px-3 pt-5 pb-2">{section.label}</div>
             )}
-            <nav className="flex flex-col gap-0.5">
+            <nav className="flex flex-col gap-1">
               {section.items.map((item) => (
                 <NavItem key={item.label} {...item} />
               ))}
@@ -90,20 +92,18 @@ export function AppShell({ sections, user, onSignOut, onRestart, children }) {
           <DropdownMenuTrigger
             data-tour="account"
             className={cn(
-              "mt-auto flex items-center gap-2.5 rounded-[7px] px-2.5 py-2 text-left",
-              "transition-colors hover:bg-[#efedea] focus-visible:ring-[3px]",
+              "mt-auto flex items-center gap-2.5 rounded-[10px] border border-hairline bg-surface px-2.5 py-2 text-left",
+              "transition-colors hover:bg-white/80 focus-visible:ring-[3px]",
               "focus-visible:ring-burgundy/25 focus-visible:outline-none",
               user.badge && "mt-3",
             )}
           >
-            <span className="flex size-7 items-center justify-center rounded-full bg-[#d7d2c8] text-[11px] font-semibold text-[#3d3a35]">
-              {user.initials}
-            </span>
+            <CharacterAvatar character={character} initials={user.initials} size={34} />
             <span className="min-w-0 flex-1 leading-tight">
-              <span className="block truncate text-[12.5px] font-semibold text-ink">
+              <span className="block truncate text-[13.5px] font-semibold text-ink">
                 {user.name}
               </span>
-              <span className="block truncate text-[11.5px] text-muted-ink">
+              <span className="block truncate text-[12px] text-muted-ink">
                 {user.subtitle}
               </span>
             </span>
@@ -126,7 +126,9 @@ export function AppShell({ sections, user, onSignOut, onRestart, children }) {
         </DropdownMenu>
       </aside>
 
-      <main className="min-w-0 px-9 py-7">{children}</main>
+      <main className="min-w-0 px-10 py-8">
+        <div className="mx-auto max-w-[1240px]">{children}</div>
+      </main>
     </div>
   );
 }

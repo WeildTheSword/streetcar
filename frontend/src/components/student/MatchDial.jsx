@@ -20,7 +20,7 @@ export function MatchDial({ percent, size = 140 }) {
           strokeDasharray={`${filled} ${CIRCUMFERENCE}`}
         />
       </svg>
-      <div className="absolute inset-0 flex items-center justify-center text-[30px] font-semibold tracking-[-0.02em] text-ink tnum">
+      <div className="absolute inset-0 flex items-center justify-center text-[30px] font-extrabold tracking-[-0.025em] text-ink tnum">
         {percent}
         <span className="ml-0.5 text-[15px] text-muted-ink-2">%</span>
       </div>

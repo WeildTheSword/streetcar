@@ -11,9 +11,9 @@ export function TopFirmsCard({ firms }) {
           <li
             key={firm.name}
             className={cn(
-              "grid grid-cols-[32px_1fr_14px] items-center gap-2.5 rounded-lg border px-2.5 py-2",
+              "grid grid-cols-[32px_1fr_15px] items-center gap-2.5 rounded-[10px] border px-2.5 py-2",
               firm.favorite
-                ? "border-[#f3e7c4] bg-highlight"
+                ? "border-[#f3e7c4] bg-[#fdf8e8]"
                 : "border-hairline bg-white",
             )}
           >
@@ -21,16 +21,16 @@ export function TopFirmsCard({ firms }) {
               {firm.mark}
             </span>
             <span className="min-w-0 leading-tight">
-              <span className="block text-[12.5px] font-semibold text-ink">
+              <span className="block text-[14px] font-semibold text-ink">
                 {firm.name}
               </span>
-              <span className="mt-0.5 block text-[11px] leading-[1.3] text-muted-ink">
+              <span className="mt-0.5 block text-[12px] leading-snug text-muted-ink-2">
                 {firm.subtitle}
               </span>
             </span>
             <Star
               className={cn(
-                "size-3.5",
+                "size-[15px]",
                 firm.favorite ? "fill-[#d9a441] text-[#d9a441]" : "text-hairline-strong",
               )}
             />

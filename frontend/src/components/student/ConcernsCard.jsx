@@ -10,7 +10,7 @@ function MindIcon() {
       strokeWidth="1.6"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="mx-auto my-2.5 size-9 text-muted-ink-2"
+      className="my-3 size-9 text-muted-ink-2"
     >
       <path d="M24 44c-6-2-10-7-10-14 0-9 8-16 18-16s18 7 18 16c0 4-1.5 7.5-4 10v6c0 2-1.5 3-3 3h-3v4" />
       <path d="M24 44v8c0 1.5 1 2.5 2.5 2.5H30" />
@@ -26,10 +26,10 @@ export function ConcernsCard({ concerns }) {
   return (
     <SectionCard eyebrow="What's on your mind">
       <MindIcon />
-      <ul className="flex flex-1 flex-col gap-2">
+      <ul className="flex flex-1 flex-col gap-2.5">
         {concerns.map((concern) => (
-          <li key={concern.title} className="flex gap-2 text-[12px] leading-[1.45]">
-            <span className="mt-[7px] size-1 shrink-0 rounded-full bg-muted-ink-2" />
+          <li key={concern.title} className="flex gap-2.5 text-[13.5px] leading-normal">
+            <span className="mt-[9px] size-1.5 shrink-0 rounded-full bg-muted-ink-2" />
             <span className="text-muted-ink">
               <b className="font-semibold text-ink">{concern.title}.</b> {concern.detail}
             </span>

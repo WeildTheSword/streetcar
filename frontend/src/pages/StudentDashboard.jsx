@@ -38,7 +38,7 @@ export function StudentDashboard() {
   if (error) {
     return (
       <AppShell sections={sections} user={shellUser} onSignOut={logout} onRestart={restartDemo}>
-        <p className="text-[13.5px] text-rose">{error}</p>
+        <p className="text-[15px] text-rose">{error}</p>
       </AppShell>
     );
   }
@@ -46,7 +46,7 @@ export function StudentDashboard() {
   if (!student) {
     return (
       <AppShell sections={sections} user={shellUser} onSignOut={logout} onRestart={restartDemo}>
-        <p className="text-[13.5px] text-muted-ink">Loading your path…</p>
+        <p className="text-[15px] text-muted-ink">Loading your path…</p>
       </AppShell>
     );
   }
@@ -55,33 +55,33 @@ export function StudentDashboard() {
     <AppShell sections={sections} user={shellUser} onSignOut={logout} onRestart={restartDemo}>
       <PathHeader firstName={student.name.split(" ")[0]} />
 
-      <MatchHero
-        matchPercent={student.matchPercent}
-        targetRole={student.targetRole}
-        matchBasis={student.matchBasis}
-        matchSource={student.matchSource}
-        adjacentPaths={student.adjacentPaths}
-      />
-
-      {/* Path row */}
-      <div className="mt-3 grid grid-cols-4 gap-3">
-        <AdvisingMeetingCard />
-        <ConcernsCard concerns={student.concerns} />
-        <TopFirmsCard firms={student.firms} />
-        <StrategiesCard strategies={student.strategies} />
+      {/* The phone's order: the hero, then this week, the courses, and the cards that follow them */}
+      <div className="mt-7">
+        <MatchHero
+          matchPercent={student.matchPercent}
+          targetRole={student.targetRole}
+          matchBasis={student.matchBasis}
+          matchSource={student.matchSource}
+          adjacentPaths={student.adjacentPaths}
+        />
       </div>
 
-      {/* Two column */}
-      <div className="mt-6 grid grid-cols-[1fr_360px] gap-6">
-        <CourseFitPanel courses={student.courses} />
-
-        <div className="flex flex-col gap-6">
-          <AlumniConversationsPanel conversations={student.conversations} />
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)_380px] items-start gap-5">
+        <div className="flex flex-col gap-5">
           <WeeklyActionsPanel actions={student.weeklyActions} />
+          <CourseFitPanel courses={student.courses} />
+        </div>
+
+        <div className="flex flex-col gap-5">
+          <AdvisingMeetingCard />
+          <ConcernsCard concerns={student.concerns} />
+          <TopFirmsCard firms={student.firms} />
+          <StrategiesCard strategies={student.strategies} />
+          <AlumniConversationsPanel conversations={student.conversations} />
         </div>
       </div>
 
-      <div className="mt-8 flex justify-between border-t border-hairline pt-4 text-[11.5px] text-muted-ink-2">
+      <div className="mt-8 flex justify-between border-t border-hairline pt-4 text-[12px] text-muted-ink-2">
         <span>Tulane University Pilot · New Orleans, LA</span>
         <span>FERPA opt-in · You control what is shared</span>
         <span>Student Portal · v0.4</span>

@@ -1,17 +1,17 @@
 import { cn } from "@/lib/utils";
 
-/** A titled card in the row of four that sums up the next student. */
+/** A card that sums up part of the next student, as the phone's: an eyebrow over what it holds. */
 export function SnapshotCard({ title, icon: Icon, className, children, ...rest }) {
   return (
     <div
       {...rest}
       className={cn(
-        "flex flex-col rounded-[10px] border border-hairline bg-surface p-3.5",
+        "phone-card flex flex-col p-5",
         className,
       )}
     >
-      <div className="flex items-center gap-1.5 text-[12px] font-medium text-ink-2">
-        {Icon && <Icon className="size-3.5 text-muted-ink-2" strokeWidth={1.8} />}
+      <div className="eyebrow flex items-center gap-1.5">
+        {Icon && <Icon className="size-3.5 text-muted-ink-2" strokeWidth={2} />}
         {title}
       </div>
       {children}

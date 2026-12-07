@@ -1,27 +1,27 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-/** A page heading in the console's product language: title, one-line lede, optional actions. */
+/** A page heading in the phone's look: a bold title, a muted one-line lede, optional actions. */
 export function PageHeading({ title, lede, children }) {
   return (
     <div className="flex items-end justify-between gap-4">
       <div>
-        <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.02em] text-ink">{title}</h1>
-        {lede && <p className="mt-1.5 text-[13.5px] text-muted-ink">{lede}</p>}
+        <h1 className="text-[28px] leading-tight font-bold tracking-[-0.02em] text-ink">{title}</h1>
+        {lede && <p className="mt-1.5 text-[15px] text-muted-ink">{lede}</p>}
       </div>
       {children}
     </div>
   );
 }
 
-/** A bordered card section with an optional heading. */
+/** The phone's card: white, a hairline, its heading in small capitals, any count to the right. */
 export function Panel({ title, meta, className, children }) {
   return (
-    <section className={cn("rounded-[10px] border border-hairline bg-surface p-5", className)}>
+    <section className={cn("phone-card p-5", className)}>
       {title && (
         <div className="mb-3.5 flex items-baseline justify-between gap-3">
-          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">{title}</h2>
-          {meta && <span className="text-[12px] text-muted-ink">{meta}</span>}
+          <h2 className="eyebrow">{title}</h2>
+          {meta && <span className="text-[12.5px] text-muted-ink-2">{meta}</span>}
         </div>
       )}
       {children}
@@ -32,7 +32,7 @@ export function Panel({ title, meta, className, children }) {
 /** The round initials badge used across the console. */
 export function Initials({ children }) {
   return (
-    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#d7d2c8] text-[10px] font-semibold text-[#3d3a35]">
+    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#d7d2c8] text-[11px] font-semibold text-[#3d3a35]">
       {children}
     </span>
   );
@@ -47,10 +47,10 @@ const PILL_TONES = {
   violet: "bg-violet/10 text-violet",
 };
 
-/** A small pill, for tags and statuses. Muted unless given a `tone`. */
+/** A small pill, for tags and statuses, as the phone's. Muted unless given a `tone`. */
 export function Pill({ tone = "muted", children }) {
   return (
-    <span className={cn("rounded px-1.5 py-0.5 text-[10.5px] whitespace-nowrap", PILL_TONES[tone] ?? PILL_TONES.muted)}>
+    <span className={cn("rounded-md px-2 py-0.5 text-[11.5px] font-medium whitespace-nowrap", PILL_TONES[tone] ?? PILL_TONES.muted)}>
       {children}
     </span>
   );
@@ -59,10 +59,10 @@ export function Pill({ tone = "muted", children }) {
 /** One headline number with its label, for the stat rows at the top of a page. */
 export function StatTile({ label, value, hint }) {
   return (
-    <div className="rounded-[10px] border border-hairline bg-surface px-4 py-3.5">
-      <div className="text-[11.5px] text-muted-ink">{label}</div>
-      <div className="mt-1 text-[22px] leading-none font-semibold tracking-[-0.02em] text-ink tnum">{value}</div>
-      {hint && <div className="mt-1.5 text-[11.5px] text-muted-ink-2">{hint}</div>}
+    <div className="phone-card px-5 py-4">
+      <div className="eyebrow">{label}</div>
+      <div className="mt-2 text-[28px] leading-none font-bold tracking-[-0.02em] text-ink tnum">{value}</div>
+      {hint && <div className="mt-2 text-[12.5px] text-muted-ink">{hint}</div>}
     </div>
   );
 }
@@ -74,15 +74,15 @@ export function StatTile({ label, value, hint }) {
 export function BarRow({ label, value, max, display, detail, highlight = false }) {
   const width = max > 0 ? Math.max(2, Math.round((value / max) * 100)) : 0;
   return (
-    <li className="grid grid-cols-[160px_1fr_auto] items-center gap-3 py-1.5">
-      <span className={cn("truncate text-[12.5px] text-ink-2", highlight && "font-semibold text-ink")}>{label}</span>
-      <span className="h-2 rounded-full bg-hairline/70" aria-hidden="true">
+    <li className="grid grid-cols-[170px_1fr_auto] items-center gap-3 py-2">
+      <span className={cn("truncate text-[14px] font-medium text-ink-2", highlight && "font-semibold text-ink")}>{label}</span>
+      <span className="h-1.5 rounded-full bg-[#eeede9]" aria-hidden="true">
         <span
-          className={cn("block h-2 rounded-full", highlight ? "bg-burgundy" : "bg-brass")}
+          className={cn("block h-1.5 rounded-full", highlight ? "bg-burgundy" : "bg-ink")}
           style={{ width: `${width}%` }}
         />
       </span>
-      <span className="min-w-[2ch] text-right text-[12.5px] text-ink tnum">
+      <span className="min-w-[2ch] text-right text-[14px] font-semibold text-ink tnum">
         {display ?? value}
         {detail && <span className="ml-1.5 text-[11.5px] text-muted-ink">{detail}</span>}
       </span>
@@ -94,9 +94,9 @@ export function BarRow({ label, value, max, display, detail, highlight = false }
 export function LoadError({ message, onRetry, className }) {
   return (
     <div className={cn("flex items-center gap-3", className)}>
-      <p role="alert" className="text-[13.5px] text-rose">{message}</p>
+      <p role="alert" className="text-[14px] text-rose">{message}</p>
       {onRetry && (
-        <Button type="button" variant="outline" onClick={onRetry} className="h-7 rounded-lg text-[11.5px]">
+        <Button type="button" variant="outline" onClick={onRetry} className="h-8 text-[13px]">
           Try again
         </Button>
       )}
@@ -112,7 +112,7 @@ export function TableHead({ headings }) {
         {headings.map((heading) => (
           <th
             key={heading}
-            className="pb-2 pr-3 text-[10.5px] font-medium tracking-wide text-muted-ink-2 uppercase last:pr-0"
+            className="eyebrow pb-2.5 pr-3 last:pr-0"
           >
             {heading}
           </th>
