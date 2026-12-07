@@ -1,5 +1,6 @@
 package com.streetcar.backend.service;
 
+import com.streetcar.backend.model.ActionItem;
 import com.streetcar.backend.model.AlumniConversation;
 import com.streetcar.backend.model.AuthenticatedUser;
 import com.streetcar.backend.model.RecommendedCourse;
@@ -34,6 +35,7 @@ class StudentServiceTest {
     private StudentService service;
     private AlumniService alumni;
     private RecommendedCourseService recommended;
+    private WeeklyActionService weekly;
 
     @BeforeEach
     void setUp() {
@@ -42,7 +44,9 @@ class StudentServiceTest {
         alumni = mock(AlumniService.class);
         recommended = mock(RecommendedCourseService.class);
         when(recommended.fromCatalog(any())).thenAnswer(i -> i.getArgument(0));
-        service = new StudentService(new CurrentProfiles(new DemoFixtures()), users, alumni, recommended);
+        weekly = mock(WeeklyActionService.class);
+        when(weekly.forStudent(anyLong())).thenReturn(List.of(new ActionItem("mine", "Mine", "d", "m", true)));
+        service = new StudentService(new CurrentProfiles(new DemoFixtures()), users, alumni, recommended, weekly);
     }
 
     private static User user(long id, String name, boolean onboarded) {
@@ -177,5 +181,23 @@ class StudentServiceTest {
 
         // Assert
         assertEquals(List.of(real), student.courses());
+    }
+
+    @Test
+    void aSignedInStudentSeesTheirOwnTickedActions() {
+        // Act
+        Student student = service.getStudent("morgan-thibodaux", MORGAN).orElseThrow();
+
+        // Assert
+        assertEquals("mine", student.weeklyActions().get(0).key());
+    }
+
+    @Test
+    void anAdvisorSeesTheFixtureActions() {
+        // Act
+        Student student = service.getStudent("morgan-thibodaux", BILL).orElseThrow();
+
+        // Assert
+        assertEquals("update-resume-headline", student.weeklyActions().get(0).key());
     }
 }

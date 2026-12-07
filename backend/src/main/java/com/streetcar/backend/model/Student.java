@@ -32,6 +32,13 @@ public record Student(
             courses, real, weeklyActions);
     }
 
+    /** The same student with these weekly actions in place of the fixture's. */
+    public Student withWeeklyActions(List<ActionItem> actions) {
+        return new Student(id, name, initials, major, year, gpa, targetRole, matchPercent, matchBasis,
+            matchSource, onboarded, adjacentPaths, concerns, firms, strategies, transcript, transcriptTerms,
+            courses, conversations, actions);
+    }
+
     /** The same student with these recommended courses in place of the fixture's. */
     public Student withCourses(List<RecommendedCourse> real) {
         return new Student(id, name, initials, major, year, gpa, targetRole, matchPercent, matchBasis,

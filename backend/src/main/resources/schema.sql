@@ -296,6 +296,29 @@ CREATE TABLE IF NOT EXISTS user_characters (
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
 
+-- What a student has said about the fixture's "this week" actions (SCRUM-192):
+-- one row per action they ticked or unticked, keyed by the action's slug. With
+-- no row the fixture's own done value stands.
+CREATE TABLE IF NOT EXISTS student_action_done (
+    user_id BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    action_key VARCHAR(80) NOT NULL,
+    done BOOLEAN NOT NULL,
+    done_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    PRIMARY KEY (user_id, action_key)
+);
+
+-- The actions a student added to their own week (SCRUM-192), keyed in the API
+-- as c-<id>; done_at is null until they tick it.
+CREATE TABLE IF NOT EXISTS student_actions (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    title VARCHAR(120) NOT NULL,
+    detail VARCHAR(300),
+    due VARCHAR(60),
+    done_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL
+);
+
 -- Who has joined the huddle of an appointment under way (SCRUM-163): one row
 -- per person in it, written on joining and deleted on leaving. Only the
 -- appointment's advisor and student ever have a row. Deleting the appointment

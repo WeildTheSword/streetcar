@@ -161,16 +161,16 @@ public class DemoFixtures {
 
     private static List<ActionItem> weeklyActions() {
         return List.of(
-            new ActionItem("Update resume headline",
+            new ActionItem("update-resume-headline", "Update resume headline",
                 "Swapped \"aspiring\" for \"Finance + CS analyst, IB track.\"",
                 "Done Nov 12", true),
-            new ActionItem("Submit 4 more IB applications",
+            new ActionItem("submit-4-more-ib-applications", "Submit 4 more IB applications",
                 "Cohort median is 23 by end of November; you're at 14.",
                 "Due Fri · via 12Twenty", false),
-            new ActionItem("Pre-register FINE 4170",
+            new ActionItem("pre-register-fine-4170", "Pre-register FINE 4170",
                 "Enrollment opens tomorrow: Financial Modeling meets MW 3:30-4:45 pm with C. Edward Fee.",
                 "Due Wed · Registrar", false),
-            new ActionItem("Review Sarah's reply with Bill",
+            new ActionItem("review-sarah-s-reply-with-bill", "Review Sarah's reply with Bill",
                 "Your next appointment is scheduled for 11:30 today.",
                 "Today · 11:30", false)
         );
