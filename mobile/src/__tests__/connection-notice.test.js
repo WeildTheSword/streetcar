@@ -59,6 +59,6 @@ describe("the connection notice", () => {
     await wait(FIRST_PROBE_MS + SLOW_PROBE_MS + 10);
 
     // Assert
-    expect(screen.getByRole("alert")).toHaveTextContent(/Waking the server/);
+    expect(screen.getByRole("alert")).toHaveTextContent(/Starting the server.*three minutes/);
   });
 });
