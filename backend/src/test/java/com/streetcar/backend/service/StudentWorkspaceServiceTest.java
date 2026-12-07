@@ -3,6 +3,7 @@ package com.streetcar.backend.service;
 import com.streetcar.backend.model.AccountInfo.AccountAppointment;
 import com.streetcar.backend.model.AlumniContact;
 import com.streetcar.backend.model.AlumniProfile;
+import com.streetcar.backend.model.CharacterEntry;
 import com.streetcar.backend.model.Conversation;
 import com.streetcar.backend.model.StudentWorkspaceSummary;
 import com.streetcar.backend.model.User;
@@ -42,6 +43,7 @@ class StudentWorkspaceServiceTest {
     private AppointmentRepository appointmentRows;
     private JobApplicationRepository applications;
     private AppointmentService appointments;
+    private CharacterService characters;
     private StudentWorkspaceService service;
 
     private final User morgan = user(5, "STUDENT", "Morgan A. Thibodaux");
@@ -60,8 +62,9 @@ class StudentWorkspaceServiceTest {
         appointmentRows = mock(AppointmentRepository.class);
         applications = mock(JobApplicationRepository.class);
         appointments = mock(AppointmentService.class);
+        characters = mock(CharacterService.class);
         service = new StudentWorkspaceService(users, alumniProfiles, conversations, appointmentRows, applications,
-                appointments, CLOCK);
+                appointments, characters, CLOCK);
     }
 
     private static User user(long id, String role, String name) {
@@ -135,9 +138,24 @@ class StudentWorkspaceServiceTest {
         // Assert
         assertEquals(List.of(
                 new AlumniContact(21, "Rahul Patel", "RP", "SSE · Computer Science", 2023, "SWE-III · Anthropic",
-                        "San Francisco, CA", null, null, null),
+                        "San Francisco, CA", null, null, null, null),
                 new AlumniContact(20, "Sarah Kim", "SK", "Freeman · Finance", 2016, "Goldman Sachs IBD",
-                        "New York, NY", "reply", "Replied", "Happy to chat")), rows);
+                        "New York, NY", "reply", "Replied", "Happy to chat", null)), rows);
+    }
+
+    @Test
+    void alumniCarryTheirCharacterWhenTheyHaveOne() {
+        // Arrange
+        CharacterEntry drawn = new CharacterEntry(13, "#cf9a7a", "#c9cff5");
+        when(alumniProfiles.findAllByOrderByGradYearDescUserDisplayNameAsc()).thenReturn(List.of(rahulProfile, sarahProfile));
+        when(characters.find(21L)).thenReturn(Optional.of(drawn));
+
+        // Act
+        List<AlumniContact> rows = service.alumni(5);
+
+        // Assert
+        assertEquals(drawn, rows.get(0).character());
+        assertEquals(null, rows.get(1).character());
     }
 
     @Test
@@ -165,7 +183,7 @@ class StudentWorkspaceServiceTest {
 
         // Assert
         assertEquals(new AlumniContact(21, "Rahul Patel", "RP", "SSE · Computer Science", 2023,
-                "SWE-III · Anthropic", "San Francisco, CA", "sent", "Sent", "Could I ask about APM roles?"), row);
+                "SWE-III · Anthropic", "San Francisco, CA", "sent", "Sent", "Could I ask about APM roles?", null), row);
         ArgumentCaptor<Conversation> saved = ArgumentCaptor.forClass(Conversation.class);
         verify(conversations).save(saved.capture());
         assertEquals(morgan, saved.getValue().getStudent());

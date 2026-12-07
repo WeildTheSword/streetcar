@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { AlumniIcon } from "@/components/character/AlumniIcon";
 import { cn } from "@/lib/utils";
 
 const CONVO_CHIP = {
@@ -22,9 +23,7 @@ export function AlumniConversationsPanel({ conversations }) {
         {conversations.map((convo) => (
           <li key={convo.name} className="py-3 first:pt-1 last:pb-0">
             <div className="flex items-center gap-2.5">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#d7d2c8] text-[12px] font-semibold text-[#3d3a35]">
-                {convo.initials}
-              </span>
+              <AlumniIcon name={convo.name} character={convo.character} size={36} />
               <div className="min-w-0 flex-1">
                 <div className="text-[14px] font-semibold text-ink">{convo.name}</div>
                 <div className="truncate text-[11.5px] text-muted-ink-2">{convo.role}</div>

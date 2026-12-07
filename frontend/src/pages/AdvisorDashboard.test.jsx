@@ -49,6 +49,20 @@ describe("AdvisorDashboard", () => {
     vi.restoreAllMocks();
   });
 
+  test("each radar row and each of the next student's alumni is an icon labelled with their name", async () => {
+    // Arrange
+    const { nextStudent, alumniRadar } = FALLBACK_ADVISOR_DASHBOARD;
+    await renderDashboard();
+
+    // Act
+    const radarIcon = screen.getByRole("img", { name: alumniRadar[0].name });
+    const talkingIcon = screen.getByRole("img", { name: nextStudent.conversations[0].name });
+
+    // Assert
+    expect(radarIcon.querySelector("img")).not.toBeNull();
+    expect(talkingIcon.querySelector("img")).not.toBeNull();
+  });
+
   test("renders the advisor's greeting and every section of the console", async () => {
     // Arrange
     const { nextStudent, schedule, updates, alumniRadar } = FALLBACK_ADVISOR_DASHBOARD;

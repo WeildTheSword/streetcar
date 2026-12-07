@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AlumniIcon } from "@/components/character/AlumniIcon";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/auth/useAuth";
 import { AppShell } from "@/components/AppShell";
@@ -127,7 +128,7 @@ function StudentDetail({ student }) {
             <ul className="flex flex-col gap-3">
               {student.conversations.map((convo) => (
                 <li key={`${convo.name}-${convo.time}`} className="flex items-start gap-2.5">
-                  <Initials>{convo.initials}</Initials>
+                  <AlumniIcon name={convo.name} character={convo.character} size={32} />
                   <div className="min-w-0 flex-1 leading-tight">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[13px] font-semibold text-ink">{convo.name}</span>

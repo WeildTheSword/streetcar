@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
+import { AlumniIcon } from "../character/AlumniIcon";
 import { Field, Loadable, Screen, styles as ui } from "../ui";
 import { api } from "../../lib/api";
 import { useLoad } from "../../lib/useLoad";
-import { Empty, Initials, PageHead, Panel, text } from "./parts";
+import { Empty, PageHead, Panel, text } from "./parts";
 
 const load = () => api.advisorAlumni();
 
@@ -30,7 +31,7 @@ export function AlumniDirectoryPage() {
                 <View key={a.id}>
                   {i > 0 && <View style={ui.divider} />}
                   <View style={ui.row}>
-                    <Initials>{a.initials}</Initials>
+                    <AlumniIcon name={a.name} id={a.id} character={a.character} />
                     <View style={{ flex: 1 }}>
                       <Text style={text.itemTitle}>
                         {a.name} &apos;{String(a.gradYear).slice(-2)}

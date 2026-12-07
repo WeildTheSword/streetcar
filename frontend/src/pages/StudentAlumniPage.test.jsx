@@ -53,6 +53,21 @@ describe("StudentAlumniPage", () => {
     expect(screen.getByText("2 alumni · talking to 1")).toBeInTheDocument();
   });
 
+  test("each alum is an icon labelled with their name, and a reach out keeps it", async () => {
+    // Arrange
+    fetchMyAlumni.mockResolvedValue([{ ...SARAH, character: { peepId: 13, skin: "#cf9a7a", clothes: null } }, DEV]);
+    startConversation.mockResolvedValue({ ...DEV, status: "sent", statusLabel: "Sent", snippet: "Hi" });
+    renderPage();
+    const sarah = await screen.findByRole("img", { name: "Sarah Kim" });
+
+    // Act
+    fireEvent.click(within(rowOf("Dev Patel")).getByRole("button", { name: "Reach out" }));
+
+    // Assert
+    expect(sarah.querySelectorAll("span[style*='background-color']")).toHaveLength(1);
+    expect(screen.getByRole("img", { name: "Dev Patel" })).toBeInTheDocument();
+  });
+
   test("reaching out sends the message and updates the row in place", async () => {
     // Arrange
     fetchMyAlumni.mockResolvedValue([SARAH, DEV]);

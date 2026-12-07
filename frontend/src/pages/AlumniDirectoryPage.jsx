@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
+import { AlumniIcon } from "@/components/character/AlumniIcon";
 import { useAuth } from "@/auth/useAuth";
 import { AppShell } from "@/components/AppShell";
 import { advisorSections, advisorShellUser } from "@/components/advisor/advisorNav";
-import { Initials, PageHeading, Panel } from "@/components/PagePanel";
+import { PageHeading, Panel } from "@/components/PagePanel";
 import { Input } from "@/components/ui/input";
 import { fetchAlumni } from "@/services/advisorService";
 
@@ -70,7 +71,7 @@ export function AlumniDirectoryPage() {
                   <tr key={alum.id} className="border-b border-hairline last:border-0">
                     <td className="py-3">
                       <div className="flex items-center gap-2.5">
-                        <Initials>{alum.initials}</Initials>
+                        <AlumniIcon name={alum.name} id={alum.id} character={alum.character} size={32} />
                         <div className="leading-tight">
                           <div className="text-[13px] font-semibold text-ink">
                             {alum.name} &apos;{String(alum.gradYear).slice(-2)}
