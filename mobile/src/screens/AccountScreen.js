@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { Alert, StyleSheet, Text, View } from "react-native";
 import { Effect } from "../components/Effect";
-import { useFocusEffect, useRouter } from "expo-router";
+import { router, useFocusEffect, useRouter } from "expo-router";
 import { Body, Button, Card, Eyebrow, Loadable, Screen, Title, styles as ui } from "../components/ui";
 import { API_URL, api } from "../lib/api";
 import { useLoad } from "../lib/useLoad";
@@ -67,6 +67,14 @@ function OnFile({ account, answers }) {
               {convo.withName}, {convo.statusLabel}
             </Body>
             <Body muted numberOfLines={2}>{convo.snippet}</Body>
+            {account.role === "ALUMNI" && convo.hasResume ? (
+              <Button
+                title="View resume"
+                variant="secondary"
+                onPress={() => router.push(`/resumes/${convo.withId}`)}
+                style={{ alignSelf: "flex-start", marginTop: 6, minHeight: 34, paddingVertical: 6, paddingHorizontal: 14 }}
+              />
+            ) : null}
           </View>
         ))}
       </Card>
