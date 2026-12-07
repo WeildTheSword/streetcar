@@ -2,6 +2,7 @@ package com.streetcar.backend.config;
 
 import com.streetcar.backend.service.ChatBackfill;
 import com.streetcar.backend.service.DirectorySeeder;
+import com.streetcar.backend.service.InProgressScheduleBackfill;
 import com.streetcar.backend.service.SupabaseAccountLinker;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,7 +17,8 @@ import org.springframework.stereotype.Component;
  * Supabase user with the shared seed password, so they can sign in
  * (SCRUM-181). The DEMO.md accounts are not seeded any more (SCRUM-160): the
  * real people sign up themselves. Last, every conversation is copied into
- * live chat (SCRUM-196), the seeded ones included.
+ * live chat (SCRUM-196), the seeded ones included, and in-progress courses from
+ * transcripts saved before SCRUM-188 are put on their students' schedules (SCRUM-203).
  */
 @Component
 public class DemoAccountSeeder implements ApplicationRunner {
@@ -25,11 +27,14 @@ public class DemoAccountSeeder implements ApplicationRunner {
     private final DirectorySeeder directory;
     private final SupabaseAccountLinker linker;
     private final ChatBackfill chat;
+    private final InProgressScheduleBackfill inProgress;
 
-    public DemoAccountSeeder(DirectorySeeder directory, SupabaseAccountLinker linker, ChatBackfill chat) {
+    public DemoAccountSeeder(DirectorySeeder directory, SupabaseAccountLinker linker, ChatBackfill chat,
+                             InProgressScheduleBackfill inProgress) {
         this.directory = directory;
         this.linker = linker;
         this.chat = chat;
+        this.inProgress = inProgress;
     }
 
     @Override
@@ -49,6 +54,14 @@ public class DemoAccountSeeder implements ApplicationRunner {
             }
         } catch (DataAccessException failed) {
             log.warn("Could not copy the conversations into live chat: {}", failed.getMostSpecificCause().getMessage());
+        }
+        try {
+            int synced = inProgress.run();
+            if (synced > 0) {
+                log.info("Put in-progress courses on the schedule for {} students.", synced);
+            }
+        } catch (RuntimeException failed) {
+            log.warn("Could not put in-progress courses on the schedules: {}", failed.getMessage());
         }
     }
 }

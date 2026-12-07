@@ -6,6 +6,7 @@ import com.streetcar.backend.model.CatalogSection;
 import com.streetcar.backend.model.Rating;
 import com.streetcar.backend.model.ScheduleEntry;
 import com.streetcar.backend.repository.CatalogRepository;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -27,13 +28,15 @@ class InProgressScheduleServiceTest {
 
     private CatalogRepository catalog;
     private ScheduleService schedule;
+    private JdbcTemplate jdbc;
     private InProgressScheduleService service;
 
     @BeforeEach
     void setUp() {
         catalog = mock(CatalogRepository.class);
         schedule = mock(ScheduleService.class);
-        service = new InProgressScheduleService(catalog, schedule);
+        jdbc = mock(JdbcTemplate.class);
+        service = new InProgressScheduleService(catalog, schedule, jdbc);
         when(schedule.forStudent(5L)).thenReturn(List.of());
         when(catalog.findCourses(any(), any())).thenReturn(List.of());
         when(catalog.findSections(any())).thenReturn(List.of());
@@ -154,5 +157,14 @@ class InProgressScheduleServiceTest {
         assertFalse(CatalogService.isCurrentTerm("2026 Spring"));
         assertFalse(CatalogService.isCurrentTerm(null));
         assertEquals("Fall 2026", CatalogService.TERM_NAME);
+    }
+
+    @Test
+    void everyStudentItRunsForIsMarkedSyncedEvenWithNothingInProgress() {
+        // Act
+        service.addCurrentTerm(5L, List.of());
+
+        // Assert
+        verify(jdbc).update(InProgressScheduleService.MARK_SYNCED, 5L, 5L);
     }
 }

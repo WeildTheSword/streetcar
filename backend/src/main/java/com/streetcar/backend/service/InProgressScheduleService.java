@@ -5,7 +5,9 @@ import com.streetcar.backend.model.CatalogCourse;
 import com.streetcar.backend.model.CatalogSection;
 import com.streetcar.backend.model.ScheduleEntry;
 import com.streetcar.backend.repository.CatalogRepository;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashSet;
 import java.util.List;
@@ -17,16 +19,22 @@ import java.util.stream.Collectors;
 /**
  * Puts the courses a transcript lists as in progress this term on the student's schedule
  * (SCRUM-188). It only adds: an entry the student already has, hearted or not, is never
- * changed or removed.
+ * changed or removed. Each student it runs for is marked synced, so InProgressScheduleBackfill
+ * leaves them alone after that (SCRUM-203).
  */
 @Service
 public class InProgressScheduleService {
     private final CatalogRepository catalog;
     private final ScheduleService schedule;
+    private final JdbcTemplate jdbc;
 
-    public InProgressScheduleService(CatalogRepository catalog, ScheduleService schedule) {
+    static final String MARK_SYNCED = "INSERT INTO in_progress_synced (user_id) SELECT CAST(? AS BIGINT) "
+            + "WHERE NOT EXISTS (SELECT 1 FROM in_progress_synced WHERE user_id = CAST(? AS BIGINT))";
+
+    public InProgressScheduleService(CatalogRepository catalog, ScheduleService schedule, JdbcTemplate jdbc) {
         this.catalog = catalog;
         this.schedule = schedule;
+        this.jdbc = jdbc;
     }
 
     /**
@@ -35,7 +43,9 @@ public class InProgressScheduleService {
      * in the catalogue) are saved by code, for the student to choose from. A full schedule
      * stops the additions rather than failing the save.
      */
+    @Transactional
     public void addCurrentTerm(long userId, List<AuditCourse> courses) {
+        jdbc.update(MARK_SYNCED, userId, userId);
         List<AuditCourse> current = courses.stream()
                 .filter(c -> "IN_PROGRESS".equals(c.status()) && CatalogService.isCurrentTerm(c.term()))
                 .toList();
