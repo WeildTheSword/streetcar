@@ -7,7 +7,7 @@ import { AuthProvider } from "@/auth/AuthProvider";
 import { leaveGoogleMarker, takeGoogleMarker } from "@/auth/googleMarker";
 import { useAuth } from "@/auth/useAuth";
 import { resetConnectionStatus } from "@/services/connectionStatus";
-import { API_URL, request, setAuthToken } from "@/services/httpClient";
+import { API_URL, WAKE_BUDGET_MS, request, setAuthToken, setWakeBudget } from "@/services/httpClient";
 
 const TOKEN = "header.payload.signature";
 const GOOD_FRAGMENT = `#access_token=${TOKEN}&expires_in=3600&refresh_token=refresh&token_type=bearer`;
@@ -230,5 +230,85 @@ describe("AuthCallbackPage", () => {
 
     // Assert
     expect(screen.getByText("Sign-in page")).toBeInTheDocument();
+  });
+
+  describe("while the server wakes", () => {
+    const profileResponse = { ok: true, status: 200, json: () => Promise.resolve(PROFILE) };
+    const advance = (ms) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      setWakeBudget(WAKE_BUDGET_MS);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    test("says the server is starting while the session check waits, then signs in when it answers", async () => {
+      // Arrange
+      leaveGoogleMarker();
+      fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+      fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+      fetchMock.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(profileResponse), 60_000)));
+
+      // Act
+      await renderAt(`/auth/callback${GOOD_FRAGMENT}`);
+      await advance(5000);
+
+      // Assert
+      expect(screen.getByText(/Starting the server\. This can take up to three minutes the first time\./)).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      await advance(70_000);
+      expect(screen.getByText("Home of Sarah Kim")).toBeInTheDocument();
+    });
+
+    test("keeps trying for the whole wait and shows Try again only after it runs out", async () => {
+      // Arrange
+      leaveGoogleMarker();
+      fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+
+      // Act
+      await renderAt(`/auth/callback${GOOD_FRAGMENT}`);
+      await advance(WAKE_BUDGET_MS / 2);
+      const midway = screen.queryByRole("button", { name: "Try again" });
+      await advance(WAKE_BUDGET_MS);
+
+      // Assert
+      expect(midway).not.toBeInTheDocument();
+      expect(screen.getByRole("alert")).toHaveTextContent(/did not answer/i);
+      expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    });
+
+    test("Try again asks the server once more and signs in", async () => {
+      // Arrange
+      leaveGoogleMarker();
+      fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+      await renderAt(`/auth/callback${GOOD_FRAGMENT}`);
+      await advance(WAKE_BUDGET_MS + 1000);
+      fetchMock.mockReset();
+      fetchMock.mockResolvedValue(profileResponse);
+
+      // Act
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      await advance(1000);
+
+      // Assert
+      expect(screen.getByText("Home of Sarah Kim")).toBeInTheDocument();
+    });
+
+    test("a rejected token is not retried and has no Try again button", async () => {
+      // Arrange
+      leaveGoogleMarker();
+      answer(401);
+
+      // Act
+      await renderAt(`/auth/callback${GOOD_FRAGMENT}`);
+
+      // Assert
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
   });
 });

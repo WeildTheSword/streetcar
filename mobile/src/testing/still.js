@@ -23,3 +23,9 @@ beforeEach(() => {
 beforeEach(async () => {
   await require("../lib/useGuide").forgetTours();
 });
+
+/* a GET that gets no answer is retried for up to three minutes; no test waits that long,
+   so unless it says otherwise the first failure is final */
+beforeEach(() => {
+  require("../lib/api").setWakeBudget(0);
+});

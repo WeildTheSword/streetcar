@@ -1,5 +1,16 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
-import { API_URL, HttpError, NetworkError, onUnauthorized, request, setAuthToken } from "./httpClient";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  API_URL,
+  HttpError,
+  NetworkError,
+  REQUEST_TIMEOUT_MS,
+  WAKE_BUDGET_MS,
+  onUnauthorized,
+  request,
+  setAuthToken,
+  setWakeBudget,
+} from "./httpClient";
+import { getConnectionStatus, resetConnectionStatus } from "./connectionStatus";
 
 const respond = (status, body) =>
   vi.fn().mockResolvedValue({
@@ -82,7 +93,7 @@ describe("httpClient", () => {
 
     // Assert
     expect(data).toEqual([{ id: 1 }]);
-    expect(fetchMock).toHaveBeenCalledWith(`${API_URL}/courses`, { method: "GET", headers: undefined, body: undefined });
+    expect(fetchMock).toHaveBeenCalledWith(`${API_URL}/courses`, { method: "GET", headers: undefined, body: undefined, signal: expect.any(AbortSignal) });
   });
 
   test("a body is sent as JSON with the matching header", async () => {
@@ -98,6 +109,7 @@ describe("httpClient", () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ major: "Finance" }),
+      signal: expect.any(AbortSignal),
     });
   });
 
@@ -117,6 +129,7 @@ describe("httpClient", () => {
       method: "POST",
       headers: undefined,
       body: form,
+      signal: expect.any(AbortSignal),
     });
   });
 
@@ -245,5 +258,120 @@ describe("httpClient base URL", () => {
 
     // Assert
     expect(fallback).toBe("http://localhost:8080");
+  });
+
+  describe("while the server wakes", () => {
+    // A fetch that never answers on its own but honours the abort signal.
+    const hangImpl = (url, init) =>
+      new Promise((resolve, reject) => {
+        init.signal.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+      });
+    const hang = () => vi.fn(hangImpl);
+    const ok = { ok: true, status: 200, json: () => Promise.resolve({ ok: true }) };
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      setWakeBudget(WAKE_BUDGET_MS);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      setWakeBudget(0);
+      resetConnectionStatus();
+    });
+
+    test("a request that gets no answer is cut off after the timeout", async () => {
+      // Arrange
+      setWakeBudget(0);
+      vi.stubGlobal("fetch", hang());
+      const result = request("/courses").catch((caught) => caught);
+
+      // Act
+      await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS);
+
+      // Assert
+      expect(await result).toBeInstanceOf(NetworkError);
+    });
+
+    test("a GET lost to a timeout is sent again and resolves when the server answers", async () => {
+      // Arrange
+      const fetchMock = vi
+        .fn()
+        .mockImplementationOnce(hangImpl)
+        .mockImplementationOnce(hangImpl)
+        .mockResolvedValueOnce(ok);
+      vi.stubGlobal("fetch", fetchMock);
+      const result = request("/courses");
+
+      // Act
+      await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS * 2 + 60_000);
+
+      // Assert
+      await expect(result).resolves.toEqual({ ok: true });
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+    });
+
+    test("a GET that keeps failing in a network error is retried, then gives up near the budget", async () => {
+      // Arrange
+      const fetchMock = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
+      vi.stubGlobal("fetch", fetchMock);
+      const result = request("/auth/me").catch((caught) => caught);
+
+      // Act
+      await vi.advanceTimersByTimeAsync(WAKE_BUDGET_MS + 1000);
+
+      // Assert
+      expect(await result).toBeInstanceOf(NetworkError);
+      expect(fetchMock.mock.calls.length).toBeGreaterThan(5);
+    });
+
+    test("the waking signal stays on across the retries and goes off when it answers", async () => {
+      // Arrange
+      const fetchMock = vi.fn().mockRejectedValueOnce(new TypeError("x")).mockRejectedValueOnce(new TypeError("x"));
+      fetchMock.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(ok), 10_000)));
+      vi.stubGlobal("fetch", fetchMock);
+      const result = request("/courses");
+
+      // Act
+      await vi.advanceTimersByTimeAsync(5000);
+      const during = getConnectionStatus().waking;
+      await vi.advanceTimersByTimeAsync(30_000);
+      await result;
+
+      // Assert
+      expect(during).toBe(true);
+      expect(getConnectionStatus().waking).toBe(false);
+    });
+
+    test.each([
+      ["POST", { method: "POST", body: {} }],
+      ["PUT", { method: "PUT", body: {} }],
+      ["DELETE", { method: "DELETE" }],
+    ])("a %s is not sent again after a network error", async (_, options) => {
+      // Arrange
+      const fetchMock = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
+      vi.stubGlobal("fetch", fetchMock);
+      const result = request("/submissions", options).catch((caught) => caught);
+
+      // Act
+      await vi.advanceTimersByTimeAsync(WAKE_BUDGET_MS);
+
+      // Assert
+      expect(await result).toBeInstanceOf(NetworkError);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    test("an HTTP error status is never retried", async () => {
+      // Arrange
+      const fetchMock = respond(503, { message: "Down" });
+      vi.stubGlobal("fetch", fetchMock);
+
+      // Act
+      const error = await request("/courses").catch((caught) => caught);
+
+      // Assert
+      expect(error).toBeInstanceOf(HttpError);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
   });
 });
