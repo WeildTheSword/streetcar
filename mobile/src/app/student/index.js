@@ -32,6 +32,7 @@ export default function StudentHome() {
             {s.courses?.length > 0 && (
               <Card>
                 <Eyebrow>Recommended courses</Eyebrow>
+                <Body muted style={styles.fitNote}>Ranked by how well each fits your target role.</Body>
                 {s.courses.map((c, i) => (
                   <View key={c.code}>
                     {i > 0 && <View style={ui.divider} />}
@@ -39,7 +40,11 @@ export default function StudentHome() {
                       <Text style={[styles.itemTitle, { flex: 1 }]}>
                         {c.code} · {c.title}
                       </Text>
-                      <Text style={styles.fit}>{c.fit}</Text>
+                      {/* how well it fits the target role, A+ best; not a grade */}
+                      <View accessible accessibilityLabel={`${c.fit} fit for your target role`} style={styles.fitPill}>
+                        <Text style={styles.fit}>{c.fit}</Text>
+                        <Text style={styles.fitWord}>fit</Text>
+                      </View>
                     </View>
                     <Body muted style={{ fontSize: 13, marginTop: 2 }}>{c.why}</Body>
                     <Text style={styles.source}>
@@ -63,7 +68,10 @@ const styles = StyleSheet.create({
   bar: { height: 6, borderRadius: 3, backgroundColor: colors.hairline, marginTop: 10, overflow: "hidden" },
   barFill: { height: 6, backgroundColor: colors.green },
   source: { fontSize: 11.5, color: colors.muted2, marginTop: 8 },
-  fit: { fontSize: 14, fontWeight: "700", color: colors.burgundy },
+  fit: { fontSize: 13, fontWeight: "700", color: colors.burgundy },
+  fitWord: { fontSize: 11, color: colors.muted },
+  fitPill: { flexDirection: "row", alignItems: "baseline", gap: 3, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 99, backgroundColor: "#f4efe9" },
+  fitNote: { fontSize: 13, marginTop: -4, marginBottom: 8 },
   itemTitle: { fontSize: 14.5, fontWeight: "600", color: colors.ink },
   mark: {
     width: 36,

@@ -247,3 +247,18 @@ describe("top firms", () => {
   });
 });
 
+
+describe("recommended courses", () => {
+  test("say the letter is how well a course fits the target role, not a grade", async () => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json(PORTAL) });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByText("FINE 3010 · Corporate Finance");
+
+    // Assert
+    expect(screen.getByText("Ranked by how well each fits your target role.")).toBeOnTheScreen();
+    expect(screen.getByLabelText("A+ fit for your target role")).toBeOnTheScreen();
+  });
+});
