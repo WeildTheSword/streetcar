@@ -203,9 +203,9 @@ describe("this week, as a stack", () => {
     await screen.findByTestId("week-stack");
 
     // Assert
-    const rows = screen.getAllByTestId("week-row", { includeHiddenElements: true });
-    expect(rows).toHaveLength(3);
-    expect(rows.map((r) => r.props.accessibilityState?.checked)).toEqual([true, false, false]);
+    expect(screen.getAllByTestId("week-row", { includeHiddenElements: true })).toHaveLength(3);
+    const boxes = screen.getAllByRole("checkbox", { includeHiddenElements: true });
+    expect(boxes.map((r) => r.props.accessibilityState?.checked)).toEqual([true, false, false]);
     expect(screen.getByRole("button", { name: "Show all 3" })).toBeOnTheScreen();
   });
 
@@ -529,9 +529,9 @@ describe("this week's meta line and done count", () => {
   const WEEK = {
     ...PORTAL,
     weeklyActions: [
-      { title: "Update resume headline", detail: "Swapped aspiring for analyst.", meta: "Done Monday", done: true },
-      { title: "Submit 4 more IB applications", detail: "You're at 14.", meta: "Due Friday — 2 left", done: false },
-      { title: "Pre-register FINE 4150", detail: "Opens tomorrow.", meta: "Registrar", done: false },
+      { key: "update-resume-headline", title: "Update resume headline", detail: "Swapped aspiring for analyst.", meta: "Done Monday", done: true },
+      { key: "submit-4-more-ib-applications", title: "Submit 4 more IB applications", detail: "You're at 14.", meta: "Due Friday — 2 left", done: false },
+      { key: "pre-register-fine-4150", title: "Pre-register FINE 4150", detail: "Opens tomorrow.", meta: "Registrar", done: false },
     ],
   };
 
@@ -551,7 +551,7 @@ describe("this week's meta line and done count", () => {
     expect(screen.getByTestId("week-done")).toHaveTextContent("1 of 3 done");
     const metas = screen.getAllByTestId("week-meta", { includeHiddenElements: true });
     expect(metas.map((m) => m.props.children)).toEqual(["Done Monday", "Due Friday: 2 left", "Registrar"]);
-    const rows = screen.getAllByTestId("week-row", { includeHiddenElements: true });
+    const rows = screen.getAllByTestId("week-text", { includeHiddenElements: true });
     expect(rows[1].props.accessibilityLabel).toBe("Submit 4 more IB applications. You're at 14. Due Friday: 2 left");
   });
 
@@ -568,6 +568,113 @@ describe("this week's meta line and done count", () => {
     expect(screen.getByRole("button", { name: "Show less" })).toBeOnTheScreen();
     expect(screen.getByTestId("week-done")).toHaveTextContent("1 of 3 done");
     expect(screen.getAllByTestId("week-meta", { includeHiddenElements: true })).toHaveLength(3);
+  });
+
+  test("ticking a task saves it, marks it checked and counts it", async () => {
+    // Arrange
+    const saved = WEEK.weeklyActions.map((a, i) => (i === 1 ? { ...a, done: true, meta: "Done Dec 7" } : a));
+    const fetch = mockApi({
+      "GET /students/morgan": json(WEEK),
+      "PUT /me/weekly-actions/submit-4-more-ib-applications": json(saved),
+    });
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByTestId("week-stack");
+    const box = screen.getByRole("checkbox", { name: "Mark Submit 4 more IB applications done" });
+    expect(box).toBeOnTheScreen();
+
+    // Act
+    await fireEvent.press(box);
+
+    // Assert
+    expect(screen.getByTestId("week-done")).toHaveTextContent("2 of 3 done");
+    expect(bodiesSent(fetch, "PUT", "/me/weekly-actions/submit-4-more-ib-applications")).toEqual([{ done: true }]);
+    expect(
+      await screen.findByRole("checkbox", { name: "Mark Submit 4 more IB applications not done", checked: true }),
+    ).toBeOnTheScreen();
+    expect(screen.getAllByTestId("week-meta", { includeHiddenElements: true })[1]).toHaveTextContent("Done Dec 7");
+  });
+
+  test("a failed save puts the check back and says so", async () => {
+    // Arrange
+    mockApi({
+      "GET /students/morgan": json(WEEK),
+      "PUT /me/weekly-actions/submit-4-more-ib-applications": () => {
+        throw new TypeError("Network request failed");
+      },
+    });
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByTestId("week-stack");
+
+    // Act
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Mark Submit 4 more IB applications done" }));
+
+    // Assert
+    expect(await screen.findByText("Could not save that. Please try again.")).toBeOnTheScreen();
+    expect(screen.getByTestId("week-done")).toHaveTextContent("1 of 3 done");
+    expect(screen.getByRole("checkbox", { name: "Mark Submit 4 more IB applications done" })).toBeOnTheScreen();
+  });
+
+  test("Add an action opens a sheet, saves the new task and counts it", async () => {
+    // Arrange
+    const mine = { key: "c-7", title: "Call the career center", detail: "Ask about Superday", meta: "Due Fri", done: false };
+    const fetch = mockApi({
+      "GET /students/morgan": json(WEEK),
+      "POST /me/weekly-actions": json([...WEEK.weeklyActions, mine]),
+    });
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByTestId("week-stack");
+    await fireEvent.press(screen.getByRole("button", { name: "Add an action" }));
+
+    // Act
+    await fireEvent.changeText(screen.getByLabelText("Title"), "Call the career center");
+    await fireEvent.changeText(screen.getByLabelText("Details"), "Ask about Superday");
+    await fireEvent.changeText(screen.getByLabelText("Due"), "Fri");
+    await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+
+    // Assert
+    expect(bodiesSent(fetch, "POST", "/me/weekly-actions")).toEqual([
+      { title: "Call the career center", detail: "Ask about Superday", due: "Fri" },
+    ]);
+    await waitFor(() => expect(screen.getByTestId("week-done")).toHaveTextContent("1 of 4 done"));
+    expect(screen.getByRole("button", { name: "Remove Call the career center", includeHiddenElements: true })).toBeOnTheScreen();
+  });
+
+  test("a refused add shows the server's message and keeps the sheet", async () => {
+    // Arrange
+    mockApi({
+      "GET /students/morgan": json(WEEK),
+      "POST /me/weekly-actions": json({ message: "Give the action a title." }, 400),
+    });
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByTestId("week-stack");
+    await fireEvent.press(screen.getByRole("button", { name: "Add an action" }));
+
+    // Act
+    await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+
+    // Assert
+    expect(await screen.findByText("Give the action a title.")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Title")).toBeOnTheScreen();
+  });
+
+  test("Remove takes a custom task off the stack", async () => {
+    // Arrange
+    const mine = { key: "c-7", title: "Call the career center", detail: "", meta: "Due Fri", done: false };
+    const fetch = mockApi({
+      "GET /students/morgan": json({ ...WEEK, weeklyActions: [...WEEK.weeklyActions, mine] }),
+      "DELETE /me/weekly-actions/c-7": json(WEEK.weeklyActions),
+    });
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByTestId("week-stack");
+
+    // Act
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Remove Call the career center", includeHiddenElements: true }),
+    );
+
+    // Assert
+    await waitFor(() => expect(screen.getByTestId("week-done")).toHaveTextContent("1 of 3 done"));
+    expect(fetch).toHaveBeenCalledWith("http://api.test/me/weekly-actions/c-7", expect.objectContaining({ method: "DELETE" }));
   });
 });
 

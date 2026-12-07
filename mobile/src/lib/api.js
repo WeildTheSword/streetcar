@@ -82,6 +82,10 @@ export const api = {
     request("/auth/login", { method: "POST", body: { email: email.trim(), password } }),
   me: () => request("/auth/me"),
   student: (id) => request(`/students/${id}`),
+  /** The "this week" list: tick one (the updated list comes back), add one of your own, remove one of your own. */
+  setWeeklyAction: (key, done) => request(`/me/weekly-actions/${encodeURIComponent(key)}`, { method: "PUT", body: { done } }),
+  addWeeklyAction: (action) => request("/me/weekly-actions", { method: "POST", body: action }),
+  removeWeeklyAction: (key) => request(`/me/weekly-actions/${encodeURIComponent(key)}`, { method: "DELETE" }),
   advisorDashboard: (id) => request(`/advisors/${id}/dashboard`),
   courses: () => request("/courses"),
   catalog: (q = "", limit = 50) =>
