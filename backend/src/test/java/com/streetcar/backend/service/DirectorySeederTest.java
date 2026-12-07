@@ -100,8 +100,9 @@ class DirectorySeederTest {
         assertEquals(accounts.get("jasmine.okoye@tulane.edu"), mckinsey.getStudent());
     }
 
+    /** The sign-in is SupabaseAccountLinker's job: the seeder stores no password and no Supabase id. */
     @Test
-    void noSeededPersonCanSignIn() {
+    void theSeederKeepsNoPasswordAndLeavesTheSignInToTheLinker() {
         // Act
         seeder.ensureDirectory();
 
@@ -167,5 +168,14 @@ class DirectorySeederTest {
         // Assert
         assertEquals(DirectorySeedData.ALUMNI.size() + DirectorySeedData.STUDENTS.size(), emails.size());
         assertEquals(true, emails.contains("rahul.patel@tulane.edu"));
+    }
+
+    @Test
+    void everySeededPersonSignsInWithATulaneEduAddress() {
+        // Act
+        List<String> emails = DirectorySeedData.emails();
+
+        // Assert
+        assertEquals(List.of(), emails.stream().filter(email -> !email.endsWith("@tulane.edu")).toList());
     }
 }

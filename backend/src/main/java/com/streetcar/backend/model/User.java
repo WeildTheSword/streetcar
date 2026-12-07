@@ -18,9 +18,9 @@ import java.util.UUID;
 /**
  * A person in the "users" table. Supabase Auth keeps every password; nothing
  * here writes passwordHash any more, and only rows from before Supabase still
- * hold one. A seeded directory person has neither a hash nor a supabaseId, so
- * cannot sign in. A Supabase token's subject is the supabaseId; everything else
- * here points at the numeric id.
+ * hold one. A seeded directory person gets a supabaseId from
+ * SupabaseAccountLinker at startup. A Supabase token's subject is the
+ * supabaseId; everything else here points at the numeric id.
  */
 @Entity
 @Table(name = "users")

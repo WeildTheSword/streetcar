@@ -3,6 +3,10 @@ package com.streetcar.backend.repository;
 import com.streetcar.backend.model.User;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.List;
@@ -23,4 +27,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
     List<User> findByRole(String role, Sort sort);
 
     long countByRole(String role);
+
+    /** Points a row at its Supabase user. Only the seeded directory people are linked this way. */
+    @Transactional
+    @Modifying
+    @Query("update User u set u.supabaseId = :supabaseId where u.id = :id")
+    int linkToSupabase(@Param("id") long id, @Param("supabaseId") UUID supabaseId);
 }
