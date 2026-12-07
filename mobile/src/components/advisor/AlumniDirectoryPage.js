@@ -35,7 +35,9 @@ export function AlumniDirectoryPage() {
                       <Text style={text.itemTitle}>
                         {a.name} &apos;{String(a.gradYear).slice(-2)}
                       </Text>
-                      <Text style={text.sub}>{a.school}</Text>
+                      <Text style={text.sub}>
+                        {[a.school, a.email].filter(Boolean).join(" · ")}
+                      </Text>
                       <Text style={text.sub}>
                         {a.currentRole} · {a.city}
                       </Text>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useLocalSearchParams } from "expo-router";
 import { Body, Button, Card, ErrorText, Eyebrow, Field, Loadable, Screen, Title, styles as ui } from "../ui";
 import { api } from "../../lib/api";
 import { useLoad } from "../../lib/useLoad";
@@ -136,9 +137,14 @@ function Booked({ appointments, onChanged }) {
 
 const load = () => Promise.all([api.advisorAppointments(), api.advisorStudents()]);
 
-/** Appointments: the advisor's bookings, a form to book a student, and cancel on each row. */
+/**
+ * Appointments: the advisor's bookings, a form to book a student, and cancel on each row.
+ * Opened with `book=1` (the console's New appointment), the form comes first.
+ */
 export function AdvisorAppointmentsPage() {
   const { data, error, loading, reload } = useLoad(load);
+  const { book } = useLocalSearchParams();
+  const formFirst = book === "1";
 
   return (
     <Screen refreshing={loading && !!data} onRefresh={reload}>
@@ -149,8 +155,9 @@ export function AdvisorAppointmentsPage() {
       <Loadable loading={loading} error={error} data={data} onRetry={reload}>
         {([appointments, students]) => (
           <>
+            {formFirst && <BookingForm students={students} onBooked={reload} />}
             <Booked appointments={[...appointments].sort(byStart)} onChanged={reload} />
-            <BookingForm students={students} onBooked={reload} />
+            {!formFirst && <BookingForm students={students} onBooked={reload} />}
           </>
         )}
       </Loadable>
