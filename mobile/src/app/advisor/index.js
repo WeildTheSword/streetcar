@@ -2,7 +2,8 @@ import { useCallback } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { Effect } from "../../components/Effect";
-import { Body, Card, Eyebrow, Loadable, Screen, Title, styles as ui } from "../../components/ui";
+import { AlumniRadar, Concerns, PreBrief, Strategies, TodaySchedule, TopFirm } from "../../components/advisor/ConsoleCards";
+import { Body, Card, Eyebrow, Loadable, Screen, styles as ui } from "../../components/ui";
 import { api } from "../../lib/api";
 import { useLoad } from "../../lib/useLoad";
 import { useSession } from "../../lib/session";
@@ -21,6 +22,8 @@ function Avatar({ initials }) {
   );
 }
 
+const firstNameOf = (student) => student.name.split(" ")[0];
+
 /* the insight and record pages the console opens, in the advisor-records stack */
 const LINKS = [
   { href: "/advisor-records/trends", title: "Hiring trends", detail: "Where students apply and alumni work" },
@@ -31,7 +34,7 @@ const LINKS = [
   { href: "/advisor-records/logs", title: "Logs", detail: "Recent activity across Streetcar" },
 ];
 
-/** The advisor console: today's pre-brief, schedule, updates and alumni radar. */
+/** The advisor console: today's pre-brief, the next student's snapshot, schedule, updates and alumni radar. */
 export default function AdvisorConsole() {
   const { session } = useSession();
   const load = useCallback(() => api.advisorDashboard(session.profileId), [session.profileId]);
@@ -61,39 +64,16 @@ export default function AdvisorConsole() {
               </View>
             </Effect>
 
-            {d.nextStudent && d.nextAppointment && (
+            {d.nextStudent && (
               <Effect delay={STAGGER_MS}>
-              <Card>
-                <Eyebrow>Pre-brief · {d.nextAppointment.time}</Eyebrow>
-                <Title>{d.nextStudent.name}</Title>
-                <Body muted>
-                  {d.nextStudent.year} · {d.nextStudent.major} · GPA {d.nextStudent.gpa}
-                </Body>
-                <View style={ui.divider} />
-                <View style={ui.row}>
-                  <Text style={[styles.itemTitle, { flex: 1 }]}>{d.nextStudent.targetRole}</Text>
-                  <Text style={styles.match}>{d.nextStudent.matchPercent}% match</Text>
-                </View>
-                <Body muted style={{ marginTop: 6, fontSize: 13 }}>{d.nextStudent.matchBasis}</Body>
-                {d.nextStudent.concerns?.length > 0 && (
-                  <>
-                    <Eyebrow style={{ marginTop: 12 }}>Concerns</Eyebrow>
-                    {d.nextStudent.concerns.map((c) => (
-                      <View key={c.title} style={{ paddingVertical: 4 }}>
-                        <Text style={styles.itemTitle}>{c.title}</Text>
-                        <Body muted style={{ fontSize: 13 }}>{c.detail}</Body>
-                      </View>
-                    ))}
-                  </>
-                )}
-              </Card>
+                <PreBrief student={d.nextStudent} appointment={d.nextAppointment} />
               </Effect>
             )}
 
             {d.nextStudent?.conversations?.length > 0 && (
               <Effect delay={STAGGER_MS}>
                 <Card>
-                  <Eyebrow>{d.nextStudent.name.split(" ")[0]} is talking to</Eyebrow>
+                  <Eyebrow>{firstNameOf(d.nextStudent)} is talking to</Eyebrow>
                   {d.nextStudent.conversations.map((c) => (
                     <View key={c.name} style={[ui.row, { paddingVertical: 6 }]}>
                       <Avatar initials={c.initials} />
@@ -108,51 +88,30 @@ export default function AdvisorConsole() {
               </Effect>
             )}
 
+            {d.nextStudent?.concerns?.length > 0 && (
+              <Effect delay={STAGGER_MS}>
+                <Concerns firstName={firstNameOf(d.nextStudent)} concerns={d.nextStudent.concerns} />
+              </Effect>
+            )}
+
             {d.nextStudent?.firms?.[0] && (
               <Effect delay={STAGGER_MS}>
-                <Card>
-                  <Eyebrow>{d.nextStudent.name.split(" ")[0]}&apos;s top firm pick</Eyebrow>
-                  <View style={ui.row}>
-                    <Text style={[styles.itemTitle, { flex: 1 }]}>{d.nextStudent.firms[0].name}</Text>
-                    <Text style={styles.match}>{d.nextStudent.matchPercent}% fit</Text>
-                  </View>
-                </Card>
+                <TopFirm
+                  firstName={firstNameOf(d.nextStudent)}
+                  firm={d.nextStudent.firms[0]}
+                  matchPercent={d.nextStudent.matchPercent}
+                />
               </Effect>
             )}
 
             {d.nextStudent?.strategies?.length > 0 && (
               <Effect delay={STAGGER_MS}>
-                <Card>
-                  <Eyebrow>Strategies for {d.nextStudent.name.split(" ")[0]}</Eyebrow>
-                  {d.nextStudent.strategies.map((st) => (
-                    <View key={st.number} style={[ui.row, { paddingVertical: 4, alignItems: "flex-start" }]}>
-                      <Text style={styles.meta}>{st.number}</Text>
-                      <Text style={[styles.itemTitle, { flex: 1 }]}>{st.text}</Text>
-                    </View>
-                  ))}
-                </Card>
+                <Strategies firstName={firstNameOf(d.nextStudent)} strategies={d.nextStudent.strategies} />
               </Effect>
             )}
 
             <Effect delay={2 * STAGGER_MS}>
-            <Card>
-              <Eyebrow>Today&apos;s schedule</Eyebrow>
-              {d.schedule.map((a, i) => (
-                <View key={a.id}>
-                  {i > 0 && <View style={ui.divider} />}
-                  <View style={ui.row}>
-                    <Avatar initials={a.initials} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.itemTitle}>{a.studentName}</Text>
-                      <Body muted style={{ fontSize: 13 }}>
-                        {a.year} · {a.track}
-                      </Body>
-                    </View>
-                    <Text style={styles.time}>{a.time}</Text>
-                  </View>
-                </View>
-              ))}
-            </Card>
+              <TodaySchedule schedule={d.schedule ?? []} nextStudentId={d.nextAppointment?.studentId} />
             </Effect>
 
             {d.updates?.length > 0 && (
@@ -187,21 +146,7 @@ export default function AdvisorConsole() {
 
             {d.alumniRadar?.length > 0 && (
               <Effect delay={4 * STAGGER_MS}>
-              <Card>
-                <Eyebrow>Alumni radar</Eyebrow>
-                {d.alumniRadar.map((r) => (
-                  <View key={r.name} style={[ui.row, { paddingVertical: 6 }]}>
-                    <Avatar initials={r.initials} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.itemTitle}>{r.name}</Text>
-                      <Body muted style={{ fontSize: 13 }}>
-                        {r.newRole} · {r.city}
-                      </Body>
-                    </View>
-                    <Text style={styles.meta}>{r.matchLabel}</Text>
-                  </View>
-                ))}
-              </Card>
+                <AlumniRadar rows={d.alumniRadar} />
               </Effect>
             )}
           </>
@@ -225,8 +170,6 @@ const styles = StyleSheet.create({
   me: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#efece6", alignItems: "center", justifyContent: "flex-end", overflow: "hidden" },
   stat: { fontSize: 28, fontWeight: "700", color: colors.ink },
   itemTitle: { fontSize: 14.5, fontWeight: "600", color: colors.ink },
-  match: { fontSize: 14, fontWeight: "700", color: colors.green },
-  time: { fontSize: 13, fontWeight: "600", color: colors.burgundy },
   meta: { fontSize: 11.5, color: colors.muted2, marginTop: 2 },
   avatar: {
     width: 34,

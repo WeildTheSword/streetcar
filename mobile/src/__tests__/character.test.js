@@ -174,8 +174,8 @@ describe("making a character", () => {
     await fireEvent.changeText(screen.getByPlaceholderText("Your full name"), "Sam Rivers");
     await fireEvent.changeText(screen.getByPlaceholderText("you@tulane.edu"), "sam@tulane.edu");
     await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
-    await fireEvent.changeText(await screen.findByPlaceholderText("Password"), "pw-test");
-    await fireEvent.changeText(screen.getByPlaceholderText("Confirm password"), "pw-test");
+    await fireEvent.changeText(await screen.findByPlaceholderText("Password"), "pw-test-1234");
+    await fireEvent.changeText(screen.getByPlaceholderText("Confirm password"), "pw-test-1234");
 
     // Act
     await fireEvent.press(screen.getByRole("button", { name: "Create account" }));

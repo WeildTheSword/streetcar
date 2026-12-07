@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Body, Button, Card, Eyebrow, Field } from "../ui";
 import { colors } from "../../theme";
+import { FerpaSheet } from "./FerpaSheet";
 import { CAREER_GOALS, GRAD_TERMS, MAJORS } from "./data";
 
 /** A row of options, one chosen. */
@@ -85,6 +86,7 @@ export function ProfilePhase({ onSubmit }) {
             </Body>
           </View>
         </Pressable>
+        <FerpaSheet />
         <Button title="Pull my transcript" onPress={onSubmit} disabled={!valid || !consent} style={{ marginTop: 14 }} />
         <Body muted style={{ marginTop: 10, textAlign: "center" }}>Read-only. No data leaves Tulane systems.</Body>
       </Card>

@@ -31,7 +31,7 @@ export default function CreateAccount() {
   /* step one is the name and email; Continue opens the password */
   const [step, setStep] = useState("details");
   const detailsReady = name.trim() !== "" && EMAIL.test(email.trim());
-  const passwordReady = password !== "" && confirm !== "";
+  const passwordReady = password.length >= MIN_PASSWORD && password === confirm;
   const next = () => detailsReady && setStep("password");
   const submit = () => passwordReady && withSignUp({ name, email, password, confirm });
 
@@ -86,6 +86,11 @@ export default function CreateAccount() {
                 </View>
                 <Field label="Password" value={password} onChangeText={setPassword} placeholder="Password" secureTextEntry editable={!busy} textContentType="newPassword" />
                 <Field label="Confirm password" value={confirm} onChangeText={setConfirm} placeholder="Confirm password" secureTextEntry editable={!busy} textContentType="newPassword" onSubmitEditing={submit} />
+                <Text style={styles.hint}>
+                  {confirm !== "" && password !== confirm
+                    ? "Those passwords do not match."
+                    : "Use at least 8 characters, and type the same password twice."}
+                </Text>
               </>
             )}
             <ErrorText>{error}</ErrorText>
@@ -97,6 +102,11 @@ export default function CreateAccount() {
                 <Button title="Create account" onPress={submit} busy={busy && pending === null} disabled={busy || !passwordReady} style={[styles.submit, !passwordReady && styles.waiting]} />
               )}
             </Rise>
+            {step === "password" && (
+              <Text style={styles.ferpa}>
+                By creating an account you agree to Streetcar reading only what you opt in to share under the FERPA School-Official Authorization.
+              </Text>
+            )}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -105,6 +115,7 @@ export default function CreateAccount() {
 }
 
 /* enough of an address to send: something@something.something */
+const MIN_PASSWORD = 8;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const styles = StyleSheet.create({
@@ -117,6 +128,8 @@ const styles = StyleSheet.create({
   whoName: { fontSize: 15, fontWeight: "600", color: colors.ink },
   whoEmail: { marginTop: 1, fontSize: 13, color: colors.muted },
   edit: { fontSize: 14, fontWeight: "600", color: colors.burgundy },
+  hint: { marginBottom: 10, fontSize: 12, color: colors.muted },
+  ferpa: { marginTop: 12, fontSize: 11.5, lineHeight: 17, color: colors.muted2 },
   waiting: { opacity: 0.35 },
   notice: { marginBottom: 10, fontSize: 14, lineHeight: 20, color: colors.ink2 },
   submit: { marginTop: 2, borderRadius: 12, paddingVertical: 14 },
