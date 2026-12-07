@@ -58,6 +58,7 @@ describe("AdvisorDashboard", () => {
     expect(screen.getByText("Morgan is talking to")).toBeInTheDocument();
     expect(screen.getByText("Morgan is concerned about")).toBeInTheDocument();
     expect(screen.getByText("Morgan's top firm pick")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: `${nextStudent.firms[0].name} logo` })).toBeInTheDocument();
     expect(screen.getByText("Strategies for Morgan")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Today's Schedule" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Updates" })).toBeInTheDocument();

@@ -64,6 +64,9 @@ describe("StudentDashboard", () => {
       screen.getByText(`${first.meeting} · ${first.credits} credits`),
     ).toBeInTheDocument();
     expect(screen.getByText(FALLBACK_STUDENT.firms[0].name)).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: `${FALLBACK_STUDENT.firms[0].name} logo` }),
+    ).toBeInTheDocument();
     expect(screen.getByText(FALLBACK_STUDENT.conversations[0].name)).toBeInTheDocument();
   });
 
