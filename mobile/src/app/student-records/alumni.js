@@ -2,6 +2,7 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { AlumniIcon } from "../../components/character/AlumniIcon";
 import { Body, Button, Card, ErrorText, Eyebrow, Field, Loadable, Screen, styles as ui } from "../../components/ui";
+import { MessageButton } from "../../components/chat/MessageButton";
 import { Pill, StudentPageHeader } from "../../components/student/StudentPage";
 import { api } from "../../lib/api";
 import { colons } from "../../lib/prose";
@@ -96,6 +97,7 @@ export default function StudentAlumni() {
                     )
                   )}
                 </View>
+                <MessageButton target={{ alumnusId: a.id }} style={{ alignItems: "flex-start", marginTop: 8 }} />
                 {a.snippet ? (
                   <Body muted style={{ fontSize: 13, marginTop: 6 }} numberOfLines={2}>
                     {colons(a.snippet)}

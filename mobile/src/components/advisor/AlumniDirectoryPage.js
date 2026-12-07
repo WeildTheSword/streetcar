@@ -4,6 +4,7 @@ import { AlumniIcon } from "../character/AlumniIcon";
 import { Field, Loadable, Screen, styles as ui } from "../ui";
 import { api } from "../../lib/api";
 import { useLoad } from "../../lib/useLoad";
+import { MessageButton } from "../chat/MessageButton";
 import { Empty, PageHead, Panel, text } from "./parts";
 
 const load = () => api.advisorAlumni();
@@ -45,6 +46,7 @@ export function AlumniDirectoryPage() {
                     </View>
                     <Text style={text.meta}>{a.studentCount} students</Text>
                   </View>
+                  <MessageButton target={{ alumnusId: a.id }} style={{ alignItems: "flex-start", marginTop: 8 }} />
                 </View>
               ))}
             </Panel>

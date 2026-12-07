@@ -2,6 +2,7 @@ import { BookOpen } from "./book-open";
 import { CalendarDays } from "./calendar-days";
 import { FileText } from "./file-text";
 import { House } from "./house";
+import { MessageCircle } from "./message-circle";
 import { LayoutDashboard } from "./layout-dashboard";
 import { User } from "./user";
 import { Users } from "./users";
@@ -16,4 +17,5 @@ export const TAB_ICONS = {
   person: User,
   grid: LayoutDashboard,
   people: Users,
+  chatbubble: MessageCircle,
 };
