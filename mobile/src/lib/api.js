@@ -124,6 +124,8 @@ export const api = {
   /* the resume read from a PDF: null (204) until one is uploaded; the upload reads it and saves it */
   structuredResume: () => request("/me/resume/structured"),
   uploadResume: (file) => readPdf("/me/resume/pdf", file, "resume.pdf"),
+  /* a student's resume read from a PDF as the signed-in student, advisor or alum may open it: null (204) when none */
+  studentResume: (studentId) => request(`/resumes/${studentId}`),
   removeStructuredResume: () => request("/me/resume/structured", { method: "DELETE" }),
   /* the hearted schedule: one entry added or removed at a time, so two tabs never overwrite each other */
   schedule: () => request("/me/schedule"),

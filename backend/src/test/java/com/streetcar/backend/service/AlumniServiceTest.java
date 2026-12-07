@@ -10,6 +10,7 @@ import com.streetcar.backend.model.Conversation;
 import com.streetcar.backend.model.User;
 import com.streetcar.backend.repository.AlumniProfileRepository;
 import com.streetcar.backend.repository.ConversationRepository;
+import com.streetcar.backend.repository.StudentResumeRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -26,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class AlumniServiceTest {
@@ -35,6 +37,7 @@ class AlumniServiceTest {
     private AlumniProfileRepository profiles;
     private ConversationRepository conversations;
     private CharacterService characters;
+    private StudentResumeRepository resumes;
     private AlumniService service;
 
     private final User morgan = user(1, "STUDENT", "Morgan A. Thibodaux");
@@ -47,7 +50,8 @@ class AlumniServiceTest {
         profiles = mock(AlumniProfileRepository.class);
         conversations = mock(ConversationRepository.class);
         characters = mock(CharacterService.class);
-        service = new AlumniService(profiles, conversations, characters, CLOCK);
+        resumes = mock(StudentResumeRepository.class);
+        service = new AlumniService(profiles, conversations, characters, resumes, CLOCK);
     }
 
     private static User user(long id, String role, String name) {
@@ -262,7 +266,7 @@ class AlumniServiceTest {
         List<AccountConversation> threads = service.accountConversationsForStudent(1);
 
         // Assert
-        assertEquals(List.of(new AccountConversation(4, 10, "Sarah Kim", "warm", "Reply owed", "Snippet 4")), threads);
+        assertEquals(List.of(new AccountConversation(4, 10, "Sarah Kim", "warm", "Reply owed", "Snippet 4", false)), threads);
     }
 
     @Test
@@ -275,8 +279,35 @@ class AlumniServiceTest {
         List<AccountConversation> threads = service.accountConversationsForAlumnus(10);
 
         // Assert
-        assertEquals(List.of(new AccountConversation(4, 1, "Morgan A. Thibodaux", "draft", "Draft ready", "Snippet 4")),
+        assertEquals(List.of(new AccountConversation(4, 1, "Morgan A. Thibodaux", "draft", "Draft ready", "Snippet 4", false)),
                 threads);
+    }
+
+    @Test
+    void anAlumsAccountMarksOnlyTheStudentsWhoHaveAResume() {
+        // Arrange
+        when(conversations.findByAlumnusIdOrderByUpdatedAtDesc(10L)).thenReturn(List.of(
+                conversation(4, morgan, sarah, "draft", NOW), conversation(5, alex, sarah, "reply", NOW)));
+        when(resumes.findUserIdsWithResume(List.of(1L, 2L))).thenReturn(List.of(2L));
+
+        // Act
+        List<AccountConversation> threads = service.accountConversationsForAlumnus(10);
+
+        // Assert
+        assertEquals(List.of(false, true), threads.stream().map(AccountConversation::hasResume).toList());
+    }
+
+    @Test
+    void anAlumsAccountWithNoThreadsAsksForNoResumes() {
+        // Arrange
+        when(conversations.findByAlumnusIdOrderByUpdatedAtDesc(10L)).thenReturn(List.of());
+
+        // Act
+        List<AccountConversation> threads = service.accountConversationsForAlumnus(10);
+
+        // Assert
+        assertEquals(List.of(), threads);
+        verifyNoInteractions(resumes);
     }
 
     @Test

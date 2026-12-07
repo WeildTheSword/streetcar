@@ -62,6 +62,7 @@ const CHRIS = {
     skills: "Excel, PowerPoint",
     updatedAt: "2026-11-12T15:00:00Z",
   },
+  hasResume: true,
 };
 
 const renderPage = (entry = "/advisor/students") =>
@@ -149,6 +150,20 @@ describe("AdvisorStudentsPage", () => {
 
     // Assert
     expect(await screen.findByRole("link", { name: "View resume" })).toHaveAttribute("href", "/resumes/4");
+  });
+
+  test("a student without a resume read from a PDF has no View resume link", async () => {
+    // Arrange
+    fetchStudents.mockResolvedValue(STUDENTS);
+    fetchStudentAccount.mockResolvedValue({ ...CHRIS, hasResume: false });
+    renderPage();
+
+    // Act
+    fireEvent.click(await screen.findByRole("button", { name: /Chris Boudreaux/ }));
+
+    // Assert
+    expect(await screen.findByText("Finance at Freeman, Tulane '27")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "View resume" })).not.toBeInTheDocument();
   });
 
   test("a student with no resume or applications says so", async () => {

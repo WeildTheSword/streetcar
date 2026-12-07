@@ -224,4 +224,30 @@ class StructuredResumeApiTest {
         mvc.perform(get("/resumes/" + chrisId).header(HttpHeaders.AUTHORIZATION, friend))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void theAdvisorsStudentRecordSaysWhetherAResumeIsOnFile() throws Exception {
+        // Arrange
+        upload();
+
+        // Act and Assert
+        mvc.perform(get("/advisor/students/" + alexId).header(HttpHeaders.AUTHORIZATION, advisor))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hasResume").value(true));
+        mvc.perform(get("/advisor/students/" + chrisId).header(HttpHeaders.AUTHORIZATION, advisor))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hasResume").value(false));
+    }
+
+    @Test
+    void anAlumnusAccountMarksTheThreadsWhoseStudentHasAResume() throws Exception {
+        // Arrange
+        upload();
+
+        // Act and Assert
+        mvc.perform(get("/account").header(HttpHeaders.AUTHORIZATION, friend))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conversations[0].withId").value(alexId))
+                .andExpect(jsonPath("$.conversations[0].hasResume").value(true));
+    }
 }
