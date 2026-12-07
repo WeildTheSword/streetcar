@@ -31,11 +31,12 @@ public class StudentDirectoryService {
     private final ApplicationService applications;
     private final ResumeService resumes;
     private final StudentResumeRepository structuredResumes;
+    private final ConcernService concerns;
 
     public StudentDirectoryService(UserRepository users, StudentProfileRepository studentProfiles,
                                    AlumniService alumni, AppointmentService appointments,
                                    ApplicationService applications, ResumeService resumes,
-                                   StudentResumeRepository structuredResumes) {
+                                   StudentResumeRepository structuredResumes, ConcernService concerns) {
         this.users = users;
         this.studentProfiles = studentProfiles;
         this.alumni = alumni;
@@ -43,6 +44,7 @@ public class StudentDirectoryService {
         this.applications = applications;
         this.resumes = resumes;
         this.structuredResumes = structuredResumes;
+        this.concerns = concerns;
     }
 
     @Transactional(readOnly = true)
@@ -63,6 +65,6 @@ public class StudentDirectoryService {
                 studentProfiles.findById(id).map(profile -> profile.getClassYear()).orElse(null),
                 List.copyOf(user.getSubmissions()), alumni.conversationsFor(id), appointments.forStudent(id),
                 applications.forStudent(id), resumes.find(id).orElse(null),
-                structuredResumes.existsById(id));
+                structuredResumes.existsById(id), concerns.forStudent(id));
     }
 }

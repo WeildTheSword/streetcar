@@ -27,6 +27,10 @@ import {
   setWeeklyAction,
   startConversation,
   updateApplication,
+  fetchConcerns,
+  saveConcerns,
+  fetchVoiceAvailability,
+  proposeConcernsFromVoice,
 } from "./studentService";
 import {
   fetchHiringTrends,
@@ -67,6 +71,10 @@ describe("studentService through the HTTP client", () => {
     ["addWeeklyAction", addWeeklyAction, [{ title: "Call", due: "Fri" }], "POST", "/me/weekly-actions", { title: "Call", due: "Fri" }],
     ["removeWeeklyAction", removeWeeklyAction, ["c-7"], "DELETE", "/me/weekly-actions/c-7", undefined],
     ["fetchOnboarding", fetchOnboarding, [], "GET", "/me/onboarding", undefined],
+    ["fetchConcerns", fetchConcerns, [], "GET", "/me/concerns", undefined],
+    ["saveConcerns", saveConcerns, [[{ title: "Rent", detail: "High." }]], "PUT", "/me/concerns",
+      { concerns: [{ title: "Rent", detail: "High." }] }],
+    ["fetchVoiceAvailability", fetchVoiceAvailability, [], "GET", "/me/voice", undefined],
     ["saveOnboarding", saveOnboarding, [{ major: "Finance" }], "PUT", "/me/onboarding", { major: "Finance" }],
     ["fetchSchedule", fetchSchedule, [], "GET", "/me/schedule", undefined],
     ["addToSchedule", addToSchedule, [{ code: "FINE 4170" }], "POST", "/me/schedule", { code: "FINE 4170" }],
@@ -239,5 +247,27 @@ describe("advisorService insight endpoints through the HTTP client", () => {
 
     // Act and Assert
     await expect(uploadResumePdf(pdf)).rejects.toThrow("That file does not look like a resume.");
+  });
+
+  test("a recording is posted as a WAV file named concerns.wav, and a refusal gets the message for its status", async () => {
+    // Arrange
+    const wav = new Blob(["RIFF"], { type: "audio/wav" });
+    const fetchMock = respond(200, { transcript: "t", concerns: [] });
+    vi.stubGlobal("fetch", fetchMock);
+
+    // Act
+    await proposeConcernsFromVoice(wav);
+
+    // Assert
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(new URL(url).pathname).toBe("/me/voice/concerns");
+    expect(init.method).toBe("POST");
+    expect(init.body.get("file").name).toBe("concerns.wav");
+    vi.stubGlobal("fetch", respond(415));
+    await expect(proposeConcernsFromVoice(wav)).rejects.toThrow(
+      "This server cannot take that kind of recording. Please type your concerns instead.",
+    );
+    vi.stubGlobal("fetch", respond(422, { message: "From the server." }));
+    await expect(proposeConcernsFromVoice(wav)).rejects.toThrow("From the server.");
   });
 });

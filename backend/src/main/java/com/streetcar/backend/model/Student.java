@@ -46,6 +46,13 @@ public record Student(
             real, conversations, weeklyActions);
     }
 
+    /** The same student with their own saved concerns in place of the fixture's. */
+    public Student withConcerns(List<Concern> own) {
+        return new Student(id, name, initials, major, year, gpa, targetRole, matchPercent, matchBasis,
+            matchSource, onboarded, adjacentPaths, own, firms, strategies, transcript, transcriptTerms,
+            courses, conversations, weeklyActions);
+    }
+
     /** Takes the name and initials together, as the {@link Identity} they are shown under. */
     public Student(
             String id,

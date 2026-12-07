@@ -180,6 +180,38 @@ describe("AdvisorStudentsPage", () => {
     expect(screen.getByText("No applications tracked yet.")).toBeInTheDocument();
   });
 
+  test("a student's record shows the concerns they saved, read-only", async () => {
+    // Arrange
+    fetchStudents.mockResolvedValue(STUDENTS);
+    fetchStudentAccount.mockResolvedValue({
+      ...CHRIS,
+      concerns: [{ title: "Rent in New York", detail: "No family help with the move.", tone: "rose" }],
+    });
+    renderPage();
+
+    // Act
+    fireEvent.click(await screen.findByRole("button", { name: /Chris Boudreaux/ }));
+
+    // Assert
+    expect(await screen.findByText("On their mind")).toBeInTheDocument();
+    expect(screen.getByText("Rent in New York.")).toBeInTheDocument();
+    expect(screen.getByText("1 shared")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Edit/ })).not.toBeInTheDocument();
+  });
+
+  test("a student who has shared no concerns says so", async () => {
+    // Arrange
+    fetchStudents.mockResolvedValue(STUDENTS);
+    fetchStudentAccount.mockResolvedValue({ ...CHRIS, concerns: [] });
+    renderPage();
+
+    // Act
+    fireEvent.click(await screen.findByRole("button", { name: /Chris Boudreaux/ }));
+
+    // Assert
+    expect(await screen.findByText("Nothing shared yet.")).toBeInTheDocument();
+  });
+
   test("a ?student= link opens that student's record on arrival", async () => {
     // Arrange
     fetchStudents.mockResolvedValue(STUDENTS);

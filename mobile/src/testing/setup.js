@@ -66,3 +66,25 @@ jest.mock("../lib/chatStream", () => ({
   ...jest.requireActual("../lib/chatStream"),
   openStream: () => () => {},
 }));
+
+// The microphone is native code (SCRUM-201). This stands in for expo-audio: a recorder that
+// "records" to a file, and a permission a test can refuse by overriding requestRecordingPermissionsAsync.
+jest.mock("expo-audio", () => {
+  const recorder = {
+    uri: "file:///cache/Audio/concerns.m4a",
+    prepareToRecordAsync: async () => {},
+    record: () => {},
+    stop: async () => {},
+  };
+  return {
+    __esModule: true,
+    AudioQuality: { MAX: 127 },
+    IOSOutputFormat: { LINEARPCM: "lpcm" },
+    RecordingPresets: {
+      HIGH_QUALITY: { extension: ".m4a", sampleRate: 44100, numberOfChannels: 2, bitRate: 128000, android: {}, ios: {}, web: {} },
+    },
+    useAudioRecorder: () => recorder,
+    setAudioModeAsync: async () => {},
+    requestRecordingPermissionsAsync: async () => ({ granted: true, status: "granted", canAskAgain: true }),
+  };
+});

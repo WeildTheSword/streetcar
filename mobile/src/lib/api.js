@@ -114,6 +114,14 @@ function readPdf(path, file, fallbackName) {
   return request(path, { method: "POST", form, timeoutMs: AUDIT_TIMEOUT_MS });
 }
 
+/** Posts a recording to be turned into proposed concerns. Nothing is saved by it, and the server keeps no audio. */
+function sendRecording(uri, name) {
+  const form = new FormData();
+  /* an expo-file-system File, for the same reason as readPdf */
+  form.append("file", new File(uri), name);
+  return request("/me/voice/concerns", { method: "POST", form, timeoutMs: AUDIT_TIMEOUT_MS });
+}
+
 export const api = {
   signIn: (email, password) =>
     request("/auth/login", { method: "POST", body: { email: email.trim(), password } }),
@@ -165,6 +173,12 @@ export const api = {
   studentResume: (studentId) => request(`/resumes/${studentId}`),
   removeStructuredResume: () => request("/me/resume/structured", { method: "DELETE" }),
   /* the hearted schedule: one entry added or removed at a time, so two tabs never overwrite each other */
+  /* what is on the student's mind: their own saved concerns, and the voice summary that proposes them */
+  concerns: () => request("/me/concerns"),
+  saveConcerns: (concerns) => request("/me/concerns", { method: "PUT", body: { concerns } }),
+  voice: () => request("/me/voice"),
+  summarizeRecording: (uri, name) => sendRecording(uri, name),
+
   schedule: () => request("/me/schedule"),
   saveToSchedule: (entry) => request("/me/schedule", { method: "POST", body: entry }),
   removeFromSchedule: (entryKey) => request(`/me/schedule/${encodeURIComponent(entryKey)}`, { method: "DELETE" }),
