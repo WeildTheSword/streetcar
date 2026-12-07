@@ -2,6 +2,7 @@ package com.streetcar.backend.config;
 
 import com.streetcar.backend.service.ChatBackfill;
 import com.streetcar.backend.service.DirectorySeeder;
+import com.streetcar.backend.service.InProgressScheduleBackfill;
 import com.streetcar.backend.service.SupabaseAccountLinker;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,6 +19,7 @@ class DemoAccountSeederTest {
     private DirectorySeeder directory;
     private SupabaseAccountLinker linker;
     private ChatBackfill chat;
+    private InProgressScheduleBackfill inProgress;
     private DemoAccountSeeder seeder;
 
     @BeforeEach
@@ -25,7 +27,8 @@ class DemoAccountSeederTest {
         directory = mock(DirectorySeeder.class);
         linker = mock(SupabaseAccountLinker.class);
         chat = mock(ChatBackfill.class);
-        seeder = new DemoAccountSeeder(directory, linker, chat);
+        inProgress = mock(InProgressScheduleBackfill.class);
+        seeder = new DemoAccountSeeder(directory, linker, chat, inProgress);
     }
 
     @Test
@@ -34,16 +37,26 @@ class DemoAccountSeederTest {
         seeder.run(null);
 
         // Assert
-        InOrder order = inOrder(directory, linker, chat);
+        InOrder order = inOrder(directory, linker, chat, inProgress);
         order.verify(directory).ensureDirectory();
         order.verify(linker).linkAll();
         order.verify(chat).run();
+        order.verify(inProgress).run();
     }
 
     @Test
     void conversationsThatCannotBeCopiedIntoChatDoNotStopTheStart() {
         // Arrange
         doThrow(new DataIntegrityViolationException("no chat tables")).when(chat).run();
+
+        // Act + Assert
+        assertDoesNotThrow(() -> seeder.run(null));
+    }
+
+    @Test
+    void schedulesThatCannotBeSyncedDoNotStopTheStart() {
+        // Arrange
+        doThrow(new DataIntegrityViolationException("no synced table")).when(inProgress).run();
 
         // Act + Assert
         assertDoesNotThrow(() -> seeder.run(null));

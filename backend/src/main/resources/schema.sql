@@ -283,6 +283,13 @@ CREATE TABLE IF NOT EXISTS completed_courses (
 );
 CREATE INDEX IF NOT EXISTS completed_courses_user_id_idx ON completed_courses (user_id);
 
+-- The students whose in-progress courses have been put on their schedule once (SCRUM-203).
+-- InProgressScheduleBackfill skips them, so a course they take off is not put back.
+CREATE TABLE IF NOT EXISTS in_progress_synced (
+    user_id BIGINT PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+    synced_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 -- When the student finished the fingerprint onboarding (SCRUM-190). Null until they
 -- do. It is per account: before this it was one in-memory flag shared by every student.
 -- A student who already saved their onboarding answers and confirmed courses before
