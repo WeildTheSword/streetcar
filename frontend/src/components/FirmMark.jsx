@@ -1,17 +1,18 @@
-import goldmanSachs from "@/assets/firms/goldman-sachs.png";
-import morganStanley from "@/assets/firms/morgan-stanley.png";
-import stifel from "@/assets/firms/stifel.png";
+import { FIRM_LOGOS } from "@/lib/firmLogos";
 import { cn } from "@/lib/utils";
 
-/* The firms' own wordmarks, the same files as mobile/assets/firms (from
-   Wikimedia Commons, public domain there), each with its width over height
-   and a height that evens out how big the three look. A firm missing here
-   keeps its initials. */
-const FIRM_LOGOS = {
-  "Goldman Sachs": { src: goldmanSachs, ratio: 490 / 211, height: 18 },
-  "Morgan Stanley": { src: morganStanley, ratio: 500 / 72, height: 10 },
-  Stifel: { src: stifel, ratio: 492 / 149, height: 13 },
-};
+/** A firm's bare wordmark at `scale` times its list size, or null for a firm with none (the phone's goal card draws these). */
+export function FirmLogo({ name, scale = 1 }) {
+  const logo = FIRM_LOGOS[name];
+  if (!logo) return null;
+  return (
+    <img
+      src={logo.src}
+      alt={`${name} logo`}
+      style={{ height: logo.height * scale, width: logo.height * scale * logo.ratio }}
+    />
+  );
+}
 
 /**
  * A firm's mark: its wordmark on a white plate when there is one, otherwise

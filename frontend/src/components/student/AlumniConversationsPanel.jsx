@@ -1,79 +1,48 @@
 import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Panel } from "@/components/student/Panel";
 import { cn } from "@/lib/utils";
 
 const CONVO_CHIP = {
-  reply: "text-mint",
-  draft: "text-violet",
-  warm: "text-rose",
+  reply: "text-[#047857]",
+  draft: "text-[#6d28d9]",
+  warm: "text-[#be123c]",
   sent: "text-muted-ink",
 };
 
-/** The student's open alumni threads, most recent first. */
+/** The student's open alumni threads, most recent first, as the phone's card lists them. */
 export function AlumniConversationsPanel({ conversations }) {
   return (
-    <Panel
-      title="Alumni conversations"
-      sub="4 active · sorted by most recent"
-      action={
-        <Button asChild variant="outline" className="h-8 text-[13px]">
-          <Link to="/student/alumni">Inbox →</Link>
-        </Button>
-      }
-    >
-      <div className="flex flex-col">
+    <section className="phone-card p-5">
+      <div className="mb-2 flex items-baseline justify-between gap-4">
+        <h2 className="eyebrow">Alumni conversations</h2>
+        <Link to="/student/alumni" className="text-[13px] font-semibold text-burgundy hover:underline">
+          Inbox
+        </Link>
+      </div>
+      <ul className="flex flex-col divide-y divide-hairline">
         {conversations.map((convo) => (
-          <div
-            key={convo.name}
-            className="grid grid-cols-[36px_1fr_auto] gap-3 border-b border-hairline py-3 last:border-0"
-          >
-            <span className="flex size-9 items-center justify-center rounded-full bg-[#d7d2c8] text-[11px] font-semibold text-[#3d3a35]">
-              {convo.initials}
-            </span>
-            <div className="min-w-0">
-              <div className="flex items-baseline gap-2">
-                <span className="text-[14px] font-semibold text-ink">{convo.name}</span>
-                <span className="truncate text-[12px] text-muted-ink-2">
-                  {convo.role}
-                </span>
-              </div>
-              <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-muted-ink">
-                {convo.prefix && (
-                  <span className="font-medium text-ink-2">{convo.prefix} </span>
-                )}
-                {convo.snippet}
-              </p>
-              <div className="mt-1.5 flex items-center gap-2 text-[12px]">
-                <span
-                  className={cn(
-                    "font-semibold",
-                    CONVO_CHIP[convo.status] ?? "text-muted-ink",
-                  )}
-                >
-                  {convo.statusLabel}
-                </span>
-                <span className="text-muted-ink-2">·</span>
-                <span className="text-muted-ink-2">{convo.meta}</span>
-              </div>
-            </div>
-            <div className="flex flex-col items-end gap-1.5">
-              <span className="text-[12px] whitespace-nowrap text-muted-ink-2">
-                {convo.time}
+          <li key={convo.name} className="py-3 first:pt-1 last:pb-0">
+            <div className="flex items-center gap-2.5">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#d7d2c8] text-[12px] font-semibold text-[#3d3a35]">
+                {convo.initials}
               </span>
-              {convo.unread && <span className="size-[7px] rounded-full bg-burgundy" />}
+              <div className="min-w-0 flex-1">
+                <div className="text-[14px] font-semibold text-ink">{convo.name}</div>
+                <div className="truncate text-[11.5px] text-muted-ink-2">{convo.role}</div>
+              </div>
+              <span className="text-[11.5px] whitespace-nowrap text-muted-ink-2">{convo.time}</span>
+              {convo.unread && <span role="img" aria-label="Unread" className="size-[7px] rounded-full bg-burgundy" />}
             </div>
-          </div>
+            <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-muted-ink">
+              {convo.prefix ? `${convo.prefix} ` : ""}
+              {convo.snippet}
+            </p>
+            <div className="mt-1 text-[11.5px] text-muted-ink-2">
+              <span className={cn("font-semibold", CONVO_CHIP[convo.status] ?? "text-muted-ink")}>{convo.statusLabel}</span>
+              {convo.meta ? ` · ${convo.meta}` : ""}
+            </div>
+          </li>
         ))}
-      </div>
-      <div className="mt-3.5 flex gap-2 border-t border-hairline pt-3.5">
-        <Button asChild className="flex-1 hover:bg-ink-2">
-          <Link to="/student/alumni">Open Sarah&apos;s reply</Link>
-        </Button>
-        <Button asChild variant="outline" className="flex-1">
-          <Link to="/student/alumni">Send Rachel&apos;s draft</Link>
-        </Button>
-      </div>
-    </Panel>
+      </ul>
+    </section>
   );
 }
