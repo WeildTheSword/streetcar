@@ -154,6 +154,18 @@ describe("StudentDashboard", () => {
     expect(screen.getByRole("combobox", { name: "Target company" })).toHaveValue("Morgan Stanley");
   });
 
+  test("a role set by onboarding, with no company yet, shows beside the likeliest firm (SCRUM-173)", async () => {
+    // Arrange
+    fetchGoal.mockResolvedValue({ targetRole: "Software Engineer", targetCompany: null });
+
+    // Act
+    await renderDashboard();
+
+    // Assert
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Target role" })).toHaveValue("Software Engineer"));
+    expect(screen.getByRole("combobox", { name: "Target company" })).toHaveValue("Goldman Sachs");
+  });
+
   test("hearting a recommended course saves it and lists it under Your schedule", async () => {
     // Arrange
     addToSchedule.mockImplementation((entry) => Promise.resolve(entry));

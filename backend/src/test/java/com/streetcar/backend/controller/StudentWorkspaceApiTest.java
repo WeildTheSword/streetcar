@@ -515,6 +515,40 @@ class StudentWorkspaceApiTest {
     }
 
     @Test
+    void onboardingsCareerGoalIsTheGoalOnMyPathBothWays() throws Exception {
+        // Act and Assert: onboarding's answer becomes the goal's role, with no company yet
+        mvc.perform(put("/me/onboarding").header(HttpHeaders.AUTHORIZATION, chris)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"major\":\"Finance\",\"expectedGraduation\":\"May 2027\","
+                                + "\"careerGoal\":\"Software Engineering\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/me/goal").header(HttpHeaders.AUTHORIZATION, chris))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.targetRole").value("Software Engineer"))
+                .andExpect(jsonPath("$.targetCompany").value(nullValue()));
+
+        // Act and Assert: a change on My Path is what onboarding shows next
+        mvc.perform(put("/me/goal").header(HttpHeaders.AUTHORIZATION, chris)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"targetRole\":\"Private Equity Analyst\",\"targetCompany\":\"Evercore\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/me/onboarding").header(HttpHeaders.AUTHORIZATION, chris))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.careerGoal").value("Private Equity"));
+
+        // Act and Assert: answering onboarding again changes the role and keeps the company
+        mvc.perform(put("/me/onboarding").header(HttpHeaders.AUTHORIZATION, chris)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"major\":\"Finance\",\"expectedGraduation\":\"May 2027\","
+                                + "\"careerGoal\":\"Investment Banking\"}"))
+                .andExpect(status().isOk());
+        assertEquals(1, studentGoals.count());
+        mvc.perform(get("/me/goal").header(HttpHeaders.AUTHORIZATION, chris))
+                .andExpect(jsonPath("$.targetRole").value("Investment Banker"))
+                .andExpect(jsonPath("$.targetCompany").value("Evercore"));
+    }
+
+    @Test
     void onboardingAnswersNeedAMajorAndAreStudentOnly() throws Exception {
         // Act and Assert
         mvc.perform(put("/me/onboarding").header(HttpHeaders.AUTHORIZATION, chris)

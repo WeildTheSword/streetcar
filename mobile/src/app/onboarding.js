@@ -10,6 +10,7 @@ import { STAGES } from "../components/onboarding/data";
 import { TranscriptPhase } from "../components/onboarding/TranscriptPhase";
 import { useTranscriptReveal } from "../components/onboarding/useTranscriptReveal";
 import { ApiError, api } from "../lib/api";
+import { refreshGoal, useGoal } from "../lib/useGoal";
 import { useSession } from "../lib/session";
 import { colors } from "../theme";
 
@@ -20,7 +21,9 @@ import { colors } from "../theme";
  *  Continuing makes the fingerprint (POST /students/{id}/fingerprint) and
  *  opens the student's side. Also where "Retake fingerprint" leads.
  *  The profile form's answers are saved to the account as the student moves
- *  on (SCRUM-159), and fill the form in again when they come back. */
+ *  on (SCRUM-159), and fill the form in again when they come back. Its career
+ *  goal is the goal on My Path (SCRUM-173): once saved, the goal is read again,
+ *  and the scan names its role. */
 export default function Onboarding() {
   const { session, updateSession } = useSession();
   const router = useRouter();
@@ -35,6 +38,8 @@ export default function Onboarding() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const profileId = session?.profileId;
+  /* the goal on My Path, which the career goal sets; the fixture's role until there is one */
+  const [goal] = useGoal(profileId, { role: student?.targetRole ?? "Investment Banker", company: "" });
 
   useEffect(() => {
     if (!profileId) return undefined;
@@ -95,7 +100,7 @@ export default function Onboarding() {
         <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
           <ScanPhase
             firstName={firstName}
-            targetRole={student?.targetRole ?? "Investment Banker"}
+            targetRole={goal.role}
             matchPercent={student?.matchPercent}
             stage={stage}
             complete={scanComplete}
@@ -115,7 +120,7 @@ export default function Onboarding() {
           <ProfilePhase
             saved={answers}
             onSubmit={(given) => {
-              saveAnswers(given);
+              saveAnswers(given).then((saved) => saved && refreshGoal(profileId));
               setAnswers(given);
               setPhase("record");
             }}
@@ -151,15 +156,17 @@ const EMPTY = [];
 
 /** Saves the profile form's answers to the account (PUT /me/onboarding) without holding up the
  *  transcript step. One that does not get through is tried once more, unless the server refused
- *  it; after that it is let go quietly, and the form asks again next time. */
+ *  it; after that it is let go quietly, and the form asks again next time. Resolves to whether
+ *  the answers were saved. */
 function saveAnswers(answers) {
-  api
+  return api
     .saveOnboarding(answers)
+    .then(() => true)
     .catch((error) => {
-      if (error instanceof ApiError && error.status >= 400 && error.status < 500) return undefined;
-      return api.saveOnboarding(answers);
+      if (error instanceof ApiError && error.status >= 400 && error.status < 500) return false;
+      return api.saveOnboarding(answers).then(() => true);
     })
-    .catch(() => {});
+    .catch(() => false);
 }
 
 const styles = StyleSheet.create({

@@ -19,9 +19,11 @@ import java.util.NoSuchElementException;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -122,5 +124,50 @@ class GoalServiceTest {
 
         // Act and Assert
         assertThrows(NoSuchElementException.class, () -> service.save(5, new GoalEntry("Analyst", "Evercore")));
+    }
+
+    @Test
+    void chooseRoleKeepsTheCompanyTheStudentChose() {
+        // Arrange
+        when(goals.findById(5L)).thenReturn(Optional.of(new StudentGoal(morgan, "Investment Banker", "Evercore", NOW)));
+
+        // Act
+        GoalEntry goal = service.chooseRole(5, " Software Engineer ");
+
+        // Assert
+        assertEquals(new GoalEntry("Software Engineer", "Evercore"), goal);
+        verify(goals).replace(5L, "Software Engineer", "Evercore", NOW);
+        verify(goals, never()).save(any());
+    }
+
+    @Test
+    void chooseRoleWithoutAGoalSavesTheRoleWithNoCompany() {
+        // Arrange
+        when(goals.findById(5L)).thenReturn(Optional.empty());
+        when(users.findById(5L)).thenReturn(Optional.of(morgan));
+        ArgumentCaptor<StudentGoal> stored = ArgumentCaptor.forClass(StudentGoal.class);
+
+        // Act
+        GoalEntry goal = service.chooseRole(5, "Product Manager");
+
+        // Assert
+        assertEquals(new GoalEntry("Product Manager", null), goal);
+        verify(goals).save(stored.capture());
+        assertEquals("Product Manager", stored.getValue().getTargetRole());
+        assertNull(stored.getValue().getTargetCompany());
+        assertEquals(NOW, stored.getValue().getUpdatedAt());
+    }
+
+    @Test
+    void chooseRoleRefusesABlankRoleAndAMissingAccount() {
+        // Arrange
+        when(goals.findById(5L)).thenReturn(Optional.empty());
+        when(users.findById(5L)).thenReturn(Optional.empty());
+
+        // Act and Assert
+        assertThrows(IllegalArgumentException.class, () -> service.chooseRole(5, " "));
+        assertThrows(NoSuchElementException.class, () -> service.chooseRole(5, "Analyst"));
+        verify(goals, never()).save(any());
+        verify(goals, never()).replace(anyLong(), any(), any(), any());
     }
 }

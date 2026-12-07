@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { OnboardingPage } from "./OnboardingPage";
 import { fetchStudent } from "@/services/api";
-import { fetchOnboarding, saveOnboarding } from "@/services/studentService";
+import { fetchGoal, fetchOnboarding, saveOnboarding } from "@/services/studentService";
 
 const navigate = vi.fn();
 const finishOnboarding = vi.fn();
@@ -127,6 +127,26 @@ describe("OnboardingPage", () => {
     expect(screen.getByText("Fingerprint complete")).toBeInTheDocument();
     expect(screen.getByText("Investment Banker")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Continue to my path" })).toBeInTheDocument();
+  });
+
+  test("the path revealed is the goal's role, which the career goal set (SCRUM-173)", async () => {
+    // Arrange
+    fetchGoal.mockResolvedValue({ targetRole: "Software Engineer", targetCompany: null });
+    await renderSettled();
+    fireEvent.change(screen.getByDisplayValue("Investment Banking"), {
+      target: { value: "Software Engineering" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Pull my transcript" }));
+    await tick(ROW_MS, STUDENT.transcript.length);
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Build my fingerprint" }));
+    await tick(STAGE_MS, 4);
+
+    // Assert
+    expect(fetchGoal).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Software Engineer")).toBeInTheDocument();
+    expect(screen.queryByText("Investment Banker")).not.toBeInTheDocument();
   });
 
   test("the scan is still running one stage short of the end", async () => {
