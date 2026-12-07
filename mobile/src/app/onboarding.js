@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
 import { Redirect, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ProfilePhase } from "../components/onboarding/ProfilePhase";
@@ -67,11 +67,12 @@ export default function Onboarding() {
 
   if (phase === "scan") {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.ink }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.canvas }}>
         <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
           <ScanPhase
             firstName={firstName}
             targetRole={student?.targetRole ?? "Investment Banker"}
+            matchPercent={student?.matchPercent}
             stage={stage}
             complete={scanComplete}
             busy={busy}
@@ -79,7 +80,7 @@ export default function Onboarding() {
             onContinue={finish}
           />
         </ScrollView>
-      </View>
+      </SafeAreaView>
     );
   }
 
