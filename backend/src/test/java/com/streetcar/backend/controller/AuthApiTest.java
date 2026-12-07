@@ -18,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -35,6 +36,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -54,6 +57,9 @@ class AuthApiTest {
     private MockMvc mvc;
 
     @Autowired
+    private JdbcTemplate jdbc;
+
+    @Autowired
     private UserRepository users;
 
     @Autowired
@@ -69,6 +75,7 @@ class AuthApiTest {
     // so start from no accounts and put the demo ones back.
     @BeforeEach
     void keepOnlyTheDemoAccounts() {
+        jdbc.update("DELETE FROM advisor_emails WHERE email <> 'bill.hudlow@tulane.edu'");
         submissions.deleteAll();
         users.deleteAll();
         auth.ensureDemoAccounts();
@@ -93,9 +100,25 @@ class AuthApiTest {
     }
 
     @Test
+    void advisorSignUpWithAnUnlistedEmailIsRefusedAndMakesNoAccount() throws Exception {
+        // Arrange
+        supabaseKnows("dana@tulane.edu", "s3cret");
+
+        // Act
+        postJson("/auth/signup", "{\"name\":\"Dana Roy\",\"email\":\"dana@tulane.edu\",\"password\":\"s3cret\",\"role\":\"ADVISOR\"}")
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.startsWith("Advisor accounts are only for emails")));
+
+        // Assert
+        assertTrue(users.findByEmail("dana@tulane.edu").isEmpty());
+        verify(supabase, never()).signUp(any(), any(), any());
+    }
+
+    @Test
     void signUpThenLoginReturnsATokenEveryEndpointAccepts() throws Exception {
         // Arrange
         UUID id = supabaseKnows("cher@tulane.edu", "s3cret");
+        jdbc.update("INSERT INTO advisor_emails (email) VALUES ('cher@tulane.edu')");
         postJson("/auth/signup", "{\"name\":\"Cher Vail\",\"email\":\"cher@tulane.edu\",\"password\":\"s3cret\",\"role\":\"ADVISOR\"}")
                 .andExpect(status().isOk());
 

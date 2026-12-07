@@ -7,6 +7,7 @@ import com.streetcar.backend.model.SessionInfo;
 import com.streetcar.backend.model.SignupRequest;
 import com.streetcar.backend.model.SupabaseSession;
 import com.streetcar.backend.model.User;
+import com.streetcar.backend.repository.AdvisorAllowlist;
 import com.streetcar.backend.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -43,6 +44,7 @@ class AuthServiceTest {
     // A real encoder, at the lowest cost so the tests stay fast: hashing is the behaviour under test.
     private final PasswordEncoder passwords = new BCryptPasswordEncoder(4);
     private DemoSessionState session;
+    private AdvisorAllowlist advisors;
     private AuthService service;
 
     @BeforeEach
@@ -52,7 +54,8 @@ class AuthServiceTest {
         accounts = mock(SupabaseUserService.class);
         when(users.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
         session = new DemoSessionState();
-        service = new AuthService(users, supabase, accounts, passwords, new DemoFixtures(), session);
+        advisors = mock(AdvisorAllowlist.class);
+        service = new AuthService(users, supabase, accounts, passwords, new DemoFixtures(), session, advisors);
     }
 
     private static SupabaseSession supabaseSession(String token, String email) {
@@ -104,6 +107,7 @@ class AuthServiceTest {
     void signUpCreatesAdvisorAccountWithSingleNameInitial() {
         // Arrange
         supabaseSignsUp();
+        when(advisors.allows("cher@tulane.edu")).thenReturn(true);
         SignupRequest request = new SignupRequest("Cher", "cher@tulane.edu", "secret", "ADVISOR");
 
         // Act
@@ -115,6 +119,34 @@ class AuthServiceTest {
         assertEquals(DemoFixtures.BILL_ID, created.get().profileId());
         assertEquals("C", created.get().initials());
         assertTrue(created.get().onboarded());
+    }
+
+    @Test
+    void signUpRefusesTheAdvisorRoleForAnEmailNotOnTheListWithoutAskingSupabase() {
+        // Arrange
+        when(advisors.allows("dana@tulane.edu")).thenReturn(false);
+        SignupRequest request = new SignupRequest("Dana Roy", "Dana@Tulane.edu ", "secret", "ADVISOR");
+
+        // Act
+        AdvisorNotAllowedException refused = assertThrows(AdvisorNotAllowedException.class, () -> service.signUp(request));
+
+        // Assert
+        assertTrue(refused.getMessage().startsWith("Advisor accounts are only for emails"));
+        verifyNoInteractions(supabase);
+        verify(users, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void signUpAsAStudentNeverConsultsTheAdvisorList() {
+        // Arrange
+        supabaseSignsUp();
+
+        // Act
+        Optional<AuthResponse> created = service.signUp(new SignupRequest("Alex Rivera", "alex@tulane.edu", "secret", "STUDENT"));
+
+        // Assert
+        assertTrue(created.isPresent());
+        verifyNoInteractions(advisors);
     }
 
     @Test
@@ -176,6 +208,7 @@ class AuthServiceTest {
     void signUpWithAnEmailToConfirmSavesTheRowButStartsNoSession() {
         // Arrange
         when(supabase.signUp(anyString(), anyString(), anyString())).thenReturn(supabaseSession(null, "cher@tulane.edu"));
+        when(advisors.allows("cher@tulane.edu")).thenReturn(true);
         ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
 
         // Act + Assert

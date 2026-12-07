@@ -9,6 +9,7 @@ import com.streetcar.backend.model.SessionInfo;
 import com.streetcar.backend.model.SignupRequest;
 import com.streetcar.backend.model.SupabaseSession;
 import com.streetcar.backend.model.User;
+import com.streetcar.backend.repository.AdvisorAllowlist;
 import com.streetcar.backend.repository.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -31,6 +32,7 @@ public class AuthService {
     private static final int MAX_NAME = 120;
     private static final int MAX_EMAIL = 255;
 
+    private final AdvisorAllowlist advisors;
     private final UserRepository users;
     private final SupabaseAuthClient supabase;
     private final SupabaseUserService accounts;
@@ -39,8 +41,10 @@ public class AuthService {
     private final DemoSessionState session;
 
     public AuthService(UserRepository users, SupabaseAuthClient supabase, SupabaseUserService accounts,
-                       PasswordEncoder passwords, DemoFixtures fixtures, DemoSessionState session) {
+                       PasswordEncoder passwords, DemoFixtures fixtures, DemoSessionState session,
+                       AdvisorAllowlist advisors) {
         this.users = users;
+        this.advisors = advisors;
         this.supabase = supabase;
         this.accounts = accounts;
         this.passwords = passwords;
@@ -67,6 +71,10 @@ public class AuthService {
             return Optional.empty();
         }
         AccountRole role = AccountRole.fromRequest(request.role());
+        // Checked before Supabase creates a user: only listed emails become advisors.
+        if (role == AccountRole.ADVISOR && !advisors.allows(email)) {
+            throw new AdvisorNotAllowedException();
+        }
         SupabaseSession created;
         User user;
         try {

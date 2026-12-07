@@ -152,3 +152,14 @@ ALTER TABLE catalog_sections ADD COLUMN IF NOT EXISTS rmp_difficulty NUMERIC(3,1
 ALTER TABLE catalog_sections ADD COLUMN IF NOT EXISTS rmp_would_take_again INT;
 ALTER TABLE catalog_sections ADD COLUMN IF NOT EXISTS rmp_id BIGINT;
 CREATE INDEX IF NOT EXISTS catalog_sections_course_id_idx ON catalog_sections (course_id);
+
+-- The emails allowed to make an advisor account. Sign-up refuses the ADVISOR
+-- role for any other address; add a career-center email here (lower case) to
+-- let that person sign up as an advisor.
+CREATE TABLE IF NOT EXISTS advisor_emails (
+    email VARCHAR(320) PRIMARY KEY,
+    added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+INSERT INTO advisor_emails (email)
+SELECT 'bill.hudlow@tulane.edu'
+WHERE NOT EXISTS (SELECT 1 FROM advisor_emails WHERE email = 'bill.hudlow@tulane.edu');
