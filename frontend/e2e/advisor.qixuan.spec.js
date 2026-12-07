@@ -56,13 +56,15 @@ async function apiCompleteOnboarding(request, session) {
 }
 
 /**
- * Opens sign-in, picks a role on the chooser, switches its door from sign-up to
- * sign-in, and submits the account's credentials.
+ * Opens sign-in, picks a role on the chooser, switches its door to sign-in if it
+ * opens on sign-up, and submits the account's credentials.
  */
 async function signInThroughUi(page, roleLabel, account) {
   await page.goto("/sign-in");
   await page.getByRole("button", { name: new RegExp(`^${roleLabel}`) }).click();
-  await page.getByRole("button", { name: "Already have an account? Sign in" }).click();
+  // Doors that allow sign-up open on it; the advisor and alumni doors open on sign-in.
+  const toSignIn = page.getByRole("button", { name: "Already have an account? Sign in" });
+  if (await toSignIn.isVisible()) await toSignIn.click();
   await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
 
   await page.getByLabel("Email").fill(account.email);
@@ -84,7 +86,7 @@ test.describe("advisor flows", () => {
     // Arrange
     await page.goto("/sign-in");
     await page.getByRole("button", { name: /^Advisor/ }).click();
-    await page.getByRole("button", { name: "Already have an account? Sign in" }).click();
+    // The advisor door opens on sign-in: advisor accounts are reserved emails, not a sign-up choice.
     await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
 
     // Act

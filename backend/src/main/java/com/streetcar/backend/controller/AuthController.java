@@ -7,7 +7,6 @@ import com.streetcar.backend.model.SessionInfo;
 import com.streetcar.backend.model.SignupRequest;
 import com.streetcar.backend.service.AuthService;
 import com.streetcar.backend.service.DemoResetService;
-import com.streetcar.backend.service.AdvisorNotAllowedException;
 import com.streetcar.backend.service.EmailNotConfirmedException;
 import com.streetcar.backend.service.SupabaseUnavailableException;
 import org.springframework.http.HttpStatus;
@@ -68,12 +67,6 @@ public class AuthController {
     /** Signing in before confirming the email. Signing up answers 202 instead: that worked. */
     @ExceptionHandler(EmailNotConfirmedException.class)
     public ResponseEntity<Map<String, String>> notConfirmed(EmailNotConfirmedException error) {
-        return message(HttpStatus.FORBIDDEN, error);
-    }
-
-    /** An advisor sign-up with an email that is not on the advisor list. */
-    @ExceptionHandler(AdvisorNotAllowedException.class)
-    public ResponseEntity<Map<String, String>> notAnAdvisor(AdvisorNotAllowedException error) {
         return message(HttpStatus.FORBIDDEN, error);
     }
 

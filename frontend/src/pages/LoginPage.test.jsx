@@ -57,19 +57,30 @@ describe("LoginPage", () => {
     expect(screen.getByRole("button", { name: "Not a student?" })).toBeInTheDocument();
   });
 
-  test("switching between sign-up and sign-in changes the heading and the button", () => {
+  test("the advisor door opens on sign-in, with no way to make an advisor account", () => {
     // Arrange
     renderAs("Advisor");
+
+    // Act: nothing to act on; this checks what rendered
+    // Assert
+    expect(screen.getByRole("heading", { name: "Welcome back" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Need an account? Create one" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Create account" })).toBeNull();
+  });
+
+  test("switching between sign-up and sign-in changes the heading and the button", () => {
+    // Arrange
+    renderAs("Student");
 
     // Act
     fireEvent.click(screen.getByRole("button", { name: "Already have an account? Sign in" }));
 
     // Assert
-    expect(screen.getByText("Advisor sign in")).toBeInTheDocument();
+    expect(screen.getByText("Student sign in")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Welcome back" })).toBeInTheDocument();
     expect(screen.getByText("Use your Tulane credentials to continue.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Not an advisor?" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Not a student?" })).toBeInTheDocument();
 
     // Act
     fireEvent.click(screen.getByRole("button", { name: "Need an account? Create one" }));
@@ -83,7 +94,6 @@ describe("LoginPage", () => {
     // Arrange
     auth.login.mockResolvedValue({ role: "STUDENT", onboarded: true });
     renderAs("Advisor");
-    fireEvent.click(screen.getByRole("button", { name: "Already have an account? Sign in" }));
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "morgan@tulane.edu" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "streetcar" } });
 
@@ -288,7 +298,6 @@ describe("LoginPage", () => {
     // Arrange
     auth.login.mockResolvedValue({ role: "ADVISOR", onboarded: true });
     renderAs("Advisor");
-    fireEvent.click(screen.getByRole("button", { name: "Already have an account? Sign in" }));
     fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: "bill.hudlow@tulane.edu" },
     });

@@ -42,7 +42,7 @@ export function useSignInActions() {
        false when the person closes the provider's page: nothing to say */
     withProvider: (provider) => attempt(() => signInWithProvider(provider), provider),
     /* email sign-up with a role: a session signs in, a 202 gives a notice */
-    withSignUp: ({ name, email, password, confirm, role }) => {
+    withSignUp: ({ name, email, password, confirm }) => {
       if (!name.trim() || !email.trim() || !password) {
         setError("Enter your name, email and a password.");
         return undefined;
@@ -52,7 +52,7 @@ export function useSignInActions() {
         return undefined;
       }
       return attempt(async () => {
-        const message = await signUp({ name, email, password, role });
+        const message = await signUp({ name, email, password });
         if (message) setNotice(message);
       });
     },

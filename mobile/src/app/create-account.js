@@ -13,10 +13,10 @@ import { useSignInActions } from "../lib/useSignInActions";
 import { colors } from "../theme";
 
 /** Making an account, from the welcome's "Get started": with email, in two
- *  steps (name and email, then Continue to the role and a password), as the
- *  website's sign-up, or in one tap with Apple or Google (the API adds a
- *  student the first time it sees one). The API makes an advisor account only
- *  for an email on its advisor list, and its reason shows here otherwise.
+ *  steps (name and email, then Continue to a password), or in one tap with
+ *  Apple or Google (the API adds a student the first time it sees one).
+ *  Nobody picks a role: the API makes an advisor account only for an email on
+ *  its reserved advisor list, and a student account for any other.
  *  When the email must be confirmed first, the API's message is shown and
  *  nobody is signed in yet. Dressed like the log-in
  *  screen: the welcome's frozen frame at the top, the ways in as one
@@ -28,13 +28,12 @@ export default function CreateAccount() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [role, setRole] = useState("STUDENT");
-  /* step one is the name and email; Continue opens the role and the password */
+  /* step one is the name and email; Continue opens the password */
   const [step, setStep] = useState("details");
   const detailsReady = name.trim() !== "" && EMAIL.test(email.trim());
   const passwordReady = password !== "" && confirm !== "";
   const next = () => detailsReady && setStep("password");
-  const submit = () => passwordReady && withSignUp({ name, email, password, confirm, role });
+  const submit = () => passwordReady && withSignUp({ name, email, password, confirm });
 
   if (session) return <Redirect href="/" />;
 
@@ -58,7 +57,7 @@ export default function CreateAccount() {
           <Text style={styles.sub}>
             {SOCIAL.length > 0
               ? "Use your Tulane Google account or your Apple ID, or sign up with your email."
-              : "Sign up with your email and choose whether you are a student or an advisor."}
+              : "Sign up with your email."}
           </Text>
           <View style={styles.card}>
             <SocialButtons busy={busy} pending={pending} onPress={withProvider} />
@@ -85,24 +84,6 @@ export default function CreateAccount() {
                     <Text style={styles.edit}>Edit</Text>
                   </Pressable>
                 </View>
-                <View style={styles.roles}>
-                  {[["STUDENT", "Student"], ["ADVISOR", "Advisor"]].map(([value, label]) => (
-                    <Pressable
-                      key={value}
-                      accessibilityRole="radio"
-                      accessibilityLabel={label}
-                      accessibilityState={{ selected: role === value }}
-                      disabled={busy}
-                      onPress={() => setRole(value)}
-                      style={[styles.role, role === value && styles.roleOn]}
-                    >
-                      <Text style={[styles.roleText, role === value && { color: "#fff" }]}>{label}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-                {role === "ADVISOR" && (
-                  <Text style={styles.hint}>Advisor accounts are for emails the career center has added.</Text>
-                )}
                 <Field label="Password" value={password} onChangeText={setPassword} placeholder="Password" secureTextEntry editable={!busy} textContentType="newPassword" />
                 <Field label="Confirm password" value={confirm} onChangeText={setConfirm} placeholder="Confirm password" secureTextEntry editable={!busy} textContentType="newPassword" onSubmitEditing={submit} />
               </>
@@ -132,15 +113,10 @@ const styles = StyleSheet.create({
   or: { flexDirection: "row", alignItems: "center", gap: 10, marginVertical: 12 },
   rule: { flex: 1, height: 1, backgroundColor: "#ecebee" },
   orText: { fontSize: 12, color: colors.muted2, letterSpacing: 1 },
-  roles: { flexDirection: "row", gap: 8, marginBottom: 14 },
-  role: { flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: colors.hairlineStrong },
-  roleOn: { backgroundColor: colors.ink, borderColor: colors.ink },
-  roleText: { fontSize: 14, fontWeight: "600", color: colors.ink },
   who: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 14, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: colors.canvas },
   whoName: { fontSize: 15, fontWeight: "600", color: colors.ink },
   whoEmail: { marginTop: 1, fontSize: 13, color: colors.muted },
   edit: { fontSize: 14, fontWeight: "600", color: colors.burgundy },
-  hint: { marginTop: -6, marginBottom: 12, fontSize: 13, lineHeight: 18, color: colors.muted },
   waiting: { opacity: 0.35 },
   notice: { marginBottom: 10, fontSize: 14, lineHeight: 20, color: colors.ink2 },
   submit: { marginTop: 2, borderRadius: 12, paddingVertical: 14 },

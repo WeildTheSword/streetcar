@@ -77,8 +77,9 @@ export const api = {
   deleteSubmission: (id) => request(`/submissions/${id}`, { method: "DELETE" }),
 
   /* sign-up, onboarding and the demo, as frontend/src/services/api.js */
-  signUp: ({ name, email, password, role }) =>
-    request("/auth/signup", { method: "POST", body: { name: name.trim(), email: email.trim(), password, role } }),
+  /* no role: the API makes an advisor only for an email on its reserved list */
+  signUp: ({ name, email, password }) =>
+    request("/auth/signup", { method: "POST", body: { name: name.trim(), email: email.trim(), password } }),
   completeFingerprint: (id) => request(`/students/${id}/fingerprint`, { method: "POST" }),
   resetDemo: () => request("/auth/reset", { method: "POST" }),
   account: () => request("/account"),

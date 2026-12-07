@@ -36,8 +36,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -100,18 +98,17 @@ class AuthApiTest {
     }
 
     @Test
-    void advisorSignUpWithAnUnlistedEmailIsRefusedAndMakesNoAccount() throws Exception {
+    void signUpAskingToBeAnAdvisorWithAnUnreservedEmailMakesAStudent() throws Exception {
         // Arrange
         supabaseKnows("dana@tulane.edu", "s3cret");
 
         // Act
         postJson("/auth/signup", "{\"name\":\"Dana Roy\",\"email\":\"dana@tulane.edu\",\"password\":\"s3cret\",\"role\":\"ADVISOR\"}")
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.startsWith("Advisor accounts are only for emails")));
+                .andExpect(status().isOk())
 
         // Assert
-        assertTrue(users.findByEmail("dana@tulane.edu").isEmpty());
-        verify(supabase, never()).signUp(any(), any(), any());
+                .andExpect(jsonPath("$.role").value("STUDENT"));
+        assertEquals("STUDENT", users.findByEmail("dana@tulane.edu").orElseThrow().getRole());
     }
 
     @Test

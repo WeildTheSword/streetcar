@@ -6,7 +6,7 @@ import org.springframework.stereotype.Repository;
 import java.util.Locale;
 
 /**
- * The emails allowed to make an advisor account, from the advisor_emails table.
+ * The emails reserved for advisors, from the advisor_emails table: signing up with one makes an advisor.
  * Kept by hand (Supabase's table editor, or SQL) by whoever runs the career center's Streetcar.
  */
 @Repository
@@ -17,7 +17,7 @@ public class AdvisorAllowlist {
         this.jdbc = jdbc;
     }
 
-    /** Whether this email may sign up as an advisor; case and surrounding spaces are ignored. */
+    /** Whether this email is reserved for an advisor; case and surrounding spaces are ignored. */
     public boolean allows(String email) {
         if (email == null || email.isBlank()) {
             return false;

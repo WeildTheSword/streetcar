@@ -70,11 +70,8 @@ public class AuthService {
         if (users.existsByEmail(email)) {
             return Optional.empty();
         }
-        AccountRole role = AccountRole.fromRequest(request.role());
-        // Checked before Supabase creates a user: only listed emails become advisors.
-        if (role == AccountRole.ADVISOR && !advisors.allows(email)) {
-            throw new AdvisorNotAllowedException();
-        }
+        // Nobody chooses to be an advisor: an email on the advisor list makes one, any other a student.
+        AccountRole role = advisors.allows(email) ? AccountRole.ADVISOR : AccountRole.STUDENT;
         SupabaseSession created;
         User user;
         try {
@@ -150,8 +147,7 @@ public class AuthService {
         return request != null
             && !isBlank(request.name())
             && !isBlank(request.email())
-            && !isBlank(request.password())
-            && !isBlank(request.role());
+            && !isBlank(request.password());
     }
 
     private static String normalize(String email) {

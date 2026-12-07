@@ -153,9 +153,9 @@ ALTER TABLE catalog_sections ADD COLUMN IF NOT EXISTS rmp_would_take_again INT;
 ALTER TABLE catalog_sections ADD COLUMN IF NOT EXISTS rmp_id BIGINT;
 CREATE INDEX IF NOT EXISTS catalog_sections_course_id_idx ON catalog_sections (course_id);
 
--- The emails allowed to make an advisor account. Sign-up refuses the ADVISOR
--- role for any other address; add a career-center email here (lower case) to
--- let that person sign up as an advisor.
+-- The emails reserved for advisors. Signing up with one of these makes an
+-- advisor account; any other email makes a student. Nobody picks the role. Add
+-- a career-center email here (lower case) before that person signs up.
 CREATE TABLE IF NOT EXISTS advisor_emails (
     email VARCHAR(320) PRIMARY KEY,
     added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL

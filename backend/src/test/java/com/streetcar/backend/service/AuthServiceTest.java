@@ -122,31 +122,29 @@ class AuthServiceTest {
     }
 
     @Test
-    void signUpRefusesTheAdvisorRoleForAnEmailNotOnTheListWithoutAskingSupabase() {
+    void signUpMakesAStudentForAnEmailNotOnTheAdvisorListWhateverRoleItAsksFor() {
         // Arrange
+        supabaseSignsUp();
         when(advisors.allows("dana@tulane.edu")).thenReturn(false);
-        SignupRequest request = new SignupRequest("Dana Roy", "Dana@Tulane.edu ", "secret", "ADVISOR");
 
         // Act
-        AdvisorNotAllowedException refused = assertThrows(AdvisorNotAllowedException.class, () -> service.signUp(request));
+        Optional<AuthResponse> created = service.signUp(new SignupRequest("Dana Roy", "Dana@Tulane.edu ", "secret", "ADVISOR"));
 
         // Assert
-        assertTrue(refused.getMessage().startsWith("Advisor accounts are only for emails"));
-        verifyNoInteractions(supabase);
-        verify(users, never()).saveAndFlush(any());
+        assertEquals("STUDENT", created.orElseThrow().role());
     }
 
     @Test
-    void signUpAsAStudentNeverConsultsTheAdvisorList() {
+    void signUpMakesAnAdvisorForAReservedEmailWithNoRoleAskedFor() {
         // Arrange
         supabaseSignsUp();
+        when(advisors.allows("cher@tulane.edu")).thenReturn(true);
 
         // Act
-        Optional<AuthResponse> created = service.signUp(new SignupRequest("Alex Rivera", "alex@tulane.edu", "secret", "STUDENT"));
+        Optional<AuthResponse> created = service.signUp(new SignupRequest("Cher Vail", "cher@tulane.edu", "secret", null));
 
         // Assert
-        assertTrue(created.isPresent());
-        verifyNoInteractions(advisors);
+        assertEquals("ADVISOR", created.orElseThrow().role());
     }
 
     @Test
