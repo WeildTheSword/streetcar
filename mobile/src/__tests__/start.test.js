@@ -69,7 +69,7 @@ describe("the welcome screen at /start", () => {
     await renderApp({ session: STUDENT, url: "/start" });
 
     // Assert
-    expect(await screen.findByText("Investment Banking Analyst")).toBeOnTheScreen();
+    expect(await screen.findByRole("header", { name: "Investment Banking Analyst" })).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Get started" })).not.toBeOnTheScreen();
   });
 });

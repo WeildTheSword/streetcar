@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { STUDENT, json, mockApi, renderApp } from "../testing/renderApp";
+import * as SecureStore from "expo-secure-store";
 
 const PORTAL = {
   id: "morgan",
@@ -34,12 +35,12 @@ describe("Student portal", () => {
     await renderApp({ session: STUDENT, url: "/student" });
 
     // Assert
-    expect(await screen.findByText("Investment Banking Analyst")).toBeOnTheScreen();
+    expect(await screen.findByRole("header", { name: "Investment Banking Analyst" })).toBeOnTheScreen();
     expect(screen.getByText("Welcome back, Morgan.")).toBeOnTheScreen();
     expect(screen.getByText("82%")).toBeOnTheScreen();
     expect(screen.getByText("Equity Research")).toBeOnTheScreen();
     expect(screen.getByText("Email an alum")).toBeOnTheScreen();
-    expect(screen.getByText("Evercore")).toBeOnTheScreen();
+    expect(screen.getAllByText("Evercore").length).toBeGreaterThan(0);
     expect(screen.getByText("FINE 3010 · Corporate Finance")).toBeOnTheScreen();
     expect(fetch).toHaveBeenCalledWith(
       "http://api.test/students/morgan",
@@ -61,7 +62,7 @@ describe("Student portal", () => {
     await act(async () => answer(json(PORTAL)));
 
     // Assert
-    expect(await screen.findByText("Investment Banking Analyst")).toBeOnTheScreen();
+    expect(await screen.findByRole("header", { name: "Investment Banking Analyst" })).toBeOnTheScreen();
     expect(screen.queryByText(WAKING)).not.toBeOnTheScreen();
   });
 
@@ -82,7 +83,7 @@ describe("Student portal", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
 
     // Assert
-    expect(await screen.findByText("Investment Banking Analyst")).toBeOnTheScreen();
+    expect(await screen.findByRole("header", { name: "Investment Banking Analyst" })).toBeOnTheScreen();
     expect(screen.queryByText(UNREACHABLE)).not.toBeOnTheScreen();
   });
 });
@@ -175,7 +176,7 @@ describe("the header inside the app", () => {
 
     // Act
     await renderApp({ session: STUDENT, url: "/student" });
-    await screen.findByText("Investment Banking Analyst");
+    await screen.findByRole("header", { name: "Investment Banking Analyst" });
 
     // Assert
     expect(screen.getByRole("image", { name: "Streetcar" })).toBeOnTheScreen();
@@ -261,5 +262,65 @@ describe("recommended courses", () => {
     expect(screen.getByText("Bars show how well each fits your target role.")).toBeOnTheScreen();
     expect(screen.getByLabelText("Fit for your target role: 5 of 5")).toBeOnTheScreen();
     expect(screen.queryByText("A+")).toBeNull();
+  });
+});
+
+describe("your goal, at the top of the portal", () => {
+  afterEach(async () => {
+    await SecureStore.deleteItemAsync("streetcar.goal.morgan");
+  });
+
+  test("opens on your goal, set from your best fit and likeliest firm until you choose", async () => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json(PORTAL) });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByText("Your goal");
+
+    // Assert
+    expect(screen.getByRole("button", { name: "Target role: Investment Banking Analyst. Change" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Target company: Evercore. Change" })).toBeOnTheScreen();
+    expect(screen.getByText("Roles by current fit")).toBeOnTheScreen();
+  });
+
+  test("choosing a target role and company keeps them, marks that role's card, and they are there next time", async () => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json(PORTAL) });
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByText("Your goal");
+
+    // Act
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Target role: Investment Banking Analyst. Change" })));
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Equity Research" })));
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Target company: Evercore. Change" })));
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Evercore" })));
+
+    // Assert
+    expect(screen.getByRole("button", { name: "Target role: Equity Research. Change" })).toBeOnTheScreen();
+    expect(JSON.parse(await SecureStore.getItemAsync("streetcar.goal.morgan"))).toEqual({ role: "Equity Research", company: "Evercore" });
+    const marked = screen.getAllByTestId("your-target", { includeHiddenElements: true });
+    expect(marked).toHaveLength(1);
+  });
+});
+
+describe("the API's prose on the portal", () => {
+  test("reads with colons, not long dashes", async () => {
+    // Arrange
+    mockApi({
+      "GET /students/morgan": json({
+        ...PORTAL,
+        matchBasis: "Your GPA put you right there — five made it.",
+        courses: [{ ...PORTAL.courses[0], why: "LBO and DCF — exactly what Round 2 screens for." }],
+      }),
+    });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByRole("header", { name: "Investment Banking Analyst" });
+
+    // Assert
+    expect(screen.getByText("LBO and DCF: exactly what Round 2 screens for.")).toBeOnTheScreen();
+    expect(screen.getByTestId("path-why")).toHaveTextContent("Your GPA put you right there: five made it.");
   });
 });

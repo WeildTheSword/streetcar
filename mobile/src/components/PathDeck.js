@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Animated, Image, PanResponder, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { colors } from "../theme";
+import { colons } from "../lib/prose";
 import { PEOPLE } from "./crowd/people";
 import { TINTS } from "./crowd/tints";
 import { FIRM_LOGOS } from "./firmLogos";
@@ -31,17 +32,17 @@ const FIRM_EDGE = 13;
 /* the pill on the top firm: a ranking, not a promise */
 const ODDS = { label: "Best odds", style: { color: "#0a7a52", backgroundColor: "#E7F7EE" } };
 
-/** The paths in the order the deck deals them: the target first, then
- *  each adjacent path by how close its match is to the target's. */
+/** The roles in the order the deck deals them: every one by its current
+ *  fit, best first (the API's target role is the best fit). */
 /* how many Freeman alumni a firm hired, from its subtitle ("… · 5 Freeman
    alumni"); the best sign in the data of how likely it is to take you */
 const alumni = (firm) => Number(/(\d+) Freeman alumni/.exec(firm.subtitle ?? "")?.[1] ?? 0);
 const why = (firm) => (alumni(firm) > 0 ? `${alumni(firm)} Freeman alumni` : "Freeman pipeline");
 
+/** A student's firms, the likeliest to take them first. */
+export const firmsByLikelihood = (firms = []) => [...firms].sort((a, b) => alumni(b) - alumni(a));
+
 export function dealPaths({ targetRole, matchPercent, matchBasis, matchSource, adjacentPaths = [], firms = [] }) {
-  const near = [...adjacentPaths].sort(
-    (a, b) => Math.abs(a.fitPercent - matchPercent) - Math.abs(b.fitPercent - matchPercent),
-  );
   return [
     {
       title: targetRole,
@@ -49,19 +50,19 @@ export function dealPaths({ targetRole, matchPercent, matchBasis, matchSource, a
       target: true,
       body: matchBasis,
       source: matchSource,
-      firms: [...firms].sort((a, b) => alumni(b) - alumni(a)),
+      firms: firmsByLikelihood(firms),
     },
-    ...near.map((p) => ({
+    ...adjacentPaths.map((p) => ({
       title: p.title,
       percent: p.fitPercent,
       target: false,
       body: `${Math.abs(matchPercent - p.fitPercent)} points from your target role. The skills overlap, so the work you do for one counts toward the other.`,
     })),
-  ];
+  ].sort((a, b) => b.percent - a.percent);
 }
 
 /** The deck. `portal` is the student's portal, as GET /students/{id} returns it. */
-export function PathDeck({ portal }) {
+export function PathDeck({ portal, goalRole }) {
   const cards = useMemo(() => dealPaths(portal).map((c, i) => ({ ...c, n: i, tint: PASTELS[i % PASTELS.length] })), [portal]);
   const { width } = useWindowDimensions();
   /* the card on top, as a place in `cards` */
@@ -101,6 +102,7 @@ export function PathDeck({ portal }) {
 
   return (
     <>
+    <Text style={styles.deckLabel}>Roles by current fit</Text>
     <View
       accessible
       accessibilityRole="adjustable"
@@ -138,7 +140,7 @@ export function PathDeck({ portal }) {
               {...(isTop ? responder.panHandlers : {})}
               style={[styles.card, { height: CARD_H, zIndex: SHOWN - depth }, place]}
             >
-              <Card card={card} count={cards.length} />
+              <Card card={card} count={cards.length} isGoal={card.title === goalRole} />
             </Animated.View>
           );
         })
@@ -146,7 +148,7 @@ export function PathDeck({ portal }) {
     </View>
     {/* why, in one quiet line under the deck */}
     <Text testID="path-why" style={styles.why} numberOfLines={2}>
-      {top.target ? top.body : `${Math.abs(cards[0].percent - top.percent)} points from your target role, with skills that carry over.`}
+      {top.target ? colons(top.body) : `${Math.abs(cards[0].percent - top.percent)} points from your target role, with skills that carry over.`}
     </Text>
     </>
   );
@@ -181,14 +183,23 @@ function Person({ id, tint }) {
   );
 }
 
-function Card({ card, count }) {
+const ORDINAL = ["Best", "2nd best", "3rd best", "4th best", "5th best", "6th best", "7th best"];
+
+function Card({ card, count, isGoal }) {
   return (
     <>
       <View style={styles.head}>
         <Person id={ROLE_PEOPLE[card.title] ?? ANYONE[card.n % ANYONE.length]} tint={card.tint} />
         {/* the label, and the role's name right under it */}
         <View style={{ flex: 1 }}>
-          <Text style={styles.eyebrow}>{card.target ? "Your target role" : "Next closest path"}</Text>
+          <View style={styles.eyebrowRow}>
+            <Text style={styles.eyebrow}>{card.n === 0 ? "Best current fit" : `${ORDINAL[card.n] ?? `${card.n + 1}th best`} fit`}</Text>
+            {isGoal && (
+              <Text testID="your-target" style={styles.goalTag}>
+                Your target
+              </Text>
+            )}
+          </View>
           <Text accessibilityRole="header" style={styles.title} numberOfLines={2}>
             {card.title}
           </Text>
@@ -278,6 +289,9 @@ const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: 12 },
   badge: { width: BADGE, height: BADGE, borderRadius: BADGE / 2, overflow: "hidden" },
   eyebrow: { fontSize: 13, fontWeight: "600", color: colors.muted },
+  eyebrowRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  goalTag: { fontSize: 11, fontWeight: "700", color: colors.ink, backgroundColor: "#F8E7A6", paddingHorizontal: 7, paddingVertical: 2, borderRadius: 99, overflow: "hidden" },
+  deckLabel: { fontSize: 12, fontWeight: "600", letterSpacing: 1.2, color: colors.muted, textTransform: "uppercase", marginBottom: 10, marginLeft: 4 },
   title: { marginTop: 2, fontSize: 22, lineHeight: 26, fontWeight: "800", letterSpacing: -0.6, color: colors.ink },
   matchRow: { flexDirection: "row", alignItems: "baseline", gap: 6, marginTop: 12 },
   percent: { fontSize: 28, fontWeight: "800", letterSpacing: -0.6, color: colors.ink, fontVariant: ["tabular-nums"] },

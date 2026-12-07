@@ -43,7 +43,7 @@ describe("the welcome screen", () => {
     await renderApp({ session: STUDENT, url: "/welcome" });
 
     // Assert
-    expect(await screen.findByText("Investment Banking Analyst")).toBeOnTheScreen();
+    expect(await screen.findByRole("header", { name: "Investment Banking Analyst" })).toBeOnTheScreen();
     expect(screen.queryByRole("header", { name: "Welcome to Streetcar" })).not.toBeOnTheScreen();
   });
 

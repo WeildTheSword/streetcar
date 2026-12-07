@@ -1,16 +1,37 @@
 import { useCallback } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Body, Card, Eyebrow, Loadable, Screen, styles as ui } from "../../components/ui";
-import { PathDeck } from "../../components/PathDeck";
+import { GoalCard } from "../../components/GoalCard";
+import { PathDeck, dealPaths, firmsByLikelihood } from "../../components/PathDeck";
 import { WeekStack } from "../../components/WeekStack";
 import { api } from "../../lib/api";
 import { useLoad } from "../../lib/useLoad";
+import { colons } from "../../lib/prose";
+import { useGoal } from "../../lib/useGoal";
 import { useSession } from "../../lib/session";
 import { colors } from "../../theme";
 
 /* bars of five for a course's fit letter: A+ fills them all */
 const FIT_BARS = { "A+": 5, A: 4, "A-": 3, "A−": 3, "B+": 2, B: 2, "B-": 1, "B−": 1 };
 const fitBars = (letter) => FIT_BARS[letter] ?? 1;
+
+/** The goal card, then the roles by current fit with the goal's role marked. */
+function Goal({ portal, profileId }) {
+  const firms = firmsByLikelihood(portal.firms);
+  const [goal, setGoal] = useGoal(profileId, { role: portal.targetRole, company: firms[0]?.name ?? "" });
+  return (
+    <>
+      <GoalCard
+        goal={goal}
+        roles={dealPaths(portal).map((c) => c.title)}
+        companies={firms.map((f) => f.name)}
+        onChange={setGoal}
+      />
+      {/* the target role and the paths next to it, one card at a time */}
+      <PathDeck portal={portal} goalRole={goal.role} />
+    </>
+  );
+}
 
 /** The student portal: the deck of paths (with the firms likeliest to take you), this week's actions and recommended courses. */
 export default function StudentHome() {
@@ -25,8 +46,8 @@ export default function StudentHome() {
           <>
             <Body muted>Welcome back, {session.displayName.split(" ")[0]}.</Body>
 
-            {/* the target role and the paths next to it, one card at a time */}
-            <PathDeck portal={s} />
+            {/* first, what they are aiming for, theirs to set */}
+            <Goal portal={s} profileId={session.profileId} />
 
             {/* this week's tasks, folded into a stack that opens into a list */}
             {s.weeklyActions?.length > 0 && <WeekStack actions={s.weeklyActions} />}
@@ -56,7 +77,7 @@ export default function StudentHome() {
                         ))}
                       </View>
                     </View>
-                    <Body muted style={{ fontSize: 13, marginTop: 2 }}>{c.why}</Body>
+                    <Body muted style={{ fontSize: 13, marginTop: 2 }}>{colons(c.why)}</Body>
                     <Text style={styles.source}>
                       {c.instructor} · {c.meeting}
                     </Text>

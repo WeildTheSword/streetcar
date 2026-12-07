@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { colors } from "../theme";
+import { colons } from "../lib/prose";
 import { usePress } from "./motion";
 
 /* ══ WeekStack ═══════════════════════════════════════════
@@ -53,7 +54,7 @@ export function WeekStack({ actions }) {
                 accessible
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: !!a.done }}
-                accessibilityLabel={`${a.title}. ${a.detail}`}
+                accessibilityLabel={`${a.title}. ${colons(a.detail)}`}
                 style={[styles.row, { zIndex: n - k, opacity, transform: [{ translateY: y }, { scale }] }]}
               >
                 <View style={[styles.mark, a.done && styles.markDone]}>
@@ -64,7 +65,7 @@ export function WeekStack({ actions }) {
                     {a.title}
                   </Text>
                   <Text style={styles.detail} numberOfLines={1}>
-                    {a.detail}
+                    {colons(a.detail)}
                   </Text>
                 </View>
               </Animated.View>

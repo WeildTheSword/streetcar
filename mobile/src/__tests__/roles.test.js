@@ -63,7 +63,7 @@ describe("a role with no mobile side", () => {
     await renderApp({ session: STUDENT });
 
     // Assert
-    expect(await screen.findByText("Investment Banking Analyst")).toBeOnTheScreen();
+    expect(await screen.findByRole("header", { name: "Investment Banking Analyst" })).toBeOnTheScreen();
     expect(screen).toHavePathname("/student");
   });
 });
