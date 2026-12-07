@@ -14,30 +14,30 @@ export function TalkingToCard({ firstName, conversations }) {
   return (
     <SnapshotCard title={`${firstName} is talking to`} icon={Users}>
       <div className="mt-3 flex items-center gap-2">
-        <span className="text-[12.5px] font-semibold text-ink">
+        <span className="text-[14px] font-semibold text-ink">
           {conversations.length} alumni
         </span>
-        <span className="rounded bg-hairline px-1.5 py-0.5 text-[9.5px] font-medium tracking-wide text-muted-ink uppercase">
+        <span className="rounded-md bg-hairline px-2 py-0.5 text-[11px] font-medium text-muted-ink">
           IB · Goldman
         </span>
       </div>
-      <ul className="mt-2.5 flex flex-col gap-2">
+      <ul className="mt-3 flex flex-col gap-3">
         {conversations.map((convo) => (
-          <li key={convo.name} className="flex items-center gap-2">
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#d7d2c8] text-[9.5px] font-semibold text-[#3d3a35]">
+          <li key={convo.name} className="flex items-center gap-3">
+            <span className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-[#d7d2c8] text-[12px] font-bold text-[#3d3a35]">
               {convo.initials}
             </span>
             <span className="min-w-0 flex-1 leading-tight">
-              <span className="block truncate text-[11.5px] font-medium text-ink">
+              <span className="block truncate text-[14px] font-semibold text-ink">
                 {convo.name}
               </span>
-              <span className="block truncate text-[10px] text-muted-ink-2">
+              <span className="block truncate text-[12.5px] text-muted-ink">
                 {convo.role}
               </span>
             </span>
             <span
               className={cn(
-                "shrink-0 rounded px-1.5 py-0.5 text-[9px] font-medium tracking-wide uppercase",
+                "shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium",
                 STATUS_CHIP[convo.status] ?? "bg-hairline text-muted-ink",
               )}
             >

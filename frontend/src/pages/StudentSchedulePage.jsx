@@ -23,15 +23,15 @@ function WeekView({ courses }) {
         const today = timed.filter((course) => course.slot.days.includes(day)).sort((a, b) => a.slot.start - b.slot.start);
         return (
           <section key={day} aria-label={DAY_NAMES[day]}>
-            <h3 className="mb-2 text-[10.5px] font-medium tracking-wide text-muted-ink-2 uppercase">{DAY_NAMES[day]}</h3>
+            <h3 className="eyebrow mb-2">{DAY_NAMES[day]}</h3>
             {today.length === 0 ? (
-              <p className="text-[12px] text-muted-ink-2">Free</p>
+              <p className="text-[13px] text-muted-ink-2">Free</p>
             ) : (
               <ul className="flex flex-col gap-1.5">
                 {today.map((course) => (
-                  <li key={course.key} className="rounded-lg border border-hairline bg-canvas px-2.5 py-1.5 leading-tight">
-                    <div className="text-[12.5px] font-semibold text-ink tnum">{course.code}</div>
-                    <div className="text-[11.5px] text-muted-ink tnum">
+                  <li key={course.key} className="rounded-[10px] border border-hairline bg-canvas px-3 py-2 leading-tight">
+                    <div className="text-[13.5px] font-semibold text-ink tnum">{course.code}</div>
+                    <div className="mt-0.5 text-[12px] text-muted-ink tnum">
                       {formatTime(course.slot.start)} to {formatTime(course.slot.end)}
                     </div>
                   </li>
@@ -85,7 +85,7 @@ function PastCoursesPanel({ courses }) {
 
 /** Schedule: the courses hearted in Courses or on My Path, laid out Monday to Friday, as the phone's Schedule tab. */
 export function StudentSchedulePage() {
-  const { session, logout, restartDemo } = useAuth();
+  const { session, logout } = useAuth();
   const { counts } = useStudentCounts();
   const { entries: saved, loaded, loadError, reload, toggle, error: saveError } = useSchedule();
   const past = useCompletedCourses();
@@ -99,7 +99,6 @@ export function StudentSchedulePage() {
       sections={studentSections("schedule", counts)}
       user={studentShellUser(session)}
       onSignOut={logout}
-      onRestart={restartDemo}
     >
       <PageHeading
         title="Your schedule"
@@ -111,11 +110,11 @@ export function StudentSchedulePage() {
         </p>
       )}
 
-      <div className="mt-6 flex max-w-[960px] flex-col gap-4">
+      <div className="mt-6 flex max-w-[960px] flex-col gap-5">
         {loadError && !loaded ? (
           <LoadError message={loadError} onRetry={reload} />
         ) : !loaded ? (
-          <p className="text-[13.5px] text-muted-ink">Loading your schedule…</p>
+          <p className="text-[15px] text-muted-ink">Loading your schedule…</p>
         ) : saved.length === 0 ? (
           <Panel>
             <p className="text-[13px] text-muted-ink">

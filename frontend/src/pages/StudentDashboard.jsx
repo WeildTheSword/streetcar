@@ -32,7 +32,7 @@ const rolesByFit = ({ targetRole, matchPercent, adjacentPaths = [] }) =>
     .sort((a, b) => b.percent - a.percent)
     .map((role) => role.title);
 
-const SELECT_CLASS = "h-9 w-full rounded-lg border border-hairline-strong bg-white px-2.5 text-[13px] text-ink";
+const SELECT_CLASS = "h-10 w-full rounded-[10px] border border-hairline-strong bg-surface px-3 text-[14px] text-ink";
 
 /** The role and company the student is aiming for, saved to GET and PUT /me/goal, as the phone's goal card. */
 function GoalPanel({ student }) {
@@ -43,9 +43,9 @@ function GoalPanel({ student }) {
   // A saved choice the lists no longer offer still shows as chosen.
   const withChoice = (list, value) => (value && !list.includes(value) ? [value, ...list] : list);
   return (
-    <Panel title="Your goal" className="mt-6">
+    <Panel title="Your goal" className="mt-7">
       <div className="grid grid-cols-2 gap-4">
-        <label className="flex flex-col gap-1.5 text-[12px] text-muted-ink">
+        <label className="flex flex-col gap-1.5 text-[13px] font-medium text-muted-ink">
           Target role
           <select value={goal.role} onChange={(event) => setGoal({ role: event.target.value })} className={SELECT_CLASS}>
             {withChoice(roles, goal.role).map((role) => (
@@ -55,7 +55,7 @@ function GoalPanel({ student }) {
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1.5 text-[12px] text-muted-ink">
+        <label className="flex flex-col gap-1.5 text-[13px] font-medium text-muted-ink">
           Target company
           <select
             value={goal.company}
@@ -71,7 +71,7 @@ function GoalPanel({ student }) {
         </label>
       </div>
       {error && (
-        <p role="alert" className="mt-2 text-[12.5px] text-rose">
+        <p role="alert" className="mt-2.5 text-[13.5px] text-rose">
           {error}
         </p>
       )}
@@ -85,11 +85,11 @@ function SchedulePanel({ entries }) {
     <Panel title="Your schedule" meta={`${entries.length} saved`}>
       <ul className="flex flex-col divide-y divide-hairline">
         {entries.map((course) => (
-          <li key={entryKey(course)} data-testid="schedule-row" className="py-2.5 leading-tight first:pt-0 last:pb-0">
-            <div className="text-[13px] font-semibold text-ink">
+          <li key={entryKey(course)} data-testid="schedule-row" className="py-3 leading-tight first:pt-0 last:pb-0">
+            <div className="text-[14px] font-semibold text-ink">
               {course.code} · {course.title}
             </div>
-            <div className="mt-0.5 text-[12px] text-muted-ink">
+            <div className="mt-1 text-[12.5px] text-muted-ink">
               {[course.instructor, course.meeting].filter(Boolean).join(" · ")}
             </div>
             {"rating" in course && <RmpLine rating={course.rating} instructor={course.instructor} />}
@@ -123,7 +123,7 @@ export function StudentDashboard() {
   if (error) {
     return (
       <AppShell sections={sections} user={shellUser} onSignOut={logout}>
-        <p className="text-[13.5px] text-rose">{error}</p>
+        <p className="text-[15px] text-rose">{error}</p>
       </AppShell>
     );
   }
@@ -131,7 +131,7 @@ export function StudentDashboard() {
   if (!student) {
     return (
       <AppShell sections={sections} user={shellUser} onSignOut={logout}>
-        <p className="text-[13.5px] text-muted-ink">Loading your path…</p>
+        <p className="text-[15px] text-muted-ink">Loading your path…</p>
       </AppShell>
     );
   }
@@ -141,29 +141,24 @@ export function StudentDashboard() {
       {/* the signed-in user's own name, as the phone greets them */}
       <PathHeader firstName={session.displayName.split(" ")[0]} />
 
+      {/* The phone's order: the goal, the hero, then this week, the courses, the schedule, and the cards that follow them */}
       <GoalPanel student={student} />
 
-      <MatchHero
-        matchPercent={student.matchPercent}
-        targetRole={student.targetRole}
-        matchBasis={student.matchBasis}
-        matchSource={student.matchSource}
-        adjacentPaths={student.adjacentPaths}
-      />
-
-      {/* Path row */}
-      <div className="mt-3 grid grid-cols-4 gap-3">
-        <AdvisingMeetingCard />
-        <ConcernsCard concerns={student.concerns} />
-        <TopFirmsCard firms={student.firms} />
-        <StrategiesCard strategies={student.strategies} />
+      <div className="mt-5">
+        <MatchHero
+          matchPercent={student.matchPercent}
+          targetRole={student.targetRole}
+          matchBasis={student.matchBasis}
+          matchSource={student.matchSource}
+          adjacentPaths={student.adjacentPaths}
+        />
       </div>
 
-      {/* Two column */}
-      <div className="mt-6 grid grid-cols-[1fr_360px] gap-6">
-        <div className="flex flex-col gap-3">
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)_380px] items-start gap-5">
+        <div className="flex flex-col gap-5">
+          <WeeklyActionsPanel actions={student.weeklyActions} />
           {saveError && (
-            <p role="alert" className="text-[13px] text-rose">
+            <p role="alert" className="text-[14px] text-rose">
               {saveError}
             </p>
           )}
@@ -183,16 +178,19 @@ export function StudentDashboard() {
               })
             }
           />
+          {saved.length > 0 && <SchedulePanel entries={saved} />}
         </div>
 
-        <div className="flex flex-col gap-6">
-          {saved.length > 0 && <SchedulePanel entries={saved} />}
+        <div className="flex flex-col gap-5">
+          <AdvisingMeetingCard />
+          <ConcernsCard concerns={student.concerns} />
+          <TopFirmsCard firms={student.firms} />
+          <StrategiesCard strategies={student.strategies} />
           <AlumniConversationsPanel conversations={student.conversations} />
-          <WeeklyActionsPanel actions={student.weeklyActions} />
         </div>
       </div>
 
-      <div className="mt-8 flex justify-between border-t border-hairline pt-4 text-[11.5px] text-muted-ink-2">
+      <div className="mt-8 flex justify-between border-t border-hairline pt-4 text-[12px] text-muted-ink-2">
         <span>Tulane University Pilot · New Orleans, LA</span>
         <span>FERPA opt-in · You control what is shared</span>
         <span>Student Portal · v0.4</span>

@@ -129,15 +129,18 @@
 }
 /* ============================================================
    Streetcar theme
-   Token values are lifted verbatim from the high-fidelity
-   mockups in ui_kits/ so the live app matches them exactly.
+   The website follows the phone app's look (SCRUM-167): the
+   phone's tokens in mobile/src/theme.js are these same values,
+   and the phone sets no font, so it reads in the platform's own
+   (San Francisco on Apple devices); the web does the same, with
+   Inter where there is no platform font.
    These override the shadcn defaults above.
    ============================================================ */
 @import "@fontsource-variable/inter";
 
 @theme {
-    --font-sans: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont,
-        'Segoe UI', system-ui, sans-serif;
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter Variable',
+        'Inter', system-ui, sans-serif;
     --font-heading: var(--font-sans);
 
     --color-canvas: #fafaf9;
@@ -212,4 +215,84 @@
 /* Numeric columns in the mockups use tabular figures so match scores align. */
 @utility tnum {
     font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------
+   The phone's pieces, at desktop size
+   ------------------------------------------------------------ */
+
+/* The phone's Eyebrow: the small capitals over every card. */
+@utility eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--color-muted-ink-2);
+}
+
+/* The phone's Card: white, a hairline, the 10px radius, no shadow. */
+@utility phone-card {
+    border: 1px solid var(--color-hairline);
+    border-radius: 10px;
+    background-color: var(--color-surface);
+}
+
+/* The phone's lifted hero card (the path deck): rounder, with a soft shadow. */
+@utility phone-hero {
+    border: 1.2px solid #e6e6ef;
+    border-radius: 24px;
+    background-color: var(--color-surface);
+    box-shadow: 0 8px 18px rgb(0 0 0 / 0.08);
+}
+
+/*
+ * The phone's PastelBackground (mobile/src/components/PastelBackground.js):
+ * the logo's six pastels as a gradient running across, three screens wide,
+ * drifting slowly left, under a white veil so it reads as a soft tint. The
+ * strip holds two cycles, so sliding one cycle (half its width) loops with
+ * no seam. Decoration only: it takes no clicks, and stays still under
+ * Reduce Motion.
+ */
+.pastel-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.pastel-backdrop::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 300%;
+    background: linear-gradient(
+        90deg,
+        #bfe8cf, #bfddf3, #d9ccf2, #f7c5cc, #fad2b4, #f8e7a6,
+        #bfe8cf, #bfddf3, #d9ccf2, #f7c5cc, #fad2b4, #f8e7a6,
+        #bfe8cf
+    );
+    animation: pastel-drift 30s linear infinite;
+    will-change: transform;
+}
+
+.pastel-backdrop::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgb(255 255 255 / 0.55);
+}
+
+@keyframes pastel-drift {
+    to {
+        transform: translateX(-50%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pastel-backdrop::before {
+        animation: none;
+    }
 }

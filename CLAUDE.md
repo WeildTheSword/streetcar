@@ -11,7 +11,7 @@ Two things live side by side in one repo:
 
 It is live: the site at https://streetcar-nola.vercel.app (Vercel) and the API at https://streetcar-backend.onrender.com (Render, Docker, free plan that sleeps when idle), both on Supabase. `docs/deployment.md` has the hosts, environment variable names and checks.
 
-**The React app does not use the heritage playbill brand, and that is on purpose.** It follows the `ui_kits/` product language instead — Tailwind v4 and shadcn/ui, with the mockups' own tokens (Inter, 10px radius, cream and brass) lifted into `frontend/src/index.css`. `colors_and_type.css` and the `.sc-*` utilities belong to the static pages at the repo root, not to the SPA. `DEMO.md` records the divergence; do not "fix" it by applying playbill styling to the app.
+**The React app does not use the heritage playbill brand, and that is on purpose.** It follows the phone app's look (`mobile/`): the product owner decided on 2026-12-06 (SCRUM-167) that the website matches the phone, replacing the older rule that it follow the `ui_kits/` mockups. It is still Tailwind v4 and shadcn/ui, with the phone's tokens (the same values as `mobile/src/theme.js`), its pastel background, eyebrow labels, cards and type scale in `frontend/src/index.css` and the shared components. `colors_and_type.css` and the `.sc-*` utilities belong to the static pages at the repo root, not to the SPA. `DEMO.md` records the divergence; do not "fix" it by applying playbill styling to the app.
 
 `DEMO.md` is the guide to running the pitch walkthrough, and how a demo account is made now that none is seeded.
 
@@ -111,7 +111,7 @@ Layering is `controller/` → `service/` → `repository/` / `model/`, with `con
 
 `colors_and_type.css` is the single source of truth for the static pages: `@font-face` declarations for the three local serif families, a `:root` token block (`--espresso`, `--cream`, `--brass`, `--burgundy`, `--mg-*` Mardi Gras accents, `--font-display/body/label`, `--ease-out`), and a small set of `.sc-*` utility classes. Its font URLs are relative to the repo root, so any consumer must either sit at the root or rewrite those paths.
 
-Reference implementations, in increasing fidelity: `preview/` (one page per design-system facet), `slides/` (editorial slide templates + `deck-stage.js`), `ui_kits/navigator/NavigatorConsole.html` and `ui_kits/student/StudentPortal.html` (the high-fidelity screen mockups the React app follows).
+Reference implementations, in increasing fidelity: `preview/` (one page per design-system facet), `slides/` (editorial slide templates + `deck-stage.js`), `ui_kits/navigator/NavigatorConsole.html` and `ui_kits/student/StudentPortal.html` (the high-fidelity screen mockups the React app first followed; it now follows the phone app).
 
 **Brand rules are strict and enforced by review, not by tooling.** Read `README.md` before writing any user-facing markup **for the static pages**. The non-negotiables: three serifs and never sans (Playfair Display display / Cormorant Garamond italic voice / Cinzel small-caps labels); zero corner radius except pagination dots and the nav pill; no drop shadows or elevation; cream paper backgrounds with the radial gradient plus grain overlay, never solid white; 1px brass hairlines for every border; burgundy as the only UI accent; `cubic-bezier(0.16, 1, 0.3, 1)` for all easing; no emoji, no exclamation points, em-dashes not hyphens.
 
