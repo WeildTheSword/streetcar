@@ -8,6 +8,7 @@ import magnoliaCorner from "@/assets/alumni/magnolia-corner.svg";
 import crest from "@/assets/alumni/tulane-crest.svg";
 import { useAuth } from "@/auth/useAuth";
 import { AppShell } from "@/components/AppShell";
+import { MessageButton } from "@/components/chat/MessageButton";
 import { studentSections, studentShellUser } from "@/components/student/studentNav";
 import { LoadError, Pill } from "@/components/PagePanel";
 import { Button } from "@/components/ui/button";
@@ -307,7 +308,10 @@ export function StudentAlumniPage() {
                             </div>
                           </div>
                           {alum.status ? (
-                            <Pill tone={STATUS_TONE[alum.status]}>{alum.statusLabel}</Pill>
+                            <div className="flex shrink-0 items-center gap-2">
+                              <Pill tone={STATUS_TONE[alum.status]}>{alum.statusLabel}</Pill>
+                              <MessageButton alumnusId={alum.id} />
+                            </div>
                           ) : (
                             openId !== alum.id && (
                               <Button
