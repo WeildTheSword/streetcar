@@ -8,7 +8,7 @@ import {
   ScrollText,
   UserRound,
   Users,
-} from "lucide-react";
+} from "@/components/icons/navIcons";
 
 /**
  * The student console's sidebar, shared by every student page. `active` is the

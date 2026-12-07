@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { UserRound } from "lucide-react";
+import { UserRound } from "@/components/icons/navIcons";
 import { sessionRole } from "@/auth/sessionRole";
 import { useAuth } from "@/auth/useAuth";
 import { MessageButton } from "@/components/chat/MessageButton";

@@ -1,4 +1,5 @@
-import { ChevronsUpDown, LogOut, MessageSquare } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ChevronsUpDown, LogOut } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useChat } from "@/chat/useChat";
 import {
@@ -13,9 +14,32 @@ import { Huddle } from "@/components/Huddle";
 import { CharacterAvatar } from "@/components/character/CharacterFigure";
 import { useCharacter } from "@/hooks/useCharacter";
 import { cn } from "@/lib/utils";
+import { MessageSquare } from "@/components/icons/navIcons";
 import streetcarFrozen from "@/assets/streetcar-frozen.png";
 
+// Long enough for the slowest icon motion (about a second); the active icon plays once on arrival.
+const ARRIVAL_MS = 1100;
+
 function NavItem({ icon: Icon, label, count, urgent, active, to }) {
+  // An icon plays its motion once on hover or focus, and once when its item is the page you arrived on.
+  const [touched, setTouched] = useState(false);
+  const [arriving, setArriving] = useState(Boolean(active));
+  const [wasActive, setWasActive] = useState(Boolean(active));
+  if (Boolean(active) !== wasActive) {
+    setWasActive(Boolean(active));
+    setArriving(Boolean(active));
+  }
+  useEffect(() => {
+    if (!arriving) return undefined;
+    const timer = setTimeout(() => setArriving(false), ARRIVAL_MS);
+    return () => clearTimeout(timer);
+  }, [arriving]);
+  const motion = {
+    onMouseEnter: () => setTouched(true),
+    onMouseLeave: () => setTouched(false),
+    onFocus: () => setTouched(true),
+    onBlur: () => setTouched(false),
+  };
   // The phone's tab bar: muted until chosen, then burgundy, icon and label alike.
   const className = cn(
     "flex w-full items-center gap-3 rounded-[10px] max-md:w-auto max-md:shrink-0 max-md:gap-2 max-md:whitespace-nowrap border border-transparent px-3 py-2 text-left",
@@ -26,6 +50,7 @@ function NavItem({ icon: Icon, label, count, urgent, active, to }) {
   const content = (
     <>
       <Icon
+        play={touched || arriving}
         className={cn("size-[18px] shrink-0", active ? "text-burgundy" : "text-muted-ink-2")}
         strokeWidth={active ? 2 : 1.7}
       />
@@ -46,13 +71,13 @@ function NavItem({ icon: Icon, label, count, urgent, active, to }) {
   // Items with a destination are real links; the rest stay as placeholders.
   if (to) {
     return (
-      <Link to={to} className={className} aria-current={active ? "page" : undefined}>
+      <Link to={to} className={className} {...motion} aria-current={active ? "page" : undefined}>
         {content}
       </Link>
     );
   }
   return (
-    <button type="button" className={className}>
+    <button type="button" className={className} {...motion}>
       {content}
     </button>
   );
