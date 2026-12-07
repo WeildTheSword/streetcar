@@ -66,6 +66,9 @@ describe("StudentDashboard", () => {
     expect(
       screen.getByText(`${first.meeting} · ${first.credits} credits`),
     ).toBeInTheDocument();
+    expect(screen.getAllByRole("img", { name: /^Fit for your target role: \d of 5$/ })).toHaveLength(
+      FALLBACK_STUDENT.courses.length,
+    );
     expect(screen.getByText(FALLBACK_STUDENT.firms[0].name, { ignore: "option" })).toBeInTheDocument();
     // On the path card's firm pile and in My top firms.
     expect(screen.getAllByRole("img", { name: `${FALLBACK_STUDENT.firms[0].name} logo` })).toHaveLength(2);

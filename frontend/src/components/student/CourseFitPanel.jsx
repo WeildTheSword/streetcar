@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { FitMeter } from "@/components/student/FitMeter";
 import { HeartButton } from "@/components/student/HeartButton";
 import { Panel } from "@/components/student/Panel";
 import { RmpLine } from "@/components/student/RmpLine";
@@ -59,10 +60,7 @@ export function CourseFitPanel({ courses, isSaved, onToggle }) {
                 {"rating" in course && <RmpLine rating={course.rating} instructor={course.instructor} />}
               </td>
               <td className="py-4 text-right align-top">
-                <span className="text-[17px] font-bold text-ink tnum">
-                  {course.fit}
-                </span>
-                <span className="ml-1 text-[12px] text-muted-ink-2">fit</span>
+                <FitMeter fit={course.fit} />
                 {onToggle && (
                   <div className="mt-1 flex justify-end">
                     <HeartButton

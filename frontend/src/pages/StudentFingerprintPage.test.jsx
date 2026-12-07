@@ -52,6 +52,21 @@ describe("StudentFingerprintPage", () => {
     expect(screen.getByText(new RegExp(FALLBACK_STUDENT.courses[0].code))).toBeInTheDocument();
   });
 
+  test("shows each course's fit as a meter rather than a letter", async () => {
+    // Arrange
+    fetchStudent.mockResolvedValue(FALLBACK_STUDENT);
+
+    // Act
+    renderPage();
+
+    // Assert
+    await screen.findByText(FALLBACK_STUDENT.matchBasis);
+    expect(screen.getAllByRole("img", { name: /^Fit for your target role: \d of 5$/ })).toHaveLength(
+      FALLBACK_STUDENT.courses.filter((c) => c.fit).length,
+    );
+    expect(screen.queryByText(/^Fit A/)).not.toBeInTheDocument();
+  });
+
   test("Retake fingerprint goes back to onboarding", async () => {
     // Arrange
     fetchStudent.mockResolvedValue(FALLBACK_STUDENT);
