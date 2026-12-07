@@ -16,6 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Clock;
@@ -63,7 +65,8 @@ class ChatServiceTest {
         messages = mock(ChatMessageRepository.class);
         people = mock(ChatPeople.class);
         events = mock(ApplicationEventPublisher.class);
-        service = new ChatService(conversations, participants, messages, people, events, CLOCK);
+        service = new ChatService(conversations, participants, messages, people, events, CLOCK,
+                mock(PlatformTransactionManager.class));
     }
 
     private static ChatConversation conversation(long id, OffsetDateTime updated) {
@@ -187,6 +190,7 @@ class ChatServiceTest {
         verify(conversations).save(created.capture());
         assertEquals(NOW, created.getValue().getCreatedAt());
         assertNull(created.getValue().getLegacyConversationId());
+        assertEquals("5:20", created.getValue().getPairKey());
         ArgumentCaptor<ChatParticipant> joined = ArgumentCaptor.forClass(ChatParticipant.class);
         verify(participants, times(2)).save(joined.capture());
         assertEquals(List.of(ME, SARAH), joined.getAllValues().stream().map(ChatParticipant::getUserId).toList());
@@ -381,5 +385,45 @@ class ChatServiceTest {
         verify(conversations).save(created.capture());
         assertEquals(40L, created.getValue().getLegacyConversationId());
         verify(participants, times(2)).save(any(ChatParticipant.class));
+    }
+
+    @Test
+    void openingAChatLosingTheRaceReturnsTheConversationTheOtherRequestMade() {
+        // Arrange
+        ChatOpenRequest request = new ChatOpenRequest(SARAH, null, null);
+        when(people.resolve(request)).thenReturn(user(SARAH, "ALUMNI"));
+        when(participants.conversationsBetween(ME, SARAH)).thenReturn(List.of()).thenReturn(List.of(9L));
+        when(conversations.save(any(ChatConversation.class))).thenThrow(new DataIntegrityViolationException("pair_key"));
+        conversationWithSarah(9, NOW, null);
+
+        // Act
+        ChatSummary summary = service.open(ME, request);
+
+        // Assert
+        assertEquals(9, summary.id());
+        verify(participants, never()).save(any(ChatParticipant.class));
+    }
+
+    @Test
+    void aViolationWithNoConversationToFallBackOnIsNotHidden() {
+        // Arrange
+        ChatOpenRequest request = new ChatOpenRequest(SARAH, null, null);
+        when(people.resolve(request)).thenReturn(user(SARAH, "ALUMNI"));
+        when(participants.conversationsBetween(ME, SARAH)).thenReturn(List.of());
+        when(conversations.save(any(ChatConversation.class))).thenThrow(new DataIntegrityViolationException("other"));
+
+        // Act and Assert
+        assertThrows(DataIntegrityViolationException.class, () -> service.open(ME, request));
+    }
+
+    @Test
+    void thePairKeyIsTheSameInEitherOrder() {
+        // Arrange and Act
+        String forward = ChatConversation.pairKey(20, 5);
+        String backward = ChatConversation.pairKey(5, 20);
+
+        // Assert
+        assertEquals("5:20", forward);
+        assertEquals(forward, backward);
     }
 }

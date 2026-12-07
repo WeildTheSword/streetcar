@@ -353,6 +353,13 @@ CREATE TABLE IF NOT EXISTS chat_conversations (
     legacy_conversation_id BIGINT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS chat_conversations_legacy_key ON chat_conversations (legacy_conversation_id);
+-- pair_key is "lowerUserId:higherUserId" and makes a pair's conversation unique
+-- even when two requests open it at once. It is null for a conversation that is
+-- not one to one, and for the extra rows of a pair that already had two; both
+-- databases allow any number of nulls in a unique index. ChatBackfill fills it
+-- in for rows from before it existed.
+ALTER TABLE chat_conversations ADD COLUMN IF NOT EXISTS pair_key VARCHAR(41);
+CREATE UNIQUE INDEX IF NOT EXISTS chat_conversations_pair_key ON chat_conversations (pair_key);
 
 -- Who is in each conversation, and the newest message each of them has read
 -- (null until they read one). Deleting the account removes them from it.
