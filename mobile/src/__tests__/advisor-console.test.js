@@ -267,6 +267,30 @@ describe("the advisor console", () => {
     expect(within(cards[1]).getByText("Book a mock interview")).toBeOnTheScreen();
   });
 
+  test("the alumni radar draws each alum as an icon labelled with their name", async () => {
+    // Arrange
+    mockApi({ "GET /advisors/bill/dashboard": json(FULL) });
+
+    // Act
+    await renderApp({ session: ADVISOR, url: "/advisor" });
+
+    // Assert
+    expect(await screen.findAllByLabelText("Jules Landry")).not.toHaveLength(0);
+    expect(screen.getByLabelText("Ada Fontenot")).toHaveProp("accessibilityRole", "image");
+  });
+
+  test("the next student's alumni conversations draw each alum as an icon", async () => {
+    // Arrange
+    mockApi({ "GET /advisors/bill/dashboard": json(DASH) });
+
+    // Act
+    await renderApp({ session: ADVISOR, url: "/advisor" });
+
+    // Assert
+    expect(await screen.findByLabelText("Jules Landry")).toHaveProp("accessibilityRole", "image");
+    expect(screen.queryByText("JL")).toBeNull();
+  });
+
   test("the alumni radar offers Draft intro only where an alum matches a student", async () => {
     // Arrange
     mockApi({ "GET /advisors/bill/dashboard": json(FULL) });

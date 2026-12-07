@@ -22,6 +22,21 @@ describe("student alumni page", () => {
     expect(screen.getByRole("button", { name: "Back to the portal" })).toBeOnTheScreen();
   });
 
+  test("each alum is an icon labelled with their name, tinted with their character", async () => {
+    // Arrange
+    const sarah = { ...ALUMNI[0], character: { peepId: 13, skin: "#cf9a7a", clothes: null } };
+    mockApi({ "GET /me/alumni": json([sarah, ALUMNI[1]]) });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student-records/alumni" });
+
+    // Assert
+    const icon = await screen.findByLabelText("Sarah Kim");
+    expect(icon).toHaveProp("accessibilityRole", "image");
+    expect(screen.getByLabelText("Rachel Wu")).toBeOnTheScreen();
+    expect(screen.getAllByTestId("alumni-icon-figure-skin")).toHaveLength(1);
+  });
+
   test("Reach out sends the message and shows the new conversation", async () => {
     // Arrange
     let sent = false;

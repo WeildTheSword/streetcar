@@ -54,7 +54,7 @@ class AdvisorServiceTest {
     void getDashboardReadsScheduleRadarAndCountsFromTheDatabase() {
         // Arrange
         AlumniRadarRow anna = new AlumniRadarRow("AC", "Anna Chen '22", "Freeman · Finance", "VP", "New York, NY", 2,
-                "2 students");
+                "2 students", null);
         when(appointments.today(3)).thenReturn(List.of(MORGAN_AT_ELEVEN, JASMINE_AT_ONE));
         when(alumni.radar()).thenReturn(List.of(anna));
 

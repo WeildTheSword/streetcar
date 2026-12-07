@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { Text, View } from "react-native";
+import { AlumniIcon } from "../character/AlumniIcon";
 import { useLocalSearchParams } from "expo-router";
 import { Body, Card, Loadable, Screen, styles as ui } from "../ui";
 import { api } from "../../lib/api";
@@ -85,7 +86,7 @@ function Conversations({ items }) {
         <View key={`${c.name}-${c.time}`}>
           {i > 0 && <View style={ui.divider} />}
           <View style={ui.row}>
-            <Initials>{c.initials}</Initials>
+            <AlumniIcon name={c.name} character={c.character} size={34} />
             <View style={{ flex: 1 }}>
               <Text style={text.itemTitle}>{c.name}</Text>
               <Text style={text.sub}>{c.role}</Text>

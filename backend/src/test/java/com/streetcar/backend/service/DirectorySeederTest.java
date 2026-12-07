@@ -8,6 +8,8 @@ import com.streetcar.backend.repository.ConversationRepository;
 import com.streetcar.backend.repository.JobApplicationRepository;
 import com.streetcar.backend.repository.StudentProfileRepository;
 import com.streetcar.backend.repository.SubmissionRepository;
+import com.streetcar.backend.repository.UserCharacterRepository;
+import com.streetcar.backend.model.UserCharacter;
 import com.streetcar.backend.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,6 +48,7 @@ class DirectorySeederTest {
     private SubmissionRepository submissions;
     private ConversationRepository conversations;
     private JobApplicationRepository applications;
+    private UserCharacterRepository characters;
     private DirectorySeeder seeder;
 
     /** The users table, by email, so lookups see what the seeder saved. */
@@ -60,10 +63,11 @@ class DirectorySeederTest {
         submissions = mock(SubmissionRepository.class);
         conversations = mock(ConversationRepository.class);
         applications = mock(JobApplicationRepository.class);
+        characters = mock(UserCharacterRepository.class);
         when(users.findByEmail(anyString())).thenAnswer(call -> Optional.ofNullable(accounts.get(call.<String>getArgument(0))));
         when(users.save(any(User.class))).thenAnswer(call -> store(call.getArgument(0)));
         seeder = new DirectorySeeder(users, alumniProfiles, studentProfiles, submissions, conversations,
-                applications, CLOCK);
+                applications, characters, CLOCK);
     }
 
     private User store(User user) {
@@ -147,6 +151,7 @@ class DirectorySeederTest {
         when(studentProfiles.existsById(anyLong())).thenReturn(true);
         when(conversations.existsByStudentIdAndAlumnusId(anyLong(), anyLong())).thenReturn(true);
         when(applications.existsByStudentId(anyLong())).thenReturn(true);
+        when(characters.existsById(anyLong())).thenReturn(true);
 
         // Act
         seeder.ensureDirectory();
@@ -158,6 +163,50 @@ class DirectorySeederTest {
         verify(submissions, never()).save(any());
         verify(conversations, never()).save(any());
         verify(applications, never()).save(any());
+        verify(characters, never()).save(any());
+    }
+
+    @Test
+    void everyAlumnusGetsOneCharacterOfTheirOwn() {
+        // Act
+        seeder.ensureDirectory();
+
+        // Assert
+        ArgumentCaptor<UserCharacter> saved = ArgumentCaptor.forClass(UserCharacter.class);
+        verify(characters, times(DirectorySeedData.ALUMNI.size())).save(saved.capture());
+        for (DirectorySeedData.Alum alum : DirectorySeedData.ALUMNI) {
+            UserCharacter drawn = saved.getAllValues().stream()
+                    .filter(c -> c.getUser().getEmail().equals(alum.email())).findFirst().orElseThrow();
+            assertEquals(alum.character().peepId(), drawn.getPeepId());
+            assertEquals(alum.character().skin(), drawn.getSkin());
+            assertEquals(alum.character().clothes(), drawn.getClothes());
+        }
+        assertEquals(DirectorySeedData.ALUMNI.size(),
+                saved.getAllValues().stream().map(UserCharacter::getPeepId).distinct().count());
+    }
+
+    @Test
+    void anAlumnusWhoAlreadyHasACharacterKeepsIt() {
+        // Arrange
+        User rahul = existing("rahul.patel@tulane.edu", "ALUMNI", "Rahul Patel");
+        when(characters.existsById(rahul.getId())).thenReturn(true);
+
+        // Act
+        seeder.ensureDirectory();
+
+        // Assert
+        verify(characters, times(DirectorySeedData.ALUMNI.size() - 1)).save(any(UserCharacter.class));
+        verify(characters, never()).replace(anyLong(), org.mockito.ArgumentMatchers.anyInt(), any(), any(), any());
+    }
+
+    @Test
+    void everySeededCharacterIsOneTheCharacterPageOffers() {
+        // Act
+        List<DirectorySeedData.Alum> unknown = DirectorySeedData.ALUMNI.stream()
+                .filter(a -> !CharacterService.PEEP_IDS.contains(a.character().peepId())).toList();
+
+        // Assert
+        assertEquals(List.of(), unknown);
     }
 
     @Test

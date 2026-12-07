@@ -163,6 +163,23 @@ describe("advisor insight and record pages", () => {
     expect(await screen.findByText("Freeman · jules@alumni.tulane.edu")).toBeOnTheScreen();
   });
 
+  test("the alumni directory draws each alum as an icon labelled with their name", async () => {
+    // Arrange
+    mockApi({
+      "GET /advisor/alumni": json([
+        { id: 1, name: "Jules Landry", initials: "JL", gradYear: 2019, school: "Freeman", currentRole: "VP, Goldman", city: "New York", studentCount: 2, character: { peepId: 20, skin: "#e3b394", clothes: "#bfddf3" } },
+      ]),
+    });
+
+    // Act
+    await renderApp({ session: ADVISOR, url: "/advisor-records/alumni" });
+
+    // Assert
+    expect(await screen.findByLabelText("Jules Landry")).toHaveProp("accessibilityRole", "image");
+    expect(screen.getByTestId("alumni-icon-figure-skin")).toBeOnTheScreen();
+    expect(screen.getByTestId("alumni-icon-figure-clothes")).toBeOnTheScreen();
+  });
+
   test("the alumni directory filters as you type", async () => {
     // Arrange
     mockApi({

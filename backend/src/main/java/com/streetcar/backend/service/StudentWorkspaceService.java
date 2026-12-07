@@ -3,6 +3,7 @@ package com.streetcar.backend.service;
 import com.streetcar.backend.model.AccountInfo.AccountAppointment;
 import com.streetcar.backend.model.AlumniContact;
 import com.streetcar.backend.model.AlumniProfile;
+import com.streetcar.backend.model.CharacterEntry;
 import com.streetcar.backend.model.Conversation;
 import com.streetcar.backend.model.StudentWorkspaceSummary;
 import com.streetcar.backend.model.User;
@@ -38,18 +39,20 @@ public class StudentWorkspaceService {
     private final AppointmentRepository appointmentRows;
     private final JobApplicationRepository applications;
     private final AppointmentService appointments;
+    private final CharacterService characters;
     private final Clock clock;
 
     public StudentWorkspaceService(UserRepository users, AlumniProfileRepository alumniProfiles,
                                    ConversationRepository conversations, AppointmentRepository appointmentRows,
                                    JobApplicationRepository applications, AppointmentService appointments,
-                                   Clock clock) {
+                                   CharacterService characters, Clock clock) {
         this.users = users;
         this.alumniProfiles = alumniProfiles;
         this.conversations = conversations;
         this.appointmentRows = appointmentRows;
         this.applications = applications;
         this.appointments = appointments;
+        this.characters = characters;
         this.clock = clock;
     }
 
@@ -102,12 +105,13 @@ public class StudentWorkspaceService {
         return users.findById(studentId).orElseThrow(() -> new NoSuchElementException("Account not found."));
     }
 
-    private static AlumniContact contact(AlumniProfile profile, Conversation thread) {
+    private AlumniContact contact(AlumniProfile profile, Conversation thread) {
         User alum = profile.getUser();
+        CharacterEntry character = characters.find(alum.getId()).orElse(null);
         String status = thread == null ? null : thread.getStatus();
         return new AlumniContact(alum.getId(), alum.getDisplayName(), Names.initials(alum.getDisplayName()),
                 profile.getSchool(), profile.getGradYear(), profile.getJobTitle(), profile.getCity(), status,
                 status == null ? null : AlumniService.statusLabel(status),
-                thread == null ? null : thread.getSnippet());
+                thread == null ? null : thread.getSnippet(), character);
     }
 }

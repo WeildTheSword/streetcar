@@ -143,19 +143,19 @@ public class DemoFixtures {
             new AlumniConversation("SK", "Sarah Kim", "Freeman '16 · Goldman IBD",
                 "Happy to chat. Thursday 3pm ET works. I can walk you through how I prepped "
                     + "for my LBO round and what stumped me my first pass.",
-                null, "reply", "Replied", "NYC · 1st degree", "12 min", true),
+                null, "reply", "Replied", "NYC · 1st degree", "12 min", true, null),
             new AlumniConversation("DC", "David Chen", "Freeman '20 · JPM M&A",
                 "Thanks for the modeling tips. I finished the case prep and would love your "
                     + "read before Goldman Round 2 on Jan 14.",
-                "You:", "sent", "Sent", "NYC · Warm intro via Bill", "4h", false),
+                "You:", "sent", "Sent", "NYC · Warm intro via Bill", "4h", false, null),
             new AlumniConversation("RP", "Rachel Pham", "Freeman '19 · Evercore M&A",
                 "Hi Rachel, Bill mentioned your path from Freeman into Evercore. I'm targeting "
                     + "IB for Summer '26 and would love 20 minutes to hear how you framed Finance+CS.",
-                "Draft:", "draft", "Draft ready", "NYC · 2nd degree", "Yesterday", false),
+                "Draft:", "draft", "Draft ready", "NYC · 2nd degree", "Yesterday", false, null),
             new AlumniConversation("MO", "Marcus Okafor", "Freeman '21 · Analyst Goldman TMT",
                 "Glad the coffee chat helped. Let me know once you hear back from the Goldman "
                     + "recruiter. Happy to ping her a second time if it goes quiet.",
-                null, "warm", "Reply owed", "NYC · 1st degree", "3d", false)
+                null, "warm", "Reply owed", "NYC · 1st degree", "3d", false, null)
         );
     }
 
@@ -214,15 +214,15 @@ public class DemoFixtures {
     public List<AlumniRadarRow> alumniRadar() {
         return List.of(
             new AlumniRadarRow("AC", "Anna Chen '22", "Freeman · Finance",
-                "VP, Investment Banking · Goldman Sachs", "New York, NY", 3, "3 students"),
+                "VP, Investment Banking · Goldman Sachs", "New York, NY", 3, "3 students", null),
             new AlumniRadarRow("MK", "Marcus Kim '21", "Freeman · Finance + CS",
-                "Principal · Blackstone PE", "New York, NY", 2, "2 students"),
+                "Principal · Blackstone PE", "New York, NY", 2, "2 students", null),
             new AlumniRadarRow("RP", "Rahul Patel '23", "SSE · Computer Science",
-                "SWE-III · Anthropic", "San Francisco, CA", 1, "1 student"),
+                "SWE-III · Anthropic", "San Francisco, CA", 1, "1 student", null),
             new AlumniRadarRow("SG", "Sarah Goldberg '20", "SLA · Public Health",
-                "Associate · McKinsey Health", "Boston, MA", 2, "2 students"),
+                "Associate · McKinsey Health", "Boston, MA", 2, "2 students", null),
             new AlumniRadarRow("JW", "James Whitfield '22", "Freeman · Accounting",
-                "Senior Manager · KPMG M&A", "Chicago, IL", 0, "0 matches")
+                "Senior Manager · KPMG M&A", "Chicago, IL", 0, "0 matches", null)
         );
     }
 }

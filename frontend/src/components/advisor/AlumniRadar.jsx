@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { AlumniIcon } from "@/components/character/AlumniIcon";
 import { cn } from "@/lib/utils";
 
 /** Recent alumni role changes matched against open student tracks. */
@@ -35,9 +36,7 @@ export function AlumniRadar({ alumniRadar }) {
             <tr key={row.name} className="border-b border-hairline last:border-0">
               <td className="py-3">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-[#d7d2c8] text-[12px] font-bold text-[#3d3a35]">
-                    {row.initials}
-                  </span>
+                  <AlumniIcon name={row.name} character={row.character} size={34} />
                   <span className="leading-tight">
                     <span className="block text-[14px] font-semibold text-ink">
                       {row.name}

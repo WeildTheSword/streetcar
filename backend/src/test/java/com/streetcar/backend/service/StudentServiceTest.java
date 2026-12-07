@@ -62,7 +62,7 @@ class StudentServiceTest {
     void aSignedInStudentSeesTheirOwnConversationsFromTheDatabase() {
         // Arrange
         AlumniConversation sarah = new AlumniConversation("SK", "Sarah Kim", "Freeman '16 · Goldman Sachs IBD",
-                "Happy to chat", null, "reply", "Replied", "New York, NY", "12 min", true);
+                "Happy to chat", null, "reply", "Replied", "New York, NY", "12 min", true, null);
         when(alumni.conversationsFor(1)).thenReturn(List.of(sarah));
 
         // Act
