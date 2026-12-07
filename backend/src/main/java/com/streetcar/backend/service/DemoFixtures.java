@@ -114,20 +114,24 @@ public class DemoFixtures {
         );
     }
 
+    /** Mark M McNabb on RateMyProfessors, exactly as tulanecourses.com lists it. */
+    private static final Rating MCNABB_RATING = new Rating(4.4, 5, 2.4, 83,
+            Rating.PROFILE_URL + "3094183");
+
     private static List<RecommendedCourse> recommendedCourses() {
         return List.of(
             new RecommendedCourse("FINE 4170", "Financial Modeling", 3,
                 "Teaches pro-forma forecasting and Monte Carlo simulation in spreadsheets — the financial modeling an investment banking analyst needs.",
-                "C. Edward Fee", "MW 3:30-4:45 pm", "A+"),
+                "C. Edward Fee", "MW 3:30-4:45 pm", "A+", null),
             new RecommendedCourse("ACCN 4130", "Financial Statement Analysis", 3,
                 "Applies FASB and SEC pronouncements to analyze firms — the statement reading behind investment banking valuation work.",
-                "Deen Kemsley", "TR 3:30-4:45 pm", "A"),
+                "Deen Kemsley", "TR 3:30-4:45 pm", "A", null),
             new RecommendedCourse("CMPS 3160", "Introduction to Data Science", 3,
                 "Covers SQL, statistical analysis and data visualization — a data skill to pair with your finance coursework for investment banking.",
-                "Rebecca J Faust", "MWF 9:00-9:50 am", "A−"),
+                "Rebecca J Faust", "MWF 9:00-9:50 am", "A−", null),
             new RecommendedCourse("FINE 4100", "Advanced Financial Management", 3,
                 "Covers advanced capital budgeting, mergers and acquisitions, and financial distress — the corporate finance behind investment banking deals.",
-                "Mark M McNabb", "MWF 10:00-10:50 am", "B+")
+                "Mark M McNabb", "MWF 10:00-10:50 am", "B+", MCNABB_RATING)
         );
     }
 

@@ -8,4 +8,5 @@ public record RecommendedCourse(
         String why,
         String instructor,
         String meeting,
-        String fit) {}
+        String fit,
+        Rating rating) {}

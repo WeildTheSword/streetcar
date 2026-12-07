@@ -1,0 +1,7 @@
+{"term":"202630","termName":"Fall 2026","source":"https://tulanecourses.com","fetchedAt":"2026-12-06T00:00:00+00:00","courses":[
+{"code":"TEST 1000","title":"Fixture Algorithms","credits":3,"creditsText":"3","description":"A 100% fixture_course.","sections":[
+{"crn":"90001","section":"01","instructor":"Ada Lovelace, Alan Turing","meeting":"MW 3:30-4:45 pm","location":"Hall 101","rating":{"score":4.5,"count":10,"difficulty":2.3,"wouldTakeAgain":90,"url":"https://www.ratemyprofessors.com/professor/12345"}},
+{"crn":"90002","section":"02","instructor":null,"meeting":null,"location":null,"rating":null}]},
+{"code":"TEST 2000","title":"Fixture Seminar","credits":null,"creditsText":null,"description":null,"sections":[]},
+{"code":"TEST 3000","title":"Variable Credit Studio","credits":1,"creditsText":"1-3","description":"Studio.","sections":[
+{"crn":"90003","section":"01","instructor":"Grace Hopper","meeting":"TR 11:00 am-12:15 pm","location":null,"rating":{"score":5,"count":1,"difficulty":2,"wouldTakeAgain":null,"url":"https://www.ratemyprofessors.com/professor/999"}}]}]}

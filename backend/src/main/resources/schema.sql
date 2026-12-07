@@ -121,3 +121,34 @@ CREATE TABLE IF NOT EXISTS resumes (
     skills VARCHAR(1000) NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
+
+-- The whole Fall 2026 Tulane schedule, loaded from catalog/tulane-202630.json by
+-- CatalogImporter the first time the app starts without it. Separate from the
+-- small "courses" table the recommendations use.
+CREATE TABLE IF NOT EXISTS catalog_courses (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    term VARCHAR(10) NOT NULL,
+    code VARCHAR(20) NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    credits NUMERIC(5,2),
+    credits_text VARCHAR(20),
+    description VARCHAR(4000),
+    CONSTRAINT catalog_courses_term_code_key UNIQUE (term, code)
+);
+
+CREATE TABLE IF NOT EXISTS catalog_sections (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    course_id BIGINT NOT NULL REFERENCES catalog_courses (id) ON DELETE CASCADE,
+    crn VARCHAR(10) NOT NULL,
+    section VARCHAR(10),
+    instructor VARCHAR(300),
+    meeting VARCHAR(200),
+    location VARCHAR(200)
+);
+-- RateMyProfessors figures for the section's primary instructor, null when unmatched.
+ALTER TABLE catalog_sections ADD COLUMN IF NOT EXISTS rmp_score NUMERIC(3,1);
+ALTER TABLE catalog_sections ADD COLUMN IF NOT EXISTS rmp_count INT;
+ALTER TABLE catalog_sections ADD COLUMN IF NOT EXISTS rmp_difficulty NUMERIC(3,1);
+ALTER TABLE catalog_sections ADD COLUMN IF NOT EXISTS rmp_would_take_again INT;
+ALTER TABLE catalog_sections ADD COLUMN IF NOT EXISTS rmp_id BIGINT;
+CREATE INDEX IF NOT EXISTS catalog_sections_course_id_idx ON catalog_sections (course_id);
