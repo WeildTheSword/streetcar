@@ -22,9 +22,10 @@ import java.util.UUID;
  * the password of the one there is, and stores its id on their users row.
  *
  * <p>Only those ten rows are touched, never one someone registered for
- * themselves. A Supabase user counts as the seeded person's only if the service
- * role marked it as created for a users row (app_metadata, which nobody else can
- * write); one that merely shares the email is left alone. Nothing it meets stops
+ * themselves. An existing Supabase user is taken over only if the service role
+ * marked it as created for a users row (app_metadata, which nobody else can
+ * write) and it has the person's email, or an alumnus's old @alumni.tulane.edu
+ * one; a user who merely shares the email is left alone. Nothing it meets stops
  * the start, and it never logs the password or the key.
  */
 @Service
@@ -86,8 +87,8 @@ public class SupabaseAccountLinker {
         User user = found.get();
         Optional<SupabaseUser> current = byId(existing, user.getSupabaseId());
         if (current.isPresent()) {
-            // Linked already: by this backend if it marked the user for this row, otherwise by signing up.
-            if (!user.getId().equals(current.get().streetcarUserId())) {
+            // Linked already: by this backend if it marked the user, otherwise by signing up.
+            if (!isMarked(current.get())) {
                 log.warn("Did not link {}: their row belongs to a Supabase user who signed up themselves.", seed.name());
                 return false;
             }
@@ -98,16 +99,14 @@ public class SupabaseAccountLinker {
             log.warn("Did not link {}: someone else's row already has their email.", seed.name());
             return false;
         }
-        Optional<SupabaseUser> made = existing.stream()
-                .filter(other -> user.getId().equals(other.streetcarUserId()))
-                .findFirst()
-                .or(() -> existing.stream().filter(other -> other.email().equalsIgnoreCase(seed.email())).findFirst());
+        Optional<SupabaseUser> made = byEmail(existing, seed.email())
+                .or(() -> byEmail(existing, oldAlumniEmail(seed)).filter(SupabaseAccountLinker::isMarked));
         if (made.isEmpty()) {
             UUID created = supabase.createUser(seed.email(), DirectorySeedData.PASSWORD, user.getId());
             users.linkToSupabase(user.getId(), created);
             return true;
         }
-        if (made.get().streetcarUserId() == null) {
+        if (!isMarked(made.get())) {
             log.warn("Did not link {}: Supabase has a user with their email that this backend did not create.",
                     seed.name());
             return false;
@@ -121,6 +120,22 @@ public class SupabaseAccountLinker {
             users.linkToSupabase(user.getId(), target.id());
         }
         return true;
+    }
+
+    /** Created by this backend's service role, for some users row. */
+    private static boolean isMarked(SupabaseUser user) {
+        return user.streetcarUserId() != null;
+    }
+
+    private static Optional<SupabaseUser> byEmail(List<SupabaseUser> existing, String email) {
+        return email == null ? Optional.empty()
+                : existing.stream().filter(user -> user.email().equalsIgnoreCase(email)).findFirst();
+    }
+
+    /** Where an alumnus was seeded before SCRUM-181, or null for a student. */
+    private static String oldAlumniEmail(SeededPerson seed) {
+        return AccountRole.ALUMNI.name().equals(seed.role())
+                ? seed.email().replace("@tulane.edu", "@alumni.tulane.edu") : null;
     }
 
     private static Optional<SupabaseUser> byId(List<SupabaseUser> existing, UUID id) {

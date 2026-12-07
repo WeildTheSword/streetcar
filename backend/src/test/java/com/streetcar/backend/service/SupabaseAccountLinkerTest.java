@@ -135,6 +135,48 @@ class SupabaseAccountLinkerTest {
     }
 
     @Test
+    void aLinkedUserMarkedForAnotherRowIsStillTheSeededPersons() {
+        // Arrange: the service role made it, for a row id from another database
+        User sarah = row(40, "sarah.goldberg@tulane.edu", "ALUMNI", "Sarah Goldberg", SUB);
+        supabaseUsers.add(new SupabaseUser(SUB, "sarah.goldberg@tulane.edu", 3L));
+
+        // Act
+        linker.linkAll();
+
+        // Assert
+        verify(supabase).updateUser(SUB, "sarah.goldberg@tulane.edu", PASSWORD, sarah.getId());
+        verify(users, never()).linkToSupabase(eq(40L), any());
+    }
+
+    @Test
+    void aUserMarkedWithTheRowIdButSomeoneElsesEmailIsNotTakenOver() {
+        // Arrange: the same id in another database belongs to another person
+        User david = seeded("david.chen@tulane.edu");
+        supabaseUsers.add(new SupabaseUser(SUB, "somebody@tulane.edu", david.getId()));
+
+        // Act
+        linker.linkAll();
+
+        // Assert
+        verify(supabase, never()).updateUser(eq(SUB), anyString(), anyString(), anyLong());
+        verify(supabase).createUser("david.chen@tulane.edu", PASSWORD, david.getId());
+    }
+
+    @Test
+    void anUnmarkedUserUnderAnOldAlumniAddressIsNotTakenOver() {
+        // Arrange
+        User james = seeded("james.whitfield@tulane.edu");
+        supabaseUsers.add(new SupabaseUser(SUB, "james.whitfield@alumni.tulane.edu", null));
+
+        // Act
+        linker.linkAll();
+
+        // Assert
+        verify(supabase, never()).updateUser(eq(SUB), anyString(), anyString(), anyLong());
+        verify(supabase).createUser("james.whitfield@tulane.edu", PASSWORD, james.getId());
+    }
+
+    @Test
     void aSupabaseUserWhoSignedUpWithASeededEmailIsLeftAlone() {
         // Arrange
         supabaseUsers.add(new SupabaseUser(SUB, "diego.ramirez@tulane.edu", null));
