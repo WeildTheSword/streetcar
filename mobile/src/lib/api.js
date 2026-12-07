@@ -115,6 +115,9 @@ export const api = {
   /* null (204) until the student chooses a goal */
   goal: () => request("/me/goal"),
   saveGoal: (goal) => request("/me/goal", { method: "PUT", body: goal }),
+  /* the person the user made at sign-up, {peepId, skin, clothes}: null (204) until they have made one */
+  character: () => request("/me/character"),
+  saveCharacter: (character) => request("/me/character", { method: "PUT", body: character }),
 
   /* the signed-in advisor, as frontend/src/services/advisorService.js */
   advisorStudents: () => request("/advisor/students"),
