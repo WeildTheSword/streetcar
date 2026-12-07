@@ -83,7 +83,7 @@ Two workflows run on every push and pull request. `.github/workflows/ci.yml` has
 
 `App.jsx` wraps everything in `AuthProvider` and `TransitionProvider` and routes with `react-router-dom`; the route table is in `App.jsx` itself. `RequireAuth` gates routes by role (`STUDENT` / `ADVISOR`), and `/profiles` sits behind it for any signed-in role. The role comes from `GET /auth/me`, read through `auth/sessionRole.js`, for display only; the backend enforces every rule. Google sign-in (`GoogleSignInButton`, `AuthCallbackPage`, `auth/googleMarker.js`) is described in `docs/google-sign-in.md`. A 401 from the API signs the user out.
 
-All `fetch` calls go through `services/httpClient.js` (the Facade in the pattern register); the service modules beside it in `services/` sit on top of it. `api.js` falls back to the generated fixtures in `src/data/fallback.js` when the backend is unreachable, so a dead API degrades the demo rather than ending it.
+All `fetch` calls go through `services/httpClient.js` (the Facade in the pattern register); the service modules beside it in `services/` sit on top of it. `api.js` falls back to the generated fixtures in `src/data/fallback.js` when the backend is unreachable, so a dead API degrades the demo rather than ending it. Signing in and up have no fallback (SCRUM-180): an unreachable server is reported as such, and every session comes from `GET /auth/me`, which also gives the account's email.
 
 ### Backend
 
