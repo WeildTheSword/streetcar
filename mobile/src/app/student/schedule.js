@@ -3,11 +3,13 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Body, Button, Card, Eyebrow, Screen, Title, styles as ui } from "../../components/ui";
 import { AuditImportSheet } from "../../components/audit/AuditImportSheet";
 import { PastCourses } from "../../components/audit/PastCourses";
+import { AvatarGroup } from "../../components/AvatarGroup";
 import { RmpLine } from "../../components/RmpLine";
 import { SaveError } from "../../components/SaveError";
 import { HeartButton } from "../../components/HeartButton";
 import { WeekGrid } from "../../components/WeekGrid";
 import { conflicts, parseMeeting } from "../../lib/meeting";
+import { useClassmates } from "../../lib/useClassmates";
 import { useCompletedCourses } from "../../lib/useCompletedCourses";
 import { entryKey, useSchedule } from "../../lib/useSchedule";
 import { useSession } from "../../lib/session";
@@ -23,6 +25,8 @@ export default function StudentSchedule() {
   const withCredits = saved.filter((c) => c.credits);
   const total = withCredits.reduce((sum, c) => sum + Number(c.credits), 0);
   const clashes = conflicts(saved);
+  /* who else has each saved course; the keys change with every heart, so that reads them again */
+  const classmates = useClassmates(saved.map(entryKey));
 
   return (
     <Screen>
@@ -76,6 +80,13 @@ export default function StudentSchedule() {
                       {[c.instructor, parseMeeting(c.meeting) ? c.meeting : "Time to be announced"].filter(Boolean).join(" · ")}
                     </Text>
                     {"rating" in c && <RmpLine rating={c.rating} instructor={c.instructor} />}
+                    {classmates[entryKey(c)] && (
+                      <AvatarGroup
+                        people={classmates[entryKey(c)].people}
+                        total={classmates[entryKey(c)].total}
+                        style={{ marginTop: 6 }}
+                      />
+                    )}
                   </View>
                   <HeartButton on onPress={() => toggle(c)} label={`Remove ${c.code} from your schedule`} />
                 </View>

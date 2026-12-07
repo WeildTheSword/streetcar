@@ -1,4 +1,5 @@
 import { Star } from "lucide-react";
+import { FirmMark } from "@/components/FirmMark";
 import { CardCta, SectionCard } from "@/components/student/SectionCard";
 import { cn } from "@/lib/utils";
 
@@ -11,15 +12,18 @@ export function TopFirmsCard({ firms }) {
           <li
             key={firm.name}
             className={cn(
-              "grid grid-cols-[32px_1fr_15px] items-center gap-2.5 rounded-[10px] border px-2.5 py-2",
+              "grid grid-cols-[88px_1fr_15px] items-center gap-2.5 rounded-[10px] border px-2.5 py-2",
               firm.favorite
                 ? "border-[#f3e7c4] bg-[#fdf8e8]"
                 : "border-hairline bg-white",
             )}
           >
-            <span className="flex size-8 items-center justify-center rounded-[7px] bg-[#0b2340] text-[11px] font-bold tracking-[0.02em] text-white">
-              {firm.mark}
-            </span>
+            <FirmMark
+              name={firm.name}
+              mark={firm.mark}
+              className="rounded-[7px] bg-[#0b2340] tracking-[0.02em]"
+              plateClassName="w-full"
+            />
             <span className="min-w-0 leading-tight">
               <span className="block text-[14px] font-semibold text-ink">
                 {firm.name}

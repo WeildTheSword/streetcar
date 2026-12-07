@@ -18,7 +18,7 @@ import { fetchAdvisorDashboard } from "@/services/api";
 const SECTIONS = advisorSections("portal");
 
 export function AdvisorDashboard() {
-  const { session, logout, restartDemo } = useAuth();
+  const { session, logout } = useAuth();
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
 
@@ -36,7 +36,7 @@ export function AdvisorDashboard() {
 
   if (error) {
     return (
-      <AppShell sections={SECTIONS} user={shellUser} onSignOut={logout} onRestart={restartDemo}>
+      <AppShell sections={SECTIONS} user={shellUser} onSignOut={logout}>
         <p className="text-[15px] text-rose">{error}</p>
       </AppShell>
     );
@@ -44,7 +44,7 @@ export function AdvisorDashboard() {
 
   if (!data) {
     return (
-      <AppShell sections={SECTIONS} user={shellUser} onSignOut={logout} onRestart={restartDemo}>
+      <AppShell sections={SECTIONS} user={shellUser} onSignOut={logout}>
         <p className="text-[15px] text-muted-ink">Loading your console…</p>
       </AppShell>
     );
@@ -54,7 +54,7 @@ export function AdvisorDashboard() {
   const firstName = nextStudent.name.split(" ")[0];
 
   return (
-    <AppShell sections={SECTIONS} user={shellUser} onSignOut={logout} onRestart={restartDemo}>
+    <AppShell sections={SECTIONS} user={shellUser} onSignOut={logout}>
       <AppointmentHeading
         greetingName={firstName === "Morgan" ? session.displayName.split(" ")[0] : firstName}
       />

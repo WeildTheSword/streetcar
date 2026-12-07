@@ -105,7 +105,7 @@ describe("advisor insight and record pages", () => {
     await renderApp({ session: ADVISOR, url: "/advisor-records/reports" });
 
     // Assert
-    expect(await screen.findByText("2 submissions · 4 applications · 1 offers · 1 appointments · 3 conversations")).toBeOnTheScreen();
+    expect(await screen.findByText("2 submissions · 4 applications · 1 offer · 1 appointment · 3 conversations")).toBeOnTheScreen();
     expect(screen.getByText("Resume on file")).toBeOnTheScreen();
     expect(screen.getByText("No resume")).toBeOnTheScreen();
     expect(screen.getByText("2 accounts")).toBeOnTheScreen();

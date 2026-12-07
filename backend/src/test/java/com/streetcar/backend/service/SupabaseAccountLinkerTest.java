@@ -49,7 +49,7 @@ class SupabaseAccountLinkerTest {
         supabase = mock(SupabaseAuthClient.class);
         when(supabase.canManageUsers()).thenReturn(true);
         when(users.linkToSupabase(anyLong(), any())).thenReturn(1);
-        linker = new SupabaseAccountLinker(users, supabase, new DemoFixtures(), PASSWORDS);
+        linker = new SupabaseAccountLinker(users, supabase, PASSWORDS);
     }
 
     private static User row(long id, String email, String hash, String role, String name) {
@@ -58,12 +58,12 @@ class SupabaseAccountLinkerTest {
         return user;
     }
 
-    private static User morgan(long id) {
-        return row(id, "morgan@tulane.edu", SEEDED_HASH, "STUDENT", "Morgan A. Thibodaux");
+    private static User jasmine(long id) {
+        return row(id, "jasmine.okoye@tulane.edu", SEEDED_HASH, "STUDENT", "Jasmine L. Okoye");
     }
 
-    private static User bill(long id) {
-        return row(id, "bill.hudlow@tulane.edu", SEEDED_HASH, "ADVISOR", "Bill Hudlow");
+    private static User david(long id) {
+        return row(id, "david.chen@alumni.tulane.edu", SEEDED_HASH, "ALUMNI", "David Chen");
     }
 
     private static User diego(long id) {
@@ -74,8 +74,8 @@ class SupabaseAccountLinkerTest {
         return row(id, "alex.park@tulane.edu", SEEDED_HASH, "STUDENT", "Alex Park");
     }
 
-    private static User sarah(long id) {
-        return row(id, "sarah.kim@alumni.tulane.edu", SEEDED_HASH, "ALUMNI", "Sarah Kim");
+    private static User goldberg(long id) {
+        return row(id, "sarah.goldberg@alumni.tulane.edu", SEEDED_HASH, "ALUMNI", "Sarah Goldberg");
     }
 
     private void unlinked(User... rows) {
@@ -85,8 +85,8 @@ class SupabaseAccountLinkerTest {
     @Test
     void anUnlinkedRowGetsASupabaseUserWithItsOwnHash() {
         // Arrange
-        unlinked(morgan(4));
-        when(supabase.createUser("morgan@tulane.edu", SEEDED_HASH, 4)).thenReturn(SUB);
+        unlinked(jasmine(4));
+        when(supabase.createUser("jasmine.okoye@tulane.edu", SEEDED_HASH, 4)).thenReturn(SUB);
 
         // Act
         linker.linkAll();
@@ -98,8 +98,8 @@ class SupabaseAccountLinkerTest {
 
     @Test
     void everyKindOfSeededRowIsLinked() {
-        // Arrange: the two demo accounts, a student and an alumna from the directory
-        unlinked(morgan(4), bill(5), diego(6), sarah(7));
+        // Arrange: students and alumni from the directory
+        unlinked(jasmine(4), david(5), diego(6), goldberg(7));
         when(supabase.createUser(any(), any(), anyLong())).thenReturn(SUB);
 
         // Act
@@ -109,6 +109,20 @@ class SupabaseAccountLinkerTest {
         for (long id = 4; id <= 7; id++) {
             verify(users).linkToSupabase(id, SUB);
         }
+    }
+
+    @Test
+    void theDemoMdAccountsAreNotSeededAnyMoreSoARowWithOneOfTheirEmailsIsNotLinked() {
+        // Arrange: a leftover row of a removed demo account, still holding the shared demo password
+        unlinked(row(4, "morgan@tulane.edu", SEEDED_HASH, "STUDENT", "Morgan A. Thibodaux"),
+                row(5, "sarah.kim@alumni.tulane.edu", SEEDED_HASH, "ALUMNI", "Sarah Kim"));
+
+        // Act
+        linker.linkAll();
+
+        // Assert
+        verify(supabase, never()).createUser(any(), any(), anyLong());
+        verify(users, never()).linkToSupabase(anyLong(), any());
     }
 
     @Test
@@ -127,7 +141,7 @@ class SupabaseAccountLinkerTest {
     @Test
     void aSelfRegisteredRowHoldingASeededEmailWithItsOwnPasswordIsNotLinked() {
         // Arrange
-        unlinked(row(4, "bill.hudlow@tulane.edu", OTHER_HASH, "ADVISOR", "Bill Hudlow"));
+        unlinked(row(4, "david.chen@alumni.tulane.edu", OTHER_HASH, "ALUMNI", "David Chen"));
 
         // Act
         linker.linkAll();
@@ -139,7 +153,7 @@ class SupabaseAccountLinkerTest {
     @Test
     void aSelfRegisteredRowHoldingASeededEmailUnderAnotherRoleIsNotLinked() {
         // Arrange: a sign-up can ask to be an advisor, but never an alumna
-        unlinked(row(4, "sarah.kim@alumni.tulane.edu", SEEDED_HASH, "ADVISOR", "Sarah Kim"));
+        unlinked(row(4, "sarah.goldberg@alumni.tulane.edu", SEEDED_HASH, "ADVISOR", "Sarah Goldberg"));
 
         // Act
         linker.linkAll();
@@ -177,7 +191,7 @@ class SupabaseAccountLinkerTest {
     @Test
     void rowsLeftAloneAreCountedWithoutTheirEmails(CapturedOutput output) {
         // Arrange
-        unlinked(row(4, "someone@tulane.edu", OTHER_HASH, "STUDENT", "Someone"), morgan(5),
+        unlinked(row(4, "someone@tulane.edu", OTHER_HASH, "STUDENT", "Someone"), jasmine(5),
                 row(6, "diego.ramirez@tulane.edu", OTHER_HASH, "STUDENT", "Diego Ramirez"));
         when(supabase.createUser(any(), any(), anyLong())).thenReturn(SUB);
 
@@ -193,10 +207,10 @@ class SupabaseAccountLinkerTest {
     @Test
     void aUserCreatedForThisRowBeforeIsLinked() {
         // Arrange: an earlier start created the user, then stopped before saving its id
-        unlinked(morgan(4));
+        unlinked(jasmine(4));
         when(supabase.createUser(any(), any(), anyLong())).thenThrow(new ConflictException("taken"));
         when(supabase.listUsers()).thenReturn(List.of(
-                new SupabaseUser(OTHER, "someone@tulane.edu", 4L), new SupabaseUser(SUB, "Morgan@Tulane.edu", 4L)));
+                new SupabaseUser(OTHER, "someone@tulane.edu", 4L), new SupabaseUser(SUB, "Jasmine.Okoye@Tulane.edu", 4L)));
 
         // Act
         linker.linkAll();
@@ -208,10 +222,10 @@ class SupabaseAccountLinkerTest {
     @Test
     void aUserNotCreatedForThisRowIsNeverLinkedByEmail(CapturedOutput output) {
         // Arrange: someone signed up with the first address, the second belongs to another row, the third is gone
-        unlinked(bill(4), morgan(5), alex(6));
+        unlinked(david(4), jasmine(5), alex(6));
         when(supabase.createUser(any(), any(), anyLong())).thenThrow(new ConflictException("taken"));
         when(supabase.listUsers()).thenReturn(List.of(
-                new SupabaseUser(SUB, "bill.hudlow@tulane.edu", null), new SupabaseUser(OTHER, "morgan@tulane.edu", 9L)));
+                new SupabaseUser(SUB, "david.chen@alumni.tulane.edu", null), new SupabaseUser(OTHER, "jasmine.okoye@tulane.edu", 9L)));
 
         // Act
         linker.linkAll();
@@ -226,8 +240,8 @@ class SupabaseAccountLinkerTest {
     @Test
     void oneRowFailingDoesNotStopTheRest() {
         // Arrange
-        unlinked(morgan(4), diego(5), alex(6));
-        when(supabase.createUser(eq("morgan@tulane.edu"), any(), anyLong())).thenThrow(new IllegalArgumentException("not an email"));
+        unlinked(jasmine(4), diego(5), alex(6));
+        when(supabase.createUser(eq("jasmine.okoye@tulane.edu"), any(), anyLong())).thenThrow(new IllegalArgumentException("not an email"));
         when(supabase.createUser(eq("diego.ramirez@tulane.edu"), any(), anyLong())).thenReturn(OTHER);
         when(users.linkToSupabase(5, OTHER)).thenThrow(new DataIntegrityViolationException("duplicate supabase_id"));
         when(supabase.createUser(eq("alex.park@tulane.edu"), any(), anyLong())).thenReturn(SUB);
@@ -258,7 +272,7 @@ class SupabaseAccountLinkerTest {
     @Test
     void anOutageStopsTheLinkingAndNothingElse() {
         // Arrange: waiting for one timeout per row would hold the start up
-        unlinked(morgan(4), alex(5));
+        unlinked(jasmine(4), alex(5));
         when(supabase.createUser(any(), any(), anyLong())).thenThrow(new SupabaseUnavailableException());
 
         // Act

@@ -1,4 +1,5 @@
 import { TrendingUp } from "lucide-react";
+import { FirmMark } from "@/components/FirmMark";
 import { SnapshotCard } from "@/components/advisor/SnapshotCard";
 
 /** The student's first-choice firm, with placement and fit figures. */
@@ -6,9 +7,11 @@ export function TopFirmCard({ firstName, topFirm, matchPercent }) {
   return (
     <SnapshotCard title={`${firstName}'s top firm pick`} icon={TrendingUp}>
       <div className="mt-3 flex items-center gap-3 rounded-[10px] bg-ink p-3.5">
-        <span className="flex size-8 items-center justify-center rounded-md bg-white/12 text-[11px] font-bold text-white">
-          {topFirm.mark}
-        </span>
+        <FirmMark
+          name={topFirm.name}
+          mark={topFirm.mark}
+          className="rounded-md bg-white/12"
+        />
         <span className="leading-tight">
           <span className="block text-[14.5px] font-semibold text-white">
             {topFirm.name}

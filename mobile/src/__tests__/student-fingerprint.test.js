@@ -24,6 +24,14 @@ const STUDENT_PORTAL = {
   ],
 };
 
+/* three terms out of order, a mixed-grade one among them, and one with nothing graded yet */
+const BY_TERM = [
+  { term: "Spring 2025", code: "CMPS 1500", title: "Intro to Computer Science", credits: 4, grade: "B+" },
+  { term: "Fall 2024", code: "FINE 3010", title: "Corporate Finance", credits: 3, grade: "A" },
+  { term: "Fall 2025", code: "CMPS 4010", title: "Capstone", credits: 3, grade: "IP" },
+  { term: "Fall 2024", code: "MATH 1210", title: "Calculus I", credits: 4, grade: "A-" },
+];
+
 describe("the fingerprint page", () => {
   afterEach(async () => {
     await backToRealTimers();
@@ -43,30 +51,65 @@ describe("the fingerprint page", () => {
     expect(tiles).toHaveLength(4);
     expect(within(tiles[0]).getByText("Finance + CS")).toBeOnTheScreen();
     expect(within(tiles[1]).getByText("Junior")).toBeOnTheScreen();
-    expect(within(tiles[2]).getByText("3.7")).toBeOnTheScreen();
+    expect(within(tiles[2]).getByText("3.70")).toBeOnTheScreen();
     expect(within(tiles[3]).getByText("82%")).toBeOnTheScreen();
     expect(screen.getByText("Matched on coursework and GPA: five made it.")).toBeOnTheScreen();
     expect(screen.getByLabelText("Equity Research, 74% fit")).toBeOnTheScreen();
     expect(screen.getByText("2 paths")).toBeOnTheScreen();
     expect(within(screen.getByTestId("fingerprint-course")).getByText("FINE 4170: Financial Modeling")).toBeOnTheScreen();
     expect(screen.getByLabelText("Fit for your target role: 4 of 5")).toBeOnTheScreen();
-    expect(screen.getByText("Term")).toBeOnTheScreen();
+    expect(screen.getByText("Course")).toBeOnTheScreen();
     expect(screen.getByText("Grade")).toBeOnTheScreen();
+    expect(screen.queryByText("Term")).toBeNull();
   });
 
-  test("the transcript lists each course with its term, credits and grade", async () => {
+  test("the transcript is split into terms in order, each headed by its credits and GPA, with the cumulative figures last", async () => {
     // Arrange
-    mockApi({ "GET /students/morgan": json(STUDENT_PORTAL) });
+    mockApi({ "GET /students/morgan": json({ ...STUDENT_PORTAL, transcript: BY_TERM }) });
 
     // Act
     await renderApp({ session: STUDENT, url: "/student-records/fingerprint" });
-    const rows = await screen.findAllByTestId("transcript-row");
+    const headers = await screen.findAllByTestId("transcript-term");
+
+    // Assert: Fall 2024 is (4 x 3 + 3.667 x 4) / 7 = 3.81
+    expect(headers.map((h) => h.props.accessibilityLabel)).toEqual([
+      "Fall 2024, 7 credits, GPA 3.81",
+      "Spring 2025, 4 credits, GPA 3.33",
+      "Fall 2025, 3 credits",
+    ]);
+    expect(within(headers[0]).getByText("Fall 2024")).toBeOnTheScreen();
+    expect(within(headers[0]).getByText("7 credits · GPA 3.81")).toBeOnTheScreen();
+    expect(screen.getByTestId("transcript-cumulative").props.accessibilityLabel).toBe("Cumulative, 14 credits, GPA 3.64");
+  });
+
+  test("each course sits under its own term with its credits and grade", async () => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json({ ...STUDENT_PORTAL, transcript: BY_TERM }) });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student-records/fingerprint" });
+    const sections = await screen.findAllByTestId("transcript-term-section");
 
     // Assert
-    expect(rows).toHaveLength(2);
-    expect(rows[1].props.accessibilityLabel).toBe("Spring 2025, CMPS 1500 Intro to Computer Science, 4 credits, grade B+");
-    expect(within(rows[0]).getByText("Fall 2024")).toBeOnTheScreen();
-    expect(within(rows[0]).getByText("A")).toBeOnTheScreen();
+    const codes = (section) =>
+      within(section).getAllByTestId("transcript-row").map((r) => r.props.accessibilityLabel.split(" ").slice(0, 2).join(" "));
+    expect(sections.map(codes)).toEqual([["FINE 3010", "MATH 1210"], ["CMPS 1500"], ["CMPS 4010"]]);
+    const math = within(sections[0]).getAllByTestId("transcript-row")[1];
+    expect(math.props.accessibilityLabel).toBe("MATH 1210 Calculus I, 4 credits, grade A-");
+    expect(within(math).getByText("A-")).toBeOnTheScreen();
+  });
+
+  test("a term with only ungraded courses shows its credits and no GPA", async () => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json({ ...STUDENT_PORTAL, transcript: BY_TERM }) });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student-records/fingerprint" });
+    const headers = await screen.findAllByTestId("transcript-term");
+
+    // Assert
+    expect(within(headers[2]).getByText("3 credits")).toBeOnTheScreen();
+    expect(within(headers[2]).queryByText(/GPA/)).toBeNull();
   });
 
   test("says so when there is no transcript and no adjacent path", async () => {

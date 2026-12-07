@@ -4,8 +4,10 @@ import com.streetcar.backend.model.AuditCourse;
 import com.streetcar.backend.model.AuthenticatedUser;
 import com.streetcar.backend.model.CompletedCourseEntry;
 import com.streetcar.backend.model.DegreeAuditResult;
+import com.streetcar.backend.service.AcademicRecord;
 import com.streetcar.backend.service.CompletedCourseService;
 import com.streetcar.backend.service.DegreeAuditException;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import java.io.IOException;
 import java.util.List;
@@ -30,7 +33,7 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 
 /**
- * A student's past courses, read from an unofficial degree audit PDF. Student-only,
+ * A student's past courses, read from an unofficial degree audit or unofficial transcript PDF. Student-only,
  * enforced in SecurityConfig; everything is scoped to the id in the student's token.
  */
 @RestController
@@ -42,16 +45,30 @@ public class DegreeAuditController {
         this.completed = completed;
     }
 
-    /** Reads the PDF and returns the courses on it for the student to review. Nothing is stored. */
+    /** Reads a degree audit PDF and returns the courses on it for the student to review. Nothing is stored. */
     @PostMapping(value = "/degree-audit", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public DegreeAuditResult read(@RequestPart("file") MultipartFile file,
                                   @RequestParam(required = false) String consent) throws IOException {
+        return read(file, consent, AcademicRecord.DEGREE_AUDIT);
+    }
+
+    /**
+     * The same read for an unofficial transcript PDF (the phone's onboarding), with the same consent,
+     * PDF and size checks; every message names the transcript. Nothing is stored.
+     */
+    @PostMapping(value = "/transcript", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public DegreeAuditResult readTranscript(@RequestPart("file") MultipartFile file,
+                                            @RequestParam(required = false) String consent) throws IOException {
+        return read(file, consent, AcademicRecord.TRANSCRIPT);
+    }
+
+    private DegreeAuditResult read(MultipartFile file, String consent, AcademicRecord record) throws IOException {
         // Checked before the file is touched, so nothing is read without the student's agreement.
         boolean agreed = "true".equalsIgnoreCase(consent);
         if (agreed && file.getSize() > CompletedCourseService.MAX_PDF_BYTES) {
             throw DegreeAuditException.tooLarge();
         }
-        return new DegreeAuditResult(completed.readAudit(agreed ? file.getBytes() : null, agreed));
+        return completed.readRecord(agreed ? file.getBytes() : null, agreed, record);
     }
 
     @PutMapping("/completed-courses")
@@ -92,9 +109,12 @@ public class DegreeAuditController {
     }
 
     /** No file part, or a request that is not multipart at all. */
-    @ExceptionHandler(MultipartException.class)
-    public ResponseEntity<Map<String, String>> noFile() {
-        return ResponseEntity.badRequest().body(Map.of("message", "Choose a PDF of your degree audit."));
+    @ExceptionHandler({MultipartException.class, MissingServletRequestPartException.class})
+    public ResponseEntity<Map<String, String>> noFile(HttpServletRequest request) {
+        AcademicRecord record = request.getRequestURI().endsWith("/transcript")
+                ? AcademicRecord.TRANSCRIPT
+                : AcademicRecord.DEGREE_AUDIT;
+        return ResponseEntity.badRequest().body(Map.of("message", "Choose a PDF of your " + record.noun() + "."));
     }
 
     @ExceptionHandler(NoSuchElementException.class)

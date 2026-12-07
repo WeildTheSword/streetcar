@@ -46,7 +46,6 @@ class AdvisorServiceTest {
                 appointments, alumni, users);
         User morgan = new User("morgan@tulane.edu", "hash", "STUDENT", "Morgan A. Thibodaux");
         ReflectionTestUtils.setField(morgan, "id", 1L);
-        when(users.findByEmail("morgan@tulane.edu")).thenReturn(Optional.of(morgan));
         when(users.findByRole(eq("STUDENT"), any(Sort.class))).thenReturn(List.of(morgan, morgan, morgan, morgan));
     }
 
@@ -55,14 +54,11 @@ class AdvisorServiceTest {
     }
 
     @Test
-    void getDashboardReadsScheduleRadarConversationsAndCountsFromTheDatabase() {
+    void getDashboardReadsScheduleRadarAndCountsFromTheDatabase() {
         // Arrange
-        AlumniConversation sarah = new AlumniConversation("SK", "Sarah Kim", "Freeman '16 · Goldman Sachs IBD",
-                "Happy to chat", null, "reply", "Replied", "New York, NY", "12 min", true);
         AlumniRadarRow anna = new AlumniRadarRow("AC", "Anna Chen '22", "Freeman · Finance", "VP", "New York, NY", 2,
                 "2 students");
         when(appointments.today(3)).thenReturn(List.of(MORGAN_AT_ELEVEN, JASMINE_AT_ONE));
-        when(alumni.conversationsFor(1)).thenReturn(List.of(sarah));
         when(alumni.radar()).thenReturn(List.of(anna));
 
         // Act
@@ -74,34 +70,21 @@ class AdvisorServiceTest {
         assertEquals(4, dashboard.get().advisor().studentCount());
         assertEquals(2, dashboard.get().advisor().appointmentCount());
         assertEquals("morgan-thibodaux", dashboard.get().nextStudent().id());
-        assertEquals(List.of(sarah), dashboard.get().nextStudent().conversations());
         assertEquals(List.of(MORGAN_AT_ELEVEN, JASMINE_AT_ONE), dashboard.get().schedule());
         assertEquals(List.of(anna), dashboard.get().alumniRadar());
         assertFalse(dashboard.get().updates().isEmpty());
     }
 
     @Test
-    void theNextAppointmentIsMorgansWhenSheIsBookedToday() {
+    void theNextAppointmentIsTheFirstOfTheDay() {
         // Arrange
-        when(appointments.today(3)).thenReturn(List.of(JASMINE_AT_ONE, MORGAN_AT_ELEVEN));
+        when(appointments.today(3)).thenReturn(List.of(MORGAN_AT_ELEVEN, JASMINE_AT_ONE));
 
         // Act
         AdvisorDashboard dashboard = service.getDashboard("bill-hudlow", BILL).orElseThrow();
 
         // Assert
         assertEquals(MORGAN_AT_ELEVEN, dashboard.nextAppointment());
-    }
-
-    @Test
-    void theNextAppointmentIsTheFirstWhenMorganIsNotBooked() {
-        // Arrange
-        when(appointments.today(3)).thenReturn(List.of(JASMINE_AT_ONE));
-
-        // Act
-        AdvisorDashboard dashboard = service.getDashboard("bill-hudlow", BILL).orElseThrow();
-
-        // Assert
-        assertEquals(JASMINE_AT_ONE, dashboard.nextAppointment());
     }
 
     @Test

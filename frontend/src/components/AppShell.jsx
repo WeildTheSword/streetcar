@@ -1,4 +1,4 @@
-import { ChevronsUpDown, LogOut, RotateCcw } from "lucide-react";
+import { ChevronsUpDown, LogOut } from "lucide-react";
 import { Link } from "react-router-dom";
 import {
   DropdownMenu,
@@ -56,7 +56,7 @@ function NavItem({ icon: Icon, label, count, active, to }) {
  * pastel background behind everything, a sidebar in the colour of the
  * phone's tab bar with the phone's header art at its head, and the page body.
  */
-export function AppShell({ sections, user, onSignOut, onRestart, children }) {
+export function AppShell({ sections, user, onSignOut, children }) {
   const character = useCharacter();
   return (
     <div className="relative isolate grid min-h-screen grid-cols-[240px_1fr]">
@@ -114,10 +114,6 @@ export function AppShell({ sections, user, onSignOut, onRestart, children }) {
               {user.email}
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={onRestart}>
-              <RotateCcw className="size-4" />
-              Restart demo
-            </DropdownMenuItem>
             <DropdownMenuItem onSelect={onSignOut}>
               <LogOut className="size-4" />
               Sign out
