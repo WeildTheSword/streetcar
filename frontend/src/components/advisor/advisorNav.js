@@ -9,7 +9,7 @@ import {
   TrendingUp,
   UserRound,
   Users,
-} from "lucide-react";
+} from "@/components/icons/navIcons";
 import predators from "@/assets/predators.png";
 
 /**
