@@ -27,19 +27,19 @@ public final class DirectorySeedData {
                                   int daysAgo, String notes) {}
 
     public static final List<Alum> ALUMNI = List.of(
-        new Alum("David Chen", "david.chen@alumni.tulane.edu", "Freeman · Finance", 2020,
+        new Alum("David Chen", "david.chen@tulane.edu", "Freeman · Finance", 2020,
             "JPMorgan M&A", "New York, NY"),
-        new Alum("Rachel Pham", "rachel.pham@alumni.tulane.edu", "Freeman · Finance + CS", 2019,
+        new Alum("Rachel Pham", "rachel.pham@tulane.edu", "Freeman · Finance + CS", 2019,
             "Evercore M&A", "New York, NY"),
-        new Alum("Marcus Okafor", "marcus.okafor@alumni.tulane.edu", "Freeman · Finance", 2021,
+        new Alum("Marcus Okafor", "marcus.okafor@tulane.edu", "Freeman · Finance", 2021,
             "Analyst · Goldman Sachs TMT", "New York, NY"),
-        new Alum("Anna Chen", "anna.chen@alumni.tulane.edu", "Freeman · Finance", 2022,
+        new Alum("Anna Chen", "anna.chen@tulane.edu", "Freeman · Finance", 2022,
             "VP, Investment Banking · Goldman Sachs", "New York, NY"),
-        new Alum("Rahul Patel", "rahul.patel@alumni.tulane.edu", "SSE · Computer Science", 2023,
+        new Alum("Rahul Patel", "rahul.patel@tulane.edu", "SSE · Computer Science", 2023,
             "SWE-III · Anthropic", "San Francisco, CA"),
-        new Alum("Sarah Goldberg", "sarah.goldberg@alumni.tulane.edu", "SLA · Public Health", 2020,
+        new Alum("Sarah Goldberg", "sarah.goldberg@tulane.edu", "SLA · Public Health", 2020,
             "Associate · McKinsey Health", "Boston, MA"),
-        new Alum("James Whitfield", "james.whitfield@alumni.tulane.edu", "Freeman · Accounting", 2022,
+        new Alum("James Whitfield", "james.whitfield@tulane.edu", "Freeman · Accounting", 2022,
             "Senior Manager · KPMG M&A", "Chicago, IL"));
 
     public static final List<SeedStudent> STUDENTS = List.of(
@@ -51,12 +51,12 @@ public final class DirectorySeedData {
             new BigDecimal("3.78"), "CMPS 1500, CMPS 2200, CMPS 2300", "Product Management"));
 
     public static final List<SeedConversation> CONVERSATIONS = List.of(
-        new SeedConversation("alex.park@tulane.edu", "rahul.patel@alumni.tulane.edu", "reply",
+        new SeedConversation("alex.park@tulane.edu", "rahul.patel@tulane.edu", "reply",
             "Glad to help: product roles at AI labs value shipped side projects more than titles.", 90, true),
-        new SeedConversation("jasmine.okoye@tulane.edu", "sarah.goldberg@alumni.tulane.edu", "warm",
+        new SeedConversation("jasmine.okoye@tulane.edu", "sarah.goldberg@tulane.edu", "warm",
             "Both offers are strong. Happy to compare the McKinsey and Deloitte health practices with you.",
             600, false),
-        new SeedConversation("diego.ramirez@tulane.edu", "anna.chen@alumni.tulane.edu", "draft",
+        new SeedConversation("diego.ramirez@tulane.edu", "anna.chen@tulane.edu", "draft",
             "Hi Anna, I am a sophomore in Economics exploring banking. Could I ask a few questions?",
             30, false));
 

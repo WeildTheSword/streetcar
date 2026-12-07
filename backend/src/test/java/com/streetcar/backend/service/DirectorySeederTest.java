@@ -89,7 +89,7 @@ class DirectorySeederTest {
         verify(studentProfiles, times(students)).save(any());
         verify(submissions, times(students)).save(any(Submission.class));
         verify(conversations, times(DirectorySeedData.CONVERSATIONS.size())).save(any());
-        assertEquals("ALUMNI", accounts.get("rahul.patel@alumni.tulane.edu").getRole());
+        assertEquals("ALUMNI", accounts.get("rahul.patel@tulane.edu").getRole());
         assertEquals("STUDENT", accounts.get("alex.park@tulane.edu").getRole());
         ArgumentCaptor<JobApplication> applied = ArgumentCaptor.forClass(JobApplication.class);
         verify(applications, times(DirectorySeedData.APPLICATIONS.size())).save(applied.capture());
@@ -166,6 +166,6 @@ class DirectorySeederTest {
 
         // Assert
         assertEquals(DirectorySeedData.ALUMNI.size() + DirectorySeedData.STUDENTS.size(), emails.size());
-        assertEquals(true, emails.contains("rahul.patel@alumni.tulane.edu"));
+        assertEquals(true, emails.contains("rahul.patel@tulane.edu"));
     }
 }
