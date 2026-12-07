@@ -5,6 +5,7 @@ import com.streetcar.backend.model.AlumniConversation;
 import com.streetcar.backend.model.AlumniEntry;
 import com.streetcar.backend.model.AlumniProfile;
 import com.streetcar.backend.model.AlumniRadarRow;
+import com.streetcar.backend.model.CharacterEntry;
 import com.streetcar.backend.model.Conversation;
 import com.streetcar.backend.model.User;
 import com.streetcar.backend.repository.AlumniProfileRepository;
@@ -33,6 +34,7 @@ class AlumniServiceTest {
 
     private AlumniProfileRepository profiles;
     private ConversationRepository conversations;
+    private CharacterService characters;
     private AlumniService service;
 
     private final User morgan = user(1, "STUDENT", "Morgan A. Thibodaux");
@@ -44,7 +46,8 @@ class AlumniServiceTest {
     void setUp() {
         profiles = mock(AlumniProfileRepository.class);
         conversations = mock(ConversationRepository.class);
-        service = new AlumniService(profiles, conversations, CLOCK);
+        characters = mock(CharacterService.class);
+        service = new AlumniService(profiles, conversations, characters, CLOCK);
     }
 
     private static User user(long id, String role, String name) {
@@ -164,9 +167,9 @@ class AlumniServiceTest {
 
         // Assert
         assertEquals(new AlumniRadarRow("JW", "James Whitfield '22", "Freeman · Accounting",
-                "Senior Manager · KPMG M&A", "Chicago, IL", 0, "0 matches"), radar.get(0));
+                "Senior Manager · KPMG M&A", "Chicago, IL", 0, "0 matches", null), radar.get(0));
         assertEquals(new AlumniRadarRow("SK", "Sarah Kim '16", "Freeman · Finance",
-                "Goldman Sachs IBD", "New York, NY", 2, "2 students"), radar.get(1));
+                "Goldman Sachs IBD", "New York, NY", 2, "2 students", null), radar.get(1));
     }
 
     @Test
@@ -198,7 +201,55 @@ class AlumniServiceTest {
 
         // Assert
         assertEquals(List.of(new AlumniEntry(10, "Sarah Kim", "SK", "sarah.kim@tulane.edu", "Freeman · Finance",
-                2016, "Goldman Sachs IBD", "New York, NY", 1)), directory);
+                2016, "Goldman Sachs IBD", "New York, NY", 1, null)), directory);
+    }
+
+    @Test
+    void theDirectoryCarriesEachAlumsCharacter() {
+        // Arrange
+        CharacterEntry drawn = new CharacterEntry(20, "#e3b394", "#bfddf3");
+        when(profiles.findAllByOrderByGradYearDescUserDisplayNameAsc()).thenReturn(List.of(
+                profile(sarah, "Freeman · Finance", 2016, "Goldman Sachs IBD", "New York, NY"),
+                profile(james, "Freeman · Accounting", 2022, "KPMG", "Chicago, IL")));
+        when(characters.find(10L)).thenReturn(Optional.of(drawn));
+
+        // Act
+        List<AlumniEntry> directory = service.directory();
+
+        // Assert
+        assertEquals(drawn, directory.get(0).character());
+        assertNull(directory.get(1).character());
+    }
+
+    @Test
+    void theRadarCarriesEachAlumsCharacter() {
+        // Arrange
+        CharacterEntry drawn = new CharacterEntry(105, null, "#d9ccf2");
+        when(profiles.findAllByOrderByGradYearDescUserDisplayNameAsc()).thenReturn(List.of(
+                profile(sarah, "Freeman · Finance", 2016, "Goldman Sachs IBD", "New York, NY")));
+        when(characters.find(10L)).thenReturn(Optional.of(drawn));
+
+        // Act
+        AlumniRadarRow row = service.radar().get(0);
+
+        // Assert
+        assertEquals(drawn, row.character());
+    }
+
+    @Test
+    void aThreadCarriesTheAlumsCharacter() {
+        // Arrange
+        CharacterEntry drawn = new CharacterEntry(44, "#926349", "#bfe8cf");
+        when(conversations.findByStudentIdOrderByUpdatedAtDesc(1L)).thenReturn(List.of(
+                conversation(2, morgan, sarah, "reply", NOW)));
+        when(profiles.findById(10L)).thenReturn(Optional.empty());
+        when(characters.find(10L)).thenReturn(Optional.of(drawn));
+
+        // Act
+        AlumniConversation thread = service.conversationsFor(1).get(0);
+
+        // Assert
+        assertEquals(drawn, thread.character());
     }
 
     @Test

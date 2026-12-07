@@ -6,11 +6,13 @@ import com.streetcar.backend.model.JobApplication;
 import com.streetcar.backend.model.StudentProfile;
 import com.streetcar.backend.model.Submission;
 import com.streetcar.backend.model.User;
+import com.streetcar.backend.model.UserCharacter;
 import com.streetcar.backend.repository.AlumniProfileRepository;
 import com.streetcar.backend.repository.ConversationRepository;
 import com.streetcar.backend.repository.JobApplicationRepository;
 import com.streetcar.backend.repository.StudentProfileRepository;
 import com.streetcar.backend.repository.SubmissionRepository;
+import com.streetcar.backend.repository.UserCharacterRepository;
 import com.streetcar.backend.repository.UserRepository;
 import com.streetcar.backend.service.DirectorySeedData.Alum;
 import com.streetcar.backend.service.DirectorySeedData.SeedApplication;
@@ -38,18 +40,21 @@ public class DirectorySeeder {
     private final SubmissionRepository submissions;
     private final ConversationRepository conversations;
     private final JobApplicationRepository applications;
+    private final UserCharacterRepository characters;
     private final Clock clock;
 
     public DirectorySeeder(UserRepository users, AlumniProfileRepository alumniProfiles,
                            StudentProfileRepository studentProfiles, SubmissionRepository submissions,
                            ConversationRepository conversations,
-                           JobApplicationRepository applications, Clock clock) {
+                           JobApplicationRepository applications,
+                           UserCharacterRepository characters, Clock clock) {
         this.users = users;
         this.alumniProfiles = alumniProfiles;
         this.studentProfiles = studentProfiles;
         this.submissions = submissions;
         this.conversations = conversations;
         this.applications = applications;
+        this.characters = characters;
         this.clock = clock;
     }
 
@@ -59,6 +64,10 @@ public class DirectorySeeder {
             User user = account(alum.email(), alum.name(), AccountRole.ALUMNI);
             if (!alumniProfiles.existsById(user.getId())) {
                 alumniProfiles.save(new AlumniProfile(user, alum.school(), alum.gradYear(), alum.jobTitle(), alum.city()));
+            }
+            if (!characters.existsById(user.getId())) {
+                characters.save(new UserCharacter(user, alum.character().peepId(), alum.character().skin(),
+                        alum.character().clothes(), OffsetDateTime.now(clock)));
             }
         }
         for (SeedStudent student : DirectorySeedData.STUDENTS) {

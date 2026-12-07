@@ -1,5 +1,7 @@
 package com.streetcar.backend.service;
 
+import com.streetcar.backend.model.CharacterEntry;
+
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.stream.Stream;
@@ -18,7 +20,9 @@ public final class DirectorySeedData {
     /** The one password every seeded person signs in with. Supabase keeps it; the users table never does. */
     public static final String PASSWORD = "streetcar";
 
-    public record Alum(String name, String email, String school, int gradYear, String jobTitle, String city) {}
+    /** character is the person this alum drew for their account: a street-crowd drawing and its skin and clothes colours. */
+    public record Alum(String name, String email, String school, int gradYear, String jobTitle, String city,
+                       CharacterEntry character) {}
 
     public record SeedStudent(String name, String email, String classYear, String major, BigDecimal gpa,
                               String completedCourses, String careerGoal) {}
@@ -31,19 +35,26 @@ public final class DirectorySeedData {
 
     public static final List<Alum> ALUMNI = List.of(
         new Alum("David Chen", "david.chen@tulane.edu", "Freeman · Finance", 2020,
-            "JPMorgan M&A", "New York, NY"),
+            "JPMorgan M&A", "New York, NY",
+            new CharacterEntry(20, "#e3b394", "#bfddf3")),
         new Alum("Rachel Pham", "rachel.pham@tulane.edu", "Freeman · Finance + CS", 2019,
-            "Evercore M&A", "New York, NY"),
+            "Evercore M&A", "New York, NY",
+            new CharacterEntry(105, "#f1cdb3", "#d9ccf2")),
         new Alum("Marcus Okafor", "marcus.okafor@tulane.edu", "Freeman · Finance", 2021,
-            "Analyst · Goldman Sachs TMT", "New York, NY"),
+            "Analyst · Goldman Sachs TMT", "New York, NY",
+            new CharacterEntry(44, "#926349", "#bfe8cf")),
         new Alum("Anna Chen", "anna.chen@tulane.edu", "Freeman · Finance", 2022,
-            "VP, Investment Banking · Goldman Sachs", "New York, NY"),
+            "VP, Investment Banking · Goldman Sachs", "New York, NY",
+            new CharacterEntry(37, "#f9e3d3", "#f7c5cc")),
         new Alum("Rahul Patel", "rahul.patel@tulane.edu", "SSE · Computer Science", 2023,
-            "SWE-III · Anthropic", "San Francisco, CA"),
+            "SWE-III · Anthropic", "San Francisco, CA",
+            new CharacterEntry(13, "#cf9a7a", "#c9cff5")),
         new Alum("Sarah Goldberg", "sarah.goldberg@tulane.edu", "SLA · Public Health", 2020,
-            "Associate · McKinsey Health", "Boston, MA"),
+            "Associate · McKinsey Health", "Boston, MA",
+            new CharacterEntry(54, "#f1cdb3", "#cfe3c8")),
         new Alum("James Whitfield", "james.whitfield@tulane.edu", "Freeman · Accounting", 2022,
-            "Senior Manager · KPMG M&A", "Chicago, IL"));
+            "Senior Manager · KPMG M&A", "Chicago, IL",
+            new CharacterEntry(4, "#b4805f", "#f8e7a6")));
 
     public static final List<SeedStudent> STUDENTS = List.of(
         new SeedStudent("Jasmine L. Okoye", "jasmine.okoye@tulane.edu", "Senior", "Public Health",

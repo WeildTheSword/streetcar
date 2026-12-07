@@ -8,4 +8,5 @@ public record AlumniRadarRow(
         String newRole,
         String city,
         int matches,
-        String matchLabel) {}
+        String matchLabel,
+        CharacterEntry character) {}
