@@ -60,7 +60,8 @@ node frontend/e2e/support/fake-supabase.mjs
 | Student — Morgan A. Thibodaux | `morgan@tulane.edu` | `streetcar` |
 | Advisor — Bill Hudlow | `bill.hudlow@tulane.edu` | `streetcar` |
 
-The sign-in page has one-click buttons for both, so no typing during a demo. The account menu at
+The website has no one-click buttons for them: choose **I already have an account** on the welcome
+and type them in, as on the phone. The account menu at
 the bottom of the sidebar has **Restart demo**, which resets onboarding server side so the
 fingerprint splash plays again on the next run-through.
 

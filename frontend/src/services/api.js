@@ -88,19 +88,21 @@ export function signUp({ name, email, password, role }) {
       }),
     () => {
       // Offline: mint a session over the fixture profile, same as the server.
-      const profileId = role === "ADVISOR" ? "bill-hudlow" : "morgan-thibodaux";
+      // Nobody picks a role at sign-up, so offline everyone is a student.
+      const offlineRole = role ?? "STUDENT";
+      const profileId = offlineRole === "ADVISOR" ? "bill-hudlow" : "morgan-thibodaux";
       const parts = name.trim().split(/\s+/).filter(Boolean);
       const initials = (
         (parts[0]?.[0] ?? "?") + (parts.length > 1 ? parts[parts.length - 1][0] : "")
       ).toUpperCase();
       return {
         token: `demo-${profileId}`,
-        role,
+        role: offlineRole,
         profileId,
         displayName: name.trim(),
         initials,
-        subtitle: role === "ADVISOR" ? "Freeman · Consultant" : "Finance + CS · Junior",
-        onboarded: role === "ADVISOR",
+        subtitle: offlineRole === "ADVISOR" ? "Freeman · Consultant" : "Finance + CS · Junior",
+        onboarded: offlineRole === "ADVISOR",
       };
     },
   );
