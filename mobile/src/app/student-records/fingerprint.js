@@ -6,6 +6,8 @@ import { StudentPageHeader } from "../../components/student/StudentPage";
 import { FitMeter } from "../../components/student/FitMeter";
 import { api } from "../../lib/api";
 import { colons } from "../../lib/prose";
+import { creditsLabel } from "../../lib/pastCourses";
+import { formatGpa, transcriptByTerm } from "../../lib/transcript";
 import { useLoad } from "../../lib/useLoad";
 import { useSession } from "../../lib/session";
 import { colors } from "../../theme";
@@ -52,6 +54,54 @@ function PathBar({ title, percent }) {
   );
 }
 
+/** A bold rule and a row of figures ("12 credits · GPA 4.00", the GPA left out when nothing is graded)
+ *  that opens a term, or closes the table with the cumulative figures. */
+function TermHeader({ title, credits, gpa, testID }) {
+  const figures = [creditsLabel(credits), gpa === null ? null : `GPA ${formatGpa(gpa)}`].filter(Boolean);
+  return (
+    <View testID={testID} accessible accessibilityLabel={[title, ...figures].join(", ")} style={styles.termHead}>
+      <Text style={[styles.termName, { flex: 1 }]}>{title}</Text>
+      <Text style={styles.termFigures}>{figures.join(" · ")}</Text>
+    </View>
+  );
+}
+
+/** The transcript by term, oldest first: each term opens with a bold rule, its credits and its GPA,
+ *  then its courses; the cumulative credits and GPA close it. */
+function TranscriptTable({ transcript }) {
+  const { terms, credits, gpa } = transcriptByTerm(transcript);
+  return (
+    <>
+      <View style={[styles.tr, styles.th]}>
+        <Text style={[styles.thText, styles.course]}>Course</Text>
+        <Text style={[styles.thText, styles.credits]}>Credits</Text>
+        <Text style={[styles.thText, styles.grade]}>Grade</Text>
+      </View>
+      {terms.map((t) => (
+        <View key={t.term} testID="transcript-term-section">
+          <TermHeader testID="transcript-term" title={t.term} credits={t.credits} gpa={t.gpa} />
+          {t.courses.map((row, i) => (
+            <View
+              key={`${row.term}-${row.code}`}
+              testID="transcript-row"
+              accessible
+              accessibilityLabel={`${row.code} ${row.title}, ${row.credits} credits, grade ${row.grade || "none"}`}
+              style={[styles.tr, i < t.courses.length - 1 && styles.trLine]}
+            >
+              <Text style={[styles.cell, styles.course]}>
+                <Text style={{ fontWeight: "600" }}>{row.code}</Text> {row.title}
+              </Text>
+              <Text style={[styles.cell, styles.credits]}>{row.credits}</Text>
+              <Text style={[styles.cell, styles.grade, { fontWeight: "600" }]}>{row.grade}</Text>
+            </View>
+          ))}
+        </View>
+      ))}
+      <TermHeader testID="transcript-cumulative" title="Cumulative" credits={credits} gpa={gpa} />
+    </>
+  );
+}
+
 /** Fingerprint: the career fingerprint Streetcar built from the student's record,
  *  as the website's StudentFingerprintPage, and a way to take it again. */
 export default function StudentFingerprint() {
@@ -73,7 +123,7 @@ export default function StudentFingerprint() {
               <View style={styles.tiles}>
                 <StatTile label="Major" value={student.major} />
                 <StatTile label="Year" value={student.year} />
-                <StatTile label="GPA" value={String(student.gpa)} />
+                <StatTile label="GPA" value={formatGpa(student.gpa)} />
                 <StatTile label="Match" value={`${student.matchPercent}%`} hint={student.targetRole} />
               </View>
 
@@ -116,30 +166,7 @@ export default function StudentFingerprint() {
                 {transcript.length === 0 ? (
                   <Body muted style={{ fontSize: 13 }}>No transcript on file.</Body>
                 ) : (
-                  <>
-                    <View style={[styles.tr, styles.th]}>
-                      <Text style={[styles.thText, styles.term]}>Term</Text>
-                      <Text style={[styles.thText, styles.course]}>Course</Text>
-                      <Text style={[styles.thText, styles.credits]}>Credits</Text>
-                      <Text style={[styles.thText, styles.grade]}>Grade</Text>
-                    </View>
-                    {transcript.map((row, i) => (
-                      <View
-                        key={`${row.term}-${row.code}`}
-                        testID="transcript-row"
-                        accessible
-                        accessibilityLabel={`${row.term}, ${row.code} ${row.title}, ${row.credits} credits, grade ${row.grade}`}
-                        style={[styles.tr, i < transcript.length - 1 && styles.trLine]}
-                      >
-                        <Text style={[styles.cell, styles.term, { color: colors.muted }]}>{row.term}</Text>
-                        <Text style={[styles.cell, styles.course]}>
-                          <Text style={{ fontWeight: "600" }}>{row.code}</Text> {row.title}
-                        </Text>
-                        <Text style={[styles.cell, styles.credits]}>{row.credits}</Text>
-                        <Text style={[styles.cell, styles.grade, { fontWeight: "600" }]}>{row.grade}</Text>
-                      </View>
-                    ))}
-                  </>
+                  <TranscriptTable transcript={transcript} />
                 )}
               </Card>
             </>
@@ -175,7 +202,18 @@ const styles = StyleSheet.create({
   th: { paddingTop: 0, borderBottomWidth: 1, borderBottomColor: colors.hairline },
   thText: { fontSize: 10.5, fontWeight: "600", letterSpacing: 0.8, textTransform: "uppercase", color: colors.muted2 },
   cell: { fontSize: 12.5, color: colors.ink },
-  term: { width: 78 },
+  termHead: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 8,
+    marginTop: 10,
+    paddingTop: 8,
+    paddingBottom: 4,
+    borderTopWidth: 2,
+    borderTopColor: colors.ink,
+  },
+  termName: { fontSize: 13.5, fontWeight: "700", color: colors.ink },
+  termFigures: { fontSize: 12, fontWeight: "600", color: colors.ink2, fontVariant: ["tabular-nums"] },
   course: { flex: 1 },
   credits: { width: 58, textAlign: "right", fontVariant: ["tabular-nums"] },
   grade: { width: 42, textAlign: "right" },

@@ -41,7 +41,7 @@ export function StudentFingerprintPage() {
           <div className="grid grid-cols-4 gap-3">
             <StatTile label="Major" value={student.major} />
             <StatTile label="Year" value={student.year} />
-            <StatTile label="GPA" value={student.gpa} />
+            <StatTile label="GPA" value={Number(student.gpa).toFixed(2)} />
             <StatTile label="Match" value={`${student.matchPercent}%`} hint={student.targetRole} />
           </div>
 

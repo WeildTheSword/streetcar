@@ -4,6 +4,10 @@ import com.streetcar.backend.model.AuditCourse;
 import com.streetcar.backend.model.AuditReading;
 import com.streetcar.backend.model.CompletedCourse;
 import com.streetcar.backend.model.CompletedCourseEntry;
+import com.streetcar.backend.model.DegreeAuditResult;
+import com.streetcar.backend.model.TermTotals;
+import com.streetcar.backend.model.TranscriptTerm;
+import com.streetcar.backend.model.TransferCredit;
 import com.streetcar.backend.model.User;
 import com.streetcar.backend.repository.CatalogRepository;
 import com.streetcar.backend.repository.CompletedCourseRepository;
@@ -290,5 +294,162 @@ class CompletedCourseServiceTest {
 
         // Act and Assert
         assertTrue(service.mine(7L).isEmpty());
+    }
+
+    @Test
+    void aTranscriptIsReadIntoTheSameShapeAsAnAudit() {
+        // Arrange
+        when(reader.read(FAKE_PDF)).thenReturn(new AuditReading(true, List.of(
+                course("FINE 3010", "Fall 2024", "A", 3, "COMPLETED"),
+                course("CMPS2200", "Spring 2025", null, 4, "IN_PROGRESS"))));
+
+        // Act
+        DegreeAuditResult result = service.readRecord(FAKE_PDF, true, AcademicRecord.TRANSCRIPT);
+
+        // Assert
+        assertEquals(List.of(
+                new AuditCourse("FINE 3010", "Title of FINE 3010", "Fall 2024", "A", 3, "COMPLETED"),
+                new AuditCourse("CMPS 2200", "Title of CMPS2200", "Spring 2025", null, 4, "IN_PROGRESS")),
+                result.courses());
+        assertEquals(List.of(), result.terms());
+        verifyNoInteractions(courses);
+    }
+
+    @Test
+    void aTranscriptsTermsKeepTheirNotesAndPrintedTotalsWithBlanksAsNull() {
+        // Arrange: invented sample data in the shape of a transcript
+        TermTotals current = new TermTotals(true, 15, 15, 51, 3.4);
+        TermTotals cumulative = new TermTotals(true, 30, 30, 99, 3.3);
+        when(reader.read(FAKE_PDF)).thenReturn(new AuditReading(true,
+                List.of(new AuditCourse("test-1000", "A sample course", "2023 Fall", "A-", 3, "COMPLETED", 11.01)),
+                java.util.Arrays.asList(
+                        new TranscriptTerm(" 2023 Fall ", true, "  School of Sample Studies, BS  ", "",
+                                java.util.Arrays.asList(new TransferCredit(" Sample College ", 6),
+                                        new TransferCredit(" ", 3), new TransferCredit("Too Many", 900), null),
+                                current, cumulative),
+                        new TranscriptTerm("2024 Spring", false, "", " ", null, TermTotals.NONE, cumulative),
+                        new TranscriptTerm(" ", false, "", "", List.of(), current, cumulative),
+                        null)));
+
+        // Act
+        DegreeAuditResult result = service.readRecord(FAKE_PDF, true, AcademicRecord.TRANSCRIPT);
+
+        // Assert
+        assertEquals(new AuditCourse("TEST 1000", "A sample course", "2023 Fall", "A-", 3, "COMPLETED", 11.01),
+                result.courses().get(0));
+        assertEquals(List.of(
+                new TranscriptTerm("2023 Fall", true, "School of Sample Studies, BS", null,
+                        List.of(new TransferCredit("Sample College", 6)), current, cumulative),
+                new TranscriptTerm("2024 Spring", false, null, null, List.of(), null, cumulative)), result.terms());
+    }
+
+    @Test
+    void printedTotalsThatCannotBeRightAreLeftOut() {
+        // Arrange
+        TermTotals impossibleGpa = new TermTotals(true, 15, 15, 70, 4.6);
+        TermTotals negative = new TermTotals(true, -1, 15, 45, 3.0);
+        when(reader.read(FAKE_PDF)).thenReturn(new AuditReading(true, List.of(),
+                List.of(new TranscriptTerm("2023 Fall", false, "", "", List.of(), impossibleGpa, negative))));
+
+        // Act
+        TranscriptTerm term = service.readRecord(FAKE_PDF, true, AcademicRecord.TRANSCRIPT).terms().get(0);
+
+        // Assert
+        assertNull(term.current());
+        assertNull(term.cumulative());
+    }
+
+    @Test
+    void aReadingWithNoTermListAtAllGivesAnEmptyOne() {
+        // Arrange
+        when(reader.read(FAKE_PDF)).thenReturn(new AuditReading(true,
+                List.of(course("FINE 3010", "Fall 2024", "A", 3, "COMPLETED")), null));
+
+        // Act
+        DegreeAuditResult result = service.readRecord(FAKE_PDF, true, AcademicRecord.TRANSCRIPT);
+
+        // Assert
+        assertEquals(List.of(), result.terms());
+        assertEquals(1, result.courses().size());
+    }
+
+    @Test
+    void qualityPointsOutOfRangeAreLeftOut() {
+        // Arrange
+        when(reader.read(FAKE_PDF)).thenReturn(new AuditReading(true, List.of(
+                new AuditCourse("TEST 1000", "A sample course", "2023 Fall", "A", 3, "COMPLETED", -2.0),
+                new AuditCourse("TEST 2000", "A sample course", "2023 Fall", "A", 3, "COMPLETED", 999.0))));
+
+        // Act
+        List<AuditCourse> result = service.readRecord(FAKE_PDF, true, AcademicRecord.TRANSCRIPT).courses();
+
+        // Assert
+        assertNull(result.get(0).qualityPoints());
+        assertNull(result.get(1).qualityPoints());
+    }
+
+    @Test
+    void aTranscriptsChecksNameTheTranscript() {
+        // Arrange
+        byte[] notAPdf = "PK\u0003\u0004 a zip, not a pdf".getBytes(StandardCharsets.ISO_8859_1);
+
+        // Act
+        String noConsent = assertThrows(IllegalArgumentException.class,
+                () -> service.readRecord(FAKE_PDF, false, AcademicRecord.TRANSCRIPT)).getMessage();
+        String empty = assertThrows(IllegalArgumentException.class,
+                () -> service.readRecord(new byte[0], true, AcademicRecord.TRANSCRIPT)).getMessage();
+        String wrongType = assertThrows(IllegalArgumentException.class,
+                () -> service.readRecord(notAPdf, true, AcademicRecord.TRANSCRIPT)).getMessage();
+
+        // Assert
+        assertEquals("Please agree to send your transcript to be read before uploading it.", noConsent);
+        assertEquals("Choose a PDF of your unofficial transcript.", empty);
+        assertEquals("That file is not a PDF. Save your unofficial transcript as a PDF and try again.", wrongType);
+        verifyNoInteractions(reader);
+    }
+
+    @Test
+    void aDocumentThatIsNotATranscriptIsRefusedByName() {
+        // Arrange
+        when(reader.read(FAKE_PDF)).thenReturn(new AuditReading(false, List.of()));
+
+        // Act
+        DegreeAuditException error = assertThrows(DegreeAuditException.class,
+                () -> service.readRecord(FAKE_PDF, true, AcademicRecord.TRANSCRIPT));
+
+        // Assert
+        assertEquals(DegreeAuditException.Kind.NOT_AN_AUDIT, error.kind());
+        assertEquals("That file does not look like a Tulane unofficial transcript.", error.getMessage());
+    }
+
+    @Test
+    void aReaderFailureOnATranscriptKeepsItsKindAndNamesTheTranscript() {
+        // Arrange
+        when(reader.read(FAKE_PDF)).thenThrow(DegreeAuditException.notSetUp())
+                .thenThrow(DegreeAuditException.unreadable());
+
+        // Act
+        DegreeAuditException notSetUp = assertThrows(DegreeAuditException.class,
+                () -> service.readRecord(FAKE_PDF, true, AcademicRecord.TRANSCRIPT));
+        DegreeAuditException unreadable = assertThrows(DegreeAuditException.class,
+                () -> service.readRecord(FAKE_PDF, true, AcademicRecord.TRANSCRIPT));
+
+        // Assert
+        assertEquals(DegreeAuditException.Kind.NOT_SET_UP, notSetUp.kind());
+        assertEquals("Reading transcripts is not set up on this server.", notSetUp.getMessage());
+        assertEquals(DegreeAuditException.Kind.UNREADABLE, unreadable.kind());
+        assertEquals("We could not read that transcript. Please try again in a moment.", unreadable.getMessage());
+    }
+
+    @Test
+    void aDegreeAuditReadKeepsItsOwnWording() {
+        // Arrange
+        when(reader.read(FAKE_PDF)).thenThrow(DegreeAuditException.unreadable());
+
+        // Act
+        DegreeAuditException error = assertThrows(DegreeAuditException.class, () -> service.readAudit(FAKE_PDF, true));
+
+        // Assert
+        assertEquals("We could not read that audit. Please try again in a moment.", error.getMessage());
     }
 }
