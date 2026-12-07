@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import * as DocumentPicker from "expo-document-picker";
+import { File } from "expo-file-system";
 import { STUDENT, backToRealTimers, json, mockApi, renderApp } from "../testing/renderApp";
 import { AUDIT_STEPS } from "../components/audit/auditSteps";
 
@@ -110,7 +111,9 @@ describe("importing a degree audit", () => {
     expect(init.headers["Content-Type"]).toBeUndefined();
     const sent = Object.fromEntries(init.body.parts.map((p) => [p.name, p.value]));
     expect(sent.consent).toBe("true");
-    expect(sent.file).toEqual({ uri: PDF.uri, name: "audit.pdf", type: "application/pdf" });
+    /* sent as an expo-file-system File, the only kind of local file Expo's fetch can send */
+    expect(sent.file).toBeInstanceOf(File);
+    expect(sent.file.uri).toBe(PDF.uri);
     expect(screen.getByText("Spring 2024 · 4 credits")).toBeOnTheScreen();
     expect(screen.getByText("Fall 2023 · 6 credits")).toBeOnTheScreen();
     expect(screen.getByText("MATH 1210 · MATH 1210 title")).toBeOnTheScreen();
