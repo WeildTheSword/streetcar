@@ -62,8 +62,10 @@ function NavItem({ icon: Icon, label, count, urgent, active, to }) {
  * The two-pane chrome shared by both products, in the phone app's look: the
  * pastel background behind everything, a sidebar in the colour of the
  * phone's tab bar with the phone's header art at its head, and the page body.
+ * A `fullBleed` page has no padding and no width limit, so its own art can
+ * reach the edges of the main area.
  */
-export function AppShell({ sections: pageSections, user, onSignOut, children }) {
+export function AppShell({ sections: pageSections, user, onSignOut, fullBleed = false, children }) {
   const character = useCharacter();
   const { unread } = useChat();
   const { pathname } = useLocation();
@@ -147,10 +149,10 @@ export function AppShell({ sections: pageSections, user, onSignOut, children }) 
         </DropdownMenu>
       </aside>
 
-      <main className="min-w-0 px-4 py-5 md:px-10 md:py-8">
+      <main className={cn("min-w-0", !fullBleed && "px-4 py-5 md:px-10 md:py-8")}>
         {/* An appointment under way shows its huddle above everything, for its advisor and its student. */}
         <Huddle />
-        <div className="mx-auto max-w-[1240px]">{children}</div>
+        {fullBleed ? children : <div className="mx-auto max-w-[1240px]">{children}</div>}
       </main>
     </div>
   );
