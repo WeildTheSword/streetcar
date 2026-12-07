@@ -63,14 +63,14 @@ describe("LoginPage", () => {
     expect(screen.getAllByTestId("walking-crowd")).toHaveLength(2);
   });
 
-  test("on a desktop the page is drawn at 90%, with the pull string measured outside it", () => {
+  test("wider than a phone the page is drawn at 90%, with the pull string measured outside it", () => {
     // Arrange: nothing beyond the signed-out page
 
     // Act
     renderPage();
 
     // Assert
-    const scaled = screen.getByTestId("entry-card").closest('[class*="[zoom:0.9]"]');
+    const scaled = screen.getByTestId("entry-card").closest('[class*="min-[576px]:[zoom:0.9]"]');
     expect(scaled).not.toBeNull();
     expect(scaled).not.toContainElement(screen.getByTestId("pull-string"));
     expect(screen.getByTestId("entry-sheet")).toContainElement(scaled);
