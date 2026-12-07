@@ -68,8 +68,8 @@ export function PastelBackground({ style }) {
 }
 
 const styles = StyleSheet.create({
-  fill: { ...StyleSheet.absoluteFillObject, overflow: "hidden" },
+  fill: { ...StyleSheet.absoluteFill, overflow: "hidden" },
   strip: { position: "absolute", top: 0, bottom: 0, left: 0, flexDirection: "row" },
   half: { flex: 1 },
-  veil: { ...StyleSheet.absoluteFillObject, backgroundColor: "#ffffff", opacity: 0.55 },
+  veil: { ...StyleSheet.absoluteFill, backgroundColor: "#ffffff", opacity: 0.55 },
 });

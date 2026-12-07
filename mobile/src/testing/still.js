@@ -6,3 +6,8 @@ import { AccessibilityInfo } from "react-native";
 beforeEach(() => {
   jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
 });
+
+/* the saved-courses list is shared in memory across the app; start each test from the store */
+beforeEach(() => {
+  require("../lib/useSchedule").forgetSchedules();
+});

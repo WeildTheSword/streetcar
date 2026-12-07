@@ -19,6 +19,7 @@ const PORTAL = {
       instructor: "Dr. Roux",
       meeting: "MW 10:00",
       fit: "A+",
+      credits: 3,
     },
   ],
 };
@@ -262,6 +263,7 @@ describe("recommended courses", () => {
     expect(screen.getByText("Bars show how well each fits your target role.")).toBeOnTheScreen();
     expect(screen.getByLabelText("Fit for your target role: 5 of 5")).toBeOnTheScreen();
     expect(screen.queryByText("A+")).toBeNull();
+    expect(screen.getByText("Dr. Roux · MW 10:00 · 3 credits")).toBeOnTheScreen();
   });
 });
 

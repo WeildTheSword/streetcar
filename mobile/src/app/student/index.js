@@ -65,6 +65,7 @@ function CourseRow({ course: c, first, saved, onSave }) {
       <Body muted style={{ fontSize: 13, marginTop: 2 }}>{colons(c.why)}</Body>
       <Text style={styles.source}>
         {c.instructor} · {c.meeting}
+        {c.credits ? ` · ${c.credits} credits` : ""}
       </Text>
     </View>
   );
