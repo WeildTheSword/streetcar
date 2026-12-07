@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { StudentDashboard } from "./StudentDashboard";
 import { fetchStudent } from "@/services/api";
 import { FALLBACK_STUDENT } from "@/data/fallback";
-import { addToSchedule, fetchGoal, fetchSummary, saveGoal } from "@/services/studentService";
+import { addToSchedule, fetchGoal, fetchMyAppointments, fetchSummary, saveGoal } from "@/services/studentService";
 
 vi.mock("@/services/api");
 vi.mock("@/services/studentService");
@@ -66,7 +66,6 @@ describe("StudentDashboard", () => {
     expect(fetchStudent).toHaveBeenCalledWith("morgan-thibodaux");
     // In the hero, and as the goal's target role.
     expect(screen.getAllByText(FALLBACK_STUDENT.targetRole).length).toBeGreaterThan(1);
-    expect(screen.getByText("Your next advising meeting")).toBeInTheDocument();
     expect(screen.getByText("What's on your mind")).toBeInTheDocument();
     expect(screen.getByText("My top firms")).toBeInTheDocument();
     expect(screen.queryByText("Strategies for me")).not.toBeInTheDocument();
@@ -85,6 +84,23 @@ describe("StudentDashboard", () => {
     // On the goal card, the path card's firm pile and in My top firms.
     expect(screen.getAllByRole("img", { name: `${FALLBACK_STUDENT.firms[0].name} logo` })).toHaveLength(3);
     expect(screen.getByText(FALLBACK_STUDENT.conversations[0].name)).toBeInTheDocument();
+  });
+
+  test("the next advising meeting leads the page, above the welcome", async () => {
+    // Arrange
+    const soon = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+    fetchMyAppointments.mockResolvedValue([
+      { id: 9, withId: 1, withName: "Bill Hudlow", withCharacter: null, startsAt: soon, tags: [] },
+    ]);
+
+    // Act
+    await renderDashboard();
+    const pill = await screen.findByRole("region", { name: "Your next advising meeting" });
+
+    // Assert
+    const welcome = screen.getByText("Welcome back, Morgan.");
+    expect(pill.compareDocumentPosition(welcome) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(pill).getByRole("button", { name: "Message Bill" })).toBeInTheDocument();
   });
 
   test("the sidebar counts come from the student's summary", async () => {
