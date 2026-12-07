@@ -107,6 +107,20 @@ describe("AdvisorStudentsPage", () => {
     expect(screen.getByText("First session")).toBeInTheDocument();
   });
 
+  test("each alumni conversation on a student's record is an icon labelled with the alum's name", async () => {
+    // Arrange
+    fetchStudents.mockResolvedValue(STUDENTS);
+    fetchStudentAccount.mockResolvedValue(CHRIS);
+    renderPage();
+
+    // Act
+    fireEvent.click(await screen.findByRole("button", { name: /Chris Boudreaux/ }));
+
+    // Assert
+    const icon = await screen.findByRole("img", { name: "Sarah Kim" });
+    expect(icon.querySelector("img")).not.toBeNull();
+  });
+
   test("a student's record shows their applications and resume", async () => {
     // Arrange
     fetchStudents.mockResolvedValue(STUDENTS);

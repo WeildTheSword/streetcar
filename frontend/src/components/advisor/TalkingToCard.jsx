@@ -1,4 +1,5 @@
 import { Users } from "lucide-react";
+import { AlumniIcon } from "@/components/character/AlumniIcon";
 import { SnapshotCard } from "@/components/advisor/SnapshotCard";
 import { cn } from "@/lib/utils";
 
@@ -24,9 +25,7 @@ export function TalkingToCard({ firstName, conversations }) {
       <ul className="mt-3 flex flex-col gap-3">
         {conversations.map((convo) => (
           <li key={convo.name} className="flex items-center gap-3">
-            <span className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-[#d7d2c8] text-[12px] font-bold text-[#3d3a35]">
-              {convo.initials}
-            </span>
+            <AlumniIcon name={convo.name} character={convo.character} size={34} />
             <span className="min-w-0 flex-1 leading-tight">
               <span className="block truncate text-[14px] font-semibold text-ink">
                 {convo.name}
