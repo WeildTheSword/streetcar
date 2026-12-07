@@ -4,13 +4,12 @@ import { E2E_STUDENT } from "./support/accounts.mjs";
 /**
  * Student flows, end to end against the real API (SCRUM-108).
  *
- * One thing about the backend shapes these tests. Onboarding is not stored per
- * account: DemoSessionState remembers it per fixture profile, in memory, and
- * every student account wears the same "morgan-thibodaux" profile. So whether a
- * student lands on /onboarding or /student after signing in depends on whether
- * any student has finished onboarding since the backend started. The tests read
- * the sign-in response for that flag rather than assume either answer, which is
- * what lets them pass on a fresh backend and again on the same one.
+ * One thing about the backend shapes these tests. Onboarding is stored per
+ * account (users.onboarded_at, SCRUM-190), so a student lands on /onboarding
+ * or /student after signing in depending on whether that account has finished
+ * it on this database. The tests read the sign-in response for that flag
+ * rather than assume either answer, which is what lets them pass on a fresh
+ * backend and again on the same one.
  */
 
 // Made by accounts-ready.mjs before the run: no account is seeded for it.

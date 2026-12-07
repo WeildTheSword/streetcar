@@ -40,7 +40,6 @@ class AuthServiceTest {
     private UserRepository users;
     private SupabaseAuthClient supabase;
     private SupabaseUserService accounts;
-    private DemoSessionState session;
     private AdvisorAllowlist advisors;
     private UserCharacterRepository characters;
     private AuthService service;
@@ -51,10 +50,9 @@ class AuthServiceTest {
         supabase = mock(SupabaseAuthClient.class);
         accounts = mock(SupabaseUserService.class);
         when(users.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
-        session = new DemoSessionState();
         advisors = mock(AdvisorAllowlist.class);
         characters = mock(UserCharacterRepository.class);
-        service = new AuthService(users, supabase, accounts, session, advisors,
+        service = new AuthService(users, supabase, accounts, advisors,
             characters);
     }
 
@@ -100,7 +98,8 @@ class AuthServiceTest {
         assertTrue(created.isPresent());
         assertEquals(TOKEN, created.get().token());
         assertEquals("AR", created.get().initials());
-        assertEquals("Alex Rivera", session.identityOr(DemoFixtures.MORGAN_ID, DemoFixtures.MORGAN).name());
+        assertEquals("Alex Rivera", created.get().displayName());
+        assertFalse(created.get().onboarded());
     }
 
     @Test
@@ -215,7 +214,6 @@ class AuthServiceTest {
         verify(users).saveAndFlush(saved.capture());
         assertEquals("ADVISOR", saved.getValue().getRole());
         assertEquals(SUB, saved.getValue().getSupabaseId());
-        assertEquals("Bill Hudlow", session.identityOr(DemoFixtures.BILL_ID, DemoFixtures.BILL).name());
     }
 
     @Test
@@ -273,10 +271,49 @@ class AuthServiceTest {
         signsInAs("alex@tulane.edu", "secret", "STUDENT", "Alex Rivera");
 
         // Act
-        service.signIn(new AuthRequest("alex@tulane.edu", "secret"));
+        AuthResponse response = service.signIn(new AuthRequest("alex@tulane.edu", "secret")).orElseThrow();
 
         // Assert
-        assertEquals("Alex Rivera", session.identityOr(DemoFixtures.MORGAN_ID, DemoFixtures.MORGAN).name());
+        assertEquals("Alex Rivera", response.displayName());
+        assertEquals("AR", response.initials());
+    }
+
+    @Test
+    void aStudentIsOnboardedOnlyWhenTheirOwnAccountSaysSo() {
+        // Arrange
+        User alex = User.fromSupabase(SUB, "alex@tulane.edu", "STUDENT", "Alex Rivera");
+        User blair = User.fromSupabase(UUID.randomUUID(), "blair@tulane.edu", "STUDENT", "Blair Chen");
+        ReflectionTestUtils.setField(alex, "id", 7L);
+        ReflectionTestUtils.setField(blair, "id", 8L);
+        ReflectionTestUtils.setField(alex, "onboardedAt", java.time.OffsetDateTime.now());
+        when(users.findById(7L)).thenReturn(Optional.of(alex));
+        when(users.findById(8L)).thenReturn(Optional.of(blair));
+
+        // Act
+        boolean alexs = service.currentSession(new AuthenticatedUser(7, "STUDENT")).orElseThrow().onboarded();
+        boolean blairs = service.currentSession(new AuthenticatedUser(8, "STUDENT")).orElseThrow().onboarded();
+
+        // Assert
+        assertTrue(alexs);
+        assertFalse(blairs);
+    }
+
+    @Test
+    void anotherStudentsNameIsNotWornOverMine() {
+        // Arrange
+        User alex = User.fromSupabase(SUB, "alex@tulane.edu", "STUDENT", "Alex Rivera");
+        User blair = User.fromSupabase(UUID.randomUUID(), "blair@tulane.edu", "STUDENT", "Blair Chen");
+        ReflectionTestUtils.setField(alex, "id", 7L);
+        ReflectionTestUtils.setField(blair, "id", 8L);
+        when(users.findById(7L)).thenReturn(Optional.of(alex));
+        when(users.findById(8L)).thenReturn(Optional.of(blair));
+
+        // Act
+        service.currentSession(new AuthenticatedUser(8, "STUDENT"));
+        SessionInfo alexs = service.currentSession(new AuthenticatedUser(7, "STUDENT")).orElseThrow();
+
+        // Assert
+        assertEquals("Alex Rivera", alexs.displayName());
     }
 
     @Test

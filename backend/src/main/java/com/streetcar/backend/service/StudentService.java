@@ -1,49 +1,66 @@
 package com.streetcar.backend.service;
 
 import com.streetcar.backend.model.AuthenticatedUser;
+import com.streetcar.backend.model.Identity;
 import com.streetcar.backend.model.Student;
+import com.streetcar.backend.model.User;
+import com.streetcar.backend.repository.UserRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.OffsetDateTime;
 import java.util.Optional;
 
+import static com.streetcar.backend.service.DemoFixtures.MORGAN;
 import static com.streetcar.backend.service.DemoFixtures.MORGAN_ID;
 
 @Service
 public class StudentService {
 
     private final CurrentProfiles profiles;
-    private final DemoSessionState session;
+    private final UserRepository users;
     private final AlumniService alumni;
     private final RecommendedCourseService recommended;
 
-    public StudentService(CurrentProfiles profiles, DemoSessionState session, AlumniService alumni,
+    public StudentService(CurrentProfiles profiles, UserRepository users, AlumniService alumni,
                           RecommendedCourseService recommended) {
         this.profiles = profiles;
-        this.session = session;
+        this.users = users;
         this.alumni = alumni;
         this.recommended = recommended;
     }
 
-    /** The demo student, with recommended courses read from the catalogue and the signed-in student's own alumni conversations from the database. */
+    /**
+     * The demo student, with recommended courses read from the catalogue. A signed-in student sees
+     * the record under their own name and their own onboarding state, with their own alumni
+     * conversations from the database; an advisor sees the fixture student.
+     */
     public Optional<Student> getStudent(String id, AuthenticatedUser who) {
         if (!MORGAN_ID.equals(id)) {
             return Optional.empty();
         }
-        Student morgan = withCatalogCourses(profiles.morgan());
-        return Optional.of(who != null && !who.isAdvisor()
-            ? morgan.withConversations(alumni.conversationsFor(who.id()))
-            : morgan);
+        if (who == null || who.isAdvisor()) {
+            return Optional.of(withCatalogCourses(profiles.morgan()));
+        }
+        Student own = users.findById(who.id())
+            .map(user -> profiles.morganAs(
+                new Identity(user.getDisplayName(), Names.initials(user.getDisplayName())),
+                AccountRole.STUDENT.isOnboarded(user)))
+            .orElseGet(() -> profiles.morganAs(MORGAN, false));
+        return Optional.of(withCatalogCourses(own).withConversations(alumni.conversationsFor(who.id())));
     }
 
     private Student withCatalogCourses(Student student) {
         return student.withCourses(recommended.fromCatalog(student.courses()));
     }
 
+    /** Records that the signed-in student finished the fingerprint, for them alone, and returns their record. */
     public Optional<Student> completeFingerprint(String id, AuthenticatedUser who) {
         if (getStudent(id, who).isEmpty()) {
             return Optional.empty();
         }
-        session.completeOnboarding(id);
+        if (who != null && !who.isAdvisor()) {
+            users.markOnboarded(who.id(), OffsetDateTime.now());
+        }
         return getStudent(id, who);
     }
 }
