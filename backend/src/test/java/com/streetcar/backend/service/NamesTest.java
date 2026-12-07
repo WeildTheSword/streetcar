@@ -43,4 +43,31 @@ class NamesTest {
         // Assert
         assertEquals("?", initials);
     }
+
+    @Test
+    void firstAndInitialKeepsTheFirstNameAndTheLastInitial() {
+        // Act
+        String name = Names.firstAndInitial("  Morgan A.  thibodaux ");
+
+        // Assert
+        assertEquals("Morgan T.", name);
+    }
+
+    @Test
+    void firstAndInitialOfOneNameIsThatName() {
+        // Act
+        String name = Names.firstAndInitial("Cher");
+
+        // Assert
+        assertEquals("Cher", name);
+    }
+
+    @Test
+    void firstAndInitialOfABlankNameIsAClassmate() {
+        // Act
+        String name = Names.firstAndInitial("   ");
+
+        // Assert
+        assertEquals("A classmate", name);
+    }
 }

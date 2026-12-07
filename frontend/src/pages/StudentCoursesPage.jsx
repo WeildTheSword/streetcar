@@ -164,7 +164,7 @@ function CourseItem({ course, completed, isSaved, toggle }) {
 
 /** Courses: the Fall 2026 catalogue from GET /catalog, as the phone's Courses tab shows it. */
 export function StudentCoursesPage() {
-  const { session, logout, restartDemo } = useAuth();
+  const { session, logout } = useAuth();
   const { counts } = useStudentCounts();
   const { toggle, isSaved, error: saveError } = useSchedule();
   const { codes: audited } = useCompletedCourses();
@@ -204,7 +204,7 @@ export function StudentCoursesPage() {
       sections={studentSections("courses", counts)}
       user={studentShellUser(session)}
       onSignOut={logout}
-      onRestart={restartDemo}
+     
     >
       <PageHeading title="Course catalogue" lede="Fall 2026 · from tulanecourses.com" />
       {saveError && (

@@ -18,7 +18,6 @@ vi.mock("@/auth/useAuth", () => ({
   useAuth: () => ({
     session: { displayName: "Morgan Thibodaux", subtitle: "Finance + CS · Junior", initials: "MT" },
     logout: vi.fn(),
-    restartDemo: vi.fn(),
   }),
 }));
 

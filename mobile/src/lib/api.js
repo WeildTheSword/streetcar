@@ -2,11 +2,13 @@
 //
 // The base URL comes from EXPO_PUBLIC_API_URL in mobile/.env. Native apps are
 // not subject to CORS, so the deployed API needs no change to accept them.
+import { File } from "expo-file-system";
+
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL || "").replace(/\/+$/, "");
 
 // Render's free plan sleeps when idle and takes up to a minute to wake.
 const TIMEOUT_MS = 75_000;
-// Reading a degree audit adds up to a minute on the server, on top of a possible wake-up.
+// Reading a degree audit or transcript adds up to a minute on the server, on top of a possible wake-up.
 const AUDIT_TIMEOUT_MS = 180_000;
 
 export class ApiError extends Error {
@@ -64,6 +66,17 @@ export async function request(path, { method = "GET", body, form, timeoutMs = TI
   return response.status === 204 ? null : response.json();
 }
 
+/** Posts a PDF to be read, with the student's consent, and returns {courses}. */
+function readPdf(path, file, fallbackName) {
+  const form = new FormData();
+  /* The app's fetch is Expo's (expo/fetch), which sends a local file only as an expo-file-system
+     File. React Native's older { uri, name, type } object makes it throw before anything is sent. */
+  const pdf = new File(file.uri);
+  form.append("file", pdf, file.name || fallbackName);
+  form.append("consent", "true");
+  return request(path, { method: "POST", form, timeoutMs: AUDIT_TIMEOUT_MS });
+}
+
 export const api = {
   signIn: (email, password) =>
     request("/auth/login", { method: "POST", body: { email: email.trim(), password } }),
@@ -77,13 +90,10 @@ export const api = {
   submission: (id) => request(`/submissions/${id}`),
   createSubmission: (values) => request("/submissions", { method: "POST", body: values }),
   updateSubmission: (id, values) => request(`/submissions/${id}`, { method: "PUT", body: values }),
-  /** Sends the PDF at file.uri to be read. Returns {courses}; nothing is saved by this call. */
-  degreeAudit: (file) => {
-    const form = new FormData();
-    form.append("file", { uri: file.uri, name: file.name || "degree-audit.pdf", type: "application/pdf" });
-    form.append("consent", "true");
-    return request("/me/degree-audit", { method: "POST", form, timeoutMs: AUDIT_TIMEOUT_MS });
-  },
+  /** Sends the degree audit PDF at file.uri to be read. Returns {courses}; nothing is saved by this call. */
+  degreeAudit: (file) => readPdf("/me/degree-audit", file, "degree-audit.pdf"),
+  /** The same for an unofficial transcript PDF (onboarding); the server's messages name the transcript. */
+  transcript: (file) => readPdf("/me/transcript", file, "unofficial-transcript.pdf"),
   completedCourses: () => request("/me/completed-courses"),
   saveCompletedCourses: (list) => request("/me/completed-courses", { method: "PUT", body: list }),
   deleteSubmission: (id) => request(`/submissions/${id}`, { method: "DELETE" }),
@@ -93,7 +103,6 @@ export const api = {
   signUp: ({ name, email, password }) =>
     request("/auth/signup", { method: "POST", body: { name: name.trim(), email: email.trim(), password } }),
   completeFingerprint: (id) => request(`/students/${id}/fingerprint`, { method: "POST" }),
-  resetDemo: () => request("/auth/reset", { method: "POST" }),
   account: () => request("/account"),
 
   /* the signed-in student, as frontend/src/services/studentService.js */
@@ -112,6 +121,9 @@ export const api = {
   schedule: () => request("/me/schedule"),
   saveToSchedule: (entry) => request("/me/schedule", { method: "POST", body: entry }),
   removeFromSchedule: (entryKey) => request(`/me/schedule/${encodeURIComponent(entryKey)}`, { method: "DELETE" }),
+  /* the other students with each of these sections saved, keyed by crn or course code:
+     {key: {total, people: [{name, initials, character}]}}; at most 60 keys a request */
+  classmates: (keys) => request(`/me/classmates?keys=${keys.map(encodeURIComponent).join(",")}`),
   /* null (204) until the student chooses a goal */
   goal: () => request("/me/goal"),
   saveGoal: (goal) => request("/me/goal", { method: "PUT", body: goal }),

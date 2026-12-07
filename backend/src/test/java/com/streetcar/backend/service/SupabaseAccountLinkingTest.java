@@ -61,8 +61,10 @@ class SupabaseAccountLinkingTest {
             assertNull(user.getPasswordHash(), user.getEmail());
             verify(supabase).createUser(eq(user.getEmail()), startsWith("$2"), eq(user.getId()));
         }
-        // Morgan is a seeded student too, so only Bill is added to the directory's two lists.
-        assertEquals(DirectorySeedData.ALUMNI.size() + DirectorySeedData.STUDENTS.size() + 1, seeded.size());
+        assertEquals(DirectorySeedData.ALUMNI.size() + DirectorySeedData.STUDENTS.size(), seeded.size());
+        assertTrue(seeded.stream().noneMatch(user -> user.getEmail().equals("bill.hudlow@tulane.edu")
+                || user.getEmail().equals("morgan@tulane.edu")
+                || user.getEmail().equals("sarah.kim@alumni.tulane.edu")), "the DEMO.md accounts are not seeded");
         assertTrue(users.countByRole("ALUMNI") > 0);
     }
 
@@ -70,7 +72,7 @@ class SupabaseAccountLinkingTest {
     void theNextStartLinksNothingAgain() {
         // Arrange
         startup.run(null);
-        UUID bill = users.findByEmail("bill.hudlow@tulane.edu").orElseThrow().getSupabaseId();
+        UUID alex = users.findByEmail("alex.park@tulane.edu").orElseThrow().getSupabaseId();
         clearInvocations(supabase);
 
         // Act
@@ -78,7 +80,7 @@ class SupabaseAccountLinkingTest {
 
         // Assert
         verify(supabase, never()).createUser(any(), any(), anyLong());
-        assertEquals(bill, users.findByEmail("bill.hudlow@tulane.edu").orElseThrow().getSupabaseId());
+        assertEquals(alex, users.findByEmail("alex.park@tulane.edu").orElseThrow().getSupabaseId());
     }
 
     @Test

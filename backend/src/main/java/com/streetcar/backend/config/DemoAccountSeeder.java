@@ -1,6 +1,5 @@
 package com.streetcar.backend.config;
 
-import com.streetcar.backend.service.AuthService;
 import com.streetcar.backend.service.DirectorySeeder;
 import com.streetcar.backend.service.SupabaseAccountLinker;
 import org.slf4j.Logger;
@@ -11,31 +10,27 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 
 /**
- * Makes sure the two demo accounts in DEMO.md exist once the app has started,
- * then the seeded directory around them: alumni, more students, Morgan's
- * conversations and Bill's appointments for the day. Then every one of those
- * accounts is linked to a Supabase user, so it can sign in.
+ * Seeds the directory once the app has started: alumni, students, their
+ * conversations and applications. Then every one of those accounts is linked
+ * to a Supabase user, so it can sign in. The DEMO.md accounts are not seeded
+ * any more (SCRUM-160): the real people sign up themselves.
  */
 @Component
 public class DemoAccountSeeder implements ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(DemoAccountSeeder.class);
-    private static final String ADVISOR_EMAIL = "bill.hudlow@tulane.edu";
 
-    private final AuthService auth;
     private final DirectorySeeder directory;
     private final SupabaseAccountLinker linker;
 
-    public DemoAccountSeeder(AuthService auth, DirectorySeeder directory, SupabaseAccountLinker linker) {
-        this.auth = auth;
+    public DemoAccountSeeder(DirectorySeeder directory, SupabaseAccountLinker linker) {
         this.directory = directory;
         this.linker = linker;
     }
 
     @Override
     public void run(ApplicationArguments args) {
-        auth.ensureDemoAccounts();
         try {
-            directory.ensureDirectory(ADVISOR_EMAIL);
+            directory.ensureDirectory();
         } catch (DataAccessException failed) {
             // A local H2 file created before the ALUMNI role keeps its old role check.
             // The app still runs; deleting backend/data lets schema.sql recreate it.

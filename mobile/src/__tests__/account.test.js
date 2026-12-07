@@ -1,6 +1,5 @@
-import { Alert } from "react-native";
 import { fireEvent, screen } from "@testing-library/react-native";
-import { ADVISOR, STUDENT, json, mockApi, renderApp, savedSession } from "../testing/renderApp";
+import { ADVISOR, STUDENT, json, mockApi, renderApp } from "../testing/renderApp";
 
 const ACCOUNT = {
   name: "Morgan Lee",
@@ -53,21 +52,16 @@ describe("the account screen", () => {
     expect(await screen.findByRole("header", { name: "Load your student profile" })).toBeOnTheScreen();
   });
 
-  test("Restart demo, once confirmed, resets the server and signs out", async () => {
+  test("there is no Restart demo: Streetcar is live, not a demo", async () => {
     // Arrange
-    const reset = jest.fn(() => json(null, 204));
-    mockApi({ ...STUDENT_ROUTES, "POST /auth/reset": reset });
-    jest.spyOn(Alert, "alert").mockImplementation((_title, _message, buttons) =>
-      buttons.find((button) => button.text === "Restart demo").onPress(),
-    );
-    await renderApp({ session: STUDENT, url: "/student/account" });
+    mockApi(STUDENT_ROUTES);
 
     // Act
-    await fireEvent.press(await screen.findByRole("button", { name: "Restart demo" }));
+    await renderApp({ session: STUDENT, url: "/student/account" });
+    await screen.findByRole("button", { name: "Sign out" });
 
     // Assert
-    expect(await screen.findByRole("button", { name: "Get started" })).toBeOnTheScreen();
-    expect(reset).toHaveBeenCalled();
-    expect(await savedSession()).toBeNull();
+    expect(screen.queryByRole("button", { name: "Restart demo" })).toBeNull();
+    expect(screen.queryByText("Demo")).toBeNull();
   });
 });

@@ -4,6 +4,7 @@ import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
 import { api, ApiError, setAuthToken, setUnauthorizedHandler } from "./api";
 import { authorizeUrl, isProviderNotEnabled, providerRefusal, tokensFromRedirect } from "./googleSignIn";
+import { cancelAppointmentReminders } from "./appointmentReminders";
 
 const STORAGE_KEY = "streetcar.session";
 const PROVIDER_NAMES = { google: "Google", apple: "Apple" };
@@ -38,7 +39,11 @@ export function SessionProvider({ children }) {
       .finally(() => setRestoring(false));
   }, []);
 
-  const signOut = useCallback(() => save(null), [save]);
+  /* an advisor's appointment reminders are theirs: they go when they sign out */
+  const signOut = useCallback(() => {
+    cancelAppointmentReminders().catch(() => {});
+    return save(null);
+  }, [save]);
 
   useEffect(() => {
     setUnauthorizedHandler(() => signOut());

@@ -12,10 +12,10 @@ export const FALLBACK_STUDENT = {
   "initials": "MT",
   "major": "Finance + CS",
   "year": "Junior",
-  "gpa": 3.89,
+  "gpa": 4.0,
   "targetRole": "Investment Banker",
   "matchPercent": 87,
-  "matchBasis": "Your 3.89 and that A+ in accounting put you right where Freeman's IB hires were: five of last year's class made it.",
+  "matchBasis": "Your 4.00 and those As in accounting put you right where Freeman's IB hires were: five of last year's class made it.",
   "matchSource": "From Freeman's '24 placements and Tulane alumni hiring data",
   "onboarded": false,
   "adjacentPaths": [
@@ -98,7 +98,7 @@ export const FALLBACK_STUDENT = {
       "code": "ACCN 2010",
       "title": "Financial Accounting",
       "credits": 3.0,
-      "grade": "A+"
+      "grade": "A"
     },
     {
       "term": "Fall '23",
@@ -126,14 +126,14 @@ export const FALLBACK_STUDENT = {
       "code": "CMPS 2200",
       "title": "Data Structures and Algorithms",
       "credits": 4.0,
-      "grade": "A-"
+      "grade": "A"
     },
     {
       "term": "Spring '24",
       "code": "MATH 1220",
       "title": "Calculus II",
       "credits": 4.0,
-      "grade": "B+"
+      "grade": "A"
     },
     {
       "term": "Fall '24",
@@ -154,14 +154,14 @@ export const FALLBACK_STUDENT = {
       "code": "ACCN 3010",
       "title": "Managerial Accounting",
       "credits": 3.0,
-      "grade": "A-"
+      "grade": "A"
     },
     {
       "term": "Spring '25",
       "code": "FINE 4110",
       "title": "Financial Modeling",
       "credits": 3.0,
-      "grade": "A+"
+      "grade": "A"
     },
     {
       "term": "Spring '25",
@@ -175,7 +175,7 @@ export const FALLBACK_STUDENT = {
       "code": "PHIL 2010",
       "title": "Ethics in Business",
       "credits": 3.0,
-      "grade": "B+"
+      "grade": "A"
     }
   ],
   "courses": [
@@ -309,10 +309,10 @@ export const FALLBACK_ADVISOR_DASHBOARD = {
     "initials": "MT",
     "major": "Finance + CS",
     "year": "Junior",
-    "gpa": 3.89,
+    "gpa": 4.0,
     "targetRole": "Investment Banker",
     "matchPercent": 87,
-    "matchBasis": "Your 3.89 and that A+ in accounting put you right where Freeman's IB hires were: five of last year's class made it.",
+    "matchBasis": "Your 4.00 and those As in accounting put you right where Freeman's IB hires were: five of last year's class made it.",
     "matchSource": "From Freeman's '24 placements and Tulane alumni hiring data",
     "onboarded": false,
     "adjacentPaths": [
@@ -395,7 +395,7 @@ export const FALLBACK_ADVISOR_DASHBOARD = {
         "code": "ACCN 2010",
         "title": "Financial Accounting",
         "credits": 3.0,
-        "grade": "A+"
+        "grade": "A"
       },
       {
         "term": "Fall '23",
@@ -423,14 +423,14 @@ export const FALLBACK_ADVISOR_DASHBOARD = {
         "code": "CMPS 2200",
         "title": "Data Structures and Algorithms",
         "credits": 4.0,
-        "grade": "A-"
+        "grade": "A"
       },
       {
         "term": "Spring '24",
         "code": "MATH 1220",
         "title": "Calculus II",
         "credits": 4.0,
-        "grade": "B+"
+        "grade": "A"
       },
       {
         "term": "Fall '24",
@@ -451,14 +451,14 @@ export const FALLBACK_ADVISOR_DASHBOARD = {
         "code": "ACCN 3010",
         "title": "Managerial Accounting",
         "credits": 3.0,
-        "grade": "A-"
+        "grade": "A"
       },
       {
         "term": "Spring '25",
         "code": "FINE 4110",
         "title": "Financial Modeling",
         "credits": 3.0,
-        "grade": "A+"
+        "grade": "A"
       },
       {
         "term": "Spring '25",
@@ -472,7 +472,7 @@ export const FALLBACK_ADVISOR_DASHBOARD = {
         "code": "PHIL 2010",
         "title": "Ethics in Business",
         "credits": 3.0,
-        "grade": "B+"
+        "grade": "A"
       }
     ],
     "courses": [
