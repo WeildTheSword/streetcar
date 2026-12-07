@@ -1,26 +1,41 @@
-/* A transcript grouped by term, with each term's credits and GPA and the cumulative figures.
+/* A transcript in the structure of Tulane's unofficial transcript: the terms oldest first, each with its
+   notes (program, transfer credit, Dean's List, a withdrawal), its courses with their hours and quality
+   points, and a This term and a Cumulative row of earned hours (EHRS), quality hours (QHRS), quality
+   points (QPTS) and GPA.
 
-   The GPA uses Tulane's 4.0 scale: A 4.0, A- 3.667, B+ 3.333, B 3.0, B- 2.667, C+ 2.333,
-   C 2.0, C- 1.667, D+ 1.333, D 1.0, D- 0.667, F 0. Tulane gives no A+; one is counted as an A.
-   Grades not on the scale (W, P, IP, a blank) are left out of the GPA. */
+   Grade points are the registrar's, to two decimals: A 4.00, A- 3.67, B+ 3.33, B 3.00, B- 2.67, C+ 2.33,
+   C 2.00, C- 1.67, D+ 1.33, D 1.00, D- 0.67, F 0. Tulane gives no A+; one is counted as an A.
+   A course's quality points are its grade points times its hours, to two decimals, and a GPA is the
+   quality points over the quality hours, to three.
+
+   S (satisfactory) and P earn their hours but carry no quality hours. W (withdrawn) and any other mark
+   are attempted only: no hours earned. A blank grade (or IP) is in progress. F earns nothing, but its
+   hours count as quality hours. Transfer credit counts toward the cumulative earned hours, never toward
+   the quality hours. Where the data carries the registrar's printed figures (a course's qualityPoints or
+   earnedCredits, a term's thisTerm or cumulative), those win over the computed ones. */
 
 const GRADE_POINTS = {
   "A+": 4,
   A: 4,
-  "A-": 3.667,
-  "B+": 3.333,
+  "A-": 3.67,
+  "B+": 3.33,
   B: 3,
-  "B-": 2.667,
-  "C+": 2.333,
+  "B-": 2.67,
+  "C+": 2.33,
   C: 2,
-  "C-": 1.667,
-  "D+": 1.333,
+  "C-": 1.67,
+  "D+": 1.33,
   D: 1,
-  "D-": 0.667,
+  "D-": 0.67,
   F: 0,
 };
 
+const EARNED_WITHOUT_QUALITY = new Set(["S", "P"]);
+const IN_PROGRESS = new Set(["", "IP"]);
+
 const clean = (grade) => String(grade ?? "").trim().toUpperCase().replace("−", "-");
+const round = (n, places) => Math.round((n + Number.EPSILON) * 10 ** places) / 10 ** places;
+const isNumber = (n) => typeof n === "number" && Number.isFinite(n);
 
 /** The grade's points on the 4.0 scale, or null when it does not count toward the GPA. */
 export function gradePoints(grade) {
@@ -28,28 +43,79 @@ export function gradePoints(grade) {
   return points === undefined ? null : points;
 }
 
-/** The credit-weighted GPA of the graded courses, or null when none is graded. */
-export function gpa(courses) {
-  let points = 0;
-  let hours = 0;
-  for (const c of courses) {
-    const p = gradePoints(c.grade);
-    const credits = Number(c.credits || 0);
-    if (p === null || credits <= 0) continue;
-    points += p * credits;
-    hours += credits;
-  }
-  return hours > 0 ? points / hours : null;
+/** "CMPS 1500", from "CMPS-1500" as the registrar prints it or "CMPS 1500" as the app does. */
+export const courseCode = (code) => String(code ?? "").replace(/^([A-Za-z]+)\s*-\s*(\w)/, "$1 $2");
+
+/** "graded", "satisfactory", "withdrawn", "inProgress" or "attempted" (a mark that earns nothing). */
+export function courseStatus(grade) {
+  const g = clean(grade);
+  if (IN_PROGRESS.has(g)) return "inProgress";
+  if (GRADE_POINTS[g] !== undefined) return "graded";
+  if (EARNED_WITHOUT_QUALITY.has(g)) return "satisfactory";
+  if (g === "W") return "withdrawn";
+  return "attempted";
 }
 
-/** The credits the courses carry; a withdrawal (W) carries none. */
-export const termCredits = (courses) =>
-  courses.filter((c) => clean(c.grade) !== "W").reduce((sum, c) => sum + Number(c.credits || 0), 0);
+/** One course as the registrar reads it: its hours, what it earns, its quality hours and points,
+ *  and whether its hours are attempted only (shown in parentheses). */
+export function courseLine(row) {
+  const hours = Number(row.credits || 0);
+  const status = courseStatus(row.grade);
+  let earned = 0;
+  let qualityHours = 0;
+  let qualityPoints = status === "inProgress" ? null : 0;
+  if (status === "graded") {
+    const points = gradePoints(row.grade);
+    earned = points > 0 ? hours : 0;
+    qualityHours = hours;
+    qualityPoints = round(points * hours, 2);
+  } else if (status === "satisfactory") {
+    earned = hours;
+  }
+  if (isNumber(row.earnedCredits)) earned = row.earnedCredits;
+  if (isNumber(row.qualityPoints)) qualityPoints = row.qualityPoints;
+  const attemptedOnly = status === "satisfactory" ? earned === 0 : status !== "graded";
+  return {
+    ...row,
+    code: courseCode(row.code),
+    grade: status === "inProgress" ? "" : clean(row.grade),
+    hours,
+    status,
+    earned,
+    qualityHours,
+    qualityPoints,
+    attemptedOnly,
+  };
+}
 
-/** "4.00", or null when there is no GPA. */
-export const formatGpa = (value) => (value === null || value === undefined ? null : Number(value).toFixed(2));
+const gpaOf = (qpts, qhrs) => (qhrs > 0 ? round(qpts / qhrs, 3) : null);
 
-/** The year of "Fall '23" or "Fall 2023", with the season after it, so later terms sort higher; null without a year. */
+/** { ehrs, qhrs, qpts, gpa } over the course lines; the GPA is null with no quality hours. */
+export function totals(lines) {
+  let ehrs = 0;
+  let qhrs = 0;
+  let qpts = 0;
+  for (const l of lines) {
+    ehrs += l.earned;
+    qhrs += l.qualityHours;
+    qpts += l.qualityPoints ?? 0;
+  }
+  ehrs = round(ehrs, 2);
+  qhrs = round(qhrs, 2);
+  qpts = round(qpts, 2);
+  return { ehrs, qhrs, qpts, gpa: gpaOf(qpts, qhrs) };
+}
+
+/** The computed figures with any the registrar printed laid over them. */
+function withPrinted(computed, print) {
+  if (!print) return computed;
+  const out = { ...computed };
+  for (const key of ["ehrs", "qhrs", "qpts", "gpa"]) if (isNumber(print[key])) out[key] = print[key];
+  if (!isNumber(print.gpa)) out.gpa = gpaOf(out.qpts, out.qhrs);
+  return out;
+}
+
+/** The year of "Fall '23", "Fall 2023" or "2023 Fall", with the season after it, so later terms sort higher; null without a year. */
 const SEASONS = { winter: 0, spring: 1, summer: 2, fall: 3 };
 function termRank(term) {
   const text = String(term ?? "");
@@ -61,23 +127,90 @@ function termRank(term) {
   return year * 10 + (season ? SEASONS[season] : 0);
 }
 
-/** { terms: [{term, courses, credits, gpa}], credits, gpa }: the terms oldest first, as a transcript reads
- *  (a term with no year keeps its place after the dated ones), each term's courses in their order. */
-export function transcriptByTerm(transcript) {
+/** A term's notes, each optional: deansList, program, transferCredits ([{institution, hours}]) with their
+ *  transferHours (the printed transferTotal, or their sum), and withdrawnOn. */
+function termNotes(note) {
+  const transferCredits = (note.transferCredits ?? []).map((t) => ({ ...t, hours: Number(t.hours || 0) }));
+  const transferHours = isNumber(note.transferTotal)
+    ? note.transferTotal
+    : round(transferCredits.reduce((sum, t) => sum + t.hours, 0), 2);
+  return {
+    deansList: note.deansList === true,
+    program: note.program ?? null,
+    transferCredits,
+    transferHours,
+    withdrawnOn: note.withdrawnOn ?? null,
+  };
+}
+
+/** { terms, cumulative }: the terms oldest first (a term with no year keeps its place after the dated
+ *  ones), each { term, courses, notes, inProgress, thisTerm, cumulative }. A term whose courses are all in
+ *  progress, or that has none (transfer credit alone), has no This term row, only a Cumulative one.
+ *  `notes` is the student's transcriptTerms: [{term, deansList, program, transferCredits, withdrawnOn}]. */
+export function transcriptByTerm(transcript = [], notes = []) {
   const byTerm = new Map();
   for (const c of transcript) byTerm.set(c.term, [...(byTerm.get(c.term) ?? []), c]);
-  const order = [...byTerm.keys()];
-  const terms = order
+  const noteFor = new Map();
+  for (const n of notes ?? []) {
+    noteFor.set(n.term, n);
+    if (!byTerm.has(n.term)) byTerm.set(n.term, []);
+  }
+
+  const ordered = [...byTerm.keys()]
     .map((term, i) => ({ term, i, rank: termRank(term) }))
     .sort((a, b) => {
       if (a.rank !== null && b.rank !== null) return a.rank - b.rank || a.i - b.i;
       if (a.rank !== null) return -1;
       if (b.rank !== null) return 1;
       return a.i - b.i;
-    })
-    .map(({ term }) => {
-      const courses = byTerm.get(term);
-      return { term, courses, credits: termCredits(courses), gpa: gpa(courses) };
     });
-  return { terms, credits: termCredits(transcript), gpa: gpa(transcript) };
+
+  let running = { ehrs: 0, qhrs: 0, qpts: 0, gpa: null };
+  const terms = ordered.map(({ term }) => {
+    const note = noteFor.get(term) ?? {};
+    const courses = byTerm.get(term).map(courseLine);
+    const termNote = termNotes(note);
+    const inProgress = courses.length > 0 && courses.every((c) => c.status === "inProgress");
+    const thisTerm = inProgress || courses.length === 0 ? null : withPrinted(totals(courses), note.thisTerm);
+    const ehrs = round(running.ehrs + (thisTerm?.ehrs ?? 0) + termNote.transferHours, 2);
+    const qhrs = round(running.qhrs + (thisTerm?.qhrs ?? 0), 2);
+    const qpts = round(running.qpts + (thisTerm?.qpts ?? 0), 2);
+    running = withPrinted({ ehrs, qhrs, qpts, gpa: gpaOf(qpts, qhrs) }, note.cumulative);
+    return { term, courses, notes: termNote, inProgress, thisTerm, cumulative: running };
+  });
+  return { terms, cumulative: running };
+}
+
+/** "4.00" (or to the places given), or null when there is no GPA. */
+export const formatGpa = (value, places = 2) =>
+  value === null || value === undefined ? null : Number(value).toFixed(places);
+
+/** Hours and quality points as the registrar prints them: "3.00". */
+export const formatHours = (value) => Number(value || 0).toFixed(2);
+
+/** A course's hours, in parentheses when they are attempted only: "3.00" or "(3.00)". */
+export const hoursLabel = (line) => (line.attemptedOnly ? `(${formatHours(line.hours)})` : formatHours(line.hours));
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** "March 15, 2024" from "2024-03-15"; any other text as it is. */
+export function formatDate(value) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value ?? ""));
+  const month = m ? MONTHS[Number(m[2]) - 1] : undefined;
+  return month ? `${month} ${Number(m[3])}, ${m[1]}` : String(value ?? "");
+}
+
+/** The quiet lines under a term's name: its program, its transfer credit and their total, and a withdrawal. */
+export function noteLines(notes) {
+  const lines = [];
+  const { program } = notes;
+  if (typeof program === "string" && program) lines.push(program);
+  else if (program) {
+    const what = [program.school, program.degree].filter(Boolean).join(", ");
+    lines.push(`${program.change || "Admitted"} program: ${what}`);
+  }
+  for (const t of notes.transferCredits) lines.push(`Transfer credit: ${t.institution}, ${formatHours(t.hours)} hours`);
+  if (notes.transferHours > 0) lines.push(`Transfer total: ${formatHours(notes.transferHours)} hours`);
+  if (notes.withdrawnOn) lines.push(`Withdrew from the term on ${formatDate(notes.withdrawnOn)}`);
+  return lines;
 }

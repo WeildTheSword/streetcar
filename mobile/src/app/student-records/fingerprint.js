@@ -6,8 +6,7 @@ import { StudentPageHeader } from "../../components/student/StudentPage";
 import { FitMeter } from "../../components/student/FitMeter";
 import { api } from "../../lib/api";
 import { colons } from "../../lib/prose";
-import { creditsLabel } from "../../lib/pastCourses";
-import { formatGpa, transcriptByTerm } from "../../lib/transcript";
+import { formatGpa, formatHours, hoursLabel, noteLines, transcriptByTerm } from "../../lib/transcript";
 import { useLoad } from "../../lib/useLoad";
 import { useSession } from "../../lib/session";
 import { colors } from "../../theme";
@@ -54,50 +53,89 @@ function PathBar({ title, percent }) {
   );
 }
 
-/** A bold rule and a row of figures ("12 credits · GPA 4.00", the GPA left out when nothing is graded)
- *  that opens a term, or closes the table with the cumulative figures. */
-function TermHeader({ title, credits, gpa, testID }) {
-  const figures = [creditsLabel(credits), gpa === null ? null : `GPA ${formatGpa(gpa)}`].filter(Boolean);
+/** A This term or Cumulative row: the earned hours and the GPA, with the quality hours and points beneath. */
+function TotalsRow({ label, figures, testID }) {
+  const gpa = figures.gpa === null ? "No GPA" : `GPA ${formatGpa(figures.gpa, 3)}`;
+  const hours = `${formatHours(figures.ehrs)} hours`;
+  const quality = `${formatHours(figures.qhrs)} quality hours · ${formatHours(figures.qpts)} quality points`;
   return (
-    <View testID={testID} accessible accessibilityLabel={[title, ...figures].join(", ")} style={styles.termHead}>
-      <Text style={[styles.termName, { flex: 1 }]}>{title}</Text>
-      <Text style={styles.termFigures}>{figures.join(" · ")}</Text>
+    <View testID={testID} accessible accessibilityLabel={`${label}: ${hours} earned, ${gpa}, ${quality}`} style={styles.totalsRow}>
+      <View style={ui.row}>
+        <Text style={[styles.totalsLabel, { flex: 1 }]}>{label}</Text>
+        <Text style={styles.totalsFigure}>{hours}</Text>
+        <Text style={[styles.totalsFigure, styles.totalsGpa]}>{gpa}</Text>
+      </View>
+      <Text style={styles.totalsQuality}>{quality}</Text>
     </View>
   );
 }
 
-/** The transcript by term, oldest first: each term opens with a bold rule, its credits and its GPA,
- *  then its courses; the cumulative credits and GPA close it. */
-function TranscriptTable({ transcript }) {
-  const { terms, credits, gpa } = transcriptByTerm(transcript);
+/** One course: its code and title, its grade (blank in progress) and its hours, in parentheses when attempted only. */
+function CourseRow({ line, last }) {
+  const grade = line.grade ? `grade ${line.grade}` : "in progress";
+  const hours = `${formatHours(line.hours)} hours${line.attemptedOnly ? " attempted" : ""}`;
+  return (
+    <View
+      testID="transcript-row"
+      accessible
+      accessibilityLabel={`${line.code} ${line.title}, ${grade}, ${hours}`}
+      style={[styles.tr, !last && styles.trLine]}
+    >
+      <Text style={[styles.cell, styles.course]}>
+        <Text style={{ fontWeight: "600" }}>{line.code}</Text> {line.title}
+      </Text>
+      <Text style={[styles.cell, styles.grade, { fontWeight: "600" }]}>{line.grade}</Text>
+      <Text style={[styles.cell, styles.hours, line.attemptedOnly && styles.attempted]}>{hoursLabel(line)}</Text>
+    </View>
+  );
+}
+
+/** A term as the registrar sets it out, made friendlier: a bold rule and the term's name (with a
+ *  Dean's List or In progress badge), its program and transfer notes, its courses, and a footer with
+ *  This term (when it is finished) and Cumulative. */
+function TermSection({ t }) {
+  const notes = noteLines(t.notes);
+  const badges = [t.notes.deansList && "Dean's List", t.inProgress && "In progress"].filter(Boolean);
+  return (
+    <View testID="transcript-term-section">
+      <View testID="transcript-term" accessible accessibilityLabel={[t.term, ...badges].join(", ")} style={styles.termHead}>
+        <Text style={[styles.termName, { flex: 1 }]}>{t.term}</Text>
+        {t.notes.deansList ? (
+          <Text testID="deans-list" style={styles.badge}>
+            Dean&apos;s List
+          </Text>
+        ) : null}
+        {t.inProgress ? <Text style={[styles.badge, styles.badgeQuiet]}>In progress</Text> : null}
+      </View>
+      {notes.map((line) => (
+        <Text key={line} testID="transcript-note" style={styles.note}>
+          {line}
+        </Text>
+      ))}
+      {t.courses.map((line, i) => (
+        <CourseRow key={`${t.term}-${line.code}-${i}`} line={line} last={i === t.courses.length - 1} />
+      ))}
+      <View style={styles.totals}>
+        {t.thisTerm ? <TotalsRow testID="transcript-this-term" label="This term" figures={t.thisTerm} /> : null}
+        <TotalsRow testID="transcript-cumulative" label="Cumulative" figures={t.cumulative} />
+      </View>
+    </View>
+  );
+}
+
+/** The transcript by term, oldest first, in the structure of Tulane's unofficial transcript. */
+function TranscriptTable({ transcript, terms: notes }) {
+  const { terms } = transcriptByTerm(transcript, notes);
   return (
     <>
       <View style={[styles.tr, styles.th]}>
         <Text style={[styles.thText, styles.course]}>Course</Text>
-        <Text style={[styles.thText, styles.credits]}>Credits</Text>
         <Text style={[styles.thText, styles.grade]}>Grade</Text>
+        <Text style={[styles.thText, styles.hours]}>Hours</Text>
       </View>
       {terms.map((t) => (
-        <View key={t.term} testID="transcript-term-section">
-          <TermHeader testID="transcript-term" title={t.term} credits={t.credits} gpa={t.gpa} />
-          {t.courses.map((row, i) => (
-            <View
-              key={`${row.term}-${row.code}`}
-              testID="transcript-row"
-              accessible
-              accessibilityLabel={`${row.code} ${row.title}, ${row.credits} credits, grade ${row.grade || "none"}`}
-              style={[styles.tr, i < t.courses.length - 1 && styles.trLine]}
-            >
-              <Text style={[styles.cell, styles.course]}>
-                <Text style={{ fontWeight: "600" }}>{row.code}</Text> {row.title}
-              </Text>
-              <Text style={[styles.cell, styles.credits]}>{row.credits}</Text>
-              <Text style={[styles.cell, styles.grade, { fontWeight: "600" }]}>{row.grade}</Text>
-            </View>
-          ))}
-        </View>
+        <TermSection key={t.term} t={t} />
       ))}
-      <TermHeader testID="transcript-cumulative" title="Cumulative" credits={credits} gpa={gpa} />
     </>
   );
 }
@@ -166,7 +204,7 @@ export default function StudentFingerprint() {
                 {transcript.length === 0 ? (
                   <Body muted style={{ fontSize: 13 }}>No transcript on file.</Body>
                 ) : (
-                  <TranscriptTable transcript={transcript} />
+                  <TranscriptTable transcript={transcript} terms={student.transcriptTerms ?? []} />
                 )}
               </Card>
             </>
@@ -204,17 +242,35 @@ const styles = StyleSheet.create({
   cell: { fontSize: 12.5, color: colors.ink },
   termHead: {
     flexDirection: "row",
-    alignItems: "baseline",
+    alignItems: "center",
     gap: 8,
-    marginTop: 10,
+    marginTop: 14,
     paddingTop: 8,
     paddingBottom: 4,
     borderTopWidth: 2,
     borderTopColor: colors.ink,
   },
   termName: { fontSize: 13.5, fontWeight: "700", color: colors.ink },
-  termFigures: { fontSize: 12, fontWeight: "600", color: colors.ink2, fontVariant: ["tabular-nums"] },
+  badge: {
+    overflow: "hidden",
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    backgroundColor: "#f6efdc",
+    fontSize: 11,
+    fontWeight: "600",
+    color: colors.brass,
+  },
+  badgeQuiet: { backgroundColor: colors.sidebar, color: colors.muted },
+  note: { fontSize: 12, lineHeight: 17, color: colors.muted, marginBottom: 2 },
+  totals: { marginTop: 2, paddingTop: 6, borderTopWidth: 1, borderTopColor: colors.hairlineStrong, gap: 6 },
+  totalsRow: { gap: 1 },
+  totalsLabel: { fontSize: 12, fontWeight: "600", color: colors.ink2 },
+  totalsFigure: { fontSize: 12, fontWeight: "600", color: colors.ink2, fontVariant: ["tabular-nums"] },
+  totalsGpa: { minWidth: 72, textAlign: "right", color: colors.ink },
+  totalsQuality: { fontSize: 11, color: colors.muted2, fontVariant: ["tabular-nums"] },
   course: { flex: 1 },
-  credits: { width: 58, textAlign: "right", fontVariant: ["tabular-nums"] },
-  grade: { width: 42, textAlign: "right" },
+  grade: { width: 40, textAlign: "center" },
+  hours: { width: 52, textAlign: "right", fontVariant: ["tabular-nums"] },
+  attempted: { color: colors.muted },
 });

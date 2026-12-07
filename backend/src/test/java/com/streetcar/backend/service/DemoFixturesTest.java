@@ -6,12 +6,14 @@ import com.streetcar.backend.model.DemoUser;
 import com.streetcar.backend.model.Identity;
 import com.streetcar.backend.model.Student;
 import com.streetcar.backend.model.TranscriptEntry;
+import com.streetcar.backend.model.TranscriptTerm;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DemoFixturesTest {
@@ -93,6 +95,39 @@ class DemoFixturesTest {
         assertEquals(List.of("A"), grades);
         assertEquals(4.0, morgan.gpa());
         assertTrue(morgan.matchBasis().startsWith("Your 4.00 and those As in accounting"));
+    }
+
+    @Test
+    void morgansTermNotesNameHerOwnTermsWithOneDeansList() {
+        // Arrange
+        Identity who = DemoFixtures.MORGAN;
+
+        // Act
+        Student morgan = fixtures.morgan(who, false);
+        List<String> terms = morgan.transcript().stream().map(TranscriptEntry::term).distinct().toList();
+        List<TranscriptTerm> notes = morgan.transcriptTerms();
+
+        // Assert
+        assertTrue(notes.stream().allMatch(n -> terms.contains(n.term())));
+        assertEquals(List.of("Fall '24"),
+            notes.stream().filter(TranscriptTerm::deansList).map(TranscriptTerm::term).toList());
+        TranscriptTerm first = notes.get(0);
+        assertEquals("Fall '23", first.term());
+        assertEquals("Admitted", first.program().change());
+        assertTrue(notes.stream().allMatch(n -> n.transferCredits().isEmpty() && n.withdrawnOn() == null));
+    }
+
+    @Test
+    void aTermWithNoTransferCreditCarriesAnEmptyList() {
+        // Arrange
+        String term = "2024 Spring";
+
+        // Act
+        TranscriptTerm note = new TranscriptTerm(term, false, null, null, null);
+
+        // Assert
+        assertEquals(List.of(), note.transferCredits());
+        assertNull(note.program());
     }
 
     @Test
