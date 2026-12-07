@@ -13,6 +13,20 @@ jest.mock("expo-secure-store", () => ({
   },
 }));
 
+// Notifications are native code; this stands in for them, scheduling nothing.
+// A test that checks what was scheduled spies on these.
+jest.mock("expo-notifications", () => ({
+  __esModule: true,
+  SchedulableTriggerInputTypes: { DATE: "date" },
+  AndroidImportance: { HIGH: 4 },
+  setNotificationHandler: () => {},
+  setNotificationChannelAsync: async () => null,
+  getPermissionsAsync: async () => ({ granted: true, status: "granted", canAskAgain: true }),
+  requestPermissionsAsync: async () => ({ granted: true, status: "granted", canAskAgain: true }),
+  scheduleNotificationAsync: async (request) => request.identifier ?? "reminder",
+  cancelScheduledNotificationAsync: async () => {},
+}));
+
 // Jest has no GPU: Skia's canvas stands in as plain views, and a shader
 // compiles to a stand-in object.
 jest.mock("@shopify/react-native-skia", () => {

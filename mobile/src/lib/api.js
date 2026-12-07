@@ -2,6 +2,8 @@
 //
 // The base URL comes from EXPO_PUBLIC_API_URL in mobile/.env. Native apps are
 // not subject to CORS, so the deployed API needs no change to accept them.
+import { File } from "expo-file-system";
+
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL || "").replace(/\/+$/, "");
 
 // Render's free plan sleeps when idle and takes up to a minute to wake.
@@ -67,7 +69,10 @@ export async function request(path, { method = "GET", body, form, timeoutMs = TI
 /** Posts a PDF to be read, with the student's consent, and returns {courses}. */
 function readPdf(path, file, fallbackName) {
   const form = new FormData();
-  form.append("file", { uri: file.uri, name: file.name || fallbackName, type: "application/pdf" });
+  /* The app's fetch is Expo's (expo/fetch), which sends a local file only as an expo-file-system
+     File. React Native's older { uri, name, type } object makes it throw before anything is sent. */
+  const pdf = new File(file.uri);
+  form.append("file", pdf, file.name || fallbackName);
   form.append("consent", "true");
   return request(path, { method: "POST", form, timeoutMs: AUDIT_TIMEOUT_MS });
 }
@@ -116,6 +121,9 @@ export const api = {
   schedule: () => request("/me/schedule"),
   saveToSchedule: (entry) => request("/me/schedule", { method: "POST", body: entry }),
   removeFromSchedule: (entryKey) => request(`/me/schedule/${encodeURIComponent(entryKey)}`, { method: "DELETE" }),
+  /* the other students with each of these sections saved, keyed by crn or course code:
+     {key: {total, people: [{name, initials, character}]}}; at most 60 keys a request */
+  classmates: (keys) => request(`/me/classmates?keys=${keys.map(encodeURIComponent).join(",")}`),
   /* null (204) until the student chooses a goal */
   goal: () => request("/me/goal"),
   saveGoal: (goal) => request("/me/goal", { method: "PUT", body: goal }),

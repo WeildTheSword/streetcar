@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { ApiError, fetchStudent, signIn } from "./api";
 import { getConnectionStatus } from "./connectionStatus";
-import { fetchCourses } from "./courseService";
+import { fetchCatalog, fetchCourses } from "./courseService";
 import { deleteSubmission, fetchSubmissions } from "./submissionService";
 
 const respond = (status, body) =>
@@ -110,5 +110,29 @@ describe("courseService through the HTTP client", () => {
 
     // Act + Assert
     await expect(fetchCourses()).rejects.toThrow("Failed to fetch courses");
+  });
+
+  test("fetchCatalog asks GET /catalog with the trimmed search and a limit", async () => {
+    // Arrange
+    const fetchMock = respond(200, [{ code: "FINE 4170", sections: [] }]);
+    vi.stubGlobal("fetch", fetchMock);
+
+    // Act
+    const courses = await fetchCatalog("  fine 4170 ", 50);
+
+    // Assert
+    expect(courses).toEqual([{ code: "FINE 4170", sections: [] }]);
+    const url = new URL(fetchMock.mock.calls[0][0]);
+    expect(url.pathname).toBe("/catalog");
+    expect(url.searchParams.get("q")).toBe("fine 4170");
+    expect(url.searchParams.get("limit")).toBe("50");
+  });
+
+  test("fetchCatalog turns an unreachable API into a readable message", async () => {
+    // Arrange
+    vi.stubGlobal("fetch", unreachable());
+
+    // Act + Assert
+    await expect(fetchCatalog()).rejects.toThrow("Unable to reach the server. Check that the API is running and try again.");
   });
 });

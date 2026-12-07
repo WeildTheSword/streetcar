@@ -13,14 +13,99 @@ import { PathHeader } from "@/components/student/PathHeader";
 import { StrategiesCard } from "@/components/student/StrategiesCard";
 import { TopFirmsCard } from "@/components/student/TopFirmsCard";
 import { WeeklyActionsPanel } from "@/components/student/WeeklyActionsPanel";
+import { Panel } from "@/components/PagePanel";
+import { RmpLine } from "@/components/student/RmpLine";
+import { useGoal } from "@/hooks/useGoal";
+import { entryKey, useSchedule } from "@/hooks/useSchedule";
 import { useStudentCounts } from "@/hooks/useStudentCounts";
 import { fetchStudent } from "@/services/api";
+
+/* How many Freeman alumni a firm hired, from its subtitle ("... · 5 Freeman alumni"), as the phone reads it. */
+const alumniAt = (firm) => Number(/(\d+) Freeman alumni/.exec(firm.subtitle ?? "")?.[1] ?? 0);
+
+/** A student's firms, the likeliest to take them first, as the phone's portal orders them. */
+const firmsByLikelihood = (firms = []) => [...firms].sort((a, b) => alumniAt(b) - alumniAt(a));
+
+/** The target role and the adjacent paths by current fit, best first, as the phone's path deck deals them. */
+const rolesByFit = ({ targetRole, matchPercent, adjacentPaths = [] }) =>
+  [{ title: targetRole, percent: matchPercent }, ...adjacentPaths.map((p) => ({ title: p.title, percent: p.fitPercent }))]
+    .sort((a, b) => b.percent - a.percent)
+    .map((role) => role.title);
+
+const SELECT_CLASS = "h-9 w-full rounded-lg border border-hairline-strong bg-white px-2.5 text-[13px] text-ink";
+
+/** The role and company the student is aiming for, saved to GET and PUT /me/goal, as the phone's goal card. */
+function GoalPanel({ student }) {
+  const firms = firmsByLikelihood(student.firms);
+  const { goal, setGoal, error } = useGoal({ role: student.targetRole, company: firms[0]?.name ?? "" });
+  const roles = rolesByFit(student);
+  const companies = firms.map((firm) => firm.name);
+  // A saved choice the lists no longer offer still shows as chosen.
+  const withChoice = (list, value) => (value && !list.includes(value) ? [value, ...list] : list);
+  return (
+    <Panel title="Your goal" className="mt-6">
+      <div className="grid grid-cols-2 gap-4">
+        <label className="flex flex-col gap-1.5 text-[12px] text-muted-ink">
+          Target role
+          <select value={goal.role} onChange={(event) => setGoal({ role: event.target.value })} className={SELECT_CLASS}>
+            {withChoice(roles, goal.role).map((role) => (
+              <option key={role} value={role}>
+                {role}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1.5 text-[12px] text-muted-ink">
+          Target company
+          <select
+            value={goal.company}
+            onChange={(event) => setGoal({ company: event.target.value })}
+            className={SELECT_CLASS}
+          >
+            {withChoice(companies, goal.company).map((company) => (
+              <option key={company} value={company}>
+                {company}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {error && (
+        <p role="alert" className="mt-2 text-[12.5px] text-rose">
+          {error}
+        </p>
+      )}
+    </Panel>
+  );
+}
+
+/** What the student has hearted, from GET /me/schedule, as the phone's portal lists it. */
+function SchedulePanel({ entries }) {
+  return (
+    <Panel title="Your schedule" meta={`${entries.length} saved`}>
+      <ul className="flex flex-col divide-y divide-hairline">
+        {entries.map((course) => (
+          <li key={entryKey(course)} data-testid="schedule-row" className="py-2.5 leading-tight first:pt-0 last:pb-0">
+            <div className="text-[13px] font-semibold text-ink">
+              {course.code} · {course.title}
+            </div>
+            <div className="mt-0.5 text-[12px] text-muted-ink">
+              {[course.instructor, course.meeting].filter(Boolean).join(" · ")}
+            </div>
+            {"rating" in course && <RmpLine rating={course.rating} instructor={course.instructor} />}
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
 
 export function StudentDashboard() {
   const { session, logout } = useAuth();
   const [student, setStudent] = useState(null);
   const [error, setError] = useState(null);
   const { counts } = useStudentCounts();
+  const { entries: saved, toggle, isSaved, error: saveError } = useSchedule();
 
   useEffect(() => {
     let cancelled = false;
@@ -53,7 +138,10 @@ export function StudentDashboard() {
 
   return (
     <AppShell sections={sections} user={shellUser} onSignOut={logout}>
-      <PathHeader firstName={student.name.split(" ")[0]} />
+      {/* the signed-in user's own name, as the phone greets them */}
+      <PathHeader firstName={session.displayName.split(" ")[0]} />
+
+      <GoalPanel student={student} />
 
       <MatchHero
         matchPercent={student.matchPercent}
@@ -73,9 +161,32 @@ export function StudentDashboard() {
 
       {/* Two column */}
       <div className="mt-6 grid grid-cols-[1fr_360px] gap-6">
-        <CourseFitPanel courses={student.courses} />
+        <div className="flex flex-col gap-3">
+          {saveError && (
+            <p role="alert" className="text-[13px] text-rose">
+              {saveError}
+            </p>
+          )}
+          <CourseFitPanel
+            courses={student.courses}
+            isSaved={isSaved}
+            onToggle={(course) =>
+              toggle({
+                code: course.code,
+                title: course.title,
+                credits: course.credits ?? null,
+                instructor: course.instructor ?? null,
+                meeting: course.meeting ?? null,
+                section: course.section ?? null,
+                crn: course.crn ?? null,
+                rating: course.rating ?? null,
+              })
+            }
+          />
+        </div>
 
         <div className="flex flex-col gap-6">
+          {saved.length > 0 && <SchedulePanel entries={saved} />}
           <AlumniConversationsPanel conversations={student.conversations} />
           <WeeklyActionsPanel actions={student.weeklyActions} />
         </div>

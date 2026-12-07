@@ -1,13 +1,19 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { HeartButton } from "@/components/student/HeartButton";
 import { Panel } from "@/components/student/Panel";
+import { RmpLine } from "@/components/student/RmpLine";
 
-/** Next term's courses, ranked by fit to the student's target role. */
-export function CourseFitPanel({ courses }) {
+/**
+ * The recommended Fall 2026 courses, ranked by fit to the student's target
+ * role, as the phone's portal lists them. With `isSaved` and `onToggle`, each
+ * has a heart that puts it on the student's schedule.
+ */
+export function CourseFitPanel({ courses, isSaved, onToggle }) {
   return (
     <Panel
       data-tour="courses"
-      title="Courses for Spring"
+      title="Recommended courses"
       sub="Ranked by fit to your target, not by what's popular."
       action={
         <Button
@@ -15,7 +21,7 @@ export function CourseFitPanel({ courses }) {
           variant="outline"
           className="h-7 rounded-lg border-hairline-strong bg-white text-[12px]"
         >
-          <Link to="/student/courses">See all 8 →</Link>
+          <Link to="/student/courses">See all →</Link>
         </Button>
       }
     >
@@ -54,12 +60,22 @@ export function CourseFitPanel({ courses }) {
                   {course.meeting}
                   {course.credits ? ` · ${course.credits} credits` : ""}
                 </div>
+                {"rating" in course && <RmpLine rating={course.rating} instructor={course.instructor} />}
               </td>
               <td className="py-3.5 text-right align-top">
                 <span className="text-[15px] font-semibold text-ink tnum">
                   {course.fit}
                 </span>
                 <span className="ml-1 text-[11px] text-muted-ink-2">fit</span>
+                {onToggle && (
+                  <div className="mt-1 flex justify-end">
+                    <HeartButton
+                      on={isSaved(course.crn ?? course.code)}
+                      onClick={() => onToggle(course)}
+                      label={`Save ${course.code} to your schedule`}
+                    />
+                  </div>
+                )}
               </td>
             </tr>
           ))}
