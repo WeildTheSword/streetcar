@@ -12,9 +12,13 @@ import com.streetcar.backend.repository.ChatConversationRepository;
 import com.streetcar.backend.repository.ChatMessageRepository;
 import com.streetcar.backend.repository.ChatParticipantRepository;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
@@ -42,16 +46,19 @@ public class ChatService {
     private final ChatPeople people;
     private final ApplicationEventPublisher events;
     private final Clock clock;
+    private final TransactionTemplate newTransaction;
 
     public ChatService(ChatConversationRepository conversations, ChatParticipantRepository participants,
                        ChatMessageRepository messages, ChatPeople people, ApplicationEventPublisher events,
-                       Clock clock) {
+                       Clock clock, PlatformTransactionManager transactions) {
         this.conversations = conversations;
         this.participants = participants;
         this.messages = messages;
         this.people = people;
         this.events = events;
         this.clock = clock;
+        this.newTransaction = new TransactionTemplate(transactions);
+        this.newTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     /** Every conversation this person is in, the most recently active first. */
@@ -72,7 +79,7 @@ public class ChatService {
         if (other.getId() == userId) {
             throw new IllegalArgumentException("You cannot start a chat with yourself.");
         }
-        long id = between(userId, other.getId()).orElseGet(() -> create(userId, other.getId(), null, now()));
+        long id = conversationBetween(userId, other.getId(), null, now());
         return summary(userId, id).orElseThrow();
     }
 
@@ -131,7 +138,7 @@ public class ChatService {
     @Transactional
     public ChatMessageEntry deliverOpeningMessage(long studentId, long alumnusId, String text, Long legacyId,
                                                   OffsetDateTime sentAt) {
-        long id = between(studentId, alumnusId).orElseGet(() -> create(studentId, alumnusId, legacyId, sentAt));
+        long id = conversationBetween(studentId, alumnusId, legacyId, sentAt);
         return post(id, studentId, text, sentAt).viewedBy(studentId);
     }
 
@@ -146,8 +153,27 @@ public class ChatService {
         return participants.conversationsBetween(one, other).stream().findFirst();
     }
 
+    /**
+     * The conversation the pair already has, or a new one. A pair has one: the
+     * unique pair_key refuses a second, so when two requests open it at once
+     * the loser's insert fails and it returns the winner's. The insert runs in
+     * its own transaction, because a failed insert leaves the caller's one
+     * unusable on PostgreSQL.
+     */
+    private long conversationBetween(long one, long other, Long legacyId, OffsetDateTime at) {
+        Optional<Long> existing = between(one, other);
+        if (existing.isPresent()) {
+            return existing.get();
+        }
+        try {
+            return newTransaction.execute(status -> create(one, other, legacyId, at));
+        } catch (DataIntegrityViolationException raced) {
+            return between(one, other).orElseThrow(() -> raced);
+        }
+    }
+
     private long create(long one, long other, Long legacyId, OffsetDateTime at) {
-        long id = conversations.save(new ChatConversation(at, legacyId)).getId();
+        long id = conversations.save(new ChatConversation(at, legacyId, ChatConversation.pairKey(one, other))).getId();
         participants.save(new ChatParticipant(id, one));
         participants.save(new ChatParticipant(id, other));
         return id;

@@ -31,6 +31,10 @@ public class ChatConversation {
     @Column(name = "legacy_conversation_id")
     private Long legacyConversationId;
 
+    /** "lowerUserId:higherUserId" of a one to one chat, unique; null for any other. */
+    @Column(name = "pair_key", length = 41)
+    private String pairKey;
+
     /** For Hibernate only. */
     protected ChatConversation() {}
 
@@ -40,8 +44,19 @@ public class ChatConversation {
         this.legacyConversationId = legacyConversationId;
     }
 
+    public ChatConversation(OffsetDateTime createdAt, Long legacyConversationId, String pairKey) {
+        this(createdAt, legacyConversationId);
+        this.pairKey = pairKey;
+    }
+
+    /** The same key whichever order the two people are given in. */
+    public static String pairKey(long one, long other) {
+        return Math.min(one, other) + ":" + Math.max(one, other);
+    }
+
     public Long getId() { return id; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
     public OffsetDateTime getUpdatedAt() { return updatedAt; }
     public Long getLegacyConversationId() { return legacyConversationId; }
+    public String getPairKey() { return pairKey; }
 }
