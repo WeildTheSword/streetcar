@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { messageFor } from "@/auth/authFailure";
 import { useAuth } from "@/auth/useAuth";
-import { useStageTransition } from "@/transition/useStageTransition";
 import { EntryError, EntryField, EntrySubmit } from "./EntryParts";
 
 /* enough of an address to send: something@something.something */
@@ -16,11 +15,12 @@ const MIN_PASSWORD = 8;
  * a password. Nobody picks a role: the API makes an advisor account only for
  * an email on its reserved advisor list, and a student account for any other.
  * When the email must be confirmed first, the API's message is shown and
- * nobody is signed in yet.
+ * nobody is signed in yet. Once an account is made and signed in, it hands
+ * `onSignedIn` the step that opens the account, which the page turning over
+ * takes under it (SCRUM-172).
  */
-export function CreateAccountForm() {
+export function CreateAccountForm({ onSignedIn }) {
   const { register } = useAuth();
-  const { run } = useStageTransition();
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -60,9 +60,7 @@ export function CreateAccountForm() {
         setPending(false);
         return;
       }
-      await run("Setting up your account", () => {
-        navigate("/character", { replace: true });
-      });
+      await onSignedIn(() => navigate("/character", { replace: true }));
     } catch (failure) {
       setError(messageFor(failure, "That email is already registered. Try signing in instead."));
       setPending(false);

@@ -1,12 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { StartPage } from "./StartPage";
 import { useAuth } from "@/auth/useAuth";
-import { useStageTransition } from "@/transition/useStageTransition";
 
 vi.mock("@/auth/useAuth");
-vi.mock("@/transition/useStageTransition");
 
 const renderAt = (path = "/start") =>
   render(
@@ -24,7 +22,6 @@ describe("StartPage", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     useAuth.mockReturnValue({ session: null, login: vi.fn(), register: vi.fn() });
-    useStageTransition.mockReturnValue({ run: vi.fn() });
   });
 
   test("renders the welcome: the headline, the streetcar and its six, the walkers and the card on signing in", () => {
@@ -41,10 +38,9 @@ describe("StartPage", () => {
       screen.getByText("Courses, skills and advisors for Tulane students, in one place."),
     ).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Streetcar" })).toBeInTheDocument();
-    expect(screen.getAllByTestId("stopping-walker")).toHaveLength(6);
+    expect(screen.getAllByTestId("line-person")).toHaveLength(6);
     /* 16 along a wide window, 8 along a narrow one */
     expect(screen.getAllByTestId("walker")).toHaveLength(24);
-    expect(screen.queryByTestId("standing-crowd")).not.toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "I already have an account" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
   });
@@ -66,6 +62,32 @@ describe("StartPage", () => {
     // Assert
     expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
+  });
+
+  test("someone who signs in here is taken to their own side as the page turns over", async () => {
+    // Arrange
+    const signedIn = { role: "STUDENT", token: "t", onboarded: true };
+    const auth = { session: null, login: vi.fn().mockResolvedValue(signedIn), register: vi.fn() };
+    useAuth.mockImplementation(() => auth);
+    render(
+      <MemoryRouter initialEntries={["/start"]}>
+        <Routes>
+          <Route path="/" element={<p>Landing</p>} />
+          <Route path="/start" element={<StartPage />} />
+          <Route path="/student" element={<p>Student home</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    // Act
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "someone@tulane.edu" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "streetcar" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    // Assert: straight to their side, not round by the landing page
+    expect(await screen.findByText("Student home")).toBeInTheDocument();
+    expect(screen.queryByText("Landing")).not.toBeInTheDocument();
+    expect(document.querySelector('[data-testid="page-turn"]')).not.toBeNull();
   });
 
   test("someone already signed in is sent on to their own side", () => {

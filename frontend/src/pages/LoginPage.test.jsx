@@ -1,22 +1,29 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { LoginPage } from "./LoginPage";
 import { ApiError } from "@/services/api";
 import { SessionError } from "@/auth/sessionError";
 import { useAuth } from "@/auth/useAuth";
-import { useStageTransition } from "@/transition/useStageTransition";
 
 vi.mock("@/auth/useAuth");
-vi.mock("@/transition/useStageTransition");
 
 const auth = { login: vi.fn(), logout: vi.fn(), register: vi.fn() };
-const transition = { run: vi.fn() };
+/* longer than the page turn (turnOver.js TURN_MS) */
+const TURN_DONE_MS = 3000;
+/* the copy of the page laid over the next one as it turns, outside the rendered tree */
+const turning = () => document.querySelector('[data-testid="page-turn"]');
 
 const renderPage = () =>
   render(
     <MemoryRouter>
-      <LoginPage />
+      <Routes>
+        <Route path="/" element={<LoginPage />} />
+        <Route path="/student" element={<p>Student home</p>} />
+        <Route path="/onboarding" element={<p>Onboarding</p>} />
+        <Route path="/advisor" element={<p>Advisor console</p>} />
+        <Route path="/account" element={<p>Alumni account</p>} />
+      </Routes>
     </MemoryRouter>,
   );
 
@@ -31,7 +38,10 @@ describe("LoginPage", () => {
     vi.resetAllMocks();
     vi.unstubAllEnvs();
     useAuth.mockReturnValue(auth);
-    useStageTransition.mockReturnValue(transition);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   test("renders the sign-in card open on I already have an account, under the streetcar", () => {
@@ -48,9 +58,24 @@ describe("LoginPage", () => {
     expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Back" })).not.toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Streetcar" })).toBeInTheDocument();
-    expect(screen.getAllByTestId("stopping-walker")).toHaveLength(6);
+    expect(screen.getAllByTestId("line-person")).toHaveLength(6);
     expect(screen.getAllByTestId("walking-crowd")).toHaveLength(2);
-    expect(screen.queryByTestId("standing-crowd")).not.toBeInTheDocument();
+  });
+
+  test("signed out the page is still and black and white", () => {
+    // Arrange + Act
+    renderPage();
+
+    // Assert
+    expect(screen.getByTestId("entry-page")).toHaveAttribute("data-leaving", "false");
+    expect(turning()).toBeNull();
+    expect(screen.getByTestId("pull-string")).toBeInTheDocument();
+    for (const colour of screen.getAllByTestId("in-colour")) {
+      expect(colour).toHaveStyle({ opacity: "0" });
+    }
+    for (const crowd of screen.getAllByTestId("walking-crowd")) {
+      expect(crowd).toHaveClass("entry-crowd--still");
+    }
   });
 
   test("Get started turns the card to making an account", () => {
@@ -129,12 +154,13 @@ describe("LoginPage", () => {
   });
 
   test.each([
-    ["STUDENT", true, "Opening your path"],
-    ["STUDENT", false, "Opening your path"],
-    ["ADVISOR", true, "Opening your console"],
-    ["ALUMNI", true, "Opening your account"],
-  ])("a %s sign-in (onboarded: %s) plays that side's transition", async (role, onboarded, words) => {
+    ["STUDENT", true, "Student home"],
+    ["STUDENT", false, "Onboarding"],
+    ["ADVISOR", true, "Advisor console"],
+    ["ALUMNI", true, "Alumni account"],
+  ])("a %s sign-in (onboarded: %s) opens that side under the turning page", async (role, onboarded, home) => {
     // Arrange
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     auth.login.mockResolvedValue({ role, onboarded });
     renderPage();
 
@@ -142,9 +168,32 @@ describe("LoginPage", () => {
     logIn("someone@tulane.edu", "streetcar");
 
     // Assert
-    await waitFor(() => expect(transition.run).toHaveBeenCalledWith(words, expect.any(Function)));
+    expect(await screen.findByText(home)).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(TURN_DONE_MS));
     expect(auth.login).toHaveBeenCalledWith("someone@tulane.edu", "streetcar");
     expect(auth.logout).not.toHaveBeenCalled();
+  });
+
+  test("a sign-in that goes through opens the account under a copy of the page, which then turns away", async () => {
+    // Arrange
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    auth.login.mockResolvedValue({ role: "STUDENT", onboarded: true });
+    renderPage();
+
+    // Act
+    logIn("someone@tulane.edu", "streetcar");
+
+    // Assert: the next page is really there, under a copy of this one, which keeps what was typed
+    expect(await screen.findByText("Student home")).toBeInTheDocument();
+    expect(turning()).toHaveTextContent("FIND YOUR");
+    expect(turning().querySelector("input").value).toBe("someone@tulane.edu");
+
+    // Act
+    await act(() => vi.advanceTimersByTimeAsync(TURN_DONE_MS));
+
+    // Assert
+    expect(turning()).toBeNull();
+    expect(screen.getByText("Student home")).toBeInTheDocument();
   });
 
   test("a rejected sign-in says so and goes nowhere", async () => {
@@ -160,7 +209,7 @@ describe("LoginPage", () => {
       "That email and password combination is not recognized.",
     );
     expect(auth.login).toHaveBeenCalledWith("morgan@tulane.edu", "wrong");
-    expect(transition.run).not.toHaveBeenCalled();
+    expect(screen.getByTestId("entry-page")).toHaveAttribute("data-leaving", "false");
   });
 
   test.each([
@@ -177,7 +226,7 @@ describe("LoginPage", () => {
 
     // Assert
     expect((await screen.findByRole("alert")).textContent).toBe(message);
-    expect(transition.run).not.toHaveBeenCalled();
+    expect(screen.getByTestId("entry-page")).toHaveAttribute("data-leaving", "false");
   });
 
   test("a sign-in answered 401 says it is not recognized, whatever the server adds", async () => {
@@ -206,6 +255,6 @@ describe("LoginPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "We could not load your account. Please sign in again.",
     );
-    expect(transition.run).not.toHaveBeenCalled();
+    expect(screen.getByTestId("entry-page")).toHaveAttribute("data-leaving", "false");
   });
 });

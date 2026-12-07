@@ -1,23 +1,33 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PICTURE_H, PICTURE_W, crossSeconds, firstCast, recast, stepSeconds } from "./crowd";
+import { COLOUR_MS } from "./WelcomeScene";
+import { PICTURE_H, PICTURE_W, crossSeconds, crossingAt, firstCast, recast, stepSeconds } from "./crowd";
 
 /* ══ WalkingCrowd ══════════════════════════════════════════
-   People walking by along the bottom of a panel, behind everything, as the
-   phone's Crowd (mobile/src/components/crowd/Crowd.js) walks them: one walk
-   per slot, each slot with its own depth, drawn back to front so nearer
-   people pass in front of farther ones, and a new person dealt into a slot
-   when its walker has crossed. The crossing and the steps are CSS
-   animations (index.css, .entry-walker), so they run off the main thread;
-   under prefers-reduced-motion they are paused, everyone standing where
-   their walk had got to. */
+   People along the bottom of a panel, behind everything, as the phone's
+   Crowd (mobile/src/components/crowd/Crowd.js) deals them: one walk per
+   slot, each slot with its own depth, drawn back to front so nearer people
+   stand in front of farther ones. Until `walking` they stand still in one
+   even row across the stage (SCRUM-172); then they walk on from where they
+   stand, and a new person is dealt into a slot when its walker has crossed. The crossing and the steps
+   are CSS animations (index.css, .entry-walker), so they run off the main
+   thread; under prefers-reduced-motion they stay paused. Until `warm` they
+   are plain line art; then their colours come up over COLOUR_MS. */
 
 const byId = (pictures) =>
-  Object.entries(pictures).map(([path, src]) => ({ id: Number(path.match(/(\d+)\.png$/)[1]), src }));
+  Object.fromEntries(
+    Object.entries(pictures).map(([path, src]) => [Number(path.match(/(\d+)\.png$/)[1]), src]),
+  );
 /* everyone the phone lets walk by, in colour (scripts/bake_entry_art.py) */
-const WALKERS = byId(import.meta.glob("../../assets/entry/walkers/peep-*.png", { eager: true, import: "default" }));
+const COLOURED = byId(import.meta.glob("../../assets/entry/walkers/peep-*.png", { eager: true, import: "default" }));
+/* the same people before they are coloured, black lines on white */
+const PLAIN = byId(import.meta.glob("../../assets/peeps/peep-*.png", { eager: true, import: "default" }));
+const WALKERS = Object.keys(COLOURED).map(Number);
 
-/** `count` people `height` px tall walking by along the bottom of whatever holds it. */
-export function WalkingCrowd({ count = 12, height = 190, className = "", style }) {
+/**
+ * `count` people `height` px tall along the bottom of whatever holds it,
+ * standing until `walking`, black and white until `warm`.
+ */
+export function WalkingCrowd({ count = 12, height = 190, walking = false, warm = false, className = "" }) {
   const stage = useRef(null);
   const [stageW, setStageW] = useState(720);
   const [walks, setWalks] = useState(() => firstCast(WALKERS, count));
@@ -46,8 +56,7 @@ export function WalkingCrowd({ count = 12, height = 190, className = "", style }
       ref={stage}
       aria-hidden
       data-testid="walking-crowd"
-      className={`pointer-events-none overflow-hidden ${className}`}
-      style={style}
+      className={`pointer-events-none overflow-hidden ${walking ? "" : "entry-crowd--still"} ${className}`}
     >
       {order.map(({ slot, sink }) => {
         const walk = walks[slot];
@@ -65,7 +74,7 @@ export function WalkingCrowd({ count = 12, height = 190, className = "", style }
               style={{
                 "--w": `${width}px`,
                 animationDuration: `${cross}s`,
-                animationDelay: `${-walk.progress * cross}s`,
+                animationDelay: `${-crossingAt(walk, stageW, width) * cross}s`,
               }}
               onAnimationEnd={(event) => event.target === event.currentTarget && arrive(slot)}
             >
@@ -77,7 +86,14 @@ export function WalkingCrowd({ count = 12, height = 190, className = "", style }
                   animationDelay: `${-phases[slot] * stepSeconds(walk.speed)}s`,
                 }}
               >
-                <img src={walk.person.src} alt="" className="size-full" />
+                <img src={PLAIN[walk.person]} alt="" className="absolute inset-0 size-full" />
+                <img
+                  src={COLOURED[walk.person]}
+                  alt=""
+                  data-testid="in-colour"
+                  className="absolute inset-0 size-full transition-opacity ease-out"
+                  style={{ opacity: warm ? 1 : 0, transitionDuration: `${COLOUR_MS}ms` }}
+                />
               </div>
             </div>
           </div>

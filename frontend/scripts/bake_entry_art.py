@@ -1,15 +1,17 @@
 """Bake the phone's sign-in art for the website's signed-out page
 (SCRUM-166, SCRUM-170): src/assets/entry/.
 
-The phone draws its welcome from mobile/assets: the streetcar logo that
-falls, the streetcar with its name down the side, the line of people who
-stop in front of it, and the people who walk by. This bakes the same
-pictures for the website, coloured exactly as the phone colours them, using
-the phone's own bake (mobile/scripts/bake_frozen_frame.py). SCRUM-170 made
-the line six people, baked them in their colours for the welcome's
-animation, baked the shell's frozen frame (src/assets/streetcar-frozen.png)
-with them, and coloured the walkers. The website never imports from mobile/;
-it serves these copies.
+The phone draws its welcome from mobile/assets: the streetcar with its name
+down the side, the line of people who stop in front of it, and the people
+who walk by. This bakes the same pictures for the website, coloured exactly
+as the phone colours them, using the phone's own bake
+(mobile/scripts/bake_frozen_frame.py). SCRUM-170 made the line six people,
+baked them in their colours, baked the shell's frozen frame
+(src/assets/streetcar-frozen.png) with them, and coloured the walkers.
+SCRUM-172 keeps the signed-out page still and black and white until a
+sign-in goes through, when these colours come up, so the phone's falling
+logo is no longer baked. The website never imports from mobile/; it serves
+these copies.
 
     cd frontend && python3 scripts/bake_entry_art.py
 
@@ -72,7 +74,6 @@ if __name__ == "__main__":
     phone.bake(line(), phone.SCALE * 2).save(FRONTEND / "src/assets/streetcar-frozen.png", optimize=True)
     for who in walkers():
         save(phone.person(who), OUT / f"walkers/peep-{who['id']:03d}.png")
-    shutil.copy(phone.ASSETS / "streetcar-logo@3x.png", OUT / "streetcar-logo.png")
     shutil.copy(phone.ASSETS / "streetcar-wordcar@3x.png", OUT / "streetcar-wordcar.png")
     shutil.copy(phone.ASSETS / "google-g.png", OUT / "google-g.png")
     print("baked into", OUT.relative_to(FRONTEND))

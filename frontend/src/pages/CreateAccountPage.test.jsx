@@ -1,23 +1,24 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { CreateAccountPage } from "./CreateAccountPage";
 import { ApiError } from "@/services/api";
 import { SessionError } from "@/auth/sessionError";
 import { useAuth } from "@/auth/useAuth";
-import { useStageTransition } from "@/transition/useStageTransition";
 
 vi.mock("@/auth/useAuth");
-vi.mock("@/transition/useStageTransition");
 
 const auth = { login: vi.fn(), logout: vi.fn(), register: vi.fn() };
-const transition = { run: vi.fn() };
+/* longer than the page turn (turnOver.js TURN_MS) */
+const TURN_DONE_MS = 3000;
+/* the copy of the page laid over the next one as it turns, outside the rendered tree */
+const turning = () => document.querySelector('[data-testid="page-turn"]');
 
 const renderPage = () =>
   render(
-    <MemoryRouter initialEntries={["/create-account"]}>
+    <MemoryRouter>
       <Routes>
-        <Route path="/create-account" element={<CreateAccountPage />} />
+        <Route path="/" element={<CreateAccountPage />} />
         <Route path="/character" element={<p>Make your character.</p>} />
       </Routes>
     </MemoryRouter>,
@@ -45,7 +46,10 @@ describe("CreateAccountPage", () => {
     vi.resetAllMocks();
     vi.unstubAllEnvs();
     useAuth.mockReturnValue(auth);
-    useStageTransition.mockReturnValue(transition);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   test("renders the card open on Get started: name and email, Continue waiting on both", () => {
@@ -127,20 +131,20 @@ describe("CreateAccountPage", () => {
     expect(auth.register).not.toHaveBeenCalled();
   });
 
-  test("a sign-up that signs in sends no role and goes straight on to making a character", async () => {
+  test("a sign-up that signs in sends no role and opens making a character under the turning page", async () => {
     // Arrange
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     auth.register.mockResolvedValue({ token: "header.payload.signature", role: "STUDENT" });
-    transition.run.mockImplementation(async (_label, go) => go());
     renderPage();
 
     // Act
     signUp();
 
-    // Assert
-    await waitFor(() =>
-      expect(transition.run).toHaveBeenCalledWith("Setting up your account", expect.any(Function)),
-    );
+    // Assert: making a character opens under a copy of the page, which turns away
     expect(await screen.findByText("Make your character.")).toBeInTheDocument();
+    expect(turning()).not.toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(TURN_DONE_MS));
+    expect(turning()).toBeNull();
     expect(auth.register).toHaveBeenCalledWith({
       name: "Alex Rivera",
       email: "alex@tulane.edu",
@@ -162,7 +166,7 @@ describe("CreateAccountPage", () => {
     );
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Create account" })).toBeEnabled();
-    expect(transition.run).not.toHaveBeenCalled();
+    expect(screen.getByTestId("entry-page")).toHaveAttribute("data-leaving", "false");
   });
 
   test.each([
@@ -179,7 +183,7 @@ describe("CreateAccountPage", () => {
 
     // Assert
     expect((await screen.findByRole("alert")).textContent).toBe(message);
-    expect(transition.run).not.toHaveBeenCalled();
+    expect(screen.getByTestId("entry-page")).toHaveAttribute("data-leaving", "false");
   });
 
   test.each([400, 403, 503])("a sign-up answered %i with no message does not blame the email", async (status) => {
@@ -220,7 +224,7 @@ describe("CreateAccountPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "We could not load your account. Please sign in again.",
     );
-    expect(transition.run).not.toHaveBeenCalled();
+    expect(screen.getByTestId("entry-page")).toHaveAttribute("data-leaving", "false");
   });
 
   test("the confirm-your-email message does not follow back to the first step", async () => {
