@@ -16,7 +16,6 @@ const signedInAs = (role, displayName) =>
   useAuth.mockReturnValue({
     session: { role, displayName, subtitle: "", initials: "XX" },
     logout,
-    restartDemo: vi.fn(),
   });
 
 const renderPage = () =>

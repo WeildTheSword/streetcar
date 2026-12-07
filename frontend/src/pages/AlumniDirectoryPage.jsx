@@ -15,7 +15,7 @@ const matches = (alum, query) =>
 
 /** Alumni Database: every alumni account, searchable by name, school, role or city. */
 export function AlumniDirectoryPage() {
-  const { session, logout, restartDemo } = useAuth();
+  const { session, logout } = useAuth();
   const [alumni, setAlumni] = useState(null);
   const [error, setError] = useState(null);
   const [query, setQuery] = useState("");
@@ -33,7 +33,7 @@ export function AlumniDirectoryPage() {
   const shown = alumni?.filter((alum) => matches(alum, query.trim().toLowerCase())) ?? [];
 
   return (
-    <AppShell sections={SECTIONS} user={advisorShellUser(session)} onSignOut={logout} onRestart={restartDemo}>
+    <AppShell sections={SECTIONS} user={advisorShellUser(session)} onSignOut={logout}>
       <PageHeading title="Alumni Database" lede="Alumni with Streetcar accounts, and how many students each is talking to.">
         <Input
           aria-label="Search alumni"

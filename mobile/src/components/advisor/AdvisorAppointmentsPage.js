@@ -1,11 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { Body, Button, Card, ErrorText, Eyebrow, Field, Loadable, Screen, Title, styles as ui } from "../ui";
 import { api } from "../../lib/api";
 import { useLoad } from "../../lib/useLoad";
+import { useNow } from "../../lib/useNow";
+import { useSession } from "../../lib/session";
+import { isOver, sameDay, startOf } from "../../lib/countdown";
+import { syncAppointmentReminders } from "../../lib/appointmentReminders";
 import { colors } from "../../theme";
-import { Empty, Initials, Panel, Pill, text } from "./parts";
+import { Countdown, Empty, Initials, Panel, Pill, text } from "./parts";
 import { formatDateTime, localToIso } from "./format";
 
 const byStart = (a, b) => new Date(a.startsAt) - new Date(b.startsAt);
@@ -73,7 +77,15 @@ function BookingForm({ students, onBooked }) {
   );
 }
 
+/** The countdown beside a session that is today and not over yet; nothing for any other. */
+function TodayCountdown({ appointment, now }) {
+  const start = startOf(appointment, now);
+  if (!start || !sameDay(start, now) || isOver(start, now)) return null;
+  return <Countdown start={start} now={now} testID={`countdown-${appointment.id}`} />;
+}
+
 function Booked({ appointments, onChanged }) {
+  const now = new Date(useNow());
   const [confirmingId, setConfirmingId] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState(null);
@@ -103,7 +115,10 @@ function Booked({ appointments, onChanged }) {
             <Initials>{a.initials}</Initials>
             <View style={{ flex: 1 }}>
               <Text style={text.itemTitle}>{a.studentName}</Text>
-              <Text style={text.sub}>{formatDateTime(a.startsAt)}</Text>
+              <View style={[ui.row, { gap: 8 }]}>
+                <Text style={text.sub}>{formatDateTime(a.startsAt)}</Text>
+                <TodayCountdown appointment={a} now={now} />
+              </View>
               {a.tags.length > 0 && (
                 <View style={styles.chips}>
                   {a.tags.map((t) => (
@@ -143,8 +158,15 @@ const load = () => Promise.all([api.advisorAppointments(), api.advisorStudents()
  */
 export function AdvisorAppointmentsPage() {
   const { data, error, loading, reload } = useLoad(load);
+  const { session } = useSession();
   const { book } = useLocalSearchParams();
   const formFirst = book === "1";
+
+  /* every load (a booking or a cancel reloads) brings today's reminders up to date */
+  const appointments = data?.[0];
+  useEffect(() => {
+    if (appointments) syncAppointmentReminders(appointments, { role: session?.role }).catch(() => {});
+  }, [appointments, session?.role]);
 
   return (
     <Screen refreshing={loading && !!data} onRefresh={reload}>

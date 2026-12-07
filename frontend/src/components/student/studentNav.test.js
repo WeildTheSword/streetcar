@@ -15,6 +15,7 @@ describe("studentSections", () => {
     expect(all.map((item) => item.to)).toEqual([
       "/student",
       "/student/courses",
+      "/student/schedule",
       "/student/alumni",
       "/student/appointments",
       "/student/applications",

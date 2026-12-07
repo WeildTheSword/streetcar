@@ -2,7 +2,6 @@ package com.streetcar.backend.service;
 
 import com.streetcar.backend.model.Advisor;
 import com.streetcar.backend.model.Appointment;
-import com.streetcar.backend.model.DemoUser;
 import com.streetcar.backend.model.Identity;
 import com.streetcar.backend.model.Student;
 import com.streetcar.backend.model.TranscriptEntry;
@@ -22,30 +21,6 @@ class DemoFixturesTest {
     @BeforeEach
     void setUp() {
         fixtures = new DemoFixtures();
-    }
-
-    @Test
-    void usersListsOneStudentAndOneAdvisor() {
-        // Arrange: fresh fixtures from setUp
-
-        // Act
-        List<String> roles = fixtures.users().stream().map(DemoUser::role).toList();
-
-        // Assert
-        assertEquals(List.of("STUDENT", "ADVISOR"), roles);
-    }
-
-    @Test
-    void usersAreShownUnderTheFixtureIdentities() {
-        // Arrange: fresh fixtures from setUp
-
-        // Act
-        List<Identity> shown = fixtures.users().stream()
-            .map(user -> new Identity(user.displayName(), user.initials()))
-            .toList();
-
-        // Assert
-        assertEquals(List.of(DemoFixtures.MORGAN, DemoFixtures.BILL), shown);
     }
 
     @Test

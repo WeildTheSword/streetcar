@@ -131,6 +131,8 @@ public ResponseEntity<Void> reset() {
 
 **Result.** `/auth/reset` behaves as before: it was checked against the running API by signing up, onboarding, resetting, and confirming the created account is refused and onboarding is cleared. `DemoResetServiceTest` covers the reset directly with four cases, and `AuthController` no longer imports `DemoSessionState`.
 
+> Later removed (SCRUM-157): `POST /auth/reset` and `DemoResetService` were deleted along with the Restart demo button, because the app is live and no longer a demo.
+
 ## 4. Extract the shared submission form fields out of `SubmissionsPage`
 
 **Principle:** Single Responsibility · **Jira:** SCRUM-70 · **Commit:** [`215e9b1`](https://github.com/WeildTheSword/streetcar/commit/215e9b1)

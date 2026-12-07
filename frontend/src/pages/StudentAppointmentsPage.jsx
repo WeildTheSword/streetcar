@@ -42,7 +42,7 @@ function split(appointments, now = Date.now()) {
 
 /** Appointments: the student's advising sessions, split into upcoming and past. */
 export function StudentAppointmentsPage() {
-  const { session, logout, restartDemo } = useAuth();
+  const { session, logout } = useAuth();
   const { counts } = useStudentCounts();
   // Split when the list arrives, so "now" is the moment it loaded.
   const { data, error, reload } = useLoad(() => fetchMyAppointments().then((list) => split(list ?? [])));
@@ -52,7 +52,7 @@ export function StudentAppointmentsPage() {
       sections={studentSections("appointments", counts)}
       user={studentShellUser(session)}
       onSignOut={logout}
-      onRestart={restartDemo}
+     
     >
       <PageHeading title="Appointments" lede="Your advising sessions: what is coming up, and what you have had." />
 

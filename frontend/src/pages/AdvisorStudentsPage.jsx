@@ -173,7 +173,7 @@ function StudentDetail({ student }) {
  * which is how Reports and Outcomes link here.
  */
 export function AdvisorStudentsPage() {
-  const { session, logout, restartDemo } = useAuth();
+  const { session, logout } = useAuth();
   const [searchParams] = useSearchParams();
   const requestedId = Number(searchParams.get("student")) || null;
   const [students, setStudents] = useState(null);
@@ -211,7 +211,7 @@ export function AdvisorStudentsPage() {
 
 
   return (
-    <AppShell sections={SECTIONS} user={advisorShellUser(session)} onSignOut={logout} onRestart={restartDemo}>
+    <AppShell sections={SECTIONS} user={advisorShellUser(session)} onSignOut={logout}>
       <PageHeading
         title="My Students"
         lede="Every student account in the database. Choose one to open their record."

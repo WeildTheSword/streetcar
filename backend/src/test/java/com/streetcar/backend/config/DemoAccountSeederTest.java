@@ -1,6 +1,5 @@
 package com.streetcar.backend.config;
 
-import com.streetcar.backend.service.AuthService;
 import com.streetcar.backend.service.DirectorySeeder;
 import com.streetcar.backend.service.SupabaseAccountLinker;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,17 +14,15 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 class DemoAccountSeederTest {
-    private AuthService auth;
     private DirectorySeeder directory;
     private SupabaseAccountLinker linker;
     private DemoAccountSeeder seeder;
 
     @BeforeEach
     void setUp() {
-        auth = mock(AuthService.class);
         directory = mock(DirectorySeeder.class);
         linker = mock(SupabaseAccountLinker.class);
-        seeder = new DemoAccountSeeder(auth, directory, linker);
+        seeder = new DemoAccountSeeder(directory, linker);
     }
 
     @Test
@@ -34,16 +31,15 @@ class DemoAccountSeederTest {
         seeder.run(null);
 
         // Assert
-        InOrder order = inOrder(auth, directory, linker);
-        order.verify(auth).ensureDemoAccounts();
-        order.verify(directory).ensureDirectory("bill.hudlow@tulane.edu");
+        InOrder order = inOrder(directory, linker);
+        order.verify(directory).ensureDirectory();
         order.verify(linker).linkAll();
     }
 
     @Test
-    void aDirectoryThatCannotBeSeededStillLeavesTheDemoAccountsLinked() {
+    void aDirectoryThatCannotBeSeededStillLeavesTheSeededAccountsLinked() {
         // Arrange
-        doThrow(new DataIntegrityViolationException("role check")).when(directory).ensureDirectory(any());
+        doThrow(new DataIntegrityViolationException("role check")).when(directory).ensureDirectory();
 
         // Act
         seeder.run(null);
