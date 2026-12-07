@@ -1,7 +1,6 @@
 package com.streetcar.backend.config;
 
 import com.streetcar.backend.service.DirectorySeeder;
-import com.streetcar.backend.service.SupabaseAccountLinker;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -11,20 +10,18 @@ import org.springframework.stereotype.Component;
 
 /**
  * Seeds the directory once the app has started: alumni, students, their
- * conversations and applications. Then every one of those accounts is linked
- * to a Supabase user, so it can sign in. The DEMO.md accounts are not seeded
- * any more (SCRUM-160): the real people sign up themselves.
+ * conversations and applications. These people are profiles to browse, not
+ * accounts: none of them can sign in (SCRUM-174). The DEMO.md accounts are not
+ * seeded any more (SCRUM-160): the real people sign up themselves.
  */
 @Component
 public class DemoAccountSeeder implements ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(DemoAccountSeeder.class);
 
     private final DirectorySeeder directory;
-    private final SupabaseAccountLinker linker;
 
-    public DemoAccountSeeder(DirectorySeeder directory, SupabaseAccountLinker linker) {
+    public DemoAccountSeeder(DirectorySeeder directory) {
         this.directory = directory;
-        this.linker = linker;
     }
 
     @Override
@@ -36,6 +33,5 @@ public class DemoAccountSeeder implements ApplicationRunner {
             // The app still runs; deleting backend/data lets schema.sql recreate it.
             log.warn("Could not seed the alumni and appointments directory: {}", failed.getMostSpecificCause().getMessage());
         }
-        linker.linkAll();
     }
 }

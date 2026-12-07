@@ -49,7 +49,7 @@ public class TestTokens {
         @Override
         public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
             environment.getPropertySources().addFirst(new MapPropertySource("test-supabase", Map.of(
-                    "supabase.url", URL, "supabase.anon-key", "", "supabase.service-role-key", "",
+                    "supabase.url", URL, "supabase.anon-key", "",
                     // An ANTHROPIC_API_KEY in the shell must not let a test reach the real API.
                     "anthropic.api-key", "")));
         }
