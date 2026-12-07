@@ -5,6 +5,7 @@ import { CreateAccountPage } from "./CreateAccountPage";
 import { ApiError } from "@/services/api";
 import { SessionError } from "@/auth/sessionError";
 import { useAuth } from "@/auth/useAuth";
+import { NetworkError } from "@/services/httpClient";
 
 vi.mock("@/auth/useAuth");
 
@@ -150,6 +151,21 @@ describe("CreateAccountPage", () => {
       email: "alex@tulane.edu",
       password: "streetcar",
     });
+  });
+
+  test("a sign-up that cannot reach the server says so, not that the email is taken", async () => {
+    // Arrange
+    auth.register.mockRejectedValue(new NetworkError(new TypeError("Failed to fetch")));
+    renderPage();
+
+    // Act
+    signUp();
+
+    // Assert
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Streetcar can't reach its server right now. Check your connection and try again.",
+    );
+    expect(screen.getByRole("button", { name: "Create account" })).toBeEnabled();
   });
 
   test("a sign-up that must be confirmed by email shows the message and goes nowhere", async () => {

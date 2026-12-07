@@ -33,13 +33,12 @@ export function rememberCharacter(token, character) {
 
 /**
  * The signed-in user's character from GET /me/character, or null while it
- * loads, when they have none, and for the offline demo sessions (whose
- * tokens start with "demo-" and which no API knows).
+ * loads and when they have none.
  */
 export function useCharacter() {
   const session = useContext(AuthContext)?.session;
   const token = session?.token ?? null;
-  const live = Boolean(token) && !token.startsWith("demo-");
+  const live = Boolean(token);
   const [loaded, setLoaded] = useState({ token: null, character: null });
 
   useEffect(() => {

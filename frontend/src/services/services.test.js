@@ -53,15 +53,12 @@ describe("api.js through the HTTP client", () => {
     expect(silent.serverMessage).toBeUndefined();
   });
 
-  test("an unreachable API falls back to the local fixtures and marks the connection offline", async () => {
+  test("an unreachable API signs nobody in and marks the connection offline", async () => {
     // Arrange
     vi.stubGlobal("fetch", unreachable());
 
-    // Act
-    const session = await signIn("morgan@tulane.edu", "streetcar");
-
-    // Assert
-    expect(session.profileId).toBe("morgan-thibodaux");
+    // Act + Assert
+    await expect(signIn("morgan@tulane.edu", "streetcar")).rejects.toThrow("Unable to reach the server.");
     expect(getConnectionStatus().live).toBe(false);
   });
 });

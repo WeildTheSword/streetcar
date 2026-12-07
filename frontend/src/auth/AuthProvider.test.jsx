@@ -147,7 +147,7 @@ describe("AuthProvider", () => {
     expect(await headersOfNextCall()).toBeUndefined();
   });
 
-  test.each(["Sign in", "Sign up"])("%s offline keeps the fixture's role and never asks /auth/me", async (button) => {
+  test.each(["Sign in", "Sign up"])("%s with the server unreachable signs nobody in", async (button) => {
     // Arrange
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
     renderProbe();
@@ -156,8 +156,8 @@ describe("AuthProvider", () => {
     await click(button);
 
     // Assert
-    expect(screen.getByTestId("role")).toHaveTextContent("ADVISOR");
-    expect(storedSession().token).toBe("demo-bill-hudlow");
+    expect(screen.getByTestId("role")).toHaveTextContent("signed out");
+    expect(storedSession()).toBeNull();
     expect(callsTo("/auth/me")).toHaveLength(0);
   });
 

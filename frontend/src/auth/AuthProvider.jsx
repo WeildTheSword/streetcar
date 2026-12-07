@@ -27,10 +27,6 @@ function writeStoredSession(session) {
   }
 }
 
-// The offline fixtures in api.js issue a label instead of a JWT, and there is
-// no API to ask about it, so those sessions are kept exactly as they came.
-const isOffline = (response) => Boolean(response.token?.startsWith("demo-"));
-
 // Restores a stored session, and hands its token to the HTTP client before any
 // page mounts and makes a request.
 function restoreSession() {
@@ -66,11 +62,8 @@ export function AuthProvider({ children }) {
     }
   }, [remember]);
 
-  const open = useCallback(async (response) => {
-    if (!isOffline(response)) return loginWithToken(response.token);
-    remember(response);
-    return response;
-  }, [loginWithToken, remember]);
+  // Every session is vouched for by the API's /auth/me.
+  const open = useCallback((response) => loginWithToken(response.token), [loginWithToken]);
 
   const login = useCallback(
     async (email, password) => open(await signIn(email, password)),

@@ -5,6 +5,7 @@ import { LoginPage } from "./LoginPage";
 import { ApiError } from "@/services/api";
 import { SessionError } from "@/auth/sessionError";
 import { useAuth } from "@/auth/useAuth";
+import { NetworkError } from "@/services/httpClient";
 
 vi.mock("@/auth/useAuth");
 
@@ -226,6 +227,21 @@ describe("LoginPage", () => {
 
     // Assert
     expect((await screen.findByRole("alert")).textContent).toBe(message);
+    expect(screen.getByTestId("entry-page")).toHaveAttribute("data-leaving", "false");
+  });
+
+  test("a sign-in that cannot reach the server says so, not that the password is wrong", async () => {
+    // Arrange
+    auth.login.mockRejectedValue(new NetworkError(new TypeError("Failed to fetch")));
+    renderPage();
+
+    // Act
+    logIn("morgan@tulane.edu", "streetcar");
+
+    // Assert
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Streetcar can't reach its server right now. Check your connection and try again.",
+    );
     expect(screen.getByTestId("entry-page")).toHaveAttribute("data-leaving", "false");
   });
 
