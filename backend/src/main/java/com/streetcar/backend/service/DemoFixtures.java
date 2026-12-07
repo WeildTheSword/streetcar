@@ -16,19 +16,9 @@ public class DemoFixtures {
 
     public static final String MORGAN_ID = "morgan-thibodaux";
     public static final String BILL_ID = "bill-hudlow";
-    public static final String MORGAN_EMAIL = "morgan@tulane.edu";
 
     public static final Identity MORGAN = new Identity("Morgan A. Thibodaux", "MT");
     public static final Identity BILL = new Identity("Bill Hudlow", "BH");
-
-    public List<DemoUser> users() {
-        return List.of(
-            new DemoUser(MORGAN_EMAIL, "streetcar", "STUDENT", MORGAN_ID,
-                MORGAN, "Finance + CS · Junior"),
-            new DemoUser("bill.hudlow@tulane.edu", "streetcar", "ADVISOR", BILL_ID,
-                BILL, "Freeman · Consultant")
-        );
-    }
 
     /** The demo student, shown under {@code who} and at the given onboarding state. */
     public Student morgan(Identity who, boolean onboarded) {
@@ -37,10 +27,10 @@ public class DemoFixtures {
             who,
             "Finance + CS",
             "Junior",
-            3.89,
+            4.0,
             "Investment Banker",
             87,
-            "Your 3.89 and that A+ in accounting put you right where Freeman's IB hires were: "
+            "Your 4.00 and those As in accounting put you right where Freeman's IB hires were: "
                 + "five of last year's class made it.",
             "From Freeman's '24 placements and Tulane alumni hiring data",
             onboarded,
@@ -99,18 +89,18 @@ public class DemoFixtures {
 
     private static List<TranscriptEntry> transcript() {
         return List.of(
-            new TranscriptEntry("Fall '23", "ACCN 2010", "Financial Accounting", 3.0, "A+"),
+            new TranscriptEntry("Fall '23", "ACCN 2010", "Financial Accounting", 3.0, "A"),
             new TranscriptEntry("Fall '23", "ECON 1010", "Microeconomic Principles", 3.0, "A"),
             new TranscriptEntry("Fall '23", "CMPS 1500", "Introduction to Computer Science", 4.0, "A"),
             new TranscriptEntry("Spring '24", "FINE 3010", "Corporate Finance", 3.0, "A"),
-            new TranscriptEntry("Spring '24", "CMPS 2200", "Data Structures and Algorithms", 4.0, "A-"),
-            new TranscriptEntry("Spring '24", "MATH 1220", "Calculus II", 4.0, "B+"),
+            new TranscriptEntry("Spring '24", "CMPS 2200", "Data Structures and Algorithms", 4.0, "A"),
+            new TranscriptEntry("Spring '24", "MATH 1220", "Calculus II", 4.0, "A"),
             new TranscriptEntry("Fall '24", "FINE 4020", "Investments", 3.0, "A"),
             new TranscriptEntry("Fall '24", "BSAN 3010", "Business Analytics", 3.0, "A"),
-            new TranscriptEntry("Fall '24", "ACCN 3010", "Managerial Accounting", 3.0, "A-"),
-            new TranscriptEntry("Spring '25", "FINE 4110", "Financial Modeling", 3.0, "A+"),
+            new TranscriptEntry("Fall '24", "ACCN 3010", "Managerial Accounting", 3.0, "A"),
+            new TranscriptEntry("Spring '25", "FINE 4110", "Financial Modeling", 3.0, "A"),
             new TranscriptEntry("Spring '25", "CMPS 3140", "Database Systems", 3.0, "A"),
-            new TranscriptEntry("Spring '25", "PHIL 2010", "Ethics in Business", 3.0, "B+")
+            new TranscriptEntry("Spring '25", "PHIL 2010", "Ethics in Business", 3.0, "A")
         );
     }
 

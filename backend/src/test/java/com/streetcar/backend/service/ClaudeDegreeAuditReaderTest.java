@@ -11,6 +11,9 @@ import com.anthropic.models.beta.messages.StructuredMessageCreateParams;
 import com.anthropic.models.beta.messages.StructuredTextBlock;
 import com.streetcar.backend.model.AuditCourse;
 import com.streetcar.backend.model.AuditReading;
+import com.streetcar.backend.model.TermTotals;
+import com.streetcar.backend.model.TranscriptTerm;
+import com.streetcar.backend.model.TransferCredit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -108,12 +111,12 @@ class ClaudeDegreeAuditReaderTest {
         assertTrue(body.contains("claude-opus-5-5"), body);
         assertTrue(body.contains("medium"), body);
         assertTrue(body.contains("fallbacks"), body);
-        assertTrue(body.contains("isDegreeAudit"), body);
+        assertTrue(body.contains("isAcademicRecord"), body);
         assertTrue(body.contains("thinking=,"), body); // the field is unset
         assertTrue(sent.getValue().rawParams()._headers().values("anthropic-beta").toString()
                 .contains("server-side-fallback-2026-07-01"));
         // The document comes before the instruction.
-        assertTrue(body.indexOf("\"document\"") < body.indexOf("Read this degree audit."), body);
+        assertTrue(body.indexOf("\"document\"") < body.indexOf("Read the courses on this academic record."), body);
     }
 
     @Test
@@ -193,14 +196,15 @@ class ClaudeDegreeAuditReaderTest {
     void theSchemaRoundTripsThroughTheSdksOwnJsonMapper() throws Exception {
         // Arrange
         String json = """
-                {"isDegreeAudit":true,"courses":[{"code":"ACCT 2010","title":"Financial Accounting",
-                "term":"Fall 2024","grade":"A","credits":3.0,"status":"COMPLETED"}]}""";
+                {"isAcademicRecord":true,"courses":[{"code":"ACCT 2010","title":"Financial Accounting",
+                "term":"Fall 2024","grade":"A","credits":3.0,"status":"COMPLETED","qualityPoints":null}],
+                "terms":[]}""";
 
         // Act
         AuditReading read = ObjectMappers.jsonMapper().readValue(json, AuditReading.class);
 
         // Assert
-        assertTrue(read.isDegreeAudit());
+        assertTrue(read.isAcademicRecord());
         assertEquals(READING, read);
     }
 
@@ -214,5 +218,54 @@ class ClaudeDegreeAuditReaderTest {
 
         // Assert
         verifyNoInteractions(unused);
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void thePromptReadsAnUnofficialTranscriptAsWellAsADegreeAudit() {
+        // Arrange
+        answer(Optional.of(BetaStopReason.END_TURN), READING);
+
+        // Act
+        reader.read(FAKE_PDF);
+
+        // Assert
+        ArgumentCaptor<StructuredMessageCreateParams> sent = ArgumentCaptor.forClass(StructuredMessageCreateParams.class);
+        Mockito.verify(client.beta().messages()).create(sent.capture());
+        String body = sent.getValue().rawParams()._body().toString();
+        assertTrue(ClaudeDegreeAuditReader.SYSTEM_PROMPT.contains("unofficial transcript"));
+        assertTrue(ClaudeDegreeAuditReader.SYSTEM_PROMPT.contains("Give each course the term heading it is listed under"));
+        assertTrue(ClaudeDegreeAuditReader.SYSTEM_PROMPT.contains(
+                "neither a Tulane degree audit nor a Tulane unofficial transcript"));
+        assertTrue(body.contains("unofficial transcript"), body);
+        assertTrue(body.contains("deansList"), body);
+        assertTrue(body.contains("cumulative"), body);
+        assertTrue(body.contains("qualityPoints"), body);
+        assertTrue(ClaudeDegreeAuditReader.SYSTEM_PROMPT.contains("Never compute a GPA"));
+        assertTrue(ClaudeDegreeAuditReader.SYSTEM_PROMPT.contains("CURRENT row and a CUMULATIVE row"));
+    }
+
+    @Test
+    void aTranscriptTermRoundTripsThroughTheSdksOwnJsonMapper() throws Exception {
+        // Arrange: invented sample data in the shape of a transcript term
+        String json = """
+                {"isAcademicRecord":true,
+                 "courses":[{"code":"TEST 1000","title":"A sample course","term":"2023 Fall","grade":"A-",
+                   "credits":3.0,"status":"COMPLETED","qualityPoints":11.01}],
+                 "terms":[{"term":"2023 Fall","deansList":true,"program":"","withdrawnOn":"",
+                   "transferCredits":[{"institution":"Sample Community College","hours":6.0}],
+                   "current":{"printed":true,"earnedHours":15.0,"qualityHours":15.0,"qualityPoints":51.0,"gpa":3.4},
+                   "cumulative":{"printed":true,"earnedHours":30.0,"qualityHours":30.0,"qualityPoints":99.0,"gpa":3.3}}]}""";
+
+        // Act
+        AuditReading read = ObjectMappers.jsonMapper().readValue(json, AuditReading.class);
+
+        // Assert
+        assertEquals(Double.valueOf(11.01), read.courses().get(0).qualityPoints());
+        TranscriptTerm term = read.terms().get(0);
+        assertTrue(term.deansList());
+        assertEquals(new TransferCredit("Sample Community College", 6.0), term.transferCredits().get(0));
+        assertEquals(new TermTotals(true, 15.0, 15.0, 51.0, 3.4), term.current());
+        assertEquals(3.3, term.cumulative().gpa());
     }
 }

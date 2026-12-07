@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { E2E_STUDENT } from "./support/accounts.mjs";
 
 /**
  * Student flows, end to end against the real API (SCRUM-108).
@@ -12,7 +13,8 @@ import { expect, test } from "@playwright/test";
  * what lets them pass on a fresh backend and again on the same one.
  */
 
-const DEMO_STUDENT = { email: "morgan@tulane.edu", password: "streetcar" };
+// Made by accounts-ready.mjs before the run: no account is seeded for it.
+const DEMO_STUDENT = { email: E2E_STUDENT.email, password: E2E_STUDENT.password };
 
 /** A value no earlier run can have left behind. */
 function unique(label) {
@@ -80,7 +82,7 @@ test.describe("student flows", () => {
 
     // Assert
     // A student who has not finished onboarding is routed to /onboarding first.
-    // On a fresh backend that is Morgan; once any student has onboarded, it is
+    // On a fresh backend that is this student; once any student has onboarded, it is
     // /student. The response says which applies, so the test holds either way.
     expect(session.role).toBe("STUDENT");
     if (session.onboarded) {

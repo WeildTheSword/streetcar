@@ -44,6 +44,22 @@ function ExportButton({ rows }) {
   );
 }
 
+/** "1 offer", "2 offers": the noun is singular only for exactly one. */
+function count(n, singular) {
+  return `${n} ${n === 1 ? singular : `${singular}s`}`;
+}
+
+/** The activity line under a student row, with each noun agreeing with its number. */
+export function countLine(r) {
+  return [
+    count(r.submissions, "submission"),
+    count(r.applications, "application"),
+    count(r.offers, "offer"),
+    count(r.appointments, "appointment"),
+    count(r.conversations, "conversation"),
+  ].join(" · ");
+}
+
 /** Reports: one row per student account and their activity, exportable as CSV. */
 export function AdvisorReportsPage() {
   const { data, error, loading, reload } = useLoad(load);
@@ -70,7 +86,7 @@ export function AdvisorReportsPage() {
                     {r.resume ? <Pill tone="mint">Resume on file</Pill> : <Pill>No resume</Pill>}
                   </View>
                   <Text style={[text.sub, { marginTop: 4 }]}>
-                    {r.submissions} submissions · {r.applications} applications · {r.offers} offers · {r.appointments} appointments · {r.conversations} conversations
+                    {countLine(r)}
                   </Text>
                 </View>
               ))}

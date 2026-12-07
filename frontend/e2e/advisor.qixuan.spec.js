@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { E2E_ADVISOR, E2E_STUDENT } from "./support/accounts.mjs";
 
 /**
  * Advisor flows, end to end against the real API (SCRUM-109).
@@ -13,8 +14,9 @@ import { expect, test } from "@playwright/test";
 // uses, so it is the :8080 backend playwright.config.js starts.
 const API_URL = process.env.VITE_API_URL ?? "http://localhost:8080";
 
-const DEMO_STUDENT = { email: "morgan@tulane.edu", password: "streetcar" };
-const DEMO_ADVISOR = { email: "bill.hudlow@tulane.edu", password: "streetcar" };
+// Made by accounts-ready.mjs before the run: no account is seeded for them.
+const DEMO_STUDENT = { email: E2E_STUDENT.email, password: E2E_STUDENT.password };
+const DEMO_ADVISOR = { email: E2E_ADVISOR.email, password: E2E_ADVISOR.password };
 
 /** A value no earlier run can have left behind. */
 function unique(label) {
