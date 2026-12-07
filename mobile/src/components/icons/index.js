@@ -4,6 +4,7 @@ import { FileText } from "./file-text";
 import { House } from "./house";
 import { LayoutDashboard } from "./layout-dashboard";
 import { User } from "./user";
+import { Users } from "./users";
 
 /* The tab bar's icon names (Ionicons-style, as the layouts spell them) to the
    animated Lucide icon that stands for each, one file apiece. */
@@ -14,4 +15,5 @@ export const TAB_ICONS = {
   "document-text": FileText,
   person: User,
   grid: LayoutDashboard,
+  people: Users,
 };
