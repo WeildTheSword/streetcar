@@ -15,6 +15,26 @@ describe("WalkingCrowd", () => {
     }
   });
 
+  test("the opening crowd is the same people every time, in the same places, facing the same way", () => {
+    // Arrange: what one opening of the page shows
+    const lineup = () =>
+      screen.getAllByTestId("walker").map((walker) => ({
+        person: walker.querySelector("img").getAttribute("src"),
+        at: walker.style.animationDelay,
+        facing: walker.parentElement.style.transform,
+        depth: walker.parentElement.style.bottom,
+      }));
+    const first = render(<WalkingCrowd count={8} height={170} />);
+    const seen = lineup();
+    first.unmount();
+
+    // Act: open it again
+    render(<WalkingCrowd count={8} height={170} />);
+
+    // Assert
+    expect(lineup()).toEqual(seen);
+  });
+
   test("warmed up and walking, they take on their colours and walk on", () => {
     // Arrange
     const { rerender } = render(<WalkingCrowd count={5} height={120} />);

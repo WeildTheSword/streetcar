@@ -25,6 +25,21 @@ const PACE_PER_HEIGHT = 390 / 8 / 130;
 export const PICTURE_W = 240;
 export const PICTURE_H = 324;
 
+/**
+ * A random source that gives the same numbers every time for the same
+ * `seed` (mulberry32), so the opening crowd is one fixed line-up (SCRUM-183).
+ */
+export function seeded(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 /** Someone from `walkers` who is not in `taken`; anyone at all when everyone is. */
 export function pickNext(walkers, taken, random = Math.random) {
   const free = walkers.filter((person) => !taken.includes(person));
