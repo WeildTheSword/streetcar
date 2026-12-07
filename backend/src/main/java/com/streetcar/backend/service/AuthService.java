@@ -3,7 +3,6 @@ package com.streetcar.backend.service;
 import com.streetcar.backend.model.AuthRequest;
 import com.streetcar.backend.model.AuthResponse;
 import com.streetcar.backend.model.AuthenticatedUser;
-import com.streetcar.backend.model.DemoUser;
 import com.streetcar.backend.model.Identity;
 import com.streetcar.backend.model.SessionInfo;
 import com.streetcar.backend.model.SignupRequest;
@@ -13,7 +12,6 @@ import com.streetcar.backend.repository.AdvisorAllowlist;
 import com.streetcar.backend.repository.UserCharacterRepository;
 import com.streetcar.backend.repository.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
@@ -37,21 +35,17 @@ public class AuthService {
     private final UserRepository users;
     private final SupabaseAuthClient supabase;
     private final SupabaseUserService accounts;
-    private final PasswordEncoder passwords;
-    private final DemoFixtures fixtures;
     private final DemoSessionState session;
     private final UserCharacterRepository characters;
 
     public AuthService(UserRepository users, SupabaseAuthClient supabase, SupabaseUserService accounts,
-                       PasswordEncoder passwords, DemoFixtures fixtures, DemoSessionState session,
+                       DemoSessionState session,
                        AdvisorAllowlist advisors, UserCharacterRepository characters) {
         this.characters = characters;
         this.users = users;
         this.advisors = advisors;
         this.supabase = supabase;
         this.accounts = accounts;
-        this.passwords = passwords;
-        this.fixtures = fixtures;
         this.session = session;
     }
 
@@ -108,19 +102,6 @@ public class AuthService {
     /** The signed-in user's role and profile, for a token that carries neither. */
     public Optional<SessionInfo> currentSession(AuthenticatedUser who) {
         return users.findById(who.id()).map(this::wearProfile);
-    }
-
-    /**
-     * Adds the built-in demo accounts from {@link DemoFixtures} if they are missing. They are stored
-     * with a BCrypt hash only so that {@link SupabaseAccountLinker} can hand it to Supabase.
-     */
-    public void ensureDemoAccounts() {
-        for (DemoUser demo : fixtures.users()) {
-            if (!users.existsByEmail(demo.email())) {
-                users.save(new User(demo.email(), passwords.encode(demo.password()),
-                    demo.role(), demo.displayName()));
-            }
-        }
     }
 
     private AuthResponse startSession(String token, User user) {

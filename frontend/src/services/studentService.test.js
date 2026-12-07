@@ -1,12 +1,18 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import {
+  addToSchedule,
   createApplication,
   deleteApplication,
   fetchApplications,
+  fetchCompletedCourses,
+  fetchGoal,
+  fetchSchedule,
   fetchMyAlumni,
   fetchMyAppointments,
   fetchResume,
   fetchSummary,
+  removeFromSchedule,
+  saveGoal,
   saveResume,
   startConversation,
   updateApplication,
@@ -46,6 +52,12 @@ describe("studentService through the HTTP client", () => {
     ["deleteApplication", deleteApplication, [4], "DELETE", "/me/applications/4", undefined],
     ["fetchResume", fetchResume, [], "GET", "/me/resume", undefined],
     ["saveResume", saveResume, [{ headline: "Hi" }], "PUT", "/me/resume", { headline: "Hi" }],
+    ["fetchSchedule", fetchSchedule, [], "GET", "/me/schedule", undefined],
+    ["addToSchedule", addToSchedule, [{ code: "FINE 4170" }], "POST", "/me/schedule", { code: "FINE 4170" }],
+    ["removeFromSchedule", removeFromSchedule, ["66626"], "DELETE", "/me/schedule/66626", undefined],
+    ["fetchCompletedCourses", fetchCompletedCourses, [], "GET", "/me/completed-courses", undefined],
+    ["fetchGoal", fetchGoal, [], "GET", "/me/goal", undefined],
+    ["saveGoal", saveGoal, [{ targetRole: "Investment Banker" }], "PUT", "/me/goal", { targetRole: "Investment Banker" }],
   ])("%s calls %s %s", async (_name, fn, args, method, path, body) => {
     // Arrange
     const fetchMock = respond(200, { ok: true });

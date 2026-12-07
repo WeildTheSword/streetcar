@@ -13,12 +13,12 @@ const TONE_DOT = {
 export function ConcernsCard({ firstName, concerns }) {
   return (
     <SnapshotCard title={`${firstName} is concerned about`} icon={CircleAlert} data-tour="concerns">
-      <ul className="mt-3 flex flex-col gap-2">
+      <ul className="mt-3 flex flex-col gap-2.5">
         {concerns.map((concern) => (
-          <li key={concern.title} className="flex gap-2 text-[11.5px] leading-snug">
+          <li key={concern.title} className="flex gap-2.5 text-[13.5px] leading-normal">
             <span
               className={cn(
-                "mt-1.5 size-1.5 shrink-0 rounded-full",
+                "mt-[7px] size-2 shrink-0 rounded-full",
                 TONE_DOT[concern.tone] ?? "bg-muted-ink-2",
               )}
             />

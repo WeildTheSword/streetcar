@@ -1,40 +1,35 @@
 import { MatchDial } from "@/components/student/MatchDial";
 
-/** The hero: match dial, the locked target role, and the adjacent paths. */
+/**
+ * The hero, as the phone's path deck card: the match dial beside the locked
+ * target role, and the adjacent paths under it, each with its fit as a bar.
+ */
 export function MatchHero({ matchPercent, targetRole, matchBasis, matchSource, adjacentPaths }) {
   return (
-    <div
-      data-tour="hero"
-      className="relative mt-6 grid grid-cols-[140px_1fr_280px] items-center gap-8 overflow-hidden rounded-[10px] border border-hairline bg-surface px-8 py-7"
-    >
-      {/* Mockup's .hero::before accent rule */}
-      <span className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-burgundy via-brass to-amber opacity-70" />
-      <MatchDial percent={matchPercent} />
+    <div data-tour="hero" className="phone-hero grid grid-cols-[132px_1fr] items-center gap-x-7 gap-y-6 p-7">
+      <MatchDial percent={matchPercent} size={132} />
 
       <div>
-        <div className="text-[10.5px] font-medium tracking-[0.1em] text-muted-ink-2 uppercase">
-          Target role · locked
-        </div>
-        <div className="mt-2 text-[28px] leading-tight font-semibold tracking-[-0.02em] text-ink">
+        <div className="eyebrow">Target role · locked</div>
+        <div className="mt-2 text-[30px] leading-tight font-extrabold tracking-[-0.025em] text-ink">
           {targetRole}
         </div>
-        <p className="mt-3 max-w-[520px] text-[13.5px] leading-relaxed text-muted-ink">
-          {matchBasis}
-        </p>
-        <p className="mt-3 text-[11.5px] text-muted-ink-2">{matchSource}</p>
+        <p className="mt-3 max-w-[560px] text-[15px] leading-relaxed text-muted-ink">{matchBasis}</p>
+        <p className="mt-2 text-[12.5px] text-muted-ink-2">{matchSource}</p>
       </div>
 
-      <div className="border-l border-hairline pl-6">
-        <div className="text-[10.5px] font-medium tracking-[0.1em] text-muted-ink-2 uppercase">
-          Adjacent paths
-        </div>
-        <div className="mt-3 flex flex-col gap-2.5">
+      <div className="col-span-2 border-t border-hairline pt-5">
+        <div className="eyebrow">Adjacent paths</div>
+        <div className="mt-3 grid grid-cols-2 gap-x-8 gap-y-3.5">
           {adjacentPaths.map((path) => (
-            <div key={path.title} className="flex items-baseline justify-between gap-3">
-              <span className="text-[13px] text-ink-2">{path.title}</span>
-              <span className="text-[12.5px] font-medium text-muted-ink tnum">
-                {path.fitPercent}% fit
-              </span>
+            <div key={path.title}>
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-[14.5px] font-semibold text-ink">{path.title}</span>
+                <span className="text-[14px] font-semibold text-ink tnum">{path.fitPercent}% fit</span>
+              </div>
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#eeede9]" aria-hidden="true">
+                <div className="h-full rounded-full bg-ink" style={{ width: `${path.fitPercent}%` }} />
+              </div>
             </div>
           ))}
         </div>

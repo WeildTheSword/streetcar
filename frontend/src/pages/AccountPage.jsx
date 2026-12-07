@@ -6,6 +6,7 @@ import { AppShell } from "@/components/AppShell";
 import { advisorSections, advisorShellUser } from "@/components/advisor/advisorNav";
 import { studentSections } from "@/components/student/studentNav";
 import { Initials, PageHeading, Panel, Pill } from "@/components/PagePanel";
+import { ShowTourAgain } from "@/components/ShowTourAgain";
 import { useStudentCounts } from "@/hooks/useStudentCounts";
 import { formatDateTime, initialsOf } from "@/lib/format";
 import { fetchAccount } from "@/services/advisorService";
@@ -40,7 +41,7 @@ function Detail({ label, value }) {
 
 /** My Account: the signed-in user's own record, for students, advisors and alumni alike. */
 export function AccountPage() {
-  const { session, logout, restartDemo } = useAuth();
+  const { session, logout } = useAuth();
   const role = sessionRole(session);
   const [account, setAccount] = useState(null);
   const [error, setError] = useState(null);
@@ -59,8 +60,10 @@ export function AccountPage() {
   const { sections, user } = chromeFor(role, session, counts);
 
   return (
-    <AppShell sections={sections} user={user} onSignOut={logout} onRestart={restartDemo}>
-      <PageHeading title="My Account" lede="What Streetcar has on file for you." />
+    <AppShell sections={sections} user={user} onSignOut={logout}>
+      <PageHeading title="My Account" lede="What Streetcar has on file for you.">
+        <ShowTourAgain />
+      </PageHeading>
 
       {error && <p role="alert" className="mt-5 text-[13.5px] text-rose">{error}</p>}
       {!account && !error && <p className="mt-5 text-[13.5px] text-muted-ink">Loading your account…</p>}

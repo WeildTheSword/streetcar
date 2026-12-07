@@ -4,6 +4,10 @@ import com.streetcar.backend.model.AuditCourse;
 import com.streetcar.backend.model.AuditReading;
 import com.streetcar.backend.model.CompletedCourse;
 import com.streetcar.backend.model.CompletedCourseEntry;
+import com.streetcar.backend.model.DegreeAuditResult;
+import com.streetcar.backend.model.TermTotals;
+import com.streetcar.backend.model.TranscriptTerm;
+import com.streetcar.backend.model.TransferCredit;
 import com.streetcar.backend.model.User;
 import com.streetcar.backend.repository.CatalogRepository;
 import com.streetcar.backend.repository.CompletedCourseRepository;
@@ -20,8 +24,8 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * A student's past courses: reads an uploaded degree audit (nothing is stored from the
- * upload), and saves, replaces and lists the courses the student confirmed.
+ * A student's past courses: reads an uploaded degree audit or unofficial transcript (nothing
+ * is stored from the upload), and saves, replaces and lists the courses the student confirmed.
  */
 @Service
 public class CompletedCourseService {
@@ -32,6 +36,8 @@ public class CompletedCourseService {
     private static final Pattern LOOSE_CODE = Pattern.compile("^([A-Z]{3,4})[\\s\\-_]*(\\d{4}[A-Z]?)$");
     private static final Set<String> STATUSES = Set.of("COMPLETED", "IN_PROGRESS", "TRANSFER");
     private static final double MAX_CREDITS = 12;
+    private static final double MAX_GPA = 4.0;
+    private static final double MAX_TRANSFER_HOURS = 200;
 
     private final DegreeAuditReader reader;
     private final CompletedCourseRepository courses;
@@ -46,32 +52,76 @@ public class CompletedCourseService {
         this.users = users;
     }
 
-    /**
-     * Reads the audit and returns the courses on it, tidied. Nothing is saved: the student
-     * reviews the list first. The PDF is only held in memory for the call.
-     */
+    /** Reads a degree audit's courses; see {@link #readRecord}. */
     public List<AuditCourse> readAudit(byte[] pdf, boolean consent) {
+        return readRecord(pdf, consent, AcademicRecord.DEGREE_AUDIT).courses();
+    }
+
+    /**
+     * Reads the degree audit or unofficial transcript and returns the courses on it, tidied, and for
+     * a transcript each term's notes and printed totals (a note or a row that is not printed, or that
+     * cannot be right, comes back null).
+     * Nothing is saved: the student reviews the list first. The PDF is only held in memory
+     * for the call. Every message names the {@code record} the student uploaded.
+     */
+    public DegreeAuditResult readRecord(byte[] pdf, boolean consent, AcademicRecord record) {
         if (!consent) {
-            throw new IllegalArgumentException("Please agree to send your audit to be read before uploading it.");
+            throw new IllegalArgumentException(
+                    "Please agree to send your " + record.shortNoun() + " to be read before uploading it.");
         }
         if (pdf == null || pdf.length == 0) {
-            throw new IllegalArgumentException("Choose a PDF of your degree audit.");
+            throw new IllegalArgumentException("Choose a PDF of your " + record.noun() + ".");
         }
         if (pdf.length > MAX_PDF_BYTES) {
             throw DegreeAuditException.tooLarge();
         }
         if (!isPdf(pdf)) {
-            throw new IllegalArgumentException("That file is not a PDF. Save your degree audit as a PDF and try again.");
+            throw new IllegalArgumentException(
+                    "That file is not a PDF. Save your " + record.noun() + " as a PDF and try again.");
         }
-        AuditReading reading = reader.read(pdf);
-        if (!reading.isDegreeAudit()) {
-            throw DegreeAuditException.notAnAudit();
+        AuditReading reading;
+        try {
+            reading = reader.read(pdf);
+        } catch (DegreeAuditException error) {
+            throw error.about(record);
+        }
+        if (!reading.isAcademicRecord()) {
+            throw DegreeAuditException.notAnAudit().about(record);
         }
         List<AuditCourse> read = new ArrayList<>();
         for (AuditCourse course : reading.courses()) {
             tidy(course).ifPresent(read::add);
         }
-        return read;
+        List<TranscriptTerm> terms = new ArrayList<>();
+        for (TranscriptTerm term : reading.terms() == null ? List.<TranscriptTerm>of() : reading.terms()) {
+            tidy(term).ifPresent(terms::add);
+        }
+        return new DegreeAuditResult(read, terms);
+    }
+
+    /** A transcript term's notes and totals, with blanks and impossible numbers turned into nulls. */
+    private static Optional<TranscriptTerm> tidy(TranscriptTerm term) {
+        if (term == null || term.term() == null || term.term().isBlank()) {
+            return Optional.empty();
+        }
+        List<TransferCredit> transfers = new ArrayList<>();
+        for (TransferCredit credit : term.transferCredits() == null
+                ? List.<TransferCredit>of() : term.transferCredits()) {
+            if (credit != null && credit.institution() != null && !credit.institution().isBlank()
+                    && credit.hours() >= 0 && credit.hours() <= MAX_TRANSFER_HOURS) {
+                transfers.add(new TransferCredit(credit.institution().strip(), credit.hours()));
+            }
+        }
+        return Optional.of(new TranscriptTerm(term.term().strip(), term.deansList(), blankToNull(term.program()),
+                blankToNull(term.withdrawnOn()), transfers, totals(term.current()), totals(term.cumulative())));
+    }
+
+    private static TermTotals totals(TermTotals row) {
+        if (row == null || !row.printed() || row.gpa() < 0 || row.gpa() > MAX_GPA || row.earnedHours() < 0
+                || row.qualityHours() < 0 || row.qualityPoints() < 0) {
+            return null;
+        }
+        return row;
     }
 
     /** Replaces the student's saved courses with this reviewed list. */
@@ -134,8 +184,10 @@ public class CompletedCourseService {
         if (!STATUSES.contains(status)) {
             status = "COMPLETED";
         }
+        Double qualityPoints = course.qualityPoints() != null && course.qualityPoints() >= 0
+                && course.qualityPoints() <= MAX_GPA * MAX_CREDITS ? course.qualityPoints() : null;
         return Optional.of(new AuditCourse(code.group(1) + " " + code.group(2), course.title().strip(),
-                term, blankToNull(course.grade()), course.credits(), status));
+                term, blankToNull(course.grade()), course.credits(), status, qualityPoints));
     }
 
     private static AuditCourse validated(AuditCourse course, int position) {

@@ -1,5 +1,6 @@
 import {
   CalendarDays,
+  CalendarRange,
   FileText,
   Fingerprint,
   Home,
@@ -11,7 +12,7 @@ import {
 
 /**
  * The student console's sidebar, shared by every student page. `active` is the
- * key of the page being shown: path, courses, alumni, appointments,
+ * key of the page being shown: path, courses, schedule, alumni, appointments,
  * applications, fingerprint, resume or account. `counts` is GET /me/summary;
  * the badges stay hidden until it has loaded.
  */
@@ -25,6 +26,7 @@ export function studentSections(active, counts) {
       label: "Plan",
       items: [
         item("courses", ListOrdered, "Courses", "/student/courses"),
+        item("schedule", CalendarRange, "Schedule", "/student/schedule"),
         item("alumni", Users, "Alumni", "/student/alumni", counts?.alumni),
         item("appointments", CalendarDays, "Appointments", "/student/appointments", counts?.appointments),
         item("applications", FileText, "Applications", "/student/applications", counts?.applications),

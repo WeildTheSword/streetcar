@@ -11,14 +11,16 @@ import {
   Title,
   styles as ui,
 } from "../../components/ui";
+import { AvatarGroup } from "../../components/AvatarGroup";
 import { HeartButton } from "../../components/HeartButton";
 import { RmpLine } from "../../components/RmpLine";
 import { SaveError } from "../../components/SaveError";
 import { ApiError, api } from "../../lib/api";
+import { useClassmates } from "../../lib/useClassmates";
 import { useCompletedCourses } from "../../lib/useCompletedCourses";
 import { useLoad } from "../../lib/useLoad";
 import { formatDateTime } from "../../components/student/StudentPage";
-import { useSchedule } from "../../lib/useSchedule";
+import { entryKey, useSchedule } from "../../lib/useSchedule";
 import { useSession } from "../../lib/session";
 import { colors, radius } from "../../theme";
 
@@ -117,8 +119,9 @@ function RecordCard({ record, error }) {
   );
 }
 
-/** One section of a course: who teaches it, when and where, with a heart that puts it on the schedule. */
-function SectionRow({ course, section, first, saved, onSave }) {
+/** One section of a course: who teaches it, when and where, with a heart that puts it on the schedule,
+ *  and under it the other students who have it saved. */
+function SectionRow({ course, section, first, saved, onSave, classmates }) {
   const detail = [section.instructor, section.meeting, section.location]
     .filter(Boolean)
     .join(" · ");
@@ -130,6 +133,9 @@ function SectionRow({ course, section, first, saved, onSave }) {
           <Text style={styles.sectionTitle}>Section {section.section}</Text>
           {detail ? <Text style={styles.detail}>{detail}</Text> : null}
           <RmpLine rating={section.rating} instructor={section.instructor} />
+          {classmates && (
+            <AvatarGroup people={classmates.people} total={classmates.total} style={{ marginTop: 6 }} />
+          )}
         </View>
         <HeartButton
           on={saved}
@@ -146,7 +152,7 @@ export default function Courses() {
   const { session } = useSession();
   const [query, setQuery] = useState("");
   const [term, setTerm] = useState("");
-  const [, toggle, isSaved, saveError] = useSchedule(session.profileId);
+  const [saved, toggle, isSaved, saveError] = useSchedule(session.profileId);
   const { codes: audited } = useCompletedCourses(session.profileId);
   const { data: record, error: recordError, reload: reloadRecord } = useLoad(loadRecord);
   /* completed: from the degree audit, and from the latest submitted profile as on the website */
@@ -187,6 +193,10 @@ export default function Courses() {
   }, [term, again]);
   const { data, error } = result;
   const loading = result.term !== term;
+  /* the sections on screen, for who else has each saved; read again after a heart or an unheart */
+  const sectionKeys =
+    data && !data.legacy ? data.items.slice(0, LIMIT).flatMap((c) => (c.sections ?? []).map((sec) => sec.crn)) : [];
+  const classmates = useClassmates(sectionKeys, saved.map(entryKey).join(","));
   const reload = () => {
     setAgain((n) => n + 1);
     reloadRecord();
@@ -255,6 +265,7 @@ export default function Courses() {
                           section={sec}
                           first={i === 0}
                           saved={isSaved(sec.crn ?? c.code)}
+                          classmates={sec.crn != null ? classmates[String(sec.crn)] : undefined}
                           onSave={() =>
                             toggle({
                               code: c.code,

@@ -6,6 +6,7 @@ import { useHuddle } from "../lib/useHuddle";
 import { Huddle } from "./Huddle";
 import { FrozenFrame } from "./crowd/FrozenFrame";
 import { TabIcon } from "./TabIcon";
+import { DawnGuide } from "./dawn/DawnGuide";
 import { colors } from "../theme";
 
 /* how tall the frozen frame stands in the header, pt */
@@ -62,6 +63,7 @@ export function RoleTabs({ role, tabs }) {
           />
         ))}
       </Tabs>
+      <DawnGuide role={role} tabs={tabs} />
     </View>
   );
 }

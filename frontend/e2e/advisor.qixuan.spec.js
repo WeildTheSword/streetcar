@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { E2E_ADVISOR, E2E_STUDENT } from "./support/accounts.mjs";
 
 /**
  * Advisor flows, end to end against the real API (SCRUM-109).
@@ -13,8 +14,9 @@ import { expect, test } from "@playwright/test";
 // uses, so it is the :8080 backend playwright.config.js starts.
 const API_URL = process.env.VITE_API_URL ?? "http://localhost:8080";
 
-const DEMO_STUDENT = { email: "morgan@tulane.edu", password: "streetcar" };
-const DEMO_ADVISOR = { email: "bill.hudlow@tulane.edu", password: "streetcar" };
+// Made by accounts-ready.mjs before the run: no account is seeded for them.
+const DEMO_STUDENT = { email: E2E_STUDENT.email, password: E2E_STUDENT.password };
+const DEMO_ADVISOR = { email: E2E_ADVISOR.email, password: E2E_ADVISOR.password };
 
 /** A value no earlier run can have left behind. */
 function unique(label) {
@@ -55,16 +57,9 @@ async function apiCompleteOnboarding(request, session) {
   expect(response.status()).toBe(200);
 }
 
-/**
- * Opens sign-in, picks a role on the chooser, switches its door to sign-in if it
- * opens on sign-up, and submits the account's credentials.
- */
-async function signInThroughUi(page, roleLabel, account) {
+/** Opens the log-in page and submits the account's credentials. Nobody picks a role: the account has one. */
+async function signInThroughUi(page, account) {
   await page.goto("/sign-in");
-  await page.getByRole("button", { name: new RegExp(`^${roleLabel}`) }).click();
-  // Doors that allow sign-up open on it; the advisor and alumni doors open on sign-in.
-  const toSignIn = page.getByRole("button", { name: "Already have an account? Sign in" });
-  if (await toSignIn.isVisible()) await toSignIn.click();
   await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
 
   await page.getByLabel("Email").fill(account.email);
@@ -72,7 +67,7 @@ async function signInThroughUi(page, roleLabel, account) {
   const signInResponse = page.waitForResponse(
     (response) => response.url().endsWith("/auth/login") && response.request().method() === "POST",
   );
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
   expect((await signInResponse).status()).toBe(200);
 }
 
@@ -84,15 +79,15 @@ function submissionRow(page, major) {
 test.describe("advisor flows", () => {
   test("the demo advisor signs in and sees the advisor dashboard", async ({ page }) => {
     // Arrange
-    await page.goto("/sign-in");
-    await page.getByRole("button", { name: /^Advisor/ }).click();
-    // The advisor door opens on sign-in: advisor accounts are reserved emails, not a sign-up choice.
+    // Advisor accounts are reserved emails, not a sign-up choice, so they come in by "Log in".
+    await page.goto("/");
+    await page.getByRole("link", { name: "I already have an account" }).click();
     await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
 
     // Act
     await page.getByLabel("Email").fill(DEMO_ADVISOR.email);
     await page.getByLabel("Password").fill(DEMO_ADVISOR.password);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByRole("button", { name: "Log in", exact: true }).click();
 
     // Assert
     await expect(page).toHaveURL(/\/advisor$/);
@@ -106,7 +101,7 @@ test.describe("advisor flows", () => {
     const major = unique("E2E Delete Me");
     await apiCreateSubmission(request, student.token, major);
 
-    await signInThroughUi(page, "Advisor", DEMO_ADVISOR);
+    await signInThroughUi(page, DEMO_ADVISOR);
     await expect(page).toHaveURL(/\/advisor$/);
     await page.goto("/profiles");
     await expect(page.getByRole("heading", { name: "All Submitted Profiles" })).toBeVisible();
@@ -142,7 +137,7 @@ test.describe("advisor flows", () => {
     const major = unique("E2E Student Own");
     await apiCreateSubmission(request, student.token, major);
 
-    await signInThroughUi(page, "Student", DEMO_STUDENT);
+    await signInThroughUi(page, DEMO_STUDENT);
     await expect(page).toHaveURL(/\/student$/);
 
     // Act

@@ -18,7 +18,7 @@ import { fetchAdvisorDashboard } from "@/services/api";
 const SECTIONS = advisorSections("portal");
 
 export function AdvisorDashboard() {
-  const { session, logout, restartDemo } = useAuth();
+  const { session, logout } = useAuth();
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
 
@@ -36,16 +36,16 @@ export function AdvisorDashboard() {
 
   if (error) {
     return (
-      <AppShell sections={SECTIONS} user={shellUser} onSignOut={logout} onRestart={restartDemo}>
-        <p className="text-[13.5px] text-rose">{error}</p>
+      <AppShell sections={SECTIONS} user={shellUser} onSignOut={logout}>
+        <p className="text-[15px] text-rose">{error}</p>
       </AppShell>
     );
   }
 
   if (!data) {
     return (
-      <AppShell sections={SECTIONS} user={shellUser} onSignOut={logout} onRestart={restartDemo}>
-        <p className="text-[13.5px] text-muted-ink">Loading your console…</p>
+      <AppShell sections={SECTIONS} user={shellUser} onSignOut={logout}>
+        <p className="text-[15px] text-muted-ink">Loading your console…</p>
       </AppShell>
     );
   }
@@ -54,14 +54,15 @@ export function AdvisorDashboard() {
   const firstName = nextStudent.name.split(" ")[0];
 
   return (
-    <AppShell sections={SECTIONS} user={shellUser} onSignOut={logout} onRestart={restartDemo}>
+    <AppShell sections={SECTIONS} user={shellUser} onSignOut={logout}>
       <AppointmentHeading
         greetingName={firstName === "Morgan" ? session.displayName.split(" ")[0] : firstName}
       />
 
       <PreBriefHero nextStudent={nextStudent} nextAppointment={nextAppointment} />
 
-      <div className="mt-3 grid grid-cols-4 gap-3">
+      {/* The phone's order: the pre-brief, then the four cards on the next student, the day, and the radar */}
+      <div className="mt-5 grid grid-cols-2 gap-5">
         <TalkingToCard firstName={firstName} conversations={nextStudent.conversations} />
         <ConcernsCard firstName={firstName} concerns={nextStudent.concerns} />
         <TopFirmCard
@@ -72,7 +73,7 @@ export function AdvisorDashboard() {
         <StrategiesCard firstName={firstName} strategies={nextStudent.strategies} />
       </div>
 
-      <div className="mt-7 grid grid-cols-[1fr_360px] gap-7">
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)_380px] items-start gap-5">
         <TodaySchedule schedule={schedule} nextStudentId={nextAppointment?.studentId} />
         <UpdatesFeed updates={updates} />
       </div>

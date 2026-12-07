@@ -1,13 +1,13 @@
 import { Alert, StyleSheet, Text, View } from "react-native";
 import { Effect } from "../components/Effect";
 import { useRouter } from "expo-router";
-import { useState } from "react";
-import { Body, Button, Card, ErrorText, Eyebrow, Loadable, Screen, Title, styles as ui } from "../components/ui";
+import { Body, Button, Card, Eyebrow, Loadable, Screen, Title, styles as ui } from "../components/ui";
 import { API_URL, api } from "../lib/api";
 import { useLoad } from "../lib/useLoad";
 import { useCharacter } from "../lib/useCharacter";
 import { CharacterFigure } from "../components/character/CharacterFigure";
 import { useSession } from "../lib/session";
+import { ShowTourAgain } from "../components/dawn/ShowTourAgain";
 
 const ROLE_LABEL = { STUDENT: "Student", ADVISOR: "Career advisor", ALUMNI: "Alumni" };
 const when = (iso) => new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
@@ -74,21 +74,8 @@ export function AccountScreen() {
   const { session, signOut } = useSession();
   const router = useRouter();
   const { data: account, error, loading, reload } = useLoad(api.account);
-  const [resetError, setResetError] = useState(null);
   const [character] = useCharacter();
   if (!session) return null;
-
-  /* as the website's Restart demo: put the walkthrough back to its opening
-     state on the server, then sign out */
-  async function resetDemo() {
-    setResetError(null);
-    try {
-      await api.resetDemo();
-      await signOut();
-    } catch (e) {
-      setResetError(e.message);
-    }
-  }
 
   return (
     <Screen>
@@ -126,28 +113,10 @@ export function AccountScreen() {
       <Loadable loading={loading} error={error} data={account} onRetry={reload}>
         {(data) => <OnFile account={data} />}
       </Loadable>
+      <ShowTourAgain />
       {session.role === "STUDENT" && (
         <Button title="Retake fingerprint" variant="secondary" onPress={() => router.push("/onboarding")} />
       )}
-      <Card>
-        <Eyebrow>Demo</Eyebrow>
-        <Body muted>
-          Restart puts the walkthrough back to its opening state for everyone using the demo
-          accounts, and signs you out. Log in again to start over.
-        </Body>
-        <ErrorText>{resetError}</ErrorText>
-        <Button
-          title="Restart demo"
-          variant="secondary"
-          style={{ marginTop: 12 }}
-          onPress={() =>
-            Alert.alert("Restart the demo?", "This resets the demo accounts and signs you out.", [
-              { text: "Cancel", style: "cancel" },
-              { text: "Restart demo", style: "destructive", onPress: resetDemo },
-            ])
-          }
-        />
-      </Card>
       <Effect delay={90}>
       <Button
         title="Sign out"

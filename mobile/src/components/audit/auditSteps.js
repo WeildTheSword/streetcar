@@ -8,3 +8,11 @@ export const AUDIT_STEPS = [
   "Open your degree audit.",
   "Save the unofficial audit as a PDF on this phone.",
 ];
+
+/* How a student gets their unofficial transcript from Tulane as a PDF, for onboarding.
+   Neutral for the same reason as AUDIT_STEPS: no URL or menu names until the real path is supplied. */
+export const TRANSCRIPT_STEPS = [
+  "Sign in to Tulane's student records.",
+  "Download your unofficial transcript as a PDF.",
+  "Keep the PDF on this phone, then choose it below.",
+];

@@ -16,8 +16,10 @@ import { AdvisorStudentsPage } from "@/pages/AdvisorStudentsPage";
 import { AdvisorTrendsPage } from "@/pages/AdvisorTrendsPage";
 import { AlumniDirectoryPage } from "@/pages/AlumniDirectoryPage";
 import { AuthCallbackPage } from "@/pages/AuthCallbackPage";
+import { CreateAccountPage } from "@/pages/CreateAccountPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { OnboardingPage } from "@/pages/OnboardingPage";
+import { StartPage } from "@/pages/StartPage";
 import { StudentAlumniPage } from "@/pages/StudentAlumniPage";
 import { StudentApplicationsPage } from "@/pages/StudentApplicationsPage";
 import { StudentAppointmentsPage } from "@/pages/StudentAppointmentsPage";
@@ -25,13 +27,14 @@ import { StudentCoursesPage } from "@/pages/StudentCoursesPage";
 import { StudentDashboard } from "@/pages/StudentDashboard";
 import { StudentFingerprintPage } from "@/pages/StudentFingerprintPage";
 import { StudentResumePage } from "@/pages/StudentResumePage";
+import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
 import SubmissionsPage from "@/pages/SubmissionsPage";
 import { WelcomePage } from "@/pages/WelcomePage";
 
-/** Sends a signed-in user to their own side, and everyone else to sign-in. */
+/** Sends a signed-in user to their own side, and everyone else to the welcome. */
 function LandingRedirect() {
   const { session } = useAuth();
-  if (!session) return <Navigate to="/sign-in" replace />;
+  if (!session) return <Navigate to="/start" replace />;
   const role = sessionRole(session);
   if (role === "ADVISOR") return <Navigate to="/advisor" replace />;
   if (role === "ALUMNI") return <Navigate to="/account" replace />;
@@ -46,7 +49,9 @@ function App() {
         <BrowserRouter>
         <Routes>
           <Route path="/" element={<LandingRedirect />} />
+          <Route path="/start" element={<StartPage />} />
           <Route path="/sign-in" element={<LoginPage />} />
+          <Route path="/create-account" element={<CreateAccountPage />} />
           <Route path="/auth/callback" element={<AuthCallbackPage />} />
 
           <Route element={<RequireAuth />}>
@@ -59,6 +64,7 @@ function App() {
             <Route path="/onboarding" element={<OnboardingPage />} />
             <Route path="/student" element={<StudentDashboard />} />
             <Route path="/student/courses" element={<StudentCoursesPage />} />
+            <Route path="/student/schedule" element={<StudentSchedulePage />} />
             <Route path="/student/alumni" element={<StudentAlumniPage />} />
             <Route path="/student/appointments" element={<StudentAppointmentsPage />} />
             <Route path="/student/applications" element={<StudentApplicationsPage />} />

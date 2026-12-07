@@ -34,6 +34,20 @@ describe("App", () => {
     act(() => resetConnectionStatus());
   });
 
+  test("sends someone who is not signed in to the welcome", async () => {
+    // Arrange
+    serveProfile({});
+
+    // Act
+    await renderAt("/");
+
+    // Assert
+    expect(window.location.pathname).toBe("/start");
+    expect(document.querySelector("h1")?.getAttribute("aria-label")).toBe(
+      "Find your path to the right job",
+    );
+  });
+
   test("renders the callback to someone who is not signed in", async () => {
     // Arrange
     serveProfile({});
