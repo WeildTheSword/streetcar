@@ -1,16 +1,19 @@
-"""Bake the phone's sign-in art for the website's signed-out pages
-(SCRUM-166): src/assets/entry/.
+"""Bake the phone's sign-in art for the website's signed-out page
+(SCRUM-166, SCRUM-170): src/assets/entry/.
 
-The phone draws its welcome and log-in screens from mobile/assets: the
-streetcar with its name down the side, the line of seven people standing
-in front of it, and six people framing the log-in card. This puts the same
-pictures together at web sizes, coloured exactly as the phone colours
-them, using the phone's own bake (mobile/scripts/bake_frozen_frame.py).
-The website never imports from mobile/; it serves these copies.
+The phone draws its welcome from mobile/assets: the streetcar logo that
+falls, the streetcar with its name down the side, the line of people who
+stop in front of it, and the people who walk by. This bakes the same
+pictures for the website, coloured exactly as the phone colours them, using
+the phone's own bake (mobile/scripts/bake_frozen_frame.py). SCRUM-170 made
+the line six people, baked them in their colours for the welcome's
+animation, baked the shell's frozen frame (src/assets/streetcar-frozen.png)
+with them, and coloured the walkers. The website never imports from mobile/;
+it serves these copies.
 
     cd frontend && python3 scripts/bake_entry_art.py
 
-Needs Pillow. Rerun after the phone recasts its line or its framing crowd.
+Needs Pillow. Rerun after the phone recasts its line or its walkers.
 """
 import re
 import shutil
@@ -26,47 +29,50 @@ sys.path.insert(0, str(MOBILE / "scripts"))
 sys.dont_write_bytecode = True
 import bake_frozen_frame as phone  # noqa: E402
 
-# The welcome's art in the phone's points: the whole line, nobody cut at
-# the sides (the phone's 390 pt screen cuts the first and last person),
-# cut at the bottom where the phone's buttons hide their legs.
-LEFT, RIGHT, BOTTOM = phone.FIRST, phone.FIRST + 6 * phone.STEP + 126, 200
-# pixels per phone point: about twice what the widest web layout shows
-WELCOME_SCALE = 3
+# The people walking by along the bottom of the sign-in page (SCRUM-170): the
+# phone's walkers (people.js, walks: true), coloured. The phone leaves them
+# white; on the web a row of white figures read as blank blocks, so each gets
+# a skin and clothes from the line's tones and the logo's pastels.
+SKINS = ["#FAD2B4", "#926349", "#F1CDB3", "#CF9A7A", "#C9CFF5", "#CFE3C8", "#FAD2B4", "#F1CDB3"]
+CLOTHES = ["#BFE8CF", "#BFDDF3", "#D9CCF2", "#F7C5CC", "#F8E7A6", "#FAD2B4"]
 
 
-def welcome(line, k):
-    W, H = round((RIGHT - LEFT) * k), round(BOTTOM * k)
-    out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    car = Image.open(phone.ASSETS / "streetcar-wordcar@3x.png").convert("RGBA")
-    car = car.resize((round(phone.CAR["width"] * k), round(phone.CAR["height"] * k)), Image.LANCZOS)
-    out.alpha_composite(car, (round((phone.CAR["left"] - LEFT) * k), round(phone.CAR["top"] * k)))
-    for i, who in enumerate(line):
-        pic = phone.person(who)
-        h = round(phone.PERSON_H * k)
-        w = round(pic.width * h / pic.height)
-        pic = pic.resize((w, h), Image.LANCZOS)
-        x, y = round((phone.FIRST + i * phone.STEP - LEFT) * k), round(phone.PEOPLE_TOP * k)
-        layer = Image.new("RGBA", out.size, (0, 0, 0, 0))
-        layer.paste(pic, (x, y), pic)
-        out.alpha_composite(layer)
-    return out
+def walkers():
+    """The phone's walkers, read from people.js, each with their colours."""
+    src = (MOBILE / "src/components/crowd/people.js").read_text()
+    ids = [int(i) for i in re.findall(r'\{\s*id:\s*(\d+),[^}]*walks:\s*true', src)]
+    return [dict(id=n, skin=SKINS[k % len(SKINS)], clothes=CLOTHES[k % len(CLOTHES)]) for k, n in enumerate(ids)]
 
 
-def framing():
-    """The people framing the log-in card, read from FrozenCrowd.js."""
-    src = (MOBILE / "src/components/crowd/FrozenCrowd.js").read_text()
-    pat = r'\{\s*id:\s*(\d+),\s*skin:\s*(null|"#[0-9A-Fa-f]{6}"),\s*clothes:\s*(null|"#[0-9A-Fa-f]{6}")'
-    return [
-        dict(id=int(i), skin=None if s == "null" else s.strip('"'), clothes=None if c == "null" else c.strip('"'))
-        for i, s, c in re.findall(pat, src)
-    ]
+# The website's line: the phone's, less the white-haired man in the white
+# coat at its right end (SCRUM-170), so six stand in front of the streetcar.
+LINE_IDS = (48, 23, 42, 45, 68, 98)
+
+
+def line():
+    """The phone's line in its colours, only those the website keeps."""
+    return [who for who in phone.read_line() if who["id"] in LINE_IDS]
+
+
+def save(pic, path):
+    """Saved as a palette PNG: the drawings are black lines on a few flat
+    colours, so 256 colours lose nothing and keep each file near 10 KB."""
+    pic.quantize(colors=256, method=Image.Quantize.FASTOCTREE).save(path, optimize=True)
 
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    welcome(phone.read_line(), WELCOME_SCALE).save(OUT / "welcome-crowd.png", optimize=True)
-    for who in framing():
-        phone.person(who).save(OUT / f"person-{who['id']:03d}.png", optimize=True)
-    shutil.copy(phone.ASSETS / "streetcar-frozen@3x.png", OUT / "streetcar-frozen.png")
+    for sub in ("line", "walkers"):
+        (OUT / sub).mkdir(exist_ok=True)
+    # the welcome's line in the colours they take on as they stop; plain,
+    # as they walk, they are src/assets/peeps (copied for SCRUM-167)
+    for who in line():
+        save(phone.person(who), OUT / f"line/peep-{who['id']:03d}.png")
+    # the shell's frozen frame, at the phone's @2x
+    phone.bake(line(), phone.SCALE * 2).save(FRONTEND / "src/assets/streetcar-frozen.png", optimize=True)
+    for who in walkers():
+        save(phone.person(who), OUT / f"walkers/peep-{who['id']:03d}.png")
+    shutil.copy(phone.ASSETS / "streetcar-logo@3x.png", OUT / "streetcar-logo.png")
+    shutil.copy(phone.ASSETS / "streetcar-wordcar@3x.png", OUT / "streetcar-wordcar.png")
     shutil.copy(phone.ASSETS / "google-g.png", OUT / "google-g.png")
     print("baked into", OUT.relative_to(FRONTEND))
