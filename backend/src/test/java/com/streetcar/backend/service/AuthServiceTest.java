@@ -58,7 +58,7 @@ class AuthServiceTest {
         session = new DemoSessionState();
         advisors = mock(AdvisorAllowlist.class);
         characters = mock(UserCharacterRepository.class);
-        service = new AuthService(users, supabase, accounts, passwords, new DemoFixtures(), session, advisors,
+        service = new AuthService(users, supabase, accounts, session, advisors,
             characters);
     }
 
@@ -307,23 +307,6 @@ class AuthServiceTest {
         assertTrue(service.signIn(noEmail).isEmpty());
         assertTrue(service.signIn(noPassword).isEmpty());
         verifyNoInteractions(supabase);
-    }
-
-    @Test
-    void ensureDemoAccountsAddsOnlyTheMissingOnesHashed() {
-        // Arrange
-        when(users.existsByEmail("morgan@tulane.edu")).thenReturn(true);
-        when(users.existsByEmail("bill.hudlow@tulane.edu")).thenReturn(false);
-        ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
-
-        // Act
-        service.ensureDemoAccounts();
-
-        // Assert
-        verify(users).save(saved.capture());
-        assertEquals("bill.hudlow@tulane.edu", saved.getValue().getEmail());
-        assertEquals("ADVISOR", saved.getValue().getRole());
-        assertTrue(passwords.matches("streetcar", saved.getValue().getPasswordHash()));
     }
 
     @Test

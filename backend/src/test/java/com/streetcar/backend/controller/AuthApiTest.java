@@ -61,22 +61,20 @@ class AuthApiTest {
     private UserRepository users;
 
     @Autowired
-    private AuthService auth;
-
-    @Autowired
     private SubmissionRepository submissions;
 
     @MockitoBean
     private SupabaseAuthClient supabase;
 
     // Other test classes share this database and may have deleted every user,
-    // so start from no accounts and put the demo ones back.
+    // so start from no accounts and add one student and one advisor of the test's own.
     @BeforeEach
-    void keepOnlyTheDemoAccounts() {
+    void startWithAStudentAndAnAdvisor() {
         jdbc.update("DELETE FROM advisor_emails WHERE email <> 'bill.hudlow@tulane.edu'");
         submissions.deleteAll();
         users.deleteAll();
-        auth.ensureDemoAccounts();
+        users.save(new User("morgan@tulane.edu", "not-a-real-hash", "STUDENT", "Morgan A. Thibodaux"));
+        users.save(new User("bill.hudlow@tulane.edu", "not-a-real-hash", "ADVISOR", "Bill Hudlow"));
     }
 
     private ResultActions postJson(String path, String json) throws Exception {
