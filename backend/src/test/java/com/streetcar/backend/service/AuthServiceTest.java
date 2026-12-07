@@ -318,6 +318,7 @@ class AuthServiceTest {
         assertEquals("ADVISOR", session.role());
         assertEquals(DemoFixtures.BILL_ID, session.profileId());
         assertEquals("BH", session.initials());
+        assertEquals("bill@tulane.edu", session.email());
         assertTrue(session.onboarded());
     }
 

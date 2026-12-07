@@ -55,4 +55,15 @@ describe("studentShellUser", () => {
     // Assert
     expect(user).toEqual({ name: "Alex Rivera", subtitle: "CS · Senior", initials: "AR", email: "alex@tulane.edu" });
   });
+
+  test("never shows a demo account's email in place of a missing one", () => {
+    // Arrange
+    const session = { displayName: "Alex Rivera", subtitle: "CS · Senior", initials: "AR" };
+
+    // Act
+    const user = studentShellUser(session);
+
+    // Assert
+    expect(user.email).toBeUndefined();
+  });
 });

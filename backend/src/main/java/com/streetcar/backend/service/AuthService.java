@@ -125,7 +125,8 @@ public class AuthService {
             who.initials(),
             role.defaultSubtitle(),
             role.isOnboarded(profileId, session),
-            user.getId() != null && characters.existsById(user.getId()));
+            user.getId() != null && characters.existsById(user.getId()),
+            user.getEmail());
     }
 
     private static boolean isComplete(SignupRequest request) {
