@@ -3,8 +3,10 @@ import { AccessibilityInfo, Animated, Easing, StyleSheet, View, useWindowDimensi
 import { LinearGradient } from "expo-linear-gradient";
 
 /* ══ PastelBackground ════════════════════════════════════
-   Behind every screen: the logo's six pastels, as a diagonal gradient
-   three screens wide, drifting slowly left. The colours run once round
+   Behind every screen: the logo's six pastels, as a gradient running
+   across, three screens wide, drifting slowly left. It runs straight
+   across rather than on a slant: a slanted one does not meet itself
+   where the two cycles join, and showed a seam. The colours run once round
    and end on the first again, and the strip is two such cycles long, so
    when it has slid one cycle it looks the same as at the start and the
    loop has no seam. It never catches a touch and screen readers skip it.
@@ -57,8 +59,8 @@ export function PastelBackground({ style }) {
           { width: width * 3, transform: [{ translateX: drift.interpolate({ inputRange: [0, 1], outputRange: [0, -cycle] }) }] },
         ]}
       >
-        <LinearGradient colors={CYCLE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.half} />
-        <LinearGradient colors={CYCLE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.half} />
+        <LinearGradient colors={CYCLE} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.half} />
+        <LinearGradient colors={CYCLE} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.half} />
       </Animated.View>
       {/* a white veil over the colour: it reads as a soft tint, not a loud
           one, so text on the cards and on the canvas stays easy to read */}
