@@ -57,9 +57,8 @@ node frontend/e2e/support/fake-supabase.mjs
 
 There are no shared demo accounts or passwords (SCRUM-160). Sign up for a student account before
 the demo; an advisor signs up with an email in the reserved `advisor_emails` list, which still holds
-`bill.hudlow@tulane.edu`. The sign-in page has no one-click demo buttons. The account menu at
-the bottom of the sidebar has **Restart demo**, which resets onboarding server side so the
-fingerprint splash plays again on the next run-through.
+`bill.hudlow@tulane.edu`. The sign-in page has no one-click demo buttons. There is no **Restart demo**
+control: Streetcar is live, so onboarding is not reset from the app.
 
 ## How it is built
 

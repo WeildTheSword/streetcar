@@ -29,7 +29,7 @@ const NUMBER_COLUMNS = ["submissions", "applications", "offers", "appointments",
 
 /** Reports: one row per student account, downloadable as CSV. */
 export function AdvisorReportsPage() {
-  const { session, logout, restartDemo } = useAuth();
+  const { session, logout } = useAuth();
   const { data: rows, error, reload } = useLoad(fetchStudentReports);
 
   function download() {
@@ -37,7 +37,7 @@ export function AdvisorReportsPage() {
   }
 
   return (
-    <AppShell sections={SECTIONS} user={advisorShellUser(session)} onSignOut={logout} onRestart={restartDemo}>
+    <AppShell sections={SECTIONS} user={advisorShellUser(session)} onSignOut={logout}>
       <PageHeading title="Reports" lede="Every student account and their activity, one row each.">
         <Button
           type="button"

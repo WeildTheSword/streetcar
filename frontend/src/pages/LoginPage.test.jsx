@@ -332,6 +332,8 @@ describe("LoginPage", () => {
     expect(screen.getByText("Alumni sign in")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Need an account? Create one" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Sarah Kim")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Demo account/)).not.toBeInTheDocument();
   });
 
   test("no sign-in door offers a demo account or its password", () => {

@@ -242,22 +242,4 @@ class AuthApiTest {
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.message").isNotEmpty());
     }
-
-    @Test
-    void resettingTheDemoKeepsASignUpsAccountAndTheSubmissionsItMade() throws Exception {
-        // Arrange: a sign-up that has saved a submission, so the submission points at the account
-        supabaseKnows("alex@tulane.edu", "s3cret");
-        postJson("/auth/signup", ALEX).andExpect(status().isOk());
-        User alex = users.findByEmail("alex@tulane.edu").orElseThrow();
-        Submission saved = submissions.save(new Submission(null, new BigDecimal("3.20"), "CMPS 1500", "Computer Science",
-                "Software Engineer", null).withIdentity(null, OffsetDateTime.now(), alex));
-
-        // Act
-        mvc.perform(post("/auth/reset").header(HttpHeaders.AUTHORIZATION, TestTokens.bearer(alex.getId(), "STUDENT")))
-                .andExpect(status().isNoContent());
-
-        // Assert: accounts are real, so the demo reset never deletes them or what they saved
-        assertTrue(users.existsByEmail("alex@tulane.edu"));
-        assertTrue(submissions.existsById(saved.getId()));
-    }
 }

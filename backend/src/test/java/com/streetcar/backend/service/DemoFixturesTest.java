@@ -4,6 +4,7 @@ import com.streetcar.backend.model.Advisor;
 import com.streetcar.backend.model.Appointment;
 import com.streetcar.backend.model.Identity;
 import com.streetcar.backend.model.Student;
+import com.streetcar.backend.model.TranscriptEntry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import java.util.List;
@@ -51,6 +52,22 @@ class DemoFixturesTest {
         // Assert
         assertFalse(before.onboarded());
         assertTrue(after.onboarded());
+    }
+
+    @Test
+    void morgansExampleTranscriptIsAllAsWithAFourPointGpa() {
+        // Arrange
+        Identity who = DemoFixtures.MORGAN;
+
+        // Act
+        Student morgan = fixtures.morgan(who, false);
+        List<String> grades = morgan.transcript().stream().map(TranscriptEntry::grade).distinct().toList();
+
+        // Assert
+        assertEquals(12, morgan.transcript().size());
+        assertEquals(List.of("A"), grades);
+        assertEquals(4.0, morgan.gpa());
+        assertTrue(morgan.matchBasis().startsWith("Your 4.00 and those As in accounting"));
     }
 
     @Test
