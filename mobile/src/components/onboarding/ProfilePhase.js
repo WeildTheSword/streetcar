@@ -5,12 +5,22 @@ import { colors } from "../../theme";
 import { Combobox } from "./Combobox";
 import { CAREER_GOALS, DEFAULT_GRAD_TERM, GRAD_TERMS, MAJORS } from "./data";
 
-/** Phase one: the student's programme and goal. Their record comes next, from their transcript. */
-export function ProfilePhase({ onSubmit }) {
-  const [major, setMajor] = useState(MAJORS[0]);
-  const [term, setTerm] = useState(DEFAULT_GRAD_TERM);
-  const [goal, setGoal] = useState(CAREER_GOALS[0]);
-  const [focus, setFocus] = useState("");
+/** Phase one: the student's programme and goal. Their record comes next, from their transcript.
+ *  `saved` is what they answered last time (GET /me/onboarding), or null: once it arrives it fills
+ *  every field they have not already changed. Next hands the answers to `onSubmit` as
+ *  {major, expectedGraduation, careerGoal, focus}, focus null when left blank. */
+export function ProfilePhase({ saved, onSubmit }) {
+  /* what the student has changed here; a field they have not touched shows their saved answer,
+     or the form's default, so answers arriving late never overwrite a change */
+  const [edits, setEdits] = useState({});
+  const edit = (field) => (value) => setEdits((before) => ({ ...before, [field]: value }));
+  const major = edits.major ?? saved?.major ?? MAJORS[0];
+  const term = edits.expectedGraduation ?? saved?.expectedGraduation ?? DEFAULT_GRAD_TERM;
+  const goal = edits.careerGoal ?? saved?.careerGoal ?? CAREER_GOALS[0];
+  const focus = edits.focus ?? saved?.focus ?? "";
+
+  const submit = () =>
+    onSubmit({ major, expectedGraduation: term, careerGoal: goal, focus: focus.trim() || null });
 
   return (
     <>
@@ -22,16 +32,16 @@ export function ProfilePhase({ onSubmit }) {
         that work.
       </Body>
       <Card>
-        <Combobox label="Major / program" options={MAJORS} value={major} onChange={setMajor} searchPlaceholder="Search or type your major" />
-        <Combobox label="Expected graduation" options={GRAD_TERMS} value={term} onChange={setTerm} searchPlaceholder="Search or type a term" />
-        <Combobox label="Where do you want to end up?" options={CAREER_GOALS} value={goal} onChange={setGoal} searchPlaceholder="Search or type a goal" />
+        <Combobox label="Major / program" options={MAJORS} value={major} onChange={edit("major")} searchPlaceholder="Search or type your major" />
+        <Combobox label="Expected graduation" options={GRAD_TERMS} value={term} onChange={edit("expectedGraduation")} searchPlaceholder="Search or type a term" />
+        <Combobox label="Where do you want to end up?" options={CAREER_GOALS} value={goal} onChange={edit("careerGoal")} searchPlaceholder="Search or type a goal" />
         <Field
           label="Anything Streetcar should weigh (optional)"
           value={focus}
-          onChangeText={setFocus}
+          onChangeText={edit("focus")}
           placeholder="e.g. NYC only"
         />
-        <Button title="Next: upload your transcript" onPress={onSubmit} style={{ marginTop: 4 }} />
+        <Button title="Next: upload your transcript" onPress={submit} style={{ marginTop: 4 }} />
       </Card>
     </>
   );

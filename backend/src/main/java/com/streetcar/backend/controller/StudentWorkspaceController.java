@@ -7,6 +7,7 @@ import com.streetcar.backend.model.ApplicationRequest;
 import com.streetcar.backend.model.AuthenticatedUser;
 import com.streetcar.backend.model.ConversationRequest;
 import com.streetcar.backend.model.GoalEntry;
+import com.streetcar.backend.model.OnboardingAnswers;
 import com.streetcar.backend.model.ResumeEntry;
 import com.streetcar.backend.model.ResumeRequest;
 import com.streetcar.backend.model.ScheduleEntry;
@@ -14,6 +15,7 @@ import com.streetcar.backend.model.StudentWorkspaceSummary;
 import com.streetcar.backend.service.ApplicationService;
 import com.streetcar.backend.service.ConflictException;
 import com.streetcar.backend.service.GoalService;
+import com.streetcar.backend.service.OnboardingService;
 import com.streetcar.backend.service.ResumeService;
 import com.streetcar.backend.service.ScheduleService;
 import com.streetcar.backend.service.StudentWorkspaceService;
@@ -48,14 +50,17 @@ public class StudentWorkspaceController {
     private final ResumeService resumes;
     private final ScheduleService schedule;
     private final GoalService goals;
+    private final OnboardingService onboarding;
 
     public StudentWorkspaceController(StudentWorkspaceService workspace, ApplicationService applications,
-                                      ResumeService resumes, ScheduleService schedule, GoalService goals) {
+                                      ResumeService resumes, ScheduleService schedule, GoalService goals,
+                                      OnboardingService onboarding) {
         this.workspace = workspace;
         this.applications = applications;
         this.resumes = resumes;
         this.schedule = schedule;
         this.goals = goals;
+        this.onboarding = onboarding;
     }
 
     @GetMapping("/summary")
@@ -140,6 +145,18 @@ public class StudentWorkspaceController {
     @PutMapping("/goal")
     public GoalEntry saveGoal(@RequestBody GoalEntry goal, @AuthenticationPrincipal AuthenticatedUser who) {
         return goals.save(who.id(), goal);
+    }
+
+    /** The onboarding answers, or 204 when the student has not been through the first step. */
+    @GetMapping("/onboarding")
+    public ResponseEntity<OnboardingAnswers> onboardingAnswers(@AuthenticationPrincipal AuthenticatedUser who) {
+        return onboarding.find(who.id()).map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.noContent().build());
+    }
+
+    @PutMapping("/onboarding")
+    public OnboardingAnswers saveOnboarding(@RequestBody OnboardingAnswers answers,
+                                            @AuthenticationPrincipal AuthenticatedUser who) {
+        return onboarding.save(who.id(), answers);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

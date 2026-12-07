@@ -1,0 +1,7 @@
+package com.streetcar.backend.model;
+
+/**
+ * What a student answered on the first onboarding step. focus is optional and
+ * null when they left it blank; the rest are required.
+ */
+public record OnboardingAnswers(String major, String expectedGraduation, String careerGoal, String focus) {}

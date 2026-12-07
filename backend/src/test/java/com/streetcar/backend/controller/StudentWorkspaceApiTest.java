@@ -14,6 +14,7 @@ import com.streetcar.backend.repository.JobApplicationRepository;
 import com.streetcar.backend.repository.ResumeRepository;
 import com.streetcar.backend.repository.SavedCourseRepository;
 import com.streetcar.backend.repository.StudentGoalRepository;
+import com.streetcar.backend.repository.StudentOnboardingRepository;
 import com.streetcar.backend.repository.UserCharacterRepository;
 import com.streetcar.backend.repository.StudentProfileRepository;
 import com.streetcar.backend.repository.SubmissionRepository;
@@ -72,6 +73,8 @@ class StudentWorkspaceApiTest {
     @Autowired
     private StudentGoalRepository studentGoals;
     @Autowired
+    private StudentOnboardingRepository studentOnboarding;
+    @Autowired
     private UserCharacterRepository userCharacters;
 
     private MockMvc mvc;
@@ -88,6 +91,7 @@ class StudentWorkspaceApiTest {
     void seedTwoStudentsAnAdvisorAndTwoAlumni() {
         savedCourses.deleteAll();
         studentGoals.deleteAll();
+        studentOnboarding.deleteAll();
         userCharacters.deleteAll();
         resumes.deleteAll();
         applications.deleteAll();
@@ -478,6 +482,50 @@ class StudentWorkspaceApiTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"targetRole\":\"Analyst\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Target company is required."));
+    }
+
+    @Test
+    void onboardingAnswersAreAbsentThenSavedThenReplaced() throws Exception {
+        // Act and Assert: none before the first save
+        mvc.perform(get("/me/onboarding").header(HttpHeaders.AUTHORIZATION, chris))
+                .andExpect(status().isNoContent());
+
+        // Act and Assert: saved trimmed, with a typed major and a blank focus, then saved again over the same row
+        mvc.perform(put("/me/onboarding").header(HttpHeaders.AUTHORIZATION, chris)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"major\":\" Linguistics \",\"expectedGraduation\":\"May 2028\","
+                                + "\"careerGoal\":\"Still exploring\",\"focus\":\" \"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.major").value("Linguistics"))
+                .andExpect(jsonPath("$.focus").value(nullValue()));
+        mvc.perform(put("/me/onboarding").header(HttpHeaders.AUTHORIZATION, chris)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"major\":\"Finance\",\"expectedGraduation\":\"May 2027\","
+                                + "\"careerGoal\":\"Investment Banking\",\"focus\":\"NYC only\"}"))
+                .andExpect(status().isOk());
+        assertEquals(1, studentOnboarding.count());
+        mvc.perform(get("/me/onboarding").header(HttpHeaders.AUTHORIZATION, chris))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.major").value("Finance"))
+                .andExpect(jsonPath("$.expectedGraduation").value("May 2027"))
+                .andExpect(jsonPath("$.careerGoal").value("Investment Banking"))
+                .andExpect(jsonPath("$.focus").value("NYC only"));
+        mvc.perform(get("/me/onboarding").header(HttpHeaders.AUTHORIZATION, alex))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void onboardingAnswersNeedAMajorAndAreStudentOnly() throws Exception {
+        // Act and Assert
+        mvc.perform(put("/me/onboarding").header(HttpHeaders.AUTHORIZATION, chris)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"expectedGraduation\":\"May 2027\",\"careerGoal\":\"Investment Banking\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Major is required."));
+        mvc.perform(get("/me/onboarding").header(HttpHeaders.AUTHORIZATION, advisor)).andExpect(status().isForbidden());
+        mvc.perform(get("/me/onboarding").header(HttpHeaders.AUTHORIZATION, alum)).andExpect(status().isForbidden());
+        mvc.perform(get("/me/onboarding")).andExpect(status().isUnauthorized());
+        assertEquals(0, studentOnboarding.count());
     }
 
     @Test

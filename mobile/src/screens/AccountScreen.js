@@ -1,6 +1,7 @@
+import { useCallback, useState } from "react";
 import { Alert, StyleSheet, Text, View } from "react-native";
 import { Effect } from "../components/Effect";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { Body, Button, Card, Eyebrow, Loadable, Screen, Title, styles as ui } from "../components/ui";
 import { API_URL, api } from "../lib/api";
 import { useLoad } from "../lib/useLoad";
@@ -21,8 +22,9 @@ function Detail({ label, value }) {
   );
 }
 
-/** What Streetcar has on file (GET /account), as the website's My Account. */
-function OnFile({ account }) {
+/** What Streetcar has on file (GET /account), as the website's My Account, with a student's
+ *  major and expected graduation from their onboarding answers (GET /me/onboarding). */
+function OnFile({ account, answers }) {
   return (
     <>
       <Card>
@@ -30,6 +32,8 @@ function OnFile({ account }) {
         <Detail label="Email" value={account.email} />
         {account.role === "STUDENT" && (
           <>
+            <Detail label="Major" value={answers?.major ?? "Not set"} />
+            <Detail label="Expected graduation" value={answers?.expectedGraduation ?? "Not set"} />
             <Detail label="Class year" value={account.classYear ?? "Not set"} />
             <Detail label="Profiles submitted" value={String(account.submissionCount)} />
           </>
@@ -69,11 +73,32 @@ function OnFile({ account }) {
   );
 }
 
+/** A student's saved onboarding answers, read each time the screen comes into focus (so a
+ *  retaken onboarding shows on return), or null: before they have any, offline, or not a student. */
+function useOnboardingAnswers(isStudent) {
+  const [answers, setAnswers] = useState(null);
+  useFocusEffect(
+    useCallback(() => {
+      if (!isStudent) return undefined;
+      let cancelled = false;
+      api
+        .onboarding()
+        .then((saved) => !cancelled && setAnswers(saved))
+        .catch(() => {});
+      return () => {
+        cancelled = true;
+      };
+    }, [isStudent]),
+  );
+  return answers;
+}
+
 export function AccountScreen() {
   const { session, signOut } = useSession();
   const router = useRouter();
   const { data: account, error, loading, reload } = useLoad(api.account);
   const [character] = useCharacter();
+  const answers = useOnboardingAnswers(session?.role === "STUDENT");
   if (!session) return null;
 
   return (
@@ -110,7 +135,7 @@ export function AccountScreen() {
       </Card>
       </Effect>
       <Loadable loading={loading} error={error} data={account} onRetry={reload}>
-        {(data) => <OnFile account={data} />}
+        {(data) => <OnFile account={data} answers={answers} />}
       </Loadable>
       {session.role === "STUDENT" && (
         <Button title="Retake fingerprint" variant="secondary" onPress={() => router.push("/onboarding")} />

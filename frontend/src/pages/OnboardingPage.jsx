@@ -17,6 +17,7 @@ import { FerpaDialog } from "@/components/FerpaDialog";
 import { DemoGuide } from "@/components/DemoGuide";
 import { PROFILE_STEPS, SCAN_STEPS, TRANSCRIPT_STEPS } from "@/data/guideSteps";
 import { fetchStudent } from "@/services/api";
+import { fetchOnboarding, saveOnboarding } from "@/services/studentService";
 import { STAGE_MS, useTranscriptReveal } from "@/hooks/useTranscriptReveal";
 import { cn } from "@/lib/utils";
 
@@ -45,6 +46,19 @@ const MAJORS = [
 ];
 
 const GRAD_TERMS = ["May 2027", "December 2026", "May 2028"];
+
+/** The options, with a saved answer that is not one of them (typed in on the phone) first. */
+const withSaved = (options, value) => (value && !options.includes(value) ? [value, ...options] : options);
+
+/**
+ * Saves the profile form's answers to the account (PUT /me/onboarding) without holding up
+ * the transcript step. One that does not get through is tried once more, then let go quietly.
+ */
+function saveAnswers(answers) {
+  saveOnboarding(answers)
+    .catch(() => saveOnboarding(answers))
+    .catch(() => {});
+}
 
 /** What Streetcar does with the record once it is loaded. */
 const PROMISES = [
@@ -94,10 +108,15 @@ export function OnboardingPage() {
   const [phase, setPhase] = useState("profile");
   const [student, setStudent] = useState(null);
   const [splashId, setSplashId] = useState("425006469");
-  const [major, setMajor] = useState(MAJORS[0]);
-  const [gradTerm, setGradTerm] = useState(GRAD_TERMS[0]);
-  const [goal, setGoal] = useState(CAREER_GOALS[0]);
-  const [focus, setFocus] = useState("");
+  // What the student answered last time (GET /me/onboarding), and what they have changed here.
+  // A field they have not touched shows the saved answer, so one arriving late never overwrites a change.
+  const [saved, setSaved] = useState(null);
+  const [edits, setEdits] = useState({});
+  const edit = (field) => (event) => setEdits((before) => ({ ...before, [field]: event.target.value }));
+  const major = edits.major ?? saved?.major ?? MAJORS[0];
+  const gradTerm = edits.expectedGraduation ?? saved?.expectedGraduation ?? GRAD_TERMS[0];
+  const goal = edits.careerGoal ?? saved?.careerGoal ?? CAREER_GOALS[0];
+  const focus = edits.focus ?? saved?.focus ?? "";
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
@@ -109,6 +128,16 @@ export function OnboardingPage() {
       cancelled = true;
     };
   }, [session.profileId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchOnboarding()
+      .then((answers) => !cancelled && setSaved(answers))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const transcript = useMemo(() => student?.transcript ?? [], [student]);
 
@@ -148,6 +177,12 @@ export function OnboardingPage() {
             className="mt-6 grid grid-cols-2 gap-x-5 gap-y-5"
             onSubmit={(event) => {
               event.preventDefault();
+              saveAnswers({
+                major,
+                expectedGraduation: gradTerm,
+                careerGoal: goal,
+                focus: focus.trim() || null,
+              });
               setPhase("transcript");
             }}
           >
@@ -181,10 +216,10 @@ export function OnboardingPage() {
             <Field label="Major / program">
               <select
                 value={major}
-                onChange={(event) => setMajor(event.target.value)}
+                onChange={edit("major")}
                 className={controlClass}
               >
-                {MAJORS.map((option) => (
+                {withSaved(MAJORS, major).map((option) => (
                   <option key={option}>{option}</option>
                 ))}
               </select>
@@ -193,10 +228,10 @@ export function OnboardingPage() {
             <Field label="Expected graduation">
               <select
                 value={gradTerm}
-                onChange={(event) => setGradTerm(event.target.value)}
+                onChange={edit("expectedGraduation")}
                 className={controlClass}
               >
-                {GRAD_TERMS.map((option) => (
+                {withSaved(GRAD_TERMS, gradTerm).map((option) => (
                   <option key={option}>{option}</option>
                 ))}
               </select>
@@ -209,10 +244,10 @@ export function OnboardingPage() {
               >
                 <select
                   value={goal}
-                  onChange={(event) => setGoal(event.target.value)}
+                  onChange={edit("careerGoal")}
                   className={controlClass}
                 >
-                  {CAREER_GOALS.map((option) => (
+                  {withSaved(CAREER_GOALS, goal).map((option) => (
                     <option key={option}>{option}</option>
                   ))}
                 </select>
@@ -231,7 +266,7 @@ export function OnboardingPage() {
                 <input
                   type="text"
                   value={focus}
-                  onChange={(event) => setFocus(event.target.value)}
+                  onChange={edit("focus")}
                   placeholder="e.g. NYC only, and I need to understand the cost of living math"
                   className={controlClass}
                 />
