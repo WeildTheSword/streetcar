@@ -22,6 +22,8 @@ export default function Index() {
   }
   if (!session) return <Redirect href="/start" />;
   if (session.role === "ADVISOR") return <Redirect href="/advisor" />;
+  /* a new student makes their fingerprint first, as on the website */
+  if (session.role === "STUDENT" && session.onboarded === false) return <Redirect href="/onboarding" />;
   if (session.role === "STUDENT") return <Redirect href="/student" />;
   return <NoMobileSideScreen />;
 }
