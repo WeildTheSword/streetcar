@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom";
 import { useAuth } from "@/auth/useAuth";
 import { AppShell } from "@/components/AppShell";
+import { FitMeter } from "@/components/student/FitMeter";
 import { studentSections, studentShellUser } from "@/components/student/studentNav";
-import { BarRow, LoadError, PageHeading, Panel, Pill, StatTile, TableHead } from "@/components/PagePanel";
+import { BarRow, LoadError, PageHeading, Panel, StatTile, TableHead } from "@/components/PagePanel";
 import { useLoad } from "@/hooks/useLoad";
 import { useStudentCounts } from "@/hooks/useStudentCounts";
 import { fetchStudent } from "@/services/api";
@@ -79,7 +80,7 @@ export function StudentFingerprintPage() {
                         <span className="text-[13px] font-semibold text-ink">
                           {course.code}: {course.title}
                         </span>
-                        {course.fit && <Pill tone="mint">Fit {course.fit}</Pill>}
+                        {course.fit && <FitMeter fit={course.fit} />}
                       </div>
                       {course.why && <p className="mt-1 text-[12px] text-muted-ink">{course.why}</p>}
                     </li>
