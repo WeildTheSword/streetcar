@@ -23,6 +23,12 @@ const DEV = {
   status: null, statusLabel: null, snippet: null,
 };
 
+const ALEX = {
+  id: 12, name: "Alex Rivera", initials: "AR", school: "Newcomb", gradYear: 2018,
+  currentRole: "Analyst · JPMorgan", city: "Chicago, IL",
+  status: null, statusLabel: null, snippet: null,
+};
+
 const renderPage = () =>
   render(
     <MemoryRouter>
@@ -114,5 +120,83 @@ describe("StudentAlumniPage", () => {
     // Assert
     expect(screen.getByRole("alert")).toHaveTextContent("Write a message first.");
     expect(startConversation).not.toHaveBeenCalled();
+  });
+
+  test("the hero names the page and invites a search", async () => {
+    // Arrange
+    fetchMyAlumni.mockResolvedValue([SARAH]);
+
+    // Act
+    renderPage();
+
+    // Assert
+    expect(await screen.findByRole("heading", { level: 1, name: "Alumni Center" })).toBeInTheDocument();
+    expect(screen.getByText("the job you want.")).toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: "Search alumni" })).toHaveAttribute(
+      "placeholder",
+      "Search by firm, role or city",
+    );
+  });
+
+  test("typing filters the list by firm and by city", async () => {
+    // Arrange
+    fetchMyAlumni.mockResolvedValue([SARAH, DEV, ALEX]);
+    renderPage();
+    const search = await screen.findByRole("searchbox", { name: "Search alumni" });
+
+    // Act
+    fireEvent.change(search, { target: { value: "evercore" } });
+
+    // Assert
+    expect(screen.getByText(/Dev Patel/)).toBeInTheDocument();
+    expect(screen.queryByText(/Sarah Kim/)).not.toBeInTheDocument();
+
+    // Act
+    fireEvent.change(search, { target: { value: "CHICAGO" } });
+
+    // Assert
+    expect(screen.getByText(/Alex Rivera/)).toBeInTheDocument();
+    expect(screen.queryByText(/Dev Patel/)).not.toBeInTheDocument();
+  });
+
+  test("a search with no match says so", async () => {
+    // Arrange
+    fetchMyAlumni.mockResolvedValue([SARAH, DEV]);
+    renderPage();
+    const search = await screen.findByRole("searchbox", { name: "Search alumni" });
+
+    // Act
+    fireEvent.change(search, { target: { value: "zzz" } });
+
+    // Assert
+    expect(screen.getByText("No alumni match that search.")).toBeInTheDocument();
+    expect(screen.queryByText(/Sarah Kim/)).not.toBeInTheDocument();
+  });
+
+  test("Find an alum moves focus to the list", async () => {
+    // Arrange
+    fetchMyAlumni.mockResolvedValue([SARAH, DEV]);
+    renderPage();
+    await screen.findByText(/Sarah Kim/);
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Find an alum" }));
+
+    // Assert
+    expect(screen.getByRole("region", { name: "Alumni" })).toHaveFocus();
+  });
+
+  test("the alumni group above the list is decorative", async () => {
+    // Arrange
+    fetchMyAlumni.mockResolvedValue([{ ...SARAH, character: { peepId: 13, skin: "#cf9a7a", clothes: null } }, DEV]);
+
+    // Act
+    renderPage();
+
+    // Assert
+    await screen.findByText(/Sarah Kim/);
+    const group = screen.getByTestId("alumni-group");
+    expect(group).toHaveAttribute("aria-hidden", "true");
+    expect(group.querySelectorAll("[data-testid='character-figure']").length).toBeGreaterThan(0);
   });
 });
