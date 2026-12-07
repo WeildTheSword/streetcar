@@ -1,14 +1,15 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { googleSignInEnabled } from "@/auth/googleSignIn";
 import { AppleSignInButton } from "@/components/AppleSignInButton";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { cn } from "@/lib/utils";
 import { CreateAccountForm } from "./CreateAccountForm";
+import { END_S, easeInOut, polygon, turnAt } from "./pageTurn";
 import { EntryCard, EntryError, OrDivider } from "./EntryParts";
 import { SignInForm } from "./SignInForm";
 import { WalkingCrowd } from "./WalkingCrowd";
-import { COLOUR_MS, WelcomeLine, WelcomeScene } from "./WelcomeScene";
+import { WelcomeLine, WelcomeScene } from "./WelcomeScene";
 
 const WAYS = [
   ["create", "Get started", "Use your Tulane Google account, or sign up with your email."],
@@ -23,13 +24,12 @@ const HEADLINE = [
   ["JOB."],
 ];
 
-/* The ground the page warms to on signing in: the logo's peach (#fad2b4, one
-   of the pastels in index.css) at 60% on white, warm without shouting. */
-const WARM_GROUND = "#fce4d2";
-/* How long the warm-up plays before the stage transition's curtain comes
-   down. The curtain covers in 620 ms (TransitionProvider), so the next page
-   opens about 1.6 s after the sign-in went through. */
-const WARM_MS = 1000;
+/* The page turn on signing in (SCRUM-172, see pageTurn.js): the bottom-right
+   corner lifts and folds over to the top-left, the app's pastel ground
+   showing where the page was. */
+const TURN_MS = 1150;
+/* under reduced motion the page only fades */
+const FADE_MS = 300;
 
 /**
  * The signed-out page, at /start, /sign-in and /create-account (SCRUM-170,
@@ -37,10 +37,10 @@ const WARM_MS = 1000;
  * streetcar and its six standing on its top edge, the headline large and
  * right-aligned on the right, and a row of people along the whole bottom.
  * Signed out it is black and white and still (SCRUM-172). When an email
- * sign-in or sign-up goes through, the page warms up: the ground fills with
- * peach, the six and the crowd take on their colours and the crowd starts
- * walking (under reduced motion it only colours in), then the forms play the
- * stage transition on to the account. The card's switch picks between making
+ * sign-in or sign-up goes through, the page turns like a page in a book, its
+ * bottom-right corner lifting and folding over to the top-left, the app's
+ * pastel ground showing behind (under reduced motion the page fades), and
+ * the forms then open the account. The card's switch picks between making
  * an account and signing in; under it come Google and Apple, then the form.
  * `initial` is the side it opens on. A narrow window stacks the headline,
  * the card, then the people.
@@ -48,7 +48,7 @@ const WARM_MS = 1000;
 export function EntryPage({ initial = "signin" }) {
   const still = useReducedMotion();
   const [mode, setMode] = useState(initial);
-  const [warm, setWarm] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   /* what Supabase said when Apple could not be started */
   const [providerError, setProviderError] = useState(null);
   const providers = googleSignInEnabled();
@@ -60,35 +60,46 @@ export function EntryPage({ initial = "signin" }) {
   }
 
   /* the forms wait on this once a sign-in has gone through, then move on */
-  const warmUp = useCallback(() => {
-    setWarm(true);
-    return new Promise((resolve) => setTimeout(resolve, WARM_MS));
-  }, []);
+  const sheet = useRef(null);
+  const flap = useRef(null);
+
+  /* the forms wait on this once a sign-in has gone through, then move on */
+  const turnPage = useCallback(() => {
+    setLeaving(true);
+    const page = sheet.current;
+    const back = flap.current;
+    if (still || !page || !back) {
+      if (page) {
+        page.style.transition = `opacity ${FADE_MS}ms ease-out`;
+        page.style.opacity = "0";
+      }
+      return new Promise((resolve) => setTimeout(resolve, FADE_MS));
+    }
+    const W = page.clientWidth;
+    const H = page.clientHeight;
+    return new Promise((resolve) => {
+      const start = performance.now();
+      const frame = (now) => {
+        const t = Math.min(1, (now - start) / TURN_MS);
+        const turn = turnAt(W, H, easeInOut(t) * END_S);
+        page.style.clipPath = polygon(turn.page);
+        back.style.clipPath = polygon(turn.flap);
+        back.style.background = `linear-gradient(${turn.angle}deg, #d8d6cf 0%, #f2f1ec 22%, #fbfaf7 100%)`;
+        if (t < 1) requestAnimationFrame(frame);
+        else resolve();
+      };
+      requestAnimationFrame(frame);
+    });
+  }, [still]);
 
   return (
-    <main data-testid="entry-page" data-warm={warm} className="relative min-h-screen overflow-hidden bg-white">
-      {/* the warm ground, coming up over the white once a sign-in goes through */}
-      <div
-        aria-hidden
-        data-testid="warm-ground"
-        className="absolute inset-0 transition-opacity ease-out"
-        style={{ background: WARM_GROUND, opacity: warm ? 1 : 0, transitionDuration: `${COLOUR_MS}ms` }}
-      />
-      {/* people along the whole bottom, behind everything */}
-      <WalkingCrowd
-        count={16}
-        height={230}
-        warm={warm}
-        walking={warm && !still}
-        className="absolute inset-x-0 bottom-0 hidden h-[230px] lg:block"
-      />
-      <WalkingCrowd
-        count={8}
-        height={170}
-        warm={warm}
-        walking={warm && !still}
-        className="absolute inset-x-0 bottom-0 h-[170px] lg:hidden"
-      />
+    <main data-testid="entry-page" data-leaving={leaving} className="relative min-h-screen overflow-hidden">
+      {/* the app's ground, behind the page, seen as the streetcar pulls the page away */}
+      <div className="pastel-backdrop" aria-hidden="true" />
+      <div ref={sheet} data-testid="entry-sheet" className="relative min-h-screen overflow-hidden bg-white">
+      {/* people along the whole bottom, behind everything, standing still */}
+      <WalkingCrowd count={16} height={230} className="absolute inset-x-0 bottom-0 hidden h-[230px] lg:block" />
+      <WalkingCrowd count={8} height={170} className="absolute inset-x-0 bottom-0 h-[170px] lg:hidden" />
 
       <div className="relative z-10 flex min-h-screen flex-col px-6 pb-[150px] sm:px-12 lg:grid lg:grid-cols-[500px_minmax(0,1fr)] lg:gap-10 lg:pr-[clamp(3rem,6.25vw,90px)] lg:pb-16 lg:pl-[clamp(3rem,7.6vw,110px)]">
         <div className="pt-10 lg:col-start-2 lg:row-start-1 lg:pt-[170px] lg:text-right">
@@ -114,7 +125,7 @@ export function EntryPage({ initial = "signin" }) {
             {/* the streetcar with its name, about the card's width, its speed lines past the right */}
             <WelcomeScene className="absolute bottom-full left-[-11.41%] w-[122.82%] translate-y-[26.65%]" />
             {/* the six, inside the card's sides less its corner radius, their lower half behind it */}
-            <WelcomeLine warm={warm} className="absolute inset-x-7 bottom-full" />
+            <WelcomeLine className="absolute inset-x-7 bottom-full" />
             <div className="relative">
               <EntryCard data-testid="entry-card">
                 <div
@@ -159,15 +170,20 @@ export function EntryPage({ initial = "signin" }) {
                     </>
                   )}
                   {mode === "signin" ? (
-                    <SignInForm key="signin" onSignedIn={warmUp} />
+                    <SignInForm key="signin" onSignedIn={turnPage} />
                   ) : (
-                    <CreateAccountForm key="create" onSignedIn={warmUp} />
+                    <CreateAccountForm key="create" onSignedIn={turnPage} />
                   )}
                 </div>
               </EntryCard>
             </div>
           </div>
         </div>
+      </div>
+      </div>
+      {/* the back of the page as it folds over, with its shadow on the page below */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 z-20 drop-shadow-[-10px_-6px_18px_rgba(0,0,0,0.22)]">
+        <div ref={flap} data-testid="page-flap" className="absolute inset-0" style={{ clipPath: "polygon(0 0, 0 0, 0 0)" }} />
       </div>
     </main>
   );

@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { messageFor } from "@/auth/authFailure";
 import { useAuth } from "@/auth/useAuth";
-import { useStageTransition } from "@/transition/useStageTransition";
 import { EntryError, EntryField, EntrySubmit } from "./EntryParts";
 
 /* enough of an address to send: something@something.something */
@@ -17,11 +16,10 @@ const MIN_PASSWORD = 8;
  * an email on its reserved advisor list, and a student account for any other.
  * When the email must be confirmed first, the API's message is shown and
  * nobody is signed in yet. Once an account is made and signed in, it waits on
- * `onSignedIn` (the page's warm-up, SCRUM-172) before the stage transition.
+ * `onSignedIn` (the streetcar pulling the page away, SCRUM-172), then opens the account.
  */
 export function CreateAccountForm({ onSignedIn }) {
   const { register } = useAuth();
-  const { run } = useStageTransition();
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -62,9 +60,7 @@ export function CreateAccountForm({ onSignedIn }) {
         return;
       }
       await onSignedIn();
-      await run("Setting up your account", () => {
-        navigate("/welcome", { replace: true });
-      });
+      navigate("/welcome", { replace: true });
     } catch (failure) {
       setError(messageFor(failure, "That email is already registered. Try signing in instead."));
       setPending(false);
