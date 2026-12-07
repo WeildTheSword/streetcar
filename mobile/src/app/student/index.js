@@ -184,11 +184,9 @@ export default function StudentHome() {
               <Effect delay={5 * STAGGER_MS}>
                 <AdvisingMeetingCard />
               </Effect>
-              {s.concerns?.length > 0 && (
-                <Effect delay={6 * STAGGER_MS}>
-                  <ConcernsCard concerns={s.concerns} />
-                </Effect>
-              )}
+              <Effect delay={6 * STAGGER_MS}>
+                <ConcernsCard concerns={s.concerns ?? []} />
+              </Effect>
               {s.firms?.length > 0 && (
                 <Effect delay={7 * STAGGER_MS}>
                   <TopFirmsCard firms={s.firms} />

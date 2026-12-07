@@ -109,21 +109,8 @@ export function AdvisingMeetingCard() {
   );
 }
 
-/** What the student has raised ahead of the meeting. */
-export function ConcernsCard({ concerns }) {
-  return (
-    <Card>
-      <Eyebrow>What is on your mind</Eyebrow>
-      {concerns.map((c, i) => (
-        <View key={c.title} style={i > 0 && { marginTop: 8 }}>
-          <Body style={{ fontSize: 13 }}>
-            <Text style={styles.name}>{colons(c.title)}.</Text> {colons(c.detail)}
-          </Body>
-        </View>
-      ))}
-    </Card>
-  );
-}
+/* the concerns card, with its editor and microphone, lives in Concerns.js */
+export { ConcernsCard } from "./Concerns";
 
 const CHIP = { reply: "#047857", draft: "#6d28d9", warm: "#be123c", sent: colors.muted };
 

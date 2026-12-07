@@ -26,7 +26,16 @@
       "expo-secure-store",
       "expo-router",
       "expo-web-browser",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Streetcar uses the microphone only while you record what is on your mind. The recording is not kept.",
+          "recordAudioAndroid": true,
+          "enableBackgroundRecording": false,
+          "enableBackgroundPlayback": false
+        }
+      ]
     ],
     "scheme": "streetcar",
     "backgroundColor": "#fafaf9"
