@@ -13,7 +13,7 @@ describe("BoardingFrame", () => {
 
     // Assert
     expect(screen.getByRole("img", { name: "Streetcar" })).toBeInTheDocument();
-    expect(screen.getByTestId("boarding-logo")).toHaveAttribute("src", expect.stringContaining("streetcar-frozen"));
+    expect(within(screen.getByTestId("boarding-logo")).getAllByTestId("boarding-person")).toHaveLength(6);
     expect(screen.getByText("ALL")).toBeInTheDocument();
     expect(screen.getByText("ABOARD.")).toBeInTheDocument();
     const walk = within(screen.getByRole("list", { name: "What to do" })).getAllByRole("listitem");

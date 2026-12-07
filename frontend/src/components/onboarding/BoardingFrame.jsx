@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
-import frozen from "@/assets/streetcar-frozen@3x.png";
+import wordcar from "@/assets/entry/streetcar-wordcar.png";
+import { LINE, LINE_SPAN, PERSON_W, STEP } from "@/components/entry/lineGeometry";
 import { cn } from "@/lib/utils";
 import { ShotgunStreet } from "./ShotgunStreet";
 
@@ -67,22 +68,70 @@ export function TransferSlip({ step, children }) {
   );
 }
 
+/* the six, in their colours, by their number in the phone's line */
+const SIX = import.meta.glob("../../assets/entry/line/peep-*.png", { eager: true, import: "default" });
+const sixOf = (id) => SIX[`../../assets/entry/line/peep-${String(id).padStart(3, "0")}.png`];
+
+/* The logo laid out as the sign-in page lays it (EntryPage, WelcomeScene and
+   lineGeometry), in the sign-in card's units, the card 500 wide: the
+   streetcar 500 wide from 32 in, its top 172 above the card's top edge; the
+   six in a box 444 wide from 28 in, standing so the card's edge comes
+   CARD_AT down them. Here there is no card, so they fade out where it would
+   start to hide them, a little below. The box is 540 by 212 of those units. */
+const BOX_W = 540;
+const BOX_H = 212;
+const pct = (n, of) => `${((n / of) * 100).toFixed(3)}%`;
+const LINE_W = 444;
+const PERSON_H = (LINE_W / LINE_SPAN) * 170;
+
 /**
- * The logo as the phone shows it (mobile/assets/streetcar-frozen@3x.png, its
- * welcome's last frame): the streetcar with its name down the side and the
- * six standing in front of it in their colours. It pulls in from the right.
+ * The logo as the phone shows it: the streetcar with its name down the side
+ * and the six standing in front of it in their colours, drawn from the full
+ * size art. The streetcar pulls in from the right and the six step up.
  */
 function StreetcarWithSix({ still }) {
   return (
-    <motion.img
-      src={frozen}
-      alt="Streetcar"
+    <div
       data-testid="boarding-logo"
-      className="w-[min(78vw,320px)] lg:w-[min(30vw,400px)]"
-      initial={still ? false : { opacity: 0, x: 90 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 1, ease: EASE }}
-    />
+      className="relative w-[min(84vw,360px)] lg:w-[min(32vw,440px)]"
+      style={{ aspectRatio: `${BOX_W} / ${BOX_H}` }}
+    >
+      <motion.img
+        src={wordcar}
+        alt="Streetcar"
+        className="absolute max-w-none"
+        style={{ left: pct(32.4, BOX_W), top: pct(4, BOX_H), width: pct(500, BOX_W) }}
+        initial={still ? false : { opacity: 0, x: 60 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.9, ease: EASE }}
+      />
+      <div
+        aria-hidden
+        className="absolute"
+        style={{
+          left: pct(28, BOX_W),
+          width: pct(LINE_W, BOX_W),
+          top: pct(172 - 102.3, BOX_H),
+          height: pct(PERSON_H, BOX_H),
+          maskImage: "linear-gradient(to bottom, #000 58%, transparent 77%)",
+          WebkitMaskImage: "linear-gradient(to bottom, #000 58%, transparent 77%)",
+        }}
+      >
+        {LINE.map((id, i) => (
+          <motion.img
+            key={id}
+            src={sixOf(id)}
+            alt=""
+            data-testid="boarding-person"
+            className="absolute top-0 h-full max-w-none"
+            style={{ left: pct(i * STEP, LINE_SPAN), width: pct(PERSON_W, LINE_SPAN) }}
+            initial={still ? false : { opacity: 0, y: 26 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.45 + i * 0.09, ease: EASE }}
+          />
+        ))}
+      </div>
+    </div>
   );
 }
 
