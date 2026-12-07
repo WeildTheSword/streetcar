@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { COLOUR_MS } from "./WelcomeScene";
-import { PICTURE_H, PICTURE_W, crossSeconds, crossingAt, firstCast, recast, stepSeconds } from "./crowd";
+import { PICTURE_H, PICTURE_W, crossSeconds, crossingAt, firstCast, recast, seeded, stepSeconds } from "./crowd";
 
 /* ══ WalkingCrowd ══════════════════════════════════════════
    People along the bottom of a panel, behind everything, as the phone's
@@ -22,6 +22,8 @@ const COLOURED = byId(import.meta.glob("../../assets/entry/walkers/peep-*.png", 
 /* the same people before they are coloured, black lines on white */
 const PLAIN = byId(import.meta.glob("../../assets/peeps/peep-*.png", { eager: true, import: "default" }));
 const WALKERS = Object.keys(COLOURED).map(Number);
+/* the seed of the opening line-up; a different one deals a different fixed crowd */
+const LINEUP_SEED = 172;
 
 /**
  * `count` people `height` px tall along the bottom of whatever holds it,
@@ -30,10 +32,16 @@ const WALKERS = Object.keys(COLOURED).map(Number);
 export function WalkingCrowd({ count = 12, height = 190, walking = false, warm = false, className = "" }) {
   const stage = useRef(null);
   const [stageW, setStageW] = useState(720);
-  const [walks, setWalks] = useState(() => firstCast(WALKERS, count));
+  /* the opening line-up is fixed: the same people, places, ways, depths and
+     steps on every visit (SCRUM-183); only those dealt in later are random */
+  const [opening] = useState(() => {
+    const random = seeded(LINEUP_SEED + count);
+    const cast = firstCast(WALKERS, count, random);
+    return { cast, draws: cast.map(() => random()), phases: cast.map(() => random()) };
+  });
+  const [walks, setWalks] = useState(opening.cast);
   /* each slot's depth and where in its step its walker starts, dealt once */
-  const [draws] = useState(() => walks.map(() => Math.random()));
-  const [phases] = useState(() => walks.map(() => Math.random()));
+  const { draws, phases } = opening;
 
   useEffect(() => {
     const el = stage.current;
