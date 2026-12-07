@@ -68,7 +68,7 @@ def bake(line, k):
 
 if __name__ == "__main__":
     line = read_line()
-    assert len(line) == 7, line
+    assert len(line) == 6, line
     for d, suffix in ((1, ""), (2, "@2x"), (3, "@3x")):
         bake(line, SCALE * d).save(ASSETS / f"streetcar-frozen{suffix}.png", optimize=True)
     (ASSETS / "streetcar-frozen.json").write_text(json.dumps({"scale": SCALE, "line": line}, indent=2) + "\n")

@@ -17,7 +17,7 @@ describe("the welcome screen at /start", () => {
     expect(await screen.findByRole("header", { name: "Find your path to the right job" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Get started" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "I already have an account" })).toBeOnTheScreen();
-    expect(screen.getAllByTestId("stopping-walker", hidden)).toHaveLength(7);
+    expect(screen.getAllByTestId("stopping-walker", hidden)).toHaveLength(6);
     expect(screen).toHavePathname("/start");
   });
 
@@ -111,12 +111,12 @@ describe("the welcome's opening", () => {
     });
 
     // Assert
-    expect(screen.getAllByTestId("stopping-walker", hidden)).toHaveLength(7);
+    expect(screen.getAllByTestId("stopping-walker", hidden)).toHaveLength(6);
     expect(screen.getByRole("button", { name: "Get started" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "I already have an account" })).toBeOnTheScreen();
   });
 
-  test("others walk by ahead of the seven who stop, and are off the screen by the time they do", async () => {
+  test("others walk by ahead of the six who stop, and are off the screen by the time they do", async () => {
     // Arrange
     const { width } = Dimensions.get("window");
     await renderApp({ url: "/start" });
@@ -133,7 +133,7 @@ describe("the welcome's opening", () => {
     for (const walker of passing) expect(flat(walker.props.style).left).toBeGreaterThanOrEqual(width);
   });
 
-  test("the seven who stop wear the colours they were cast in, and only those", async () => {
+  test("the six who stop wear the colours they were cast in, and only those", async () => {
     // Arrange
     const coloured = LINE.filter((who) => who.skin).length;
     await renderApp({ url: "/start" });
@@ -180,7 +180,7 @@ describe("the log-in form", () => {
     expect(screen.queryByText("Try a demo:")).not.toBeOnTheScreen();
   });
 
-  test("has the welcome's last frame at the top, the streetcar and the seven in front of it, not the name in letters", async () => {
+  test("has the welcome's last frame at the top, the streetcar and the six in front of it, not the name in letters", async () => {
     // Arrange and Act
     await renderApp({ url: "/sign-in" });
 
