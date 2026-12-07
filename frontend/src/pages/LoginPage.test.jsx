@@ -332,14 +332,18 @@ describe("LoginPage", () => {
     expect(screen.getByText("Alumni sign in")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Need an account? Create one" })).not.toBeInTheDocument();
-    expect(screen.getByText("Sarah Kim")).toBeInTheDocument();
+    expect(screen.queryByText("Sarah Kim")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Demo account/)).not.toBeInTheDocument();
   });
 
   test("an alumni sign-in plays the alumni transition", async () => {
     // Arrange
     auth.login.mockResolvedValue({ role: "ALUMNI", onboarded: true });
     renderAs("Alumni");
-    fireEvent.click(screen.getByRole("button", { name: /Sarah Kim/ }));
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "sarah.kim@alumni.tulane.edu" },
+    });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "streetcar" } });
 
     // Act
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));

@@ -93,7 +93,6 @@ export const api = {
   signUp: ({ name, email, password }) =>
     request("/auth/signup", { method: "POST", body: { name: name.trim(), email: email.trim(), password } }),
   completeFingerprint: (id) => request(`/students/${id}/fingerprint`, { method: "POST" }),
-  resetDemo: () => request("/auth/reset", { method: "POST" }),
   account: () => request("/account"),
 
   /* the signed-in student, as frontend/src/services/studentService.js */

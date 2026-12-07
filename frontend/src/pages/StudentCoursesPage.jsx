@@ -28,7 +28,7 @@ const completedCodes = (submission) =>
 
 /** Courses: the catalogue, with the courses from the latest submitted profile marked completed. */
 export function StudentCoursesPage() {
-  const { session, logout, restartDemo } = useAuth();
+  const { session, logout } = useAuth();
   const { counts } = useStudentCounts();
   const { data, error, reload } = useLoad(() =>
     Promise.all([fetchCourses(), fetchSubmissions()]).then(([courses, submissions]) => ({
@@ -48,7 +48,7 @@ export function StudentCoursesPage() {
       sections={studentSections("courses", counts)}
       user={studentShellUser(session)}
       onSignOut={logout}
-      onRestart={restartDemo}
+     
     >
       <PageHeading title="Courses" lede="The course catalogue, with what you have already completed marked." />
 
