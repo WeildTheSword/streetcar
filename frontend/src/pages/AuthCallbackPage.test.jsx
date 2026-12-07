@@ -181,7 +181,7 @@ describe("AuthCallbackPage", () => {
     await renderAt(`/auth/callback${suffix}`);
 
     // Assert
-    expect(screen.getByRole("alert")).toHaveTextContent("Google sign-in did not go through. Please try again.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Sign-in did not go through. Please try again.");
     expect(screen.queryByText(/555-0100/)).not.toBeInTheDocument();
     expect(window.location.href).toBe(`${window.location.origin}/auth/callback`);
     expect(fetchMock).not.toHaveBeenCalled();

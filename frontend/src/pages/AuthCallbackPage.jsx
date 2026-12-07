@@ -5,10 +5,10 @@ import { useAuth } from "@/auth/useAuth";
 
 const NOT_STARTED_HERE =
   "This sign-in was not started from here, so nobody was signed in. Please start again.";
-const DID_NOT_GO_THROUGH = "Google sign-in did not go through. Please try again.";
+const DID_NOT_GO_THROUGH = "Sign-in did not go through. Please try again.";
 
 /**
- * Where Supabase sends the browser back after Google, with the access token in
+ * Where Supabase sends the browser back after Google or Apple, with the access token in
  * the URL fragment. The page only carries the token to the API; the backend is
  * what verifies it.
  */
@@ -57,7 +57,7 @@ export function AuthCallbackPage() {
     <main className="flex min-h-screen items-center justify-center bg-canvas px-6 py-12">
       <div className="w-full max-w-[380px]">
         <div className="text-[11px] font-medium tracking-[0.14em] text-muted-ink-2 uppercase">
-          Google sign in
+          Sign in
         </div>
         <h1 className="mt-2.5 text-[26px] leading-tight font-semibold tracking-[-0.02em] text-ink">
           {error ? "You are not signed in" : "Finishing your sign-in"}
