@@ -25,7 +25,8 @@ export function CharacterFigure({ peepId, skin = null, clothes = null, size = 64
         (part) =>
           colours[part] && (
             <Image
-              key={part}
+              /* keyed by colour too: iOS does not always repaint an image whose tint alone changed */
+              key={`${part}-${colours[part]}`}
               testID={`${testID}-${part}`}
               source={masks[part]}
               style={[StyleSheet.absoluteFill, styles.fill, { tintColor: colours[part] }]}
