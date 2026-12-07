@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { router } from "expo-router";
 import { Body, Card, Eyebrow, Loadable, Screen, styles as ui } from "../../components/ui";
 import { GoalCard } from "../../components/GoalCard";
 import { PathDeck, dealPaths, firmsByLikelihood } from "../../components/PathDeck";
@@ -12,8 +13,12 @@ import {
   AlumniConversationsCard,
   ConcernsCard,
   MoreCard,
+  PortalHeader,
   StrategiesCard,
+  TextLink,
+  TopFirmsCard,
 } from "../../components/student/PortalExtras";
+import { FitMeter } from "../../components/student/FitMeter";
 import { RmpLine } from "../../components/RmpLine";
 import { api } from "../../lib/api";
 import { useLoad } from "../../lib/useLoad";
@@ -23,10 +28,6 @@ import { useGoal } from "../../lib/useGoal";
 import { useSchedule } from "../../lib/useSchedule";
 import { useSession } from "../../lib/session";
 import { colors } from "../../theme";
-
-/* bars of five for a course's fit letter: A+ fills them all */
-const FIT_BARS = { "A+": 5, A: 4, "A-": 3, "A−": 3, "B+": 2, B: 2, "B-": 1, "B−": 1 };
-const fitBars = (letter) => FIT_BARS[letter] ?? 1;
 
 /* the portal's sections come in one after another, this far apart */
 const STAGGER_MS = 90;
@@ -65,11 +66,7 @@ function CourseRow({ course: c, first, saved, onSave }) {
         </Text>
         {/* how well it fits the target role, as a meter: the API's
             letter (A+ best) would read as a grade */}
-        <View accessible accessibilityLabel={`Fit for your target role: ${fitBars(c.fit)} of 5`} style={styles.meter}>
-          {[1, 2, 3, 4, 5].map((n) => (
-            <View key={n} style={[styles.fitBar, n <= fitBars(c.fit) && styles.fitBarOn]} />
-          ))}
-        </View>
+        <FitMeter fit={c.fit} />
         <HeartButton on={saved} onPress={onSave} label={`Save ${c.code} to your schedule`} />
       </View>
       <Body muted style={{ fontSize: 13, marginTop: 2 }}>{colons(c.why)}</Body>
@@ -100,7 +97,7 @@ export default function StudentHome() {
           return (
             <>
               <Effect>
-                <Body muted>Welcome back, {session.displayName.split(" ")[0]}.</Body>
+                <PortalHeader firstName={session.displayName.split(" ")[0]} />
               </Effect>
 
               {/* first, what they are aiming for, theirs to set */}
@@ -113,12 +110,15 @@ export default function StudentHome() {
                 </Effect>
               )}
 
-              {/* the top firms are in the target role's card, likeliest first */}
+              {/* the likeliest firms are in the target role's card; every one is listed further down */}
 
               {s.courses?.length > 0 && (
                 <Effect delay={4 * STAGGER_MS}>
                   <Card>
-                    <Eyebrow>Recommended courses</Eyebrow>
+                    <View style={[ui.row, { marginBottom: 6 }]}>
+                      <Eyebrow style={{ flex: 1, marginBottom: 0 }}>Recommended courses</Eyebrow>
+                      <TextLink title="See all" onPress={() => router.navigate("/student/courses")} />
+                    </View>
                     <Body muted style={styles.fitNote}>Bars show how well each fits your target role.</Body>
                     <SaveError message={saveError} />
                     {/* a window onto the list, its edges fading where there is more */}
@@ -177,17 +177,22 @@ export default function StudentHome() {
                   <ConcernsCard concerns={s.concerns} />
                 </Effect>
               )}
-              {s.strategies?.length > 0 && (
+              {s.firms?.length > 0 && (
                 <Effect delay={7 * STAGGER_MS}>
+                  <TopFirmsCard firms={s.firms} />
+                </Effect>
+              )}
+              {s.strategies?.length > 0 && (
+                <Effect delay={8 * STAGGER_MS}>
                   <StrategiesCard strategies={s.strategies} />
                 </Effect>
               )}
               {s.conversations?.length > 0 && (
-                <Effect delay={8 * STAGGER_MS}>
+                <Effect delay={9 * STAGGER_MS}>
                   <AlumniConversationsCard conversations={s.conversations} />
                 </Effect>
               )}
-              <Effect delay={9 * STAGGER_MS}>
+              <Effect delay={10 * STAGGER_MS}>
                 <MoreCard counts={counts} />
               </Effect>
             </>
@@ -200,9 +205,6 @@ export default function StudentHome() {
 
 const styles = StyleSheet.create({
   source: { fontSize: 11.5, color: colors.muted2, marginTop: 8 },
-  meter: { flexDirection: "row", gap: 3, paddingTop: 4 },
-  fitBar: { width: 6, height: 14, borderRadius: 2, backgroundColor: "#e6e5e0" },
-  fitBarOn: { backgroundColor: colors.green },
   fitNote: { fontSize: 13, marginTop: -4, marginBottom: 8 },
   itemTitle: { fontSize: 14.5, fontWeight: "600", color: colors.ink },
 });

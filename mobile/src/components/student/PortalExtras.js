@@ -1,8 +1,86 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Body, Card, Eyebrow, styles as ui } from "../ui";
 import { colons } from "../../lib/prose";
 import { colors } from "../../theme";
+
+/** A small burgundy text action, as the website's inline links. */
+export function TextLink({ title, onPress, style }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={title} hitSlop={8} onPress={onPress} style={style}>
+      <Text style={styles.link}>{title}</Text>
+    </Pressable>
+  );
+}
+
+/** A small outlined or filled action for the portal's head. */
+function HeadButton({ title, icon, dark, onPress }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      onPress={onPress}
+      style={[styles.headButton, dark && styles.headButtonDark]}
+    >
+      <Ionicons name={icon} size={14} color={dark ? "#fff" : colors.ink} />
+      <Text style={[styles.headButtonText, dark && { color: "#fff" }]}>{title}</Text>
+    </Pressable>
+  );
+}
+
+/* the website's PathHeader carries this line as it is; it is the demo's date, not today's */
+export const GRADUATION_LINE = "November 18 · 26 weeks to graduation";
+
+/** The portal's head, as the website's PathHeader: the weeks to graduation, the welcome,
+ *  and the shortcuts to log a move, book with Bill and see the fingerprint. */
+export function PortalHeader({ firstName }) {
+  return (
+    <View testID="portal-header" style={{ gap: 8 }}>
+      <Eyebrow style={{ marginBottom: 0 }}>{GRADUATION_LINE}</Eyebrow>
+      <Body muted>Welcome back, {firstName}.</Body>
+      <View style={[ui.row, { gap: 8, flexWrap: "wrap" }]}>
+        <HeadButton title="Log a move" icon="add" onPress={() => router.push("/student-records/applications")} />
+        <HeadButton title="Book with Bill" icon="calendar-outline" dark onPress={() => router.push("/student-records/appointments")} />
+        <TextLink title="View fingerprint" onPress={() => router.push("/student-records/fingerprint")} style={{ marginLeft: "auto" }} />
+      </View>
+    </View>
+  );
+}
+
+/** Every one of the student's target firms, favourites highlighted and starred, as the website's TopFirmsCard. */
+export function TopFirmsCard({ firms }) {
+  return (
+    <Card>
+      <Eyebrow>My top firms</Eyebrow>
+      <View style={{ gap: 8 }}>
+        {firms.map((f) => (
+          <View key={f.name} testID="top-firm" style={[styles.firm, f.favorite && styles.firmFavourite]}>
+            <View style={styles.mark}>
+              <Text style={styles.markText}>{f.mark}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.name}>{f.name}</Text>
+              {f.subtitle ? <Text style={[styles.sub, { marginTop: 2 }]}>{colons(f.subtitle)}</Text> : null}
+            </View>
+            <Ionicons
+              testID={f.favorite ? "firm-star-on" : "firm-star-off"}
+              accessibilityLabel={f.favorite ? "Favourite" : "Not a favourite"}
+              name={f.favorite ? "star" : "star-outline"}
+              size={15}
+              color={f.favorite ? "#d9a441" : colors.hairlineStrong}
+            />
+          </View>
+        ))}
+      </View>
+      <TextLink
+        title="Refine your target list"
+        onPress={() => router.push("/student-records/applications")}
+        style={{ marginTop: 12, alignSelf: "flex-start" }}
+      />
+    </Card>
+  );
+}
 
 /** The highlighted card for the next session with the navigator, as the website's AdvisingMeetingCard. */
 export function AdvisingMeetingCard() {
@@ -66,7 +144,10 @@ const CHIP = { reply: "#047857", draft: "#6d28d9", warm: "#be123c", sent: colors
 export function AlumniConversationsCard({ conversations }) {
   return (
     <Card>
-      <Eyebrow>Alumni conversations</Eyebrow>
+      <View style={[ui.row, { marginBottom: 6 }]}>
+        <Eyebrow style={{ flex: 1, marginBottom: 0 }}>Alumni conversations</Eyebrow>
+        <TextLink title="Inbox" onPress={() => router.push("/student-records/alumni")} />
+      </View>
       {conversations.map((c, i) => (
         <View key={c.name}>
           {i > 0 && <View style={ui.divider} />}
@@ -96,13 +177,14 @@ export function AlumniConversationsCard({ conversations }) {
 }
 
 const MORE = [
+  { path: "/student-records/fingerprint", label: "Fingerprint" },
   { path: "/student-records/alumni", label: "Alumni", count: "alumni" },
   { path: "/student-records/applications", label: "Applications", count: "applications" },
   { path: "/student-records/resume", label: "Resume" },
   { path: "/student-records/appointments", label: "Appointments", count: "appointments" },
 ];
 
-/** Rows to the four student pages that have no tab. `counts` is GET /me/summary, or null while it is not there. */
+/** Rows to the five student pages that have no tab. `counts` is GET /me/summary, or null while it is not there. */
 export function MoreCard({ counts }) {
   return (
     <Card>
@@ -133,5 +215,33 @@ const styles = StyleSheet.create({
   name: { fontSize: 14, fontWeight: "600", color: colors.ink },
   sub: { fontSize: 11.5, color: colors.muted2 },
   number: { width: 26, fontSize: 11, fontWeight: "500", color: colors.muted2 },
+  link: { fontSize: 13, fontWeight: "600", color: colors.burgundy },
+  headButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.hairlineStrong,
+    backgroundColor: colors.surface,
+  },
+  headButtonDark: { backgroundColor: colors.ink, borderColor: colors.ink },
+  headButtonText: { fontSize: 13, fontWeight: "600", color: colors.ink },
+  firm: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.hairline,
+    backgroundColor: colors.surface,
+  },
+  firmFavourite: { backgroundColor: "#fdf8e8", borderColor: "#f3e7c4" },
+  mark: { width: 32, height: 32, borderRadius: 7, backgroundColor: "#0b2340", alignItems: "center", justifyContent: "center" },
+  markText: { fontSize: 11, fontWeight: "700", letterSpacing: 0.2, color: "#fff" },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.burgundy },
 });

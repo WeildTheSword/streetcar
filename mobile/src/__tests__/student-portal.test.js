@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
-import { STUDENT, bodiesSent, json, mockApi, renderApp } from "../testing/renderApp";
+import { STUDENT, backToRealTimers, bodiesSent, json, mockApi, renderApp } from "../testing/renderApp";
 import * as SecureStore from "expo-secure-store";
 
 const PORTAL = {
@@ -510,5 +510,174 @@ describe("the website's sections on the portal", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Back to the portal" }));
     expect(await screen.findByText("Your next advising meeting")).toBeOnTheScreen();
     expect(screen).toHavePathname("/student");
+  });
+});
+
+describe("this week's meta line and done count", () => {
+  const WEEK = {
+    ...PORTAL,
+    weeklyActions: [
+      { title: "Update resume headline", detail: "Swapped aspiring for analyst.", meta: "Done Monday", done: true },
+      { title: "Submit 4 more IB applications", detail: "You're at 14.", meta: "Due Friday — 2 left", done: false },
+      { title: "Pre-register FINE 4150", detail: "Opens tomorrow.", meta: "Registrar", done: false },
+    ],
+  };
+
+  afterEach(async () => {
+    await backToRealTimers();
+  });
+
+  test("each task shows its meta line, and the stack says how many are done", async () => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json(WEEK) });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByTestId("week-stack");
+
+    // Assert
+    expect(screen.getByTestId("week-done")).toHaveTextContent("1 of 3 done");
+    const metas = screen.getAllByTestId("week-meta", { includeHiddenElements: true });
+    expect(metas.map((m) => m.props.children)).toEqual(["Done Monday", "Due Friday: 2 left", "Registrar"]);
+    const rows = screen.getAllByTestId("week-row", { includeHiddenElements: true });
+    expect(rows[1].props.accessibilityLabel).toBe("Submit 4 more IB applications. You're at 14. Due Friday: 2 left");
+  });
+
+  test("the done count stays with the list as the stack opens", async () => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json(WEEK) });
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByTestId("week-stack");
+
+    // Act
+    await fireEvent.press(screen.getByRole("button", { name: "Show all 3" }));
+
+    // Assert
+    expect(screen.getByRole("button", { name: "Show less" })).toBeOnTheScreen();
+    expect(screen.getByTestId("week-done")).toHaveTextContent("1 of 3 done");
+    expect(screen.getAllByTestId("week-meta", { includeHiddenElements: true })).toHaveLength(3);
+  });
+});
+
+describe("my top firms, every one listed", () => {
+  const FIRMS = {
+    ...PORTAL,
+    firms: [
+      { name: "Goldman Sachs", mark: "GS", subtitle: "IB Summer Analyst · 5 Freeman alumni", favorite: true },
+      { name: "Evercore", mark: "EV", subtitle: "New York", favorite: false },
+      { name: "Stifel", mark: "SF", subtitle: "IB Analyst · Freeman pipeline school", favorite: true },
+    ],
+  };
+
+  afterEach(async () => {
+    await backToRealTimers();
+  });
+
+  test("lists each firm with its mark, name and subtitle, favourites starred", async () => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json(FIRMS) });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByText("My top firms");
+
+    // Assert
+    const rows = screen.getAllByTestId("top-firm");
+    expect(rows).toHaveLength(3);
+    expect(within(rows[1]).getByText("EV")).toBeOnTheScreen();
+    expect(within(rows[1]).getByText("Evercore")).toBeOnTheScreen();
+    expect(within(rows[1]).getByText("New York")).toBeOnTheScreen();
+    expect(within(rows[0]).getByLabelText("Favourite")).toBeOnTheScreen();
+    expect(within(rows[1]).getByLabelText("Not a favourite")).toBeOnTheScreen();
+    expect(within(rows[2]).getByLabelText("Favourite")).toBeOnTheScreen();
+  });
+
+  test("Refine your target list opens the applications", async () => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json(FIRMS), "GET /me/applications": json([]) });
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByText("My top firms");
+
+    // Act
+    await fireEvent.press(screen.getByRole("button", { name: "Refine your target list" }));
+
+    // Assert
+    expect(await screen.findByRole("header", { name: "Applications" })).toBeOnTheScreen();
+    expect(screen).toHavePathname("/student-records/applications");
+  });
+});
+
+describe("the portal's head and its shortcuts", () => {
+  const FULL = {
+    ...PORTAL,
+    conversations: [
+      { initials: "SK", name: "Sarah Kim", role: "Associate, Evercore", snippet: "Happy to chat.", status: "reply", statusLabel: "Replied", meta: "Freeman '19", time: "2h", unread: true },
+    ],
+  };
+
+  afterEach(async () => {
+    await backToRealTimers();
+  });
+
+  test("shows the weeks to graduation over the welcome, with the three shortcuts", async () => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json(FULL) });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student" });
+    const head = await screen.findByTestId("portal-header");
+
+    // Assert
+    expect(within(head).getByText("November 18 · 26 weeks to graduation")).toBeOnTheScreen();
+    expect(within(head).getByText("Welcome back, Morgan.")).toBeOnTheScreen();
+    expect(within(head).getByRole("button", { name: "Log a move" })).toBeOnTheScreen();
+    expect(within(head).getByRole("button", { name: "Book with Bill" })).toBeOnTheScreen();
+    expect(within(head).getByRole("button", { name: "View fingerprint" })).toBeOnTheScreen();
+  });
+
+  test.each([
+    ["Log a move", { "GET /me/applications": json([]) }, "Applications", "/student-records/applications"],
+    ["Book with Bill", { "GET /me/appointments": json([]) }, "Appointments", "/student-records/appointments"],
+    ["View fingerprint", {}, "Fingerprint", "/student-records/fingerprint"],
+  ])("%s opens its page", async (name, routes, title, path) => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json(FULL), ...routes });
+    await renderApp({ session: STUDENT, url: "/student" });
+    const head = await screen.findByTestId("portal-header");
+
+    // Act
+    await fireEvent.press(within(head).getByRole("button", { name }));
+
+    // Assert
+    expect(await screen.findByRole("header", { name: title })).toBeOnTheScreen();
+    expect(screen).toHavePathname(path);
+  });
+
+  test("See all on the recommended courses opens the Courses tab", async () => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json(FULL), "GET /catalog?q=&limit=50": json([]) });
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByText("Recommended courses");
+
+    // Act
+    await fireEvent.press(screen.getByRole("button", { name: "See all" }));
+
+    // Assert
+    expect(await screen.findByText("Course catalogue")).toBeOnTheScreen();
+    expect(screen).toHavePathname("/student/courses");
+  });
+
+  test("Inbox on the alumni conversations opens the alumni page", async () => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json(FULL), "GET /me/alumni": json([]) });
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByText("Alumni conversations");
+
+    // Act
+    await fireEvent.press(screen.getByRole("button", { name: "Inbox" }));
+
+    // Assert
+    expect(await screen.findByRole("header", { name: "Alumni" })).toBeOnTheScreen();
+    expect(screen).toHavePathname("/student-records/alumni");
   });
 });

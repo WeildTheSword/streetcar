@@ -11,7 +11,8 @@ import { usePress } from "./motion";
    little higher and smaller; "Show all" springs them apart into a list,
    "Show less" folds them back. */
 
-const ROW_H = 68;
+/* tall enough for the title, the detail and the meta line under them */
+const ROW_H = 84;
 const GAP = 8;
 /* folded: how far each card behind peeks out above the one in front, and how much smaller it is */
 const PEEK = 9;
@@ -20,13 +21,14 @@ const SHRINK = 0.05;
 const BEHIND = 2;
 const SPRING = { stiffness: 200, damping: 23, mass: 1, useNativeDriver: false };
 
-/** `actions`: { title, detail, done }, the first in front. */
+/** `actions`: { title, detail, meta, done }, the first in front. */
 export function WeekStack({ actions }) {
   const [open, setOpen] = useState(false);
   const [progress] = useState(() => new Animated.Value(0));
   const press = usePress();
   const n = actions.length;
   const top = Math.min(BEHIND, n - 1) * PEEK;
+  const doneCount = actions.filter((a) => a.done).length;
 
   const toggle = () => {
     const next = !open;
@@ -38,7 +40,12 @@ export function WeekStack({ actions }) {
 
   return (
     <View testID="week-stack">
-      <Text style={styles.eyebrow}>THIS WEEK</Text>
+      <View style={styles.head}>
+        <Text style={styles.eyebrow}>THIS WEEK</Text>
+        <Text testID="week-done" style={styles.count}>
+          {doneCount} of {n} done
+        </Text>
+      </View>
       <Animated.View style={{ height }}>
         {/* the first in front: zIndex stacks them, in reading order */}
         {actions.map((a, k) => {
@@ -54,7 +61,10 @@ export function WeekStack({ actions }) {
                 accessible
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: !!a.done }}
-                accessibilityLabel={`${a.title}. ${colons(a.detail)}`}
+                accessibilityLabel={[a.title, colons(a.detail), colons(a.meta)]
+                  .filter(Boolean)
+                  .map((part) => part.replace(/\.$/, ""))
+                  .join(". ")}
                 style={[styles.row, { zIndex: n - k, opacity, transform: [{ translateY: y }, { scale }] }]}
               >
                 <View style={[styles.mark, a.done && styles.markDone]}>
@@ -67,6 +77,11 @@ export function WeekStack({ actions }) {
                   <Text style={styles.detail} numberOfLines={1}>
                     {colons(a.detail)}
                   </Text>
+                  {a.meta ? (
+                    <Text testID="week-meta" style={styles.meta} numberOfLines={1}>
+                      {colons(a.meta)}
+                    </Text>
+                  ) : null}
                 </View>
               </Animated.View>
             );
@@ -92,7 +107,9 @@ export function WeekStack({ actions }) {
 }
 
 const styles = StyleSheet.create({
-  eyebrow: { fontSize: 12, fontWeight: "600", letterSpacing: 1.2, color: colors.muted, marginBottom: 10, marginLeft: 4 },
+  head: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10, marginHorizontal: 4 },
+  eyebrow: { fontSize: 12, fontWeight: "600", letterSpacing: 1.2, color: colors.muted },
+  count: { fontSize: 12, color: colors.muted, fontVariant: ["tabular-nums"] },
   row: {
     position: "absolute",
     left: 0,
@@ -118,6 +135,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 15, fontWeight: "600", color: colors.ink },
   titleDone: { color: colors.muted, textDecorationLine: "line-through" },
   detail: { marginTop: 2, fontSize: 13, color: colors.muted },
+  meta: { marginTop: 2, fontSize: 11.5, color: colors.muted2 },
   toggle: {
     marginTop: 12,
     flexDirection: "row",

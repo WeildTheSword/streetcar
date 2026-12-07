@@ -3,6 +3,7 @@ import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Effect } from "../components/Effect";
+import { formatDateTime } from "../components/advisor/format";
 import { Body, Button, Card, ErrorText, Eyebrow, Loadable, Screen, Title, styles as ui } from "../components/ui";
 import { api } from "../lib/api";
 import { useLoad } from "../lib/useLoad";
@@ -86,6 +87,9 @@ export function ProfilesScreen() {
                     </View>
                     <View style={ui.divider} />
                     <Body style={{ fontSize: 13.5 }}>{item.completedCourses}</Body>
+                    {formatDateTime(item.createdAt) !== "" && (
+                      <Text style={styles.submitted}>Submitted {formatDateTime(item.createdAt)}</Text>
+                    )}
                     <View style={[ui.row, { marginTop: 12, gap: 4 }]}>
                       <Ionicons name="create-outline" size={16} color={colors.muted} />
                       <Text style={styles.action}>Edit</Text>
@@ -120,4 +124,5 @@ const styles = StyleSheet.create({
   gpaValue: { fontSize: 22, fontWeight: "700", color: colors.burgundy },
   gpaLabel: { fontSize: 10.5, color: colors.muted2, letterSpacing: 1 },
   action: { fontSize: 13, color: colors.muted },
+  submitted: { fontSize: 11.5, color: colors.muted2, marginTop: 6 },
 });
