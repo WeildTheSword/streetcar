@@ -94,7 +94,7 @@ export function CreateAccountForm({ onSignedIn }) {
         </form>
       ) : (
         <form onSubmit={submit}>
-          <div className="mb-3.5 flex items-center gap-3 rounded-xl bg-canvas px-3 py-2.5 sm:mb-4 sm:px-4 sm:py-3">
+          <div className="mb-3.5 flex items-center gap-3 rounded-xl bg-canvas px-3 py-2.5 min-[576px]:mb-4 min-[576px]:px-4 min-[576px]:py-3">
             <div className="min-w-0 flex-1">
               <div className="truncate text-[15px] font-semibold text-ink">{name.trim()}</div>
               <div className="mt-px truncate text-[13px] text-muted-ink">{email.trim()}</div>
@@ -130,7 +130,7 @@ export function CreateAccountForm({ onSignedIn }) {
             onChange={(event) => setConfirm(event.target.value)}
             disabled={pending}
           />
-          <p className="-mt-1 mb-3 text-[12px] text-muted-ink sm:text-[13px]">
+          <p className="-mt-1 mb-3 text-[12px] text-muted-ink min-[576px]:text-[13px]">
             {mismatch
               ? "Those passwords do not match."
               : "Use at least 8 characters, and type the same password twice."}
@@ -151,7 +151,7 @@ export function CreateAccountForm({ onSignedIn }) {
               "Create account"
             )}
           </EntrySubmit>
-          <p className="mt-3 text-[11.5px] leading-[17px] text-muted-ink-2 sm:text-[12.5px] sm:leading-[19px]">
+          <p className="mt-3 text-[11.5px] leading-[17px] text-muted-ink-2 min-[576px]:text-[12.5px] min-[576px]:leading-[19px]">
             By creating an account you agree to Streetcar reading only what you opt in to share
             under the FERPA School-Official Authorization.
           </p>

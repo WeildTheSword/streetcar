@@ -70,15 +70,22 @@ export function EntryPage({ initial = "signin" }) {
   return (
     <main data-testid="entry-page" data-leaving={leaving} className="relative min-h-screen overflow-hidden">
       <div ref={sheet} data-testid="entry-sheet" className="relative min-h-screen overflow-hidden bg-white">
+      {/* Wider than a phone the page is drawn at 90%, the proportions the
+          product owner chose (SCRUM-182). It lays out as the browser's own 90%
+          zoom would: every size taken from the window goes through --vw and
+          --vh, which are divided by 0.9 there, and the breakpoints are the
+          ones that zoom would cross (576px for sm, 922px for lg). Phones keep
+          full size. The pull string stays outside it: it measures the page. */}
+      <div className="[--vh:1vh] [--vw:1vw] min-[576px]:[--vh:calc(1vh/0.9)] min-[576px]:[--vw:calc(1vw/0.9)] min-[576px]:[zoom:0.9]">
       {/* people along the whole bottom, behind everything, standing still */}
-      <WalkingCrowd count={16} height={230} className="absolute inset-x-0 bottom-0 hidden h-[230px] lg:block" />
-      <WalkingCrowd count={8} height={170} className="absolute inset-x-0 bottom-0 h-[170px] lg:hidden" />
+      <WalkingCrowd count={16} height={230} className="absolute inset-x-0 bottom-0 hidden h-[230px] min-[922px]:block" />
+      <WalkingCrowd count={8} height={170} className="absolute inset-x-0 bottom-0 h-[170px] min-[922px]:hidden" />
 
-      <div className="relative z-10 flex min-h-screen flex-col px-6 pb-[150px] sm:px-12 lg:grid lg:grid-cols-[minmax(0,1fr)_500px] lg:gap-10 lg:pl-[clamp(3rem,6.25vw,90px)] lg:pb-[230px] lg:pr-[clamp(3rem,7.6vw,110px)]">
-        <div className="pt-10 lg:col-start-1 lg:row-start-1 lg:pt-[clamp(56px,calc(100vh-640px),170px)]">
+      <div className="relative z-10 flex min-h-[calc(100*var(--vh))] flex-col px-6 pb-[150px] min-[576px]:px-12 min-[922px]:grid min-[922px]:grid-cols-[minmax(0,1fr)_500px] min-[922px]:gap-10 min-[922px]:pl-[clamp(3rem,calc(6.25*var(--vw)),90px)] min-[922px]:pb-[230px] min-[922px]:pr-[clamp(3rem,calc(7.6*var(--vw)),110px)]">
+        <div className="pt-10 min-[922px]:col-start-1 min-[922px]:row-start-1 min-[922px]:pt-[clamp(56px,calc(100*var(--vh)-640px),170px)]">
           {/* the line height is set apart from the classes: a size class would otherwise take its place */}
           <h1
-            className="text-[min(13vw,72px)] font-extrabold tracking-[-0.035em] whitespace-nowrap text-ink lg:text-[min(120px,calc((100vw-640px)/6.2))]"
+            className="text-[min(calc(13*var(--vw)),72px)] font-extrabold tracking-[-0.035em] whitespace-nowrap text-ink min-[922px]:text-[min(120px,calc((100*var(--vw)-640px)/6.2))]"
             style={{ lineHeight: 1 }}
           >
             <span className="sr-only">Find your path to the right job</span>
@@ -88,12 +95,12 @@ export function EntryPage({ initial = "signin" }) {
               </span>
             ))}
           </h1>
-          <p className="mt-4 text-[16px] leading-[1.45] text-muted-ink lg:mt-[26px] lg:text-[min(22px,1.6vw)]">
+          <p className="mt-4 text-[16px] leading-[1.45] text-muted-ink min-[922px]:mt-[26px] min-[922px]:text-[min(22px,calc(1.6*var(--vw)))]">
             Courses, skills and advisors for Tulane students, in one place.
           </p>
         </div>
 
-        <div className="flex justify-center pt-[min(44vw,200px)] lg:col-start-2 lg:row-start-1 lg:block lg:pt-[clamp(150px,calc(100vh-560px),232px)]">
+        <div className="flex justify-center pt-[min(calc(44*var(--vw)),200px)] min-[922px]:col-start-2 min-[922px]:row-start-1 min-[922px]:block min-[922px]:pt-[clamp(150px,calc(100*var(--vh)-560px),232px)]">
           <div className="relative w-full max-w-[500px]">
             {/* the streetcar with its name, about the card's width, its speed lines past the right */}
             <WelcomeScene className="absolute bottom-full left-[-11.41%] w-[122.82%] translate-y-[26.65%]" />
@@ -116,7 +123,7 @@ export function EntryPage({ initial = "signin" }) {
                       aria-controls="way-panel"
                       onClick={() => pick(key)}
                       className={cn(
-                        "min-h-11 rounded-[11px] px-2 py-1.5 text-[13.5px] leading-tight font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/40 sm:text-[15px] sm:whitespace-nowrap",
+                        "min-h-11 rounded-[11px] px-2 py-1.5 text-[13.5px] leading-tight font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/40 min-[576px]:text-[15px] min-[576px]:whitespace-nowrap",
                         mode === key ? "bg-ink text-white" : "text-ink hover:bg-surface",
                       )}
                     >
@@ -125,12 +132,12 @@ export function EntryPage({ initial = "signin" }) {
                   ))}
                 </div>
                 <div role="tabpanel" id="way-panel" aria-labelledby={`way-${mode}`}>
-                  <p className="mb-4 text-[14px] leading-5 text-muted-ink sm:text-[15px]">
+                  <p className="mb-4 text-[14px] leading-5 text-muted-ink min-[576px]:text-[15px]">
                     {providers ? lede : mode === "create" ? "Sign up with your email." : lede}
                   </p>
                   {providers && (
                     <>
-                      <div className="grid gap-2.5 sm:grid-cols-2">
+                      <div className="grid gap-2.5 min-[576px]:grid-cols-2">
                         <GoogleSignInButton />
                         <AppleSignInButton onError={setProviderError} />
                       </div>
@@ -152,6 +159,7 @@ export function EntryPage({ initial = "signin" }) {
             </div>
           </div>
         </div>
+      </div>
       </div>
       <PullString />
       </div>

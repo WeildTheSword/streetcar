@@ -122,10 +122,13 @@ test.describe("student flows", () => {
       await page.setViewportSize(viewport);
       await page.goto("/start");
       const card = await page.getByTestId("entry-card").boundingBox();
-      // the card's corner radius: nobody may stand over a rounded corner
+      // the card's corner radius as drawn: nobody may stand over a rounded corner
+      // (wider than a phone the page is drawn at 90%, and the boxes are measured as drawn)
       const radius = await page
         .getByTestId("entry-card")
-        .evaluate((element) => parseFloat(getComputedStyle(element).borderTopLeftRadius));
+        .evaluate(
+          (element) => parseFloat(getComputedStyle(element).borderTopLeftRadius) * (element.currentCSSZoom ?? 1),
+        );
 
       // Act
       const people = page.getByTestId("line-person");
