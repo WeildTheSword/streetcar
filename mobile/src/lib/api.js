@@ -118,6 +118,11 @@ export const api = {
   /* the person the user made at sign-up, {peepId, skin, clothes}: null (204) until they have made one */
   character: () => request("/me/character"),
   saveCharacter: (character) => request("/me/character", { method: "PUT", body: character }),
+  /* the huddle of the appointment under way, for a student or an advisor (SCRUM-163):
+     {appointmentId, startsAt, endsAt, you, with}, or null (204) when none is under way */
+  huddle: () => request("/me/huddle"),
+  joinHuddle: () => request("/me/huddle/join", { method: "POST" }),
+  leaveHuddle: () => request("/me/huddle/leave", { method: "POST" }),
 
   /* the signed-in advisor, as frontend/src/services/advisorService.js */
   advisorStudents: () => request("/advisor/students"),

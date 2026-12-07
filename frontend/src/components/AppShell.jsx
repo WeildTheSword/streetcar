@@ -8,6 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Huddle } from "@/components/Huddle";
 import { cn } from "@/lib/utils";
 
 function NavItem({ icon: Icon, label, count, active, to }) {
@@ -126,7 +127,11 @@ export function AppShell({ sections, user, onSignOut, onRestart, children }) {
         </DropdownMenu>
       </aside>
 
-      <main className="min-w-0 px-9 py-7">{children}</main>
+      <main className="min-w-0 px-9 py-7">
+        {/* An appointment under way shows its huddle above everything, for its advisor and its student. */}
+        <Huddle />
+        {children}
+      </main>
     </div>
   );
 }
