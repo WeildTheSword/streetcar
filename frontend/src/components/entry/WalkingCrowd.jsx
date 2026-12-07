@@ -38,7 +38,7 @@ export function WalkingCrowd({ count = 12, height = 190, className = "", style }
   const width = (PICTURE_W * height) / PICTURE_H;
   /* depth: most of them low, a few further back and higher, nearest last */
   const order = draws
-    .map((r, slot) => ({ slot, sink: (0.42 - 0.26 * r * r) * height }))
+    .map((r, slot) => ({ slot, sink: (0.3 - 0.2 * r * r) * height }))
     .sort((a, b) => a.sink - b.sink);
 
   return (

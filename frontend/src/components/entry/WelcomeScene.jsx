@@ -2,7 +2,8 @@ import { useMemo } from "react";
 import { motion, useTransform } from "framer-motion";
 import logo from "@/assets/entry/streetcar-logo.png";
 import wordcar from "@/assets/entry/streetcar-wordcar.png";
-import { BOB, PICTURE_H, PICTURE_W, poseAt, stepSeconds } from "./crowd";
+import { BOB, PICTURE_H, poseAt, stepSeconds } from "./crowd";
+import { AHEAD, CARD_AT, LINE, LINE_SPAN, PERSON_H, PERSON_W, STEP } from "./lineGeometry";
 import { BRAND_IN, EASE_OUT, FALL, GRAVITY, PUFF, SMUSH, SPRING_AT, WALKING_SINCE } from "./welcomeClock";
 
 /* ══ The welcome's animation, ported from the phone ═══════
@@ -21,23 +22,17 @@ import { BRAND_IN, EASE_OUT, FALL, GRAVITY, PUFF, SMUSH, SPRING_AT, WALKING_SINC
    once a page load: going between the welcome, log in and create account
    shows it landed. */
 
-/* The scene in the phone's points, the welcome's frame (the bake's 200 pt
-   tall one, the crowd's strip from 40 down), widened to 522 and centred on
-   the phone's middle so the word and the car sit in the middle of the panel.
-   --u is one point, so the whole scene scales with the panel's width. */
-const FRAME_W = 522;
+/* The streetcar's scene in the phone's points: the welcome's frame (the
+   bake's 200 pt tall one, the crowd's strip from 40 down), widened to 522 and
+   centred on the phone's middle. --u is one point, so the scene scales with
+   the width it is given. The line is drawn apart from it (WelcomeLine), in
+   its own box on the card, so it can be held inside the card's sides. */
 const FRAME_H = 200;
 const X0 = -66;
 const u = (pt) => `calc(var(--u) * ${pt})`;
+/* the line's own unit: its box's width over the line's span */
+const l = (pt) => `calc(var(--l) * ${pt})`;
 
-/* the six who stop, left to right, and who walks ahead of them */
-const LINE = [48, 23, 42, 45, 68, 98];
-const AHEAD = [13, 91, 2, 37, 69, 102];
-const STEP = 66;
-const FIRST = -30;
-const PERSON_H = 170;
-const PERSON_W = (PICTURE_W * PERSON_H) / PICTURE_H;
-const PEOPLE_TOP = 60;
 /* pt a second the line walks, its steps kept in step with it */
 const PACE = 103;
 const LINE_SPEED = 1.6;
@@ -83,10 +78,10 @@ function LinePerson({ clock, id, left, phase, coloured }) {
       data-testid={coloured ? "stopping-walker" : "passing-walker"}
       className="absolute"
       style={{
-        left: u(left - X0),
-        top: u(PEOPLE_TOP),
-        width: u(PERSON_W),
-        height: u(PERSON_H),
+        left: l(left),
+        top: 0,
+        width: l(PERSON_W),
+        height: l(PERSON_H),
         x,
         opacity: coloured ? 1 : gone,
       }}
@@ -102,12 +97,11 @@ function LinePerson({ clock, id, left, phase, coloured }) {
 }
 
 /**
- * The streetcar landing on its name, with the line stopping in front of it.
- * Scales to the width it is given; the people's legs run on below its
- * bottom edge, for whatever stands in front of them to cover.
+ * The streetcar landing on its name: the word coming in, the drop, the
+ * squash and the spring up. Scales to the width it is given.
  */
 export function WelcomeScene({ clock, className }) {
-  /* the name and the line come in together, rising */
+  /* the name comes in with the line, rising */
   const brandShow = useTransform(clock, BRAND_IN, [0, 1], { ease: EASE_OUT });
   const brandRise = useTransform(clock, BRAND_IN, ["20%", "0%"], { ease: EASE_OUT });
   /* the drop */
@@ -125,8 +119,6 @@ export function WelcomeScene({ clock, className }) {
   const carSX = useTransform(clock, SPRING_AT, [1.18, 0.93, 1.04, 0.99, 1]);
   const carSY = useTransform(clock, SPRING_AT, [0.2, 1.12, 0.95, 1.02, 1]);
   const carShow = useTransform(clock, [SPRING_AT[0] - 1, SPRING_AT[0]], [0, 1]);
-
-  const aheadFrom = Math.max(FIRST + LINE.length * STEP, FRAME_W + X0 + 4);
 
   return (
     /* cut at the sides, so whoever walks past the frame is not seen; open
@@ -190,25 +182,6 @@ export function WelcomeScene({ clock, className }) {
               />
             )),
           )}
-          {LINE.map((id, i) => (
-            <LinePerson
-              key={id}
-              clock={clock}
-              id={id}
-              left={FIRST + i * STEP}
-              phase={i * 0.37}
-              coloured
-            />
-          ))}
-          {AHEAD.map((id, k) => (
-            <LinePerson
-              key={id}
-              clock={clock}
-              id={id}
-              left={aheadFrom + k * STEP}
-              phase={(LINE.length + k) * 0.37}
-            />
-          ))}
         </motion.div>
         {/* the streetcar falling onto its name */}
         <motion.img
@@ -218,6 +191,45 @@ export function WelcomeScene({ clock, className }) {
           className="pointer-events-none absolute max-w-none"
           style={{ left: u(195 - X0 - 75), top: u(-31), width: u(150), height: u(51), y: fall, opacity: fallShow }}
         />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The six walking in and stopping as the streetcar lands, then coloured in,
+ * with those ahead of them walking on and gone. It fills the width it is
+ * given, which the card sets to its own less its corner radius each side; it
+ * stands on whatever is below it, coming down CARD_AT of the way into it.
+ */
+export function WelcomeLine({ clock, className }) {
+  const brandShow = useTransform(clock, BRAND_IN, [0, 1], { ease: EASE_OUT });
+  const brandRise = useTransform(clock, BRAND_IN, ["20%", "0%"], { ease: EASE_OUT });
+
+  return (
+    <div aria-hidden data-testid="welcome-line" className={className} style={{ containerType: "inline-size" }}>
+      <div
+        className="relative w-full"
+        style={{
+          "--l": `calc(100cqw / ${LINE_SPAN})`,
+          height: l(PERSON_H),
+          transform: `translateY(${(1 - CARD_AT) * 100}%)`,
+        }}
+      >
+        <motion.div className="absolute inset-0" style={{ opacity: brandShow, y: brandRise }}>
+          {LINE.map((id, i) => (
+            <LinePerson key={id} clock={clock} id={id} left={i * STEP} phase={i * 0.37} coloured />
+          ))}
+          {AHEAD.map((id, k) => (
+            <LinePerson
+              key={id}
+              clock={clock}
+              id={id}
+              left={LINE_SPAN + 8 + k * STEP}
+              phase={(LINE.length + k) * 0.37}
+            />
+          ))}
+        </motion.div>
       </div>
     </div>
   );

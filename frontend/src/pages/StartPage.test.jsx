@@ -35,15 +35,15 @@ describe("StartPage", () => {
     expect(
       screen.getByRole("heading", { name: "Find your path to the right job" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("FIND YOUR PATH")).toBeInTheDocument();
+    expect(screen.getByText("FIND YOUR")).toBeInTheDocument();
     expect(screen.getByText("RIGHT")).toBeInTheDocument();
     expect(
       screen.getByText("Courses, skills and advisors for Tulane students, in one place."),
     ).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Streetcar" })).toBeInTheDocument();
     expect(screen.getAllByTestId("stopping-walker")).toHaveLength(6);
-    /* 22 along a wide window, 9 along a narrow one */
-    expect(screen.getAllByTestId("walker")).toHaveLength(31);
+    /* 16 along a wide window, 8 along a narrow one */
+    expect(screen.getAllByTestId("walker")).toHaveLength(24);
     expect(screen.queryByTestId("standing-crowd")).not.toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "I already have an account" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
