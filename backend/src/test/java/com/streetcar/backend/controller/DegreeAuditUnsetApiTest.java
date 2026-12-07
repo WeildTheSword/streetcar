@@ -18,7 +18,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** The real reader with no ANTHROPIC_API_KEY: the app starts, and an upload answers 503. */
+/** The real reader with no ANTHROPIC_API_KEY: the app starts, and an audit or transcript upload answers 503. */
 @SpringBootTest
 @AutoConfigureMockMvc
 class DegreeAuditUnsetApiTest {
@@ -44,5 +44,22 @@ class DegreeAuditUnsetApiTest {
                         .header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.message").value("Reading degree audits is not set up on this server."));
+    }
+
+    @Test
+    void withoutAKeyATranscriptUploadAnswers503InTranscriptWords() throws Exception {
+        // Arrange
+        completed.deleteAll();
+        users.deleteAll();
+        User student = users.save(new User("alex@tulane.edu", "not-a-real-hash", "STUDENT", "Alex Rivera"));
+        String token = TestTokens.bearer(student.getId(), "STUDENT");
+        MockMultipartFile file = new MockMultipartFile("file", "transcript.pdf", "application/pdf",
+                "%PDF-1.7 synthetic test bytes".getBytes(StandardCharsets.US_ASCII));
+
+        // Act and Assert
+        mvc.perform(multipart("/me/transcript").file(file).param("consent", "true")
+                        .header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").value("Reading transcripts is not set up on this server."));
     }
 }
