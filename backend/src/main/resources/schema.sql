@@ -373,3 +373,17 @@ CREATE TABLE IF NOT EXISTS chat_messages (
 );
 CREATE INDEX IF NOT EXISTS chat_messages_conversation_idx ON chat_messages (conversation_id, id);
 CREATE INDEX IF NOT EXISTS chat_messages_sender_idx ON chat_messages (sender_id);
+
+-- What a student has on their mind before advising (SCRUM-201): up to six
+-- concerns in the order they put them, shown on their dashboard and to the
+-- advisor who opens their record. Saving replaces them all. A recording they
+-- talk into is turned into a proposal here only after they review and save it;
+-- neither the audio nor its transcript is ever stored.
+CREATE TABLE IF NOT EXISTS student_concerns (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    position INT NOT NULL,
+    title VARCHAR(60) NOT NULL,
+    detail VARCHAR(300) NOT NULL
+);
+CREATE INDEX IF NOT EXISTS student_concerns_user_idx ON student_concerns (user_id, position);

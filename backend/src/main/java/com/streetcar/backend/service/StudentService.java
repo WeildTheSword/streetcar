@@ -21,20 +21,26 @@ public class StudentService {
     private final AlumniService alumni;
     private final RecommendedCourseService recommended;
     private final WeeklyActionService weekly;
+    private final ConcernService concerns;
 
     public StudentService(CurrentProfiles profiles, UserRepository users, AlumniService alumni,
-                          RecommendedCourseService recommended, WeeklyActionService weekly) {
+                          RecommendedCourseService recommended, WeeklyActionService weekly,
+                          ConcernService concerns) {
         this.profiles = profiles;
         this.users = users;
         this.alumni = alumni;
         this.recommended = recommended;
         this.weekly = weekly;
+        this.concerns = concerns;
     }
 
     /**
      * The demo student, with recommended courses read from the catalogue. A signed-in student sees
      * the record under their own name and their own onboarding state, with their own alumni
-     * conversations from the database; an advisor sees the fixture student.
+     * conversations and their own saved concerns (empty until they save some) from the database.
+     * An advisor sees the fixture student, concerns included: that record is the demo's, not a
+     * real student's, and a real student's concerns reach an advisor through their record in
+     * {@link StudentDirectoryService}.
      */
     public Optional<Student> getStudent(String id, AuthenticatedUser who) {
         if (!MORGAN_ID.equals(id)) {
@@ -50,7 +56,8 @@ public class StudentService {
             .orElseGet(() -> profiles.morganAs(MORGAN, false));
         return Optional.of(withCatalogCourses(own)
             .withConversations(alumni.conversationsFor(who.id()))
-            .withWeeklyActions(weekly.forStudent(who.id())));
+            .withWeeklyActions(weekly.forStudent(who.id()))
+            .withConcerns(concerns.forStudent(who.id())));
     }
 
     private Student withCatalogCourses(Student student) {

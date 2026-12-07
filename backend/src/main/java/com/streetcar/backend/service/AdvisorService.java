@@ -18,7 +18,10 @@ import static com.streetcar.backend.service.DemoFixtures.BILL_ID;
 /**
  * The advisor console. The schedule, the alumni radar
  * and the header counts come from the database; the pre-brief
- * narrative and the updates feed are still the demo's fixtures.
+ * narrative and the updates feed are still the demo's fixtures. The pre-brief's
+ * student, concerns included, is the demo's fixture student on purpose: it is a
+ * scripted walkthrough, not any one real student. A real student's own concerns
+ * reach an advisor on their record ({@link StudentDirectoryService}).
  */
 @Service
 public class AdvisorService {

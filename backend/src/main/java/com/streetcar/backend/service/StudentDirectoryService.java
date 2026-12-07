@@ -29,16 +29,19 @@ public class StudentDirectoryService {
     private final AppointmentService appointments;
     private final ApplicationService applications;
     private final ResumeService resumes;
+    private final ConcernService concerns;
 
     public StudentDirectoryService(UserRepository users, StudentProfileRepository studentProfiles,
                                    AlumniService alumni, AppointmentService appointments,
-                                   ApplicationService applications, ResumeService resumes) {
+                                   ApplicationService applications, ResumeService resumes,
+                                   ConcernService concerns) {
         this.users = users;
         this.studentProfiles = studentProfiles;
         this.alumni = alumni;
         this.appointments = appointments;
         this.applications = applications;
         this.resumes = resumes;
+        this.concerns = concerns;
     }
 
     @Transactional(readOnly = true)
@@ -58,6 +61,6 @@ public class StudentDirectoryService {
         return new StudentAccount(user.getId(), user.getDisplayName(), user.getEmail(),
                 studentProfiles.findById(id).map(profile -> profile.getClassYear()).orElse(null),
                 List.copyOf(user.getSubmissions()), alumni.conversationsFor(id), appointments.forStudent(id),
-                applications.forStudent(id), resumes.find(id).orElse(null));
+                applications.forStudent(id), resumes.find(id).orElse(null), concerns.forStudent(id));
     }
 }

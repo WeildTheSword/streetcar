@@ -22,6 +22,10 @@ RUN ./mvnw -B -DskipTests package \
 
 # ---- Run stage -------------------------------------------------------------
 FROM eclipse-temurin:17-jre
+# ffmpeg turns a phone's m4a recording into the 16 kHz WAV Wispr Flow takes (SCRUM-201).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
 RUN groupadd --system streetcar \
     && useradd --system --gid streetcar --home-dir /app --no-create-home streetcar
 WORKDIR /app

@@ -3,6 +3,7 @@ package com.streetcar.backend.service;
 import com.streetcar.backend.model.AlumniConversation;
 import com.streetcar.backend.model.ApplicationEntry;
 import com.streetcar.backend.model.AppointmentEntry;
+import com.streetcar.backend.model.Concern;
 import com.streetcar.backend.model.ResumeEntry;
 import com.streetcar.backend.model.StudentAccount;
 import com.streetcar.backend.model.StudentProfile;
@@ -38,6 +39,7 @@ class StudentDirectoryServiceTest {
     private AppointmentService appointments;
     private ApplicationService applications;
     private ResumeService resumes;
+    private ConcernService concerns;
     private StudentDirectoryService service;
 
     @BeforeEach
@@ -48,7 +50,9 @@ class StudentDirectoryServiceTest {
         appointments = mock(AppointmentService.class);
         applications = mock(ApplicationService.class);
         resumes = mock(ResumeService.class);
-        service = new StudentDirectoryService(users, profiles, alumni, appointments, applications, resumes);
+        concerns = mock(ConcernService.class);
+        service = new StudentDirectoryService(users, profiles, alumni, appointments, applications, resumes,
+                concerns);
     }
 
     private static User user(long id, String role, String name, Submission... submissions) {
@@ -99,6 +103,8 @@ class StudentDirectoryServiceTest {
                 OffsetDateTime.parse("2026-11-10T16:00:00Z"));
         when(applications.forStudent(4)).thenReturn(List.of(goldman));
         when(resumes.find(4)).thenReturn(Optional.of(resume));
+        Concern worry = new Concern("The technical screen", "I froze on my last mock.", "rose");
+        when(concerns.forStudent(4)).thenReturn(List.of(worry));
 
         // Act
         StudentAccount chris = service.getStudent(4);
@@ -113,6 +119,7 @@ class StudentDirectoryServiceTest {
         assertEquals(List.of(session), chris.appointments());
         assertEquals(List.of(goldman), chris.applications());
         assertEquals(resume, chris.resume());
+        assertEquals(List.of(worry), chris.concerns());
     }
 
     @Test
@@ -129,6 +136,7 @@ class StudentDirectoryServiceTest {
         assertNull(chris.resume());
         assertNull(chris.classYear());
         assertEquals(List.of(), chris.applications());
+        assertEquals(List.of(), chris.concerns());
     }
 
     @Test

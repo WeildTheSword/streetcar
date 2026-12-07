@@ -3,6 +3,7 @@ package com.streetcar.backend.service;
 import com.streetcar.backend.model.ActionItem;
 import com.streetcar.backend.model.AlumniConversation;
 import com.streetcar.backend.model.AuthenticatedUser;
+import com.streetcar.backend.model.Concern;
 import com.streetcar.backend.model.RecommendedCourse;
 import com.streetcar.backend.model.Student;
 import com.streetcar.backend.model.User;
@@ -36,6 +37,7 @@ class StudentServiceTest {
     private AlumniService alumni;
     private RecommendedCourseService recommended;
     private WeeklyActionService weekly;
+    private ConcernService concerns;
 
     @BeforeEach
     void setUp() {
@@ -46,7 +48,9 @@ class StudentServiceTest {
         when(recommended.fromCatalog(any())).thenAnswer(i -> i.getArgument(0));
         weekly = mock(WeeklyActionService.class);
         when(weekly.forStudent(anyLong())).thenReturn(List.of(new ActionItem("mine", "Mine", "d", "m", true)));
-        service = new StudentService(new CurrentProfiles(new DemoFixtures()), users, alumni, recommended, weekly);
+        concerns = mock(ConcernService.class);
+        service = new StudentService(new CurrentProfiles(new DemoFixtures()), users, alumni, recommended, weekly,
+                concerns);
     }
 
     private static User user(long id, String name, boolean onboarded) {
@@ -70,6 +74,41 @@ class StudentServiceTest {
 
         // Assert
         assertEquals(List.of(sarah), student.conversations());
+    }
+
+    @Test
+    void aSignedInStudentSeesTheirOwnSavedConcernsNotTheFixtures() {
+        // Arrange
+        Concern mine = new Concern("Rent in New York", "I cannot make the numbers work yet.", "rose");
+        when(concerns.forStudent(1)).thenReturn(List.of(mine));
+
+        // Act
+        Student student = service.getStudent("morgan-thibodaux", MORGAN).orElseThrow();
+
+        // Assert
+        assertEquals(List.of(mine), student.concerns());
+    }
+
+    @Test
+    void aStudentWhoSavedNoConcernsSeesAnEmptyList() {
+        // Arrange
+        when(concerns.forStudent(1)).thenReturn(List.of());
+
+        // Act
+        Student student = service.getStudent("morgan-thibodaux", MORGAN).orElseThrow();
+
+        // Assert
+        assertTrue(student.concerns().isEmpty());
+    }
+
+    @Test
+    void anAdvisorViewingTheDemoStudentSeesTheFixtureConcerns() {
+        // Act
+        Student student = service.getStudent("morgan-thibodaux", BILL).orElseThrow();
+
+        // Assert
+        assertEquals(4, student.concerns().size());
+        verify(concerns, never()).forStudent(anyLong());
     }
 
     @Test
