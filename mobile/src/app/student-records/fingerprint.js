@@ -177,6 +177,6 @@ const styles = StyleSheet.create({
   cell: { fontSize: 12.5, color: colors.ink },
   term: { width: 78 },
   course: { flex: 1 },
-  credits: { width: 50, textAlign: "right", fontVariant: ["tabular-nums"] },
+  credits: { width: 58, textAlign: "right", fontVariant: ["tabular-nums"] },
   grade: { width: 42, textAlign: "right" },
 });

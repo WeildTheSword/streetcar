@@ -1,4 +1,5 @@
 import { Redirect, Stack } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "../../lib/session";
 import { colors } from "../../theme";
 
@@ -8,8 +9,10 @@ import { colors } from "../../theme";
    RoleTabs guards the tabs. */
 export default function StudentRecordsLayout() {
   const { session, restoring } = useSession();
+  /* no header here, so the pages start below the status bar themselves */
+  const insets = useSafeAreaInsets();
   if (restoring) return null;
   if (!session) return <Redirect href="/start" />;
   if (session.role !== "STUDENT") return <Redirect href="/" />;
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }} />;
+  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas, paddingTop: insets.top } }} />;
 }
