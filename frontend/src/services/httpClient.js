@@ -34,9 +34,9 @@ export function setAuthToken(token) {
   authToken = token || null;
 }
 
-function headersFor(hasBody) {
+function headersFor(json) {
   const headers = {};
-  if (hasBody) headers["Content-Type"] = "application/json";
+  if (json) headers["Content-Type"] = "application/json";
   if (authToken) headers.Authorization = `Bearer ${authToken}`;
   return Object.keys(headers).length > 0 ? headers : undefined;
 }
@@ -53,19 +53,20 @@ export function onUnauthorized(listener) {
 
 /**
  * Sends a request to the API and returns its parsed JSON, or null for 204.
- * `body`, when given, is sent as JSON. The signed-in user's token, if any, is
- * attached as a Bearer header.
+ * `body`, when given, is sent as JSON. `form`, a FormData, is sent as multipart
+ * instead, with no Content-Type of ours so the browser sets it with the boundary.
+ * The signed-in user's token, if any, is attached as a Bearer header.
  */
-export async function request(path, { method = "GET", body } = {}) {
-  const hasBody = body !== undefined;
+export async function request(path, { method = "GET", body, form } = {}) {
+  const json = body !== undefined && form === undefined;
   // A slow request flags the server as waking up until it settles.
   const finish = startRequest();
   let response;
   try {
     response = await fetch(`${API_URL}${path}`, {
       method,
-      headers: headersFor(hasBody),
-      body: hasBody ? JSON.stringify(body) : undefined,
+      headers: headersFor(json),
+      body: form ?? (json ? JSON.stringify(body) : undefined),
     });
   } catch (error) {
     throw new NetworkError(error);
