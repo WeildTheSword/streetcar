@@ -24,13 +24,26 @@ const STUDENT_PORTAL = {
   ],
 };
 
-/* three terms out of order, a mixed-grade one among them, and one with nothing graded yet */
+/* invented: four terms out of order, a Dean's List one with a program note, a withdrawn one,
+   a transfer credit, an S, and a last term still in progress */
 const BY_TERM = [
-  { term: "Spring 2025", code: "CMPS 1500", title: "Intro to Computer Science", credits: 4, grade: "B+" },
-  { term: "Fall 2024", code: "FINE 3010", title: "Corporate Finance", credits: 3, grade: "A" },
-  { term: "Fall 2025", code: "CMPS 4010", title: "Capstone", credits: 3, grade: "IP" },
-  { term: "Fall 2024", code: "MATH 1210", title: "Calculus I", credits: 4, grade: "A-" },
+  { term: "2024 Spring", code: "CMPS-1500", title: "Intro to Computer Science", credits: 4, grade: "B+" },
+  { term: "2024 Spring", code: "TIDE 1010", title: "First-Year Seminar", credits: 1, grade: "S" },
+  { term: "2023 Fall", code: "FINE 3010", title: "Corporate Finance", credits: 3, grade: "A" },
+  { term: "2024 Fall", code: "CMPS 4010", title: "Capstone", credits: 3, grade: "" },
+  { term: "2023 Fall", code: "MATH 1210", title: "Calculus I", credits: 4, grade: "A-" },
+  { term: "2024 Summer", code: "PHYS 1310", title: "General Physics", credits: 3, grade: "W" },
 ];
+const TERM_NOTES = [
+  {
+    term: "2023 Fall",
+    deansList: true,
+    program: "Admitted program: Freeman School of Business, Bachelor of Science in Management",
+    transferCredits: [{ institution: "Advanced Placement", hours: 3 }],
+  },
+  { term: "2024 Summer", withdrawnOn: "2024-06-20" },
+];
+const WITH_TERMS = { ...STUDENT_PORTAL, transcript: BY_TERM, transcriptTerms: TERM_NOTES };
 
 describe("the fingerprint page", () => {
   afterEach(async () => {
@@ -63,53 +76,90 @@ describe("the fingerprint page", () => {
     expect(screen.queryByText("Term")).toBeNull();
   });
 
-  test("the transcript is split into terms in order, each headed by its credits and GPA, with the cumulative figures last", async () => {
+  test("the transcript is split into terms in order, with a Dean's List badge on the term that earned it", async () => {
     // Arrange
-    mockApi({ "GET /students/morgan": json({ ...STUDENT_PORTAL, transcript: BY_TERM }) });
+    mockApi({ "GET /students/morgan": json(WITH_TERMS) });
 
     // Act
     await renderApp({ session: STUDENT, url: "/student-records/fingerprint" });
     const headers = await screen.findAllByTestId("transcript-term");
 
-    // Assert: Fall 2024 is (4 x 3 + 3.667 x 4) / 7 = 3.81
+    // Assert
     expect(headers.map((h) => h.props.accessibilityLabel)).toEqual([
-      "Fall 2024, 7 credits, GPA 3.81",
-      "Spring 2025, 4 credits, GPA 3.33",
-      "Fall 2025, 3 credits",
+      "2023 Fall, Dean's List",
+      "2024 Spring",
+      "2024 Summer",
+      "2024 Fall, In progress",
     ]);
-    expect(within(headers[0]).getByText("Fall 2024")).toBeOnTheScreen();
-    expect(within(headers[0]).getByText("7 credits · GPA 3.81")).toBeOnTheScreen();
-    expect(screen.getByTestId("transcript-cumulative").props.accessibilityLabel).toBe("Cumulative, 14 credits, GPA 3.64");
+    expect(screen.getAllByTestId("deans-list")).toHaveLength(1);
+    expect(within(headers[0]).getByText("Dean's List")).toBeOnTheScreen();
   });
 
-  test("each course sits under its own term with its credits and grade", async () => {
+  test("program, transfer and withdrawal notes sit quietly under their terms", async () => {
     // Arrange
-    mockApi({ "GET /students/morgan": json({ ...STUDENT_PORTAL, transcript: BY_TERM }) });
+    mockApi({ "GET /students/morgan": json(WITH_TERMS) });
 
     // Act
     await renderApp({ session: STUDENT, url: "/student-records/fingerprint" });
     const sections = await screen.findAllByTestId("transcript-term-section");
 
     // Assert
-    const codes = (section) =>
-      within(section).getAllByTestId("transcript-row").map((r) => r.props.accessibilityLabel.split(" ").slice(0, 2).join(" "));
-    expect(sections.map(codes)).toEqual([["FINE 3010", "MATH 1210"], ["CMPS 1500"], ["CMPS 4010"]]);
-    const math = within(sections[0]).getAllByTestId("transcript-row")[1];
-    expect(math.props.accessibilityLabel).toBe("MATH 1210 Calculus I, 4 credits, grade A-");
-    expect(within(math).getByText("A-")).toBeOnTheScreen();
+    const notes = (section) => within(section).queryAllByTestId("transcript-note").map((n) => n.props.children);
+    expect(notes(sections[0])).toEqual([
+      "Admitted program: Freeman School of Business, Bachelor of Science in Management",
+      "Transfer credit: Advanced Placement, 3.00 hours",
+      "Transfer total: 3.00 hours",
+    ]);
+    expect(notes(sections[1])).toEqual([]);
+    expect(notes(sections[2])).toEqual(["Withdrew from the term on June 20, 2024"]);
   });
 
-  test("a term with only ungraded courses shows its credits and no GPA", async () => {
+  test("each course shows its code, grade and hours, with attempted-only hours in parentheses", async () => {
     // Arrange
-    mockApi({ "GET /students/morgan": json({ ...STUDENT_PORTAL, transcript: BY_TERM }) });
+    mockApi({ "GET /students/morgan": json(WITH_TERMS) });
 
     // Act
     await renderApp({ session: STUDENT, url: "/student-records/fingerprint" });
-    const headers = await screen.findAllByTestId("transcript-term");
+    const sections = await screen.findAllByTestId("transcript-term-section");
 
     // Assert
-    expect(within(headers[2]).getByText("3 credits")).toBeOnTheScreen();
-    expect(within(headers[2]).queryByText(/GPA/)).toBeNull();
+    const labels = (section) => within(section).getAllByTestId("transcript-row").map((r) => r.props.accessibilityLabel);
+    expect(labels(sections[0])).toEqual([
+      "FINE 3010 Corporate Finance, grade A, 3.00 hours",
+      "MATH 1210 Calculus I, grade A-, 4.00 hours",
+    ]);
+    expect(labels(sections[1])[0]).toBe("CMPS 1500 Intro to Computer Science, grade B+, 4.00 hours");
+    expect(labels(sections[2])).toEqual(["PHYS 1310 General Physics, grade W, 3.00 hours attempted"]);
+    expect(labels(sections[3])).toEqual(["CMPS 4010 Capstone, in progress, 3.00 hours attempted"]);
+    expect(within(sections[2]).getByText("(3.00)")).toBeOnTheScreen();
+    expect(within(sections[3]).getByText("(3.00)")).toBeOnTheScreen();
+    expect(screen.getByText("Hours")).toBeOnTheScreen();
+  });
+
+  test("each finished term closes with This term and Cumulative, and the term in progress with Cumulative only", async () => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json(WITH_TERMS) });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student-records/fingerprint" });
+    const sections = await screen.findAllByTestId("transcript-term-section");
+
+    // Assert: Fall is 12 + 14.68 = 26.68 over 7 (3.811), plus 3 transfer hours earned; Spring adds 13.32 over 4 and an S hour
+    const fall = sections[0];
+    expect(within(fall).getByTestId("transcript-this-term").props.accessibilityLabel).toBe(
+      "This term: 7.00 hours earned, GPA 3.811, 7.00 quality hours · 26.68 quality points",
+    );
+    expect(within(fall).getByTestId("transcript-cumulative").props.accessibilityLabel).toBe(
+      "Cumulative: 10.00 hours earned, GPA 3.811, 7.00 quality hours · 26.68 quality points",
+    );
+    expect(within(sections[1]).getByTestId("transcript-cumulative").props.accessibilityLabel).toBe(
+      "Cumulative: 15.00 hours earned, GPA 3.636, 11.00 quality hours · 40.00 quality points",
+    );
+    expect(within(sections[2]).getByTestId("transcript-this-term").props.accessibilityLabel).toBe(
+      "This term: 0.00 hours earned, No GPA, 0.00 quality hours · 0.00 quality points",
+    );
+    expect(within(sections[3]).queryByTestId("transcript-this-term")).toBeNull();
+    expect(within(sections[3]).getByText("GPA 3.636")).toBeOnTheScreen();
   });
 
   test("says so when there is no transcript and no adjacent path", async () => {

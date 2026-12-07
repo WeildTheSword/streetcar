@@ -39,6 +39,7 @@ public class DemoFixtures {
             firms(),
             strategies(),
             transcript(),
+            transcriptTerms(),
             recommendedCourses(),
             alumniConversations(),
             weeklyActions()
@@ -101,6 +102,17 @@ public class DemoFixtures {
             new TranscriptEntry("Spring '25", "FINE 4110", "Financial Modeling", 3.0, "A"),
             new TranscriptEntry("Spring '25", "CMPS 3140", "Database Systems", 3.0, "A"),
             new TranscriptEntry("Spring '25", "PHIL 2010", "Ethics in Business", 3.0, "A")
+        );
+    }
+
+    /** The registrar's notes on Morgan's terms: admitted to Freeman in the first, Dean's List in the third.
+     *  No totals are printed (current and cumulative are null): the phone computes them from the courses. */
+    private static List<TranscriptTerm> transcriptTerms() {
+        return List.of(
+            new TranscriptTerm("Fall '23", false,
+                "Admitted program: A. B. Freeman School of Business, Bachelor of Science in Management",
+                null, List.of(), null, null),
+            new TranscriptTerm("Fall '24", true, null, null, List.of(), null, null)
         );
     }
 

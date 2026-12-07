@@ -178,6 +178,26 @@ export const FALLBACK_STUDENT = {
       "grade": "A"
     }
   ],
+  "transcriptTerms": [
+    {
+      "term": "Fall '23",
+      "deansList": false,
+      "program": "Admitted program: A. B. Freeman School of Business, Bachelor of Science in Management",
+      "withdrawnOn": null,
+      "transferCredits": [],
+      "current": null,
+      "cumulative": null
+    },
+    {
+      "term": "Fall '24",
+      "deansList": true,
+      "program": null,
+      "withdrawnOn": null,
+      "transferCredits": [],
+      "current": null,
+      "cumulative": null
+    }
+  ],
   "courses": [
     {
       "code": "FINE 4170",
@@ -473,6 +493,26 @@ export const FALLBACK_ADVISOR_DASHBOARD = {
         "title": "Ethics in Business",
         "credits": 3.0,
         "grade": "A"
+      }
+    ],
+    "transcriptTerms": [
+      {
+        "term": "Fall '23",
+        "deansList": false,
+        "program": "Admitted program: A. B. Freeman School of Business, Bachelor of Science in Management",
+        "withdrawnOn": null,
+        "transferCredits": [],
+        "current": null,
+        "cumulative": null
+      },
+      {
+        "term": "Fall '24",
+        "deansList": true,
+        "program": null,
+        "withdrawnOn": null,
+        "transferCredits": [],
+        "current": null,
+        "cumulative": null
       }
     ],
     "courses": [

@@ -20,6 +20,7 @@ public record Student(
         List<Firm> firms,
         List<Strategy> strategies,
         List<TranscriptEntry> transcript,
+        List<TranscriptTerm> transcriptTerms,
         List<RecommendedCourse> courses,
         List<AlumniConversation> conversations,
         List<ActionItem> weeklyActions) {
@@ -27,15 +28,15 @@ public record Student(
     /** The same student with conversations read from the database in place of the fixture's. */
     public Student withConversations(List<AlumniConversation> real) {
         return new Student(id, name, initials, major, year, gpa, targetRole, matchPercent, matchBasis,
-            matchSource, onboarded, adjacentPaths, concerns, firms, strategies, transcript, courses,
-            real, weeklyActions);
+            matchSource, onboarded, adjacentPaths, concerns, firms, strategies, transcript, transcriptTerms,
+            courses, real, weeklyActions);
     }
 
     /** The same student with these recommended courses in place of the fixture's. */
     public Student withCourses(List<RecommendedCourse> real) {
         return new Student(id, name, initials, major, year, gpa, targetRole, matchPercent, matchBasis,
-            matchSource, onboarded, adjacentPaths, concerns, firms, strategies, transcript, real,
-            conversations, weeklyActions);
+            matchSource, onboarded, adjacentPaths, concerns, firms, strategies, transcript, transcriptTerms,
+            real, conversations, weeklyActions);
     }
 
     /** Takes the name and initials together, as the {@link Identity} they are shown under. */
@@ -55,11 +56,12 @@ public record Student(
             List<Firm> firms,
             List<Strategy> strategies,
             List<TranscriptEntry> transcript,
+            List<TranscriptTerm> transcriptTerms,
             List<RecommendedCourse> courses,
             List<AlumniConversation> conversations,
             List<ActionItem> weeklyActions) {
         this(id, who.name(), who.initials(), major, year, gpa, targetRole, matchPercent,
             matchBasis, matchSource, onboarded, adjacentPaths, concerns, firms, strategies,
-            transcript, courses, conversations, weeklyActions);
+            transcript, transcriptTerms, courses, conversations, weeklyActions);
     }
 }
