@@ -27,6 +27,7 @@ import { StudentAppointmentsPage } from "@/pages/StudentAppointmentsPage";
 import { StudentCoursesPage } from "@/pages/StudentCoursesPage";
 import { StudentDashboard } from "@/pages/StudentDashboard";
 import { StudentFingerprintPage } from "@/pages/StudentFingerprintPage";
+import { ResumeViewPage } from "@/pages/ResumeViewPage";
 import { StudentResumePage } from "@/pages/StudentResumePage";
 import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
 import SubmissionsPage from "@/pages/SubmissionsPage";
@@ -58,6 +59,7 @@ function App() {
             <Route path="/character" element={<CharacterPage />} />
             <Route path="/profiles" element={<SubmissionsPage />} />
             <Route path="/account" element={<AccountPage />} />
+            <Route path="/resumes/:studentId" element={<ResumeViewPage />} />
           </Route>
 
           <Route element={<RequireAuth role="STUDENT" />}>

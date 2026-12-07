@@ -15,6 +15,10 @@ import {
   fetchResume,
   fetchSummary,
   readTranscript,
+  fetchStructuredResume,
+  uploadResumePdf,
+  removeStructuredResume,
+  fetchStudentResume,
   removeFromSchedule,
   saveCompletedCourses,
   saveGoal,
@@ -191,5 +195,49 @@ describe("advisorService insight endpoints through the HTTP client", () => {
 
     // Act + Assert
     await expect(fetchOutcomes()).rejects.toThrow("Unable to load outcomes. Please try again.");
+  });
+
+  test("the structured resume is read, uploaded with consent, removed and opened by student id", async () => {
+    // Arrange
+    const reading = { header: { name: "Morgan", contactLine: "" }, sections: [] };
+    const pdf = new File(["%PDF-1.7"], "resume.pdf", { type: "application/pdf" });
+
+    // Act and Assert
+    let fetchMock = respond(200, reading);
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await fetchStructuredResume()).toEqual(reading);
+    expect(sent(fetchMock)).toMatchObject({ path: "/me/resume/structured", method: "GET" });
+
+    fetchMock = respond(204);
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await fetchStructuredResume()).toBeNull();
+
+    fetchMock = respond(200, reading);
+    vi.stubGlobal("fetch", fetchMock);
+    await uploadResumePdf(pdf);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(new URL(url).pathname).toBe("/me/resume/pdf");
+    expect(init.method).toBe("POST");
+    expect(init.body.get("consent")).toBe("true");
+    expect(init.body.get("file").name).toBe("resume.pdf");
+
+    fetchMock = respond(204);
+    vi.stubGlobal("fetch", fetchMock);
+    await removeStructuredResume();
+    expect(sent(fetchMock)).toMatchObject({ path: "/me/resume/structured", method: "DELETE" });
+
+    fetchMock = respond(200, reading);
+    vi.stubGlobal("fetch", fetchMock);
+    await fetchStudentResume(7);
+    expect(sent(fetchMock)).toMatchObject({ path: "/resumes/7", method: "GET" });
+  });
+
+  test("a resume refused without a message gets the plain message for its status", async () => {
+    // Arrange
+    vi.stubGlobal("fetch", respond(422));
+    const pdf = new File(["%PDF-1.7"], "resume.pdf", { type: "application/pdf" });
+
+    // Act and Assert
+    await expect(uploadResumePdf(pdf)).rejects.toThrow("That file does not look like a resume.");
   });
 });
