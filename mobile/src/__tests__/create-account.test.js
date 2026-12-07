@@ -19,9 +19,9 @@ async function fillDetails() {
 }
 
 /** Both steps of the sign-up form. The password is a placeholder for the test only. */
-async function fill({ confirm = "pw-test" } = {}) {
+async function fill({ confirm = "pw-test-1234" } = {}) {
   await fillDetails();
-  await fireEvent.changeText(await screen.findByPlaceholderText("Password"), "pw-test");
+  await fireEvent.changeText(await screen.findByPlaceholderText("Password"), "pw-test-1234");
   await fireEvent.changeText(screen.getByPlaceholderText("Confirm password"), confirm);
 }
 
@@ -77,7 +77,7 @@ describe("making an account with email", () => {
     expect(await screen.findByRole("header", { name: "Load your student profile" })).toBeOnTheScreen();
     sent = fetch.mock.calls.find(([, init]) => init.method === "POST")[1];
     /* no role: the server makes an advisor only for an email on its reserved list */
-    expect(JSON.parse(sent.body)).toEqual({ name: "Sam Rivers", email: "sam@tulane.edu", password: "pw-test" });
+    expect(JSON.parse(sent.body)).toEqual({ name: "Sam Rivers", email: "sam@tulane.edu", password: "pw-test-1234" });
     expect((await savedSession()).token).toBe("new-token");
   });
 
@@ -96,18 +96,55 @@ describe("making an account with email", () => {
     expect(await savedSession()).toBeNull();
   });
 
-  test("passwords that differ are refused before anything is sent", async () => {
+  test("passwords that differ keep Create account disabled and say so, and nothing is sent", async () => {
     // Arrange
     mockApi({});
     await renderApp({ url: "/create-account" });
     await screen.findByRole("header", { name: "Create your account" });
-    await fill({ confirm: "other" });
 
     // Act
-    await fireEvent.press(screen.getByRole("button", { name: "Create account" }));
+    await fill({ confirm: "other-pass-1" });
 
     // Assert
-    expect(await screen.findByText("Those passwords do not match.")).toBeOnTheScreen();
+    expect(screen.getByText("Those passwords do not match.")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Create account" })).toBeDisabled();
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  test("Create account waits for 8 characters, with a hint saying so", async () => {
+    // Arrange
+    mockApi({});
+    await renderApp({ url: "/create-account" });
+    await screen.findByRole("header", { name: "Create your account" });
+    await fillDetails();
+    await fireEvent.changeText(await screen.findByPlaceholderText("Password"), "short12");
+    await fireEvent.changeText(screen.getByPlaceholderText("Confirm password"), "short12");
+
+    // Assert (seven characters)
+    expect(screen.getByText("Use at least 8 characters, and type the same password twice.")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Create account" })).toBeDisabled();
+
+    // Act
+    await fireEvent.changeText(screen.getByPlaceholderText("Password"), "short123");
+    await fireEvent.changeText(screen.getByPlaceholderText("Confirm password"), "short123");
+
+    // Assert (eight characters)
+    expect(screen.getByRole("button", { name: "Create account" })).toBeEnabled();
+  });
+
+  test("the FERPA line shows on the password step and not on the first", async () => {
+    // Arrange
+    const line = /FERPA School-Official Authorization/;
+    await renderApp({ url: "/create-account" });
+    await screen.findByRole("header", { name: "Create your account" });
+    expect(screen.queryByText(line)).toBeNull();
+
+    // Act
+    await fillDetails();
+
+    // Assert
+    expect(await screen.findByText(
+      "By creating an account you agree to Streetcar reading only what you opt in to share under the FERPA School-Official Authorization.",
+    )).toBeOnTheScreen();
   });
 });

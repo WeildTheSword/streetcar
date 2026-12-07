@@ -36,6 +36,23 @@ describe("a new student's onboarding", () => {
     expect(screen.getByRole("button", { name: "Pull my transcript" })).toBeOnTheScreen();
   });
 
+  test("What is FERPA? opens the plain-language explanation and Close dismisses it", async () => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json(MORGAN) });
+    await renderApp({ session: NEW_STUDENT });
+    await screen.findByRole("header", { name: "Load your student profile" });
+    expect(screen.queryByText("FERPA, briefly")).toBeNull();
+
+    // Act
+    await fireEvent.press(screen.getByRole("link", { name: "What is FERPA?" }));
+
+    // Assert
+    expect(await screen.findByText("FERPA, briefly")).toBeOnTheScreen();
+    expect(screen.getByText("The school-official exception")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByText("FERPA, briefly")).toBeNull();
+  });
+
   test("an onboarded student goes straight to their side", async () => {
     // Arrange
     mockApi({ "GET /students/morgan": json(MORGAN) });
