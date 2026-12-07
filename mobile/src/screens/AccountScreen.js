@@ -1,4 +1,5 @@
 import { Alert, StyleSheet, Text, View } from "react-native";
+import { Effect } from "../components/Effect";
 import { Body, Button, Card, Eyebrow, Screen, Title, styles as ui } from "../components/ui";
 import { API_URL } from "../lib/api";
 import { useSession } from "../lib/session";
@@ -9,6 +10,7 @@ export function AccountScreen() {
 
   return (
     <Screen>
+      <Effect>
       <Card>
         <View style={ui.row}>
           <View style={styles.avatar}>
@@ -25,6 +27,8 @@ export function AccountScreen() {
         <Eyebrow style={{ marginTop: 12 }}>Connected to</Eyebrow>
         <Body>{API_URL}</Body>
       </Card>
+      </Effect>
+      <Effect delay={90}>
       <Button
         title="Sign out"
         variant="secondary"
@@ -35,6 +39,7 @@ export function AccountScreen() {
           ])
         }
       />
+      </Effect>
     </Screen>
   );
 }

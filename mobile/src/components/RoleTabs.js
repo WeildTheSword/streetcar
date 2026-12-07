@@ -1,8 +1,8 @@
 import { Redirect, Tabs } from "expo-router";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "../lib/session";
 import { FrozenFrame } from "./crowd/FrozenFrame";
+import { TabIcon } from "./TabIcon";
 import { colors } from "../theme";
 
 /* how tall the frozen frame stands in the header, pt */
@@ -39,7 +39,7 @@ export function RoleTabs({ role, tabs }) {
           name={tab.name}
           options={{
             title: tab.title,
-            tabBarIcon: ({ color, size }) => <Ionicons name={tab.icon} size={size} color={color} />,
+            tabBarIcon: ({ focused, color, size }) => <TabIcon name={tab.icon} focused={focused} color={color} size={size} />,
           }}
         />
       ))}

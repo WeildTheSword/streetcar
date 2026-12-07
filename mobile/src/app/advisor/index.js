@@ -1,10 +1,14 @@
 import { useCallback } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { Effect } from "../../components/Effect";
 import { Body, Card, Eyebrow, Loadable, Screen, Title, styles as ui } from "../../components/ui";
 import { api } from "../../lib/api";
 import { useLoad } from "../../lib/useLoad";
 import { useSession } from "../../lib/session";
 import { colors } from "../../theme";
+
+/* the console's sections come in one after another, this far apart */
+const STAGGER_MS = 90;
 
 function Avatar({ initials }) {
   return (
@@ -25,12 +29,15 @@ export default function AdvisorConsole() {
       <Loadable loading={loading} error={error} data={data} onRetry={reload}>
         {(d) => (
           <>
-            <View style={[ui.row, { gap: 10 }]}>
-              <Stat label="Students" value={d.advisor.studentCount} />
-              <Stat label="Appointments" value={d.advisor.appointmentCount} />
-            </View>
+            <Effect>
+              <View style={[ui.row, { gap: 10 }]}>
+                <Stat label="Students" value={d.advisor.studentCount} />
+                <Stat label="Appointments" value={d.advisor.appointmentCount} />
+              </View>
+            </Effect>
 
             {d.nextStudent && d.nextAppointment && (
+              <Effect delay={STAGGER_MS}>
               <Card>
                 <Eyebrow>Pre-brief · {d.nextAppointment.time}</Eyebrow>
                 <Title>{d.nextStudent.name}</Title>
@@ -55,8 +62,10 @@ export default function AdvisorConsole() {
                   </>
                 )}
               </Card>
+              </Effect>
             )}
 
+            <Effect delay={2 * STAGGER_MS}>
             <Card>
               <Eyebrow>Today&apos;s schedule</Eyebrow>
               {d.schedule.map((a, i) => (
@@ -75,8 +84,10 @@ export default function AdvisorConsole() {
                 </View>
               ))}
             </Card>
+            </Effect>
 
             {d.updates?.length > 0 && (
+              <Effect delay={3 * STAGGER_MS}>
               <Card>
                 <Eyebrow>Updates</Eyebrow>
                 {d.updates.map((u) => (
@@ -87,9 +98,11 @@ export default function AdvisorConsole() {
                   </View>
                 ))}
               </Card>
+              </Effect>
             )}
 
             {d.alumniRadar?.length > 0 && (
+              <Effect delay={4 * STAGGER_MS}>
               <Card>
                 <Eyebrow>Alumni radar</Eyebrow>
                 {d.alumniRadar.map((r) => (
@@ -105,6 +118,7 @@ export default function AdvisorConsole() {
                   </View>
                 ))}
               </Card>
+              </Effect>
             )}
           </>
         )}

@@ -60,6 +60,10 @@ describe("StudentDashboard", () => {
     expect(screen.getByRole("heading", { name: "Alumni conversations" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "This week" })).toBeInTheDocument();
     expect(screen.getByText(FALLBACK_STUDENT.courses[0].title)).toBeInTheDocument();
+    const first = FALLBACK_STUDENT.courses[0];
+    expect(
+      screen.getByText(`${first.meeting} · ${first.credits} credits`),
+    ).toBeInTheDocument();
     expect(screen.getByText(FALLBACK_STUDENT.firms[0].name)).toBeInTheDocument();
     expect(screen.getByText(FALLBACK_STUDENT.conversations[0].name)).toBeInTheDocument();
   });
