@@ -8,6 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Huddle } from "@/components/Huddle";
 import { CharacterAvatar } from "@/components/character/CharacterFigure";
 import { useCharacter } from "@/hooks/useCharacter";
 import { cn } from "@/lib/utils";
@@ -123,6 +124,8 @@ export function AppShell({ sections, user, onSignOut, children }) {
       </aside>
 
       <main className="min-w-0 px-10 py-8">
+        {/* An appointment under way shows its huddle above everything, for its advisor and its student. */}
+        <Huddle />
         <div className="mx-auto max-w-[1240px]">{children}</div>
       </main>
     </div>

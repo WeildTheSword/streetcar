@@ -234,3 +234,15 @@ CREATE TABLE IF NOT EXISTS user_characters (
     clothes VARCHAR(7),
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
+
+-- Who has joined the huddle of an appointment under way (SCRUM-163): one row
+-- per person in it, written on joining and deleted on leaving. Only the
+-- appointment's advisor and student ever have a row. Deleting the appointment
+-- or the account deletes the row too.
+CREATE TABLE IF NOT EXISTS huddle_presence (
+    appointment_id BIGINT NOT NULL REFERENCES appointments (id) ON DELETE CASCADE,
+    user_id BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    joined_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    PRIMARY KEY (appointment_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS huddle_presence_user_idx ON huddle_presence (user_id);

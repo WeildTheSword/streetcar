@@ -57,6 +57,8 @@ public class SecurityConfig {
                         .requestMatchers("/advisor/**", "/advisors/**").hasRole("ADVISOR")
                         // Every signed-in role makes a character, so this comes before the student-only rule.
                         .requestMatchers("/me/character").authenticated()
+                        // An appointment's huddle is for both its people, the advisor and the student.
+                        .requestMatchers("/me/huddle", "/me/huddle/**").hasAnyRole("STUDENT", "ADVISOR")
                         // A student's own tabs: advisors and alumni have none.
                         .requestMatchers("/me/**").hasRole("STUDENT")
                         .anyRequest().authenticated())
