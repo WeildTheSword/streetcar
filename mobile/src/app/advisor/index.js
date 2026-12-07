@@ -10,7 +10,7 @@ import { useLoad } from "../../lib/useLoad";
 import { useSession } from "../../lib/session";
 import { useCharacter } from "../../lib/useCharacter";
 import { syncAppointmentReminders } from "../../lib/appointmentReminders";
-import { CharacterFigure } from "../../components/character/CharacterFigure";
+import { FaceFigure } from "../../components/character/FaceFigure";
 import { colors } from "../../theme";
 
 /* the console's sections come in one after another, this far apart */
@@ -51,7 +51,7 @@ export default function AdvisorConsole() {
               <Effect>
                 <View style={ui.row}>
                   <View style={styles.me}>
-                    <CharacterFigure testID="console-character" peepId={character.peepId} skin={character.skin} clothes={character.clothes} size={44} />
+                    <FaceFigure testID="console-character" peepId={character.peepId} skin={character.skin} clothes={character.clothes} size={44} />
                   </View>
                   <Body muted>{session.displayName}</Body>
                 </View>
@@ -167,7 +167,7 @@ function Stat({ label, value }) {
 
 const styles = StyleSheet.create({
   /* a round frame for the character, cut at the waist */
-  me: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#efece6", alignItems: "center", justifyContent: "flex-end", overflow: "hidden" },
+  me: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#efece6", overflow: "hidden" },
   stat: { fontSize: 28, fontWeight: "700", color: colors.ink },
   itemTitle: { fontSize: 14.5, fontWeight: "600", color: colors.ink },
   meta: { fontSize: 11.5, color: colors.muted2, marginTop: 2 },
