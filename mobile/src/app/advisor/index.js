@@ -1,5 +1,6 @@
 import { useCallback, useEffect } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { AlumniIcon } from "../../components/character/AlumniIcon";
 import { router } from "expo-router";
 import { Effect } from "../../components/Effect";
 import { AlumniRadar, Concerns, PreBrief, Strategies, TodaySchedule, TopFirm } from "../../components/advisor/ConsoleCards";
@@ -14,14 +15,6 @@ import { colors } from "../../theme";
 
 /* the console's sections come in one after another, this far apart */
 const STAGGER_MS = 90;
-
-function Avatar({ initials }) {
-  return (
-    <View style={styles.avatar}>
-      <Text style={styles.avatarText}>{initials}</Text>
-    </View>
-  );
-}
 
 const firstNameOf = (student) => student.name.split(" ")[0];
 
@@ -83,7 +76,7 @@ export default function AdvisorConsole() {
                   <Eyebrow>{firstNameOf(d.nextStudent)} is talking to</Eyebrow>
                   {d.nextStudent.conversations.map((c) => (
                     <View key={c.name} style={[ui.row, { paddingVertical: 6 }]}>
-                      <Avatar initials={c.initials} />
+                      <AlumniIcon name={c.name} character={c.character} />
                       <View style={{ flex: 1 }}>
                         <Text style={styles.itemTitle}>{c.name}</Text>
                         <Body muted style={{ fontSize: 13 }}>{c.role}</Body>
@@ -178,13 +171,4 @@ const styles = StyleSheet.create({
   stat: { fontSize: 28, fontWeight: "700", color: colors.ink },
   itemTitle: { fontSize: 14.5, fontWeight: "600", color: colors.ink },
   meta: { fontSize: 11.5, color: colors.muted2, marginTop: 2 },
-  avatar: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: "#d7d2c8",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarText: { fontSize: 12, fontWeight: "700", color: "#3d3a35" },
 });

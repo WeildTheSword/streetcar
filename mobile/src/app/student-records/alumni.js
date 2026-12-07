@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { AlumniIcon } from "../../components/character/AlumniIcon";
 import { Body, Button, Card, ErrorText, Eyebrow, Field, Loadable, Screen, styles as ui } from "../../components/ui";
 import { Pill, StudentPageHeader } from "../../components/student/StudentPage";
 import { api } from "../../lib/api";
@@ -73,6 +74,7 @@ export default function StudentAlumni() {
               <View key={a.id}>
                 {i > 0 && <View style={ui.divider} />}
                 <View style={ui.row}>
+                  <AlumniIcon name={a.name} id={a.id} character={a.character} size={36} />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.name}>
                       {a.name} &apos;{String(a.gradYear).slice(-2)}

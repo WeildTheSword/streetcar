@@ -56,6 +56,18 @@ describe("advisor students", () => {
     expect(screen.getByText("First session")).toBeOnTheScreen();
   });
 
+  test("a student's alumni conversations show each alum as an icon labelled with their name", async () => {
+    // Arrange
+    mockApi({ "GET /advisor/students": json(LIST), "GET /advisor/students/3": json(DETAIL) });
+    await renderApp({ session: ADVISOR, url: "/advisor/students" });
+
+    // Act
+    await fireEvent.press(await screen.findByRole("button", { name: "Open Morgan Thibodaux" }));
+
+    // Assert
+    expect(await screen.findByLabelText("Jules Landry")).toHaveProp("accessibilityRole", "image");
+  });
+
   test("a student with nothing yet shows the empty lines", async () => {
     // Arrange
     const bare = { ...DETAIL, submissions: [], applications: [], resume: null, conversations: [], appointments: [] };
