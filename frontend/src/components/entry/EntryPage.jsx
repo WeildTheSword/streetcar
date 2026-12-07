@@ -27,11 +27,12 @@ const HEADLINE = [
 
 /**
  * The signed-out page, at /start, /sign-in and /create-account (SCRUM-170,
- * the product owner's option 5): the sign-in card on the left with the
- * streetcar and its six standing on its top edge, the headline large and
- * right-aligned on the right, and a row of people along the whole bottom.
- * Signed out it is black and white and still (SCRUM-172), with a string from
- * the back of the streetcar to a pull tag on the page's bottom-right corner.
+ * the product owner's option 5, its sides swapped in SCRUM-172 so the
+ * streetcar has the width of the page to cross): the headline large on the
+ * left, the sign-in card on the right with the streetcar and its six standing
+ * on its top edge, and a row of people along the whole bottom. Signed out it
+ * is black and white and still (SCRUM-172), with a string straight across
+ * from the back of the streetcar to a pull tag on the page's right edge.
  * When an email sign-in or sign-up goes through, the streetcar drives off
  * pulling the string and the page turns over after it like a page in a book,
  * the account opening underneath (turnOver.js; under reduced motion the page
@@ -73,8 +74,8 @@ export function EntryPage({ initial = "signin" }) {
       <WalkingCrowd count={16} height={230} className="absolute inset-x-0 bottom-0 hidden h-[230px] lg:block" />
       <WalkingCrowd count={8} height={170} className="absolute inset-x-0 bottom-0 h-[170px] lg:hidden" />
 
-      <div className="relative z-10 flex min-h-screen flex-col px-6 pb-[150px] sm:px-12 lg:grid lg:grid-cols-[500px_minmax(0,1fr)] lg:gap-10 lg:pr-[clamp(3rem,6.25vw,90px)] lg:pb-16 lg:pl-[clamp(3rem,7.6vw,110px)]">
-        <div className="pt-10 lg:col-start-2 lg:row-start-1 lg:pt-[170px] lg:text-right">
+      <div className="relative z-10 flex min-h-screen flex-col px-6 pb-[150px] sm:px-12 lg:grid lg:grid-cols-[minmax(0,1fr)_500px] lg:gap-10 lg:pl-[clamp(3rem,6.25vw,90px)] lg:pb-[230px] lg:pr-[clamp(3rem,7.6vw,110px)]">
+        <div className="pt-10 lg:col-start-1 lg:row-start-1 lg:pt-[clamp(56px,calc(100vh-640px),170px)]">
           {/* the line height is set apart from the classes: a size class would otherwise take its place */}
           <h1
             className="text-[min(13vw,72px)] font-extrabold tracking-[-0.035em] whitespace-nowrap text-ink lg:text-[min(120px,calc((100vw-640px)/6.2))]"
@@ -92,7 +93,7 @@ export function EntryPage({ initial = "signin" }) {
           </p>
         </div>
 
-        <div className="flex justify-center pt-[min(44vw,200px)] lg:col-start-1 lg:row-start-1 lg:block lg:pt-[232px]">
+        <div className="flex justify-center pt-[min(44vw,200px)] lg:col-start-2 lg:row-start-1 lg:block lg:pt-[clamp(150px,calc(100vh-560px),232px)]">
           <div className="relative w-full max-w-[500px]">
             {/* the streetcar with its name, about the card's width, its speed lines past the right */}
             <WelcomeScene className="absolute bottom-full left-[-11.41%] w-[122.82%] translate-y-[26.65%]" />
