@@ -2,6 +2,8 @@
 //
 // The base URL comes from EXPO_PUBLIC_API_URL in mobile/.env. Native apps are
 // not subject to CORS, so the deployed API needs no change to accept them.
+import { File } from "expo-file-system";
+
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL || "").replace(/\/+$/, "");
 
 // Render's free plan sleeps when idle and takes up to a minute to wake.
@@ -67,7 +69,10 @@ export async function request(path, { method = "GET", body, form, timeoutMs = TI
 /** Posts a PDF to be read, with the student's consent, and returns {courses}. */
 function readPdf(path, file, fallbackName) {
   const form = new FormData();
-  form.append("file", { uri: file.uri, name: file.name || fallbackName, type: "application/pdf" });
+  /* The app's fetch is Expo's (expo/fetch), which sends a local file only as an expo-file-system
+     File. React Native's older { uri, name, type } object makes it throw before anything is sent. */
+  const pdf = new File(file.uri);
+  form.append("file", pdf, file.name || fallbackName);
   form.append("consent", "true");
   return request(path, { method: "POST", form, timeoutMs: AUDIT_TIMEOUT_MS });
 }

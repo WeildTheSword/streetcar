@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import * as DocumentPicker from "expo-document-picker";
+import { File } from "expo-file-system";
 import { ROW_MS, STAGE_MS } from "../components/onboarding/useTranscriptReveal";
 import { TRANSCRIPT_STEPS } from "../components/audit/auditSteps";
 import { termGpa } from "../components/audit/termGroups";
@@ -182,7 +183,9 @@ describe("a new student's onboarding", () => {
     expect(init.headers.Authorization).toBe("Bearer student-token");
     const sent = Object.fromEntries(init.body.parts.map((p) => [p.name, p.value]));
     expect(sent.consent).toBe("true");
-    expect(sent.file).toEqual({ uri: PDF.uri, name: "transcript.pdf", type: "application/pdf" });
+    /* sent as an expo-file-system File, the only kind of local file Expo's fetch can send */
+    expect(sent.file).toBeInstanceOf(File);
+    expect(sent.file.uri).toBe(PDF.uri);
     expect(screen.getAllByTestId("audit-course")).toHaveLength(4);
     const terms = screen.getAllByTestId("term-section");
     expect(within(terms[0]).getByRole("header", { name: "2025 Spring" })).toBeOnTheScreen();
