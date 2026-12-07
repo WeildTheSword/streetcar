@@ -239,7 +239,8 @@ describe("the advisor console", () => {
 
     // Assert
     expect(await screen.findByText("Morgan's top firm pick")).toBeOnTheScreen();
-    expect(screen.getByText("GS")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Goldman Sachs logo")).toBeOnTheScreen();
+    expect(screen.queryByText("GS")).toBeNull();
     expect(screen.getByText("IB Summer Analyst · NYC")).toBeOnTheScreen();
     expect(screen.getByText("Freeman placement")).toBeOnTheScreen();
     expect(screen.getByText("73%")).toBeOnTheScreen();

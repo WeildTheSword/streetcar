@@ -41,7 +41,7 @@ const labelClass = "text-[12.5px] font-medium text-ink-2";
 
 /** Applications: a tracker for every job the student has applied to, with add, edit and delete. */
 export function StudentApplicationsPage() {
-  const { session, logout, restartDemo } = useAuth();
+  const { session, logout } = useAuth();
   const { counts, refresh } = useStudentCounts();
   const { data: applications, error, setData: setApplications, reload } = useLoad(fetchApplications);
   const [form, setForm] = useState(BLANK);
@@ -131,7 +131,7 @@ export function StudentApplicationsPage() {
       sections={studentSections("applications", counts)}
       user={studentShellUser(session)}
       onSignOut={logout}
-      onRestart={restartDemo}
+     
     >
       <PageHeading title="Applications" lede="Every role you have applied to, and where each one stands." />
 

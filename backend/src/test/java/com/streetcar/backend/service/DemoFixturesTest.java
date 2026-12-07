@@ -2,9 +2,9 @@ package com.streetcar.backend.service;
 
 import com.streetcar.backend.model.Advisor;
 import com.streetcar.backend.model.Appointment;
-import com.streetcar.backend.model.DemoUser;
 import com.streetcar.backend.model.Identity;
 import com.streetcar.backend.model.Student;
+import com.streetcar.backend.model.TranscriptEntry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import java.util.List;
@@ -19,30 +19,6 @@ class DemoFixturesTest {
     @BeforeEach
     void setUp() {
         fixtures = new DemoFixtures();
-    }
-
-    @Test
-    void usersListsOneStudentAndOneAdvisor() {
-        // Arrange: fresh fixtures from setUp
-
-        // Act
-        List<String> roles = fixtures.users().stream().map(DemoUser::role).toList();
-
-        // Assert
-        assertEquals(List.of("STUDENT", "ADVISOR"), roles);
-    }
-
-    @Test
-    void usersAreShownUnderTheFixtureIdentities() {
-        // Arrange: fresh fixtures from setUp
-
-        // Act
-        List<Identity> shown = fixtures.users().stream()
-            .map(user -> new Identity(user.displayName(), user.initials()))
-            .toList();
-
-        // Assert
-        assertEquals(List.of(DemoFixtures.MORGAN, DemoFixtures.BILL), shown);
     }
 
     @Test
@@ -76,6 +52,22 @@ class DemoFixturesTest {
         // Assert
         assertFalse(before.onboarded());
         assertTrue(after.onboarded());
+    }
+
+    @Test
+    void morgansExampleTranscriptIsAllAsWithAFourPointGpa() {
+        // Arrange
+        Identity who = DemoFixtures.MORGAN;
+
+        // Act
+        Student morgan = fixtures.morgan(who, false);
+        List<String> grades = morgan.transcript().stream().map(TranscriptEntry::grade).distinct().toList();
+
+        // Assert
+        assertEquals(12, morgan.transcript().size());
+        assertEquals(List.of("A"), grades);
+        assertEquals(4.0, morgan.gpa());
+        assertTrue(morgan.matchBasis().startsWith("Your 4.00 and those As in accounting"));
     }
 
     @Test

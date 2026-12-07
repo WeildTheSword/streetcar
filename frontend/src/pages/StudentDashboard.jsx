@@ -17,7 +17,7 @@ import { useStudentCounts } from "@/hooks/useStudentCounts";
 import { fetchStudent } from "@/services/api";
 
 export function StudentDashboard() {
-  const { session, logout, restartDemo } = useAuth();
+  const { session, logout } = useAuth();
   const [student, setStudent] = useState(null);
   const [error, setError] = useState(null);
   const { counts } = useStudentCounts();
@@ -37,7 +37,7 @@ export function StudentDashboard() {
 
   if (error) {
     return (
-      <AppShell sections={sections} user={shellUser} onSignOut={logout} onRestart={restartDemo}>
+      <AppShell sections={sections} user={shellUser} onSignOut={logout}>
         <p className="text-[13.5px] text-rose">{error}</p>
       </AppShell>
     );
@@ -45,14 +45,14 @@ export function StudentDashboard() {
 
   if (!student) {
     return (
-      <AppShell sections={sections} user={shellUser} onSignOut={logout} onRestart={restartDemo}>
+      <AppShell sections={sections} user={shellUser} onSignOut={logout}>
         <p className="text-[13.5px] text-muted-ink">Loading your path…</p>
       </AppShell>
     );
   }
 
   return (
-    <AppShell sections={sections} user={shellUser} onSignOut={logout} onRestart={restartDemo}>
+    <AppShell sections={sections} user={shellUser} onSignOut={logout}>
       <PathHeader firstName={student.name.split(" ")[0]} />
 
       <MatchHero

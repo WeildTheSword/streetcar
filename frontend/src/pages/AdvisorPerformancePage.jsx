@@ -16,7 +16,7 @@ function addDays(isoDate, days) {
 
 /** Performance: the signed-in advisor's appointment numbers and the eight-week trend around today. */
 export function AdvisorPerformancePage() {
-  const { session, logout, restartDemo } = useAuth();
+  const { session, logout } = useAuth();
   const { data: stats, error, reload } = useLoad(fetchPerformance);
 
   const today = todayIsoDate();
@@ -25,7 +25,7 @@ export function AdvisorPerformancePage() {
   const isCurrent = (week) => week.weekStart <= today && today <= addDays(week.weekStart, 6);
 
   return (
-    <AppShell sections={SECTIONS} user={advisorShellUser(session)} onSignOut={logout} onRestart={restartDemo}>
+    <AppShell sections={SECTIONS} user={advisorShellUser(session)} onSignOut={logout}>
       <PageHeading title="Performance" lede="Your advising load and reach, this week and over the last two months." />
 
       {error && <LoadError className="mt-5" message={error} onRetry={reload} />}
