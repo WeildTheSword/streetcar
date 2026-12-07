@@ -63,27 +63,27 @@ public final class DirectorySeedData {
 
     public static final List<SeedConversation> CONVERSATIONS = List.of(
         new SeedConversation(DemoFixtures.MORGAN_EMAIL, "sarah.kim@alumni.tulane.edu", "reply",
-            "Happy to chat — Thursday 3pm ET works. I can walk you through how I prepped for my LBO round.",
+            "Happy to chat. Thursday 3pm ET works. I can walk you through how I prepped for my LBO round.",
             12, true),
         new SeedConversation(DemoFixtures.MORGAN_EMAIL, "david.chen@alumni.tulane.edu", "sent",
-            "Thanks for the modeling tips — I finished the case prep and would love your read before Round 2.",
+            "Thanks for the modeling tips. I finished the case prep and would love your read before Round 2.",
             240, false),
         new SeedConversation(DemoFixtures.MORGAN_EMAIL, "rachel.pham@alumni.tulane.edu", "draft",
-            "Hi Rachel — Bill mentioned your path from Freeman into Evercore. Would you have 20 minutes?",
+            "Hi Rachel, Bill mentioned your path from Freeman into Evercore. Would you have 20 minutes?",
             1500, false),
         new SeedConversation(DemoFixtures.MORGAN_EMAIL, "marcus.okafor@alumni.tulane.edu", "warm",
             "Glad the coffee chat helped. Let me know once you hear back from the Goldman recruiter.",
             4320, false),
         new SeedConversation(DemoFixtures.MORGAN_EMAIL, "anna.chen@alumni.tulane.edu", "sent",
-            "Congratulations on the VP promotion — could I ask how you approached the analyst-to-associate jump?",
+            "Congratulations on the VP promotion. Could I ask how you approached the analyst-to-associate jump?",
             2880, false),
         new SeedConversation("alex.park@tulane.edu", "rahul.patel@alumni.tulane.edu", "reply",
-            "Glad to help — product roles at AI labs value shipped side projects more than titles.", 90, true),
+            "Glad to help: product roles at AI labs value shipped side projects more than titles.", 90, true),
         new SeedConversation("jasmine.okoye@tulane.edu", "sarah.goldberg@alumni.tulane.edu", "warm",
             "Both offers are strong. Happy to compare the McKinsey and Deloitte health practices with you.",
             600, false),
         new SeedConversation("diego.ramirez@tulane.edu", "anna.chen@alumni.tulane.edu", "draft",
-            "Hi Anna — I am a sophomore in Economics exploring banking. Could I ask a few questions?",
+            "Hi Anna, I am a sophomore in Economics exploring banking. Could I ask a few questions?",
             30, false));
 
     /** Bill's sessions, booked for whichever day the app starts on. */
@@ -96,14 +96,14 @@ public final class DirectorySeedData {
     /** Applications, dated relative to the day the app starts. Diego has none yet. */
     public static final List<SeedApplication> APPLICATIONS = List.of(
         new SeedApplication(DemoFixtures.MORGAN_EMAIL, "Goldman Sachs", "IB Summer Analyst", "interview", 40,
-            "Superday invite — prep the LBO walk-through with Sarah Kim."),
+            "Superday invite: prep the LBO walk-through with Sarah Kim."),
         new SeedApplication(DemoFixtures.MORGAN_EMAIL, "JPMorgan", "IB Summer Analyst", "applied", 35, null),
         new SeedApplication(DemoFixtures.MORGAN_EMAIL, "Evercore", "M&A Summer Analyst", "interview", 28,
             "First round with two associates; Rachel Pham offered a mock."),
         new SeedApplication(DemoFixtures.MORGAN_EMAIL, "Lazard", "Restructuring Summer Analyst", "rejected", 21, null),
         new SeedApplication(DemoFixtures.MORGAN_EMAIL, "Moelis", "Summer Analyst", "applied", 12, null),
         new SeedApplication(DemoFixtures.MORGAN_EMAIL, "Houlihan Lokey", "Summer Analyst", "offer", 6,
-            "Exploding offer — decision due in two weeks."),
+            "Exploding offer: decision due in two weeks."),
         new SeedApplication("jasmine.okoye@tulane.edu", "McKinsey", "Business Analyst, Health", "offer", 38, null),
         new SeedApplication("jasmine.okoye@tulane.edu", "Deloitte", "Health Consulting Analyst", "offer", 30, null),
         new SeedApplication("alex.park@tulane.edu", "Anthropic", "APM Intern", "applied", 9, null),
@@ -112,11 +112,11 @@ public final class DirectorySeedData {
 
     public static final List<SeedResume> RESUMES = List.of(
         new SeedResume(DemoFixtures.MORGAN_EMAIL,
-            "Finance + CS at Tulane, Class of '27 — aspiring investment banking analyst",
+            "Finance + CS at Tulane, Class of '27, aspiring investment banking analyst",
             "Junior in the Freeman School pairing finance with computer science. I build models in Excel and "
                 + "Python, and I want to bring that rigour to an M&A or restructuring team.",
-            "Freeman Investment Fund — Analyst, TMT sector (2025–present): pitched two long ideas and built the "
-                + "DCF templates the fund now uses.\nTulane Computer Science — Teaching Assistant, CMPS 2200 "
+            "Freeman Investment Fund, Analyst, TMT sector (2025 to present): pitched two long ideas and built the "
+                + "DCF templates the fund now uses.\nTulane Computer Science, Teaching Assistant, CMPS 2200 "
                 + "(2025): ran weekly data-structures labs for 40 students.",
             "Financial modelling, DCF and LBO analysis, Excel, Python, SQL, PowerPoint"));
 

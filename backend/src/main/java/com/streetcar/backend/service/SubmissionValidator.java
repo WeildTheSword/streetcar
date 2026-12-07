@@ -17,7 +17,7 @@ public class SubmissionValidator {
     private static final BigDecimal MAX_GPA = new BigDecimal("4");
 
     /** What a caller is told when {@link #validate} rejects a submission. */
-    public static final String RULES = "Provide GPA (0–4, at most two decimals), completed courses (up to "
+    public static final String RULES = "Provide GPA (0 to 4, at most two decimals), completed courses (up to "
             + MAX_COURSES + " characters), major (up to " + MAX_MAJOR + "), and career goal (up to "
             + MAX_CAREER_GOAL + ").";
 
