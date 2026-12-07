@@ -10,7 +10,10 @@ WORKDIR /workspace
 # is reused while only source files change.
 COPY mvnw pom.xml ./
 COPY .mvn .mvn
-RUN chmod +x mvnw && ./mvnw -B -q dependency:resolve
+# Up to three tries: the wrapper fetches Maven from repo.maven.apache.org, and one
+# failed download was enough to fail the image build (SCRUM-175).
+RUN chmod +x mvnw && for try in 1 2 3; do ./mvnw -B -q dependency:resolve && break; \
+      [ "$try" = 3 ] && exit 1; sleep 10; done
 
 COPY src src
 # Tests run in CI before any deploy, so the image build skips them.

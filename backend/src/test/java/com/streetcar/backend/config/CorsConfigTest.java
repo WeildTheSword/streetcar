@@ -7,13 +7,16 @@ import org.junit.jupiter.api.Test;
 class CorsConfigTest {
 
     @Test
-    void readsCommaSeparatedOriginsAndAlwaysAllowsTheNativeApp() {
-        CorsConfig config = new CorsConfig(" https://streetcar.vercel.app , https://preview.vercel.app,");
+    void allowsExactlyTheCommaSeparatedOrigins() {
+        // Arrange
+        String configured = " https://streetcar.vercel.app , https://preview.vercel.app,";
 
+        // Act
+        CorsConfig config = new CorsConfig(configured);
+
+        // Assert: the phone app calls the API natively and sends no Origin, so nothing else is added
         assertThat(config.allowedOrigins())
-                .contains("https://streetcar.vercel.app", "https://preview.vercel.app")
-                .contains("capacitor://localhost", "https://localhost")
-                .doesNotContain("", "http://localhost:5173");
+                .containsExactly("https://streetcar.vercel.app", "https://preview.vercel.app");
     }
 
     @Test

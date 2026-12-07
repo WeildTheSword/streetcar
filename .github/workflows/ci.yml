@@ -47,8 +47,12 @@ jobs:
           # If the .xml file changes, the cache will be invalidated and dependencies will be reinstalled.
           # Github stores cache from VM in different location than the code, so we need to specify the path to the .xml file for caching.
           cache: maven
-
-
+      # The Maven wrapper downloads Maven itself into ~/.m2/wrapper, which setup-java's
+      # cache does not cover; a failed download there was failing the job (SCRUM-175).
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
 
       # verify runs the unit tests and the JaCoCo 70% service coverage check
       - run: chmod +x mvnw && ./mvnw -B verify #Backedn checks
@@ -111,6 +115,12 @@ jobs:
           distribution: temurin
           java-version: 17
           cache: maven
+      # The Maven wrapper downloads Maven itself into ~/.m2/wrapper, which setup-java's
+      # cache does not cover; a failed download there was failing the job (SCRUM-175).
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22

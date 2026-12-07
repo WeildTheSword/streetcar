@@ -5,16 +5,15 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * The accounts and records the demo directory starts with: alumni, more
- * students, their alumni conversations and applications. Every seeded account
- * signs in with the demo password. The DEMO.md accounts (Morgan, Bill, Sarah
+ * The people and records the demo directory starts with: alumni, more
+ * students, their alumni conversations and applications. They are profiles to
+ * browse, not accounts: none of them has a password or a Supabase user
+ * (SCRUM-174). The DEMO.md accounts (Morgan, Bill, Sarah
  * Kim) are deliberately not here: they were removed under SCRUM-160. {@link DirectorySeeder}
  * writes these to the database; nothing reads them from here at runtime.
  */
 public final class DirectorySeedData {
     private DirectorySeedData() {}
-
-    public static final String PASSWORD = "streetcar";
 
     public record Alum(String name, String email, String school, int gradYear, String jobTitle, String city) {}
 

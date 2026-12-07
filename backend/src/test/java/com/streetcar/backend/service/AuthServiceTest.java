@@ -14,8 +14,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Map;
@@ -42,8 +40,6 @@ class AuthServiceTest {
     private UserRepository users;
     private SupabaseAuthClient supabase;
     private SupabaseUserService accounts;
-    // A real encoder, at the lowest cost so the tests stay fast: hashing is the behaviour under test.
-    private final PasswordEncoder passwords = new BCryptPasswordEncoder(4);
     private DemoSessionState session;
     private AdvisorAllowlist advisors;
     private UserCharacterRepository characters;

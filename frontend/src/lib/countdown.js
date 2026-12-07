@@ -31,11 +31,6 @@ export function startOf(appointment, now = new Date()) {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute);
 }
 
-/** Whether two instants fall on the same calendar day, in the browser's local time. */
-export function sameDay(a, b) {
-  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-}
-
 /** Whether the session that starts at `start` is over by `now`. */
 export function isOver(start, now) {
   return start.getTime() + MEETING_MINUTES * MINUTE_MS <= toMs(now);
