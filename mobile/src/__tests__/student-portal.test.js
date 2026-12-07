@@ -356,3 +356,48 @@ describe("the API's prose on the portal", () => {
     expect(screen.getByTestId("path-why")).toHaveTextContent("Your GPA put you right there: five made it.");
   });
 });
+
+describe("the website's sections on the portal", () => {
+  const FULL = {
+    ...PORTAL,
+    concerns: [{ title: "Goldman Round 2", detail: "Unsure how to prepare.", tone: "amber" }],
+    strategies: [{ number: "01", text: "Lead with your modeling coursework" }],
+    conversations: [
+      { initials: "SK", name: "Sarah Kim", role: "Associate, Evercore", snippet: "Happy to chat next week.", prefix: "Sarah:", status: "reply", statusLabel: "Replied", meta: "Freeman '19", time: "2h", unread: true },
+    ],
+  };
+
+  test("shows the next meeting, concerns, strategies and alumni conversations below the existing sections", async () => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json(FULL), "GET /me/summary": json({ alumni: 3, appointments: 2, applications: 5 }) });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByText("Your next advising meeting");
+
+    // Assert
+    expect(screen.getByText("Bill Hudlow")).toBeOnTheScreen();
+    expect(screen.getByText("Goldman Round 2.")).toBeOnTheScreen();
+    expect(screen.getByText("Lead with your modeling coursework")).toBeOnTheScreen();
+    expect(screen.getByText("Sarah Kim")).toBeOnTheScreen();
+    expect(screen.getByText("Replied")).toBeOnTheScreen();
+    expect(await screen.findByText("5")).toBeOnTheScreen();
+  });
+
+  test("the More card opens a page, and Back returns to the portal", async () => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json(FULL), "GET /me/resume": json({ headline: "", summary: "", experience: "", skills: "", updatedAt: null }) });
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByText("More");
+
+    // Act
+    await fireEvent.press(screen.getByRole("button", { name: "Resume" }));
+
+    // Assert
+    expect(await screen.findByText("Not saved yet")).toBeOnTheScreen();
+    expect(screen).toHavePathname("/student-records/resume");
+    await fireEvent.press(screen.getByRole("button", { name: "Back to the portal" }));
+    expect(await screen.findByText("Your next advising meeting")).toBeOnTheScreen();
+    expect(screen).toHavePathname("/student");
+  });
+});

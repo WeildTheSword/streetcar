@@ -7,6 +7,13 @@ import { WeekStack } from "../../components/WeekStack";
 import { Effect } from "../../components/Effect";
 import { ScrollFade } from "../../components/ScrollFade";
 import { HeartButton } from "../../components/HeartButton";
+import {
+  AdvisingMeetingCard,
+  AlumniConversationsCard,
+  ConcernsCard,
+  MoreCard,
+  StrategiesCard,
+} from "../../components/student/PortalExtras";
 import { RmpLine } from "../../components/RmpLine";
 import { api } from "../../lib/api";
 import { useLoad } from "../../lib/useLoad";
@@ -81,6 +88,8 @@ export default function StudentHome() {
   const load = useCallback(() => api.student(session.profileId), [session.profileId]);
   const { data, error, loading, reload } = useLoad(load);
   const [saved, toggleSaved, isSaved] = useSchedule(session.profileId);
+  /* the counts beside the More rows; the portal does not wait for them or report their failure */
+  const { data: counts } = useLoad(api.summary);
 
   return (
     <Screen refreshing={loading && !!data} onRefresh={reload}>
@@ -155,6 +164,29 @@ export default function StudentHome() {
                   </Card>
                 </Effect>
               )}
+
+              {/* what the website's portal also shows, below the phone's own sections */}
+              <Effect delay={5 * STAGGER_MS}>
+                <AdvisingMeetingCard />
+              </Effect>
+              {s.concerns?.length > 0 && (
+                <Effect delay={6 * STAGGER_MS}>
+                  <ConcernsCard concerns={s.concerns} />
+                </Effect>
+              )}
+              {s.strategies?.length > 0 && (
+                <Effect delay={7 * STAGGER_MS}>
+                  <StrategiesCard strategies={s.strategies} />
+                </Effect>
+              )}
+              {s.conversations?.length > 0 && (
+                <Effect delay={8 * STAGGER_MS}>
+                  <AlumniConversationsCard conversations={s.conversations} />
+                </Effect>
+              )}
+              <Effect delay={9 * STAGGER_MS}>
+                <MoreCard counts={counts} />
+              </Effect>
             </>
           );
         }}
