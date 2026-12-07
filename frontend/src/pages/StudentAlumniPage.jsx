@@ -1,8 +1,9 @@
 import { useState } from "react";
+import { AlumniIcon } from "@/components/character/AlumniIcon";
 import { useAuth } from "@/auth/useAuth";
 import { AppShell } from "@/components/AppShell";
 import { studentSections, studentShellUser } from "@/components/student/studentNav";
-import { Initials, LoadError, PageHeading, Panel, Pill } from "@/components/PagePanel";
+import { LoadError, PageHeading, Panel, Pill } from "@/components/PagePanel";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useLoad } from "@/hooks/useLoad";
@@ -113,7 +114,7 @@ export function StudentAlumniPage() {
             <ul className="flex flex-col divide-y divide-hairline">
               {alumni.map((alum) => (
                 <li key={alum.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-                  <Initials>{alum.initials}</Initials>
+                  <AlumniIcon name={alum.name} id={alum.id} character={alum.character} size={32} />
                   <div className="min-w-0 flex-1 leading-tight">
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">

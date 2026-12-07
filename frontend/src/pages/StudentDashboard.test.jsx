@@ -45,6 +45,18 @@ describe("StudentDashboard", () => {
     vi.restoreAllMocks();
   });
 
+  test("each alumni conversation is drawn as an icon labelled with the alum's name", async () => {
+    // Arrange
+    await renderDashboard();
+
+    // Act
+    const icon = screen.getByRole("img", { name: FALLBACK_STUDENT.conversations[0].name });
+
+    // Assert
+    expect(icon.querySelector("img")).not.toBeNull();
+    expect(icon).not.toHaveTextContent(FALLBACK_STUDENT.conversations[0].initials);
+  });
+
   test("renders the student's name and every section of the path", async () => {
     // Arrange
     await renderDashboard();

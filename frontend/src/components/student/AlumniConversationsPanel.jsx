@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { AlumniIcon } from "@/components/character/AlumniIcon";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/student/Panel";
 import { cn } from "@/lib/utils";
@@ -28,9 +29,7 @@ export function AlumniConversationsPanel({ conversations }) {
             key={convo.name}
             className="grid grid-cols-[36px_1fr_auto] gap-3 border-b border-hairline py-3 last:border-0"
           >
-            <span className="flex size-9 items-center justify-center rounded-full bg-[#d7d2c8] text-[11px] font-semibold text-[#3d3a35]">
-              {convo.initials}
-            </span>
+            <AlumniIcon name={convo.name} character={convo.character} size={36} />
             <div className="min-w-0">
               <div className="flex items-baseline gap-2">
                 <span className="text-[14px] font-semibold text-ink">{convo.name}</span>

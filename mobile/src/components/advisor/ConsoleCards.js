@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
+import { AlumniIcon } from "../character/AlumniIcon";
 import { Body, Button, Card, Eyebrow, Title, styles as ui } from "../ui";
 import { colors } from "../../theme";
 import { FirmMark } from "../FirmMark";
@@ -244,7 +245,7 @@ export function AlumniRadar({ rows }) {
       <Body muted style={{ fontSize: 12.5, marginTop: 4 }}>Recent role announcements matching open student tracks</Body>
       {rows.map((r) => (
         <View key={r.name} style={[ui.row, { paddingVertical: 8, alignItems: "flex-start" }]}>
-          <Initials>{r.initials}</Initials>
+          <AlumniIcon name={r.name} character={r.character} />
           <View style={{ flex: 1 }}>
             <Text style={styles.itemTitle}>{r.name}</Text>
             {r.school ? <Text style={text.meta}>{r.school}</Text> : null}

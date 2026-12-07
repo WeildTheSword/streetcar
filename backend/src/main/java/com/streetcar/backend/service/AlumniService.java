@@ -5,6 +5,7 @@ import com.streetcar.backend.model.AlumniConversation;
 import com.streetcar.backend.model.AlumniEntry;
 import com.streetcar.backend.model.AlumniProfile;
 import com.streetcar.backend.model.AlumniRadarRow;
+import com.streetcar.backend.model.CharacterEntry;
 import com.streetcar.backend.model.Conversation;
 import com.streetcar.backend.model.User;
 import com.streetcar.backend.repository.AlumniProfileRepository;
@@ -27,11 +28,14 @@ import java.util.Optional;
 public class AlumniService {
     private final AlumniProfileRepository profiles;
     private final ConversationRepository conversations;
+    private final CharacterService characters;
     private final Clock clock;
 
-    public AlumniService(AlumniProfileRepository profiles, ConversationRepository conversations, Clock clock) {
+    public AlumniService(AlumniProfileRepository profiles, ConversationRepository conversations,
+                         CharacterService characters, Clock clock) {
         this.profiles = profiles;
         this.conversations = conversations;
+        this.characters = characters;
         this.clock = clock;
     }
 
@@ -51,7 +55,8 @@ public class AlumniService {
                     int students = studentCount(profile.getUserId());
                     return new AlumniRadarRow(Names.initials(profile.getUser().getDisplayName()),
                             profile.nameWithClass(), profile.getSchool(), profile.getJobTitle(),
-                            profile.getCity(), students, matchLabel(students));
+                            profile.getCity(), students, matchLabel(students),
+                            characterOf(profile.getUserId()));
                 })
                 .toList();
     }
@@ -64,7 +69,7 @@ public class AlumniService {
                     User user = profile.getUser();
                     return new AlumniEntry(user.getId(), user.getDisplayName(), Names.initials(user.getDisplayName()),
                             user.getEmail(), profile.getSchool(), profile.getGradYear(), profile.getJobTitle(),
-                            profile.getCity(), studentCount(user.getId()));
+                            profile.getCity(), studentCount(user.getId()), characterOf(user.getId()));
                 })
                 .toList();
     }
@@ -104,7 +109,12 @@ public class AlumniService {
         return new AlumniConversation(Names.initials(alum.getDisplayName()), alum.getDisplayName(), role,
                 conversation.getSnippet(), prefix(status), status, statusLabel(status),
                 profile.map(AlumniProfile::getCity).orElse(""), ago(conversation.getUpdatedAt()),
-                conversation.isUnread());
+                conversation.isUnread(), characterOf(alum.getId()));
+    }
+
+    /** The alum's saved character, or null when they have not drawn one. */
+    private CharacterEntry characterOf(long alumnusId) {
+        return characters.find(alumnusId).orElse(null);
     }
 
     private int studentCount(long alumnusId) {
