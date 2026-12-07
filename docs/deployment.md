@@ -18,18 +18,18 @@ Browser ──> Vercel (React SPA, frontend/) ──> Render (Spring Boot API, b
 | Site | Vercel project `streetcar-nola` (Git deploys off) | https://streetcar-nola.vercel.app |
 | Database and auth | Supabase project `streetcar` | the Supabase dashboard |
 
-Render's environment holds `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` (the Supabase Session pooler), `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and `ALLOWED_ORIGINS`. Its deploy hook is the GitHub secret `RENDER_DEPLOY_HOOK_URL`. None of these values is in the repository.
+Render's environment holds `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` (the Supabase Session pooler), `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY` and `ALLOWED_ORIGINS`. Its deploy hook is the GitHub secret `RENDER_DEPLOY_HOOK_URL`. None of these values is in the repository.
 
 **Checked on 2026-12-05 (SCRUM-98)**
 
 - `GET https://streetcar-backend.onrender.com/courses` with no token answers 401: the service is up and the security filter is in front of it.
-- Supabase's Table Editor lists all nine tables `schema.sql` creates (`users`, `submissions`, `courses`, `student_profiles`, `alumni_profiles`, `appointments`, `conversations`, `applications`, `resumes`), and `users` holds both `DEMO.md` accounts.
+- Supabase's Table Editor lists the tables `schema.sql` creates (`users`, `submissions`, `courses`, `student_profiles`, `alumni_profiles`, `appointments`, `conversations`, `applications`, `resumes`, `catalog_courses`, `catalog_sections`), and `users` holds both `DEMO.md` accounts.
 - Submission 9 ("Sprint 6 UI check", edited in the live UI) was written through the deployed app and is still in Supabase after the Render deploys of Dec 1 and Dec 5, so rows survive a restart.
 - A search of the whole Git history finds no Supabase password or key, JWT secret, Google client secret or deploy hook URL.
 
 ## How a deploy happens
 
-Every push and pull request runs `.github/workflows/ci.yml`: the `backend` job (tests and coverage gate), the `frontend` job (lint, tests, build) and the `docker` job (builds the image, runs it, and expects `GET /courses` to answer 401). On a push to `main`, once all three pass, `deploy-backend` and `deploy-frontend` POST the Render and Vercel deploy hooks. Neither host deploys on its own, so nothing reaches production without green checks.
+Every push and pull request runs `.github/workflows/ci.yml`: the `backend` job (tests and coverage gate), the `frontend` job (lint, tests, build), the `e2e` job (Playwright against the full stack) and the `docker` job (builds the image, runs it, and expects `GET /courses` to answer 401). On a push to `main`, once those four pass, `deploy-backend` and `deploy-frontend` POST the Render and Vercel deploy hooks. Neither host deploys on its own, so nothing reaches production without green checks.
 
 Until the hook secrets exist, the deploy jobs pass with a "deploy skipped" notice.
 
@@ -42,6 +42,7 @@ These steps need dashboard access and are done once by a person.
    - `SUPABASE_URL`: the Supabase project URL, `https://<project-ref>.supabase.co`. Tokens are checked against its public keys.
    - `SUPABASE_ANON_KEY`: the project's anon key. Sign-up and sign-in go through Supabase Auth with it.
    - `SUPABASE_SERVICE_ROLE_KEY`: the project's service role key, which links the accounts the app seeds, and no others, to Supabase users at startup. It bypasses every rule in the project: set it on Render only, never in Vercel, the frontend or a commit.
+   - `ANTHROPIC_API_KEY`: an Anthropic API key. Claude reads the degree audit PDFs students upload with it. Optional: without it the app starts and uploading an audit answers 503 with "Reading degree audits is not set up on this server." It is a billable credential: set it on Render only, never in Vercel, the frontend, the phone app or a commit.
    - `ALLOWED_ORIGINS`: the Vercel production URL, e.g. `https://streetcar.vercel.app` (comma-separate several).
 
    Note the service URL, e.g. `https://streetcar-backend.onrender.com`.
@@ -63,7 +64,7 @@ The first start with `SUPABASE_SERVICE_ROLE_KEY` set gives each account the app 
 - Clearing the hashes is one-way: a version from before this change cannot sign a linked account in.
 - `users.password_hash` is still in `schema.sql`. Drop it only once no row has a hash, which self-registered rows from before this change keep.
 
-## Known gap: CORS
+## CORS
 
 `config/CorsConfig.java` reads `ALLOWED_ORIGINS` (comma-separated, defaulting to the two Vite dev ports) and always adds the Capacitor app origins (`capacitor://localhost`, `https://localhost`, `http://localhost`).
 

@@ -1,8 +1,8 @@
 /**
  * Offline fallback fixtures.
  *
- * Generated from the running backend so the two stay identical. The demo
- * prefers live data from Spring Boot; these are used only when the API is
+ * A hand-kept copy of what the API's DemoFixtures return: change DemoFixtures.java
+ * and this file together. The demo prefers live data from Spring Boot; these are used only when the API is
  * unreachable, so a dead backend degrades the demo instead of ending it.
  */
 

@@ -6,6 +6,8 @@ export const API_URL = (process.env.EXPO_PUBLIC_API_URL || "").replace(/\/+$/, "
 
 // Render's free plan sleeps when idle and takes up to a minute to wake.
 const TIMEOUT_MS = 75_000;
+// Reading a degree audit adds up to a minute on the server, on top of a possible wake-up.
+const AUDIT_TIMEOUT_MS = 180_000;
 
 export class ApiError extends Error {
   constructor(status, message) {
@@ -25,23 +27,24 @@ export function setUnauthorizedHandler(handler) {
   onUnauthorized = handler;
 }
 
-/** Sends a request and returns its parsed JSON, or null for 204. */
-export async function request(path, { method = "GET", body } = {}) {
+/** Sends a request and returns its parsed JSON, or null for 204. `body` is sent as JSON;
+ *  `form` (a FormData) is sent as multipart, and fetch sets its Content-Type with the boundary. */
+export async function request(path, { method = "GET", body, form, timeoutMs = TIMEOUT_MS } = {}) {
   if (!API_URL) {
     throw new ApiError(0, "No API address is set. Add EXPO_PUBLIC_API_URL to mobile/.env.");
   }
   const headers = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (body !== undefined && !form) headers["Content-Type"] = "application/json";
   if (authToken) headers.Authorization = `Bearer ${authToken}`;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   let response;
   try {
     response = await fetch(`${API_URL}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
       signal: controller.signal,
     });
   } catch {
@@ -74,6 +77,15 @@ export const api = {
   submission: (id) => request(`/submissions/${id}`),
   createSubmission: (values) => request("/submissions", { method: "POST", body: values }),
   updateSubmission: (id, values) => request(`/submissions/${id}`, { method: "PUT", body: values }),
+  /** Sends the PDF at file.uri to be read. Returns {courses}; nothing is saved by this call. */
+  degreeAudit: (file) => {
+    const form = new FormData();
+    form.append("file", { uri: file.uri, name: file.name || "degree-audit.pdf", type: "application/pdf" });
+    form.append("consent", "true");
+    return request("/me/degree-audit", { method: "POST", form, timeoutMs: AUDIT_TIMEOUT_MS });
+  },
+  completedCourses: () => request("/me/completed-courses"),
+  saveCompletedCourses: (list) => request("/me/completed-courses", { method: "PUT", body: list }),
   deleteSubmission: (id) => request(`/submissions/${id}`, { method: "DELETE" }),
 
   /* sign-up, onboarding and the demo, as frontend/src/services/api.js */

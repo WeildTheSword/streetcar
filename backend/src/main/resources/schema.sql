@@ -195,3 +195,18 @@ CREATE TABLE IF NOT EXISTS student_goals (
     target_company VARCHAR(200) NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
+
+-- Courses a student has taken, read from their degree audit and confirmed by them.
+-- Past courses are often not in the current catalogue, so there is no foreign key to it.
+CREATE TABLE IF NOT EXISTS completed_courses (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    code VARCHAR(20) NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    term VARCHAR(40) NOT NULL,
+    grade VARCHAR(10),
+    credits NUMERIC(4,2) NOT NULL,
+    status VARCHAR(20) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS completed_courses_user_id_idx ON completed_courses (user_id);

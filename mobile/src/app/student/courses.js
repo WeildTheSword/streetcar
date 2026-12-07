@@ -13,6 +13,7 @@ import { HeartButton } from "../../components/HeartButton";
 import { RmpLine } from "../../components/RmpLine";
 import { SaveError } from "../../components/SaveError";
 import { ApiError, api } from "../../lib/api";
+import { useCompletedCourses } from "../../lib/useCompletedCourses";
 import { useSchedule } from "../../lib/useSchedule";
 import { useSession } from "../../lib/session";
 import { colors, radius } from "../../theme";
@@ -50,6 +51,7 @@ export default function Courses() {
   const [query, setQuery] = useState("");
   const [term, setTerm] = useState("");
   const [, toggle, isSaved, saveError] = useSchedule(session.profileId);
+  const { codes: completed } = useCompletedCourses(session.profileId);
 
   /* the search waits for a pause in typing */
   useEffect(() => {
@@ -119,7 +121,10 @@ export default function Courses() {
             ) : (
               courses.slice(0, LIMIT).map((c) => (
                 <Card key={c.code}>
-                  <Text style={styles.code}>{c.code}</Text>
+                  <View style={ui.row}>
+                    <Text style={styles.code}>{c.code}</Text>
+                    {completed.has(c.code) && <Text style={styles.completed}>Completed</Text>}
+                  </View>
                   <Text style={styles.title}>{c.title}</Text>
                   {(c.creditsText ?? c.credits) != null && (
                     <Text style={styles.credits}>
@@ -183,6 +188,17 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 1,
     color: colors.burgundy,
+  },
+  completed: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: colors.green,
+    borderWidth: 1,
+    borderColor: colors.green,
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    overflow: "hidden",
   },
   title: { fontSize: 16, fontWeight: "600", color: colors.ink, marginTop: 2 },
   credits: { fontSize: 12, color: colors.muted2, marginTop: 2 },

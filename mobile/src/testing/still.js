@@ -12,3 +12,8 @@ beforeEach(() => {
   require("../lib/useSchedule").forgetSchedules();
   require("../lib/useGoal").forgetGoals();
 });
+
+/* so is the list of past courses read from the degree audit */
+beforeEach(() => {
+  require("../lib/useCompletedCourses").forgetCompletedCourses();
+});
