@@ -11,33 +11,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-const DEMO_ACCOUNTS = [
-  {
-    role: "STUDENT",
-    label: "Student",
-    name: "Morgan A. Thibodaux",
-    detail: "Finance + CS · Junior",
-    email: "morgan@tulane.edu",
-    password: "streetcar",
-  },
-  {
-    role: "ADVISOR",
-    label: "Advisor",
-    name: "Bill Hudlow",
-    detail: "Freeman · Career Consultant",
-    email: "bill.hudlow@tulane.edu",
-    password: "streetcar",
-  },
-  {
-    role: "ALUMNI",
-    label: "Alumni",
-    name: "Sarah Kim",
-    detail: "Freeman '16 · Goldman IBD",
-    email: "sarah.kim@alumni.tulane.edu",
-    password: "streetcar",
-  },
-];
-
 const MODE_COPY = {
   signup: {
     eyebrow: "sign up",
@@ -168,12 +141,6 @@ export function LoginPage() {
     }
   }
 
-  function applyAccount(account) {
-    setEmail(account.email);
-    setPassword(account.password);
-    setError(null);
-  }
-
   function chooseRole(next) {
     setRole(next);
     // Advisor and alumni accounts are not chosen at sign-up (advisors are reserved emails,
@@ -185,7 +152,6 @@ export function LoginPage() {
     return <RoleChooser onSelect={chooseRole} />;
   }
 
-  const accounts = DEMO_ACCOUNTS.filter((account) => account.role === role);
   const roleCopy = ROLE_COPY[role];
   const modeCopy = MODE_COPY[mode];
 
@@ -419,40 +385,6 @@ export function LoginPage() {
               >
                 {modeCopy.switchLabel}
               </button>
-            )}
-
-            {mode === "signin" && (
-              <div className={roleCopy.signInOnly ? "" : "mt-4"}>
-                <div className="text-[11px] font-medium tracking-[0.12em] text-muted-ink-2 uppercase">
-                  Demo account
-                </div>
-                <div className="mt-3 flex flex-col gap-2">
-                  {accounts.map((account) => (
-                    <button
-                      key={account.email}
-                      type="button"
-                      onClick={() => applyAccount(account)}
-                      className="flex items-center gap-3 rounded-lg border border-hairline bg-white px-3 py-2.5 text-left transition-colors hover:border-hairline-strong hover:bg-sidebar-bg focus-visible:ring-[3px] focus-visible:ring-burgundy/25 focus-visible:outline-none"
-                    >
-                      <span className="rounded-full bg-highlight px-2 py-0.5 text-[10.5px] font-medium text-brass">
-                        {account.label}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-medium text-ink">
-                          {account.name}
-                        </span>
-                        <span className="block truncate text-[11.5px] text-muted-ink">
-                          {account.detail}
-                        </span>
-                      </span>
-                      <ArrowRight className="size-3.5 shrink-0 text-muted-ink-2" />
-                    </button>
-                  ))}
-                </div>
-                <p className="mt-3 text-[11.5px] text-muted-ink-2">
-                  Password is <span className="font-medium text-muted-ink">streetcar</span>.
-                </p>
-              </div>
             )}
           </div>
         </div>

@@ -20,7 +20,7 @@ const byStart = (a, b) => new Date(a.startsAt) - new Date(b.startsAt);
 
 /** Appointments: the advisor's bookings, a form to book a student, and cancel on each row. */
 export function AdvisorAppointmentsPage() {
-  const { session, logout, restartDemo } = useAuth();
+  const { session, logout } = useAuth();
   const [appointments, setAppointments] = useState(null);
   const [students, setStudents] = useState([]);
   const [error, setError] = useState(null);
@@ -83,7 +83,7 @@ export function AdvisorAppointmentsPage() {
   }
 
   return (
-    <AppShell sections={SECTIONS} user={advisorShellUser(session)} onSignOut={logout} onRestart={restartDemo}>
+    <AppShell sections={SECTIONS} user={advisorShellUser(session)} onSignOut={logout}>
       <PageHeading title="Appointments" lede="Your advising sessions, soonest first." />
 
       <div className="mt-6 grid grid-cols-[1fr_320px] items-start gap-6">

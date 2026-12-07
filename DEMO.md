@@ -60,9 +60,8 @@ node frontend/e2e/support/fake-supabase.mjs
 | Student — Morgan A. Thibodaux | `morgan@tulane.edu` | `streetcar` |
 | Advisor — Bill Hudlow | `bill.hudlow@tulane.edu` | `streetcar` |
 
-The sign-in page has one-click buttons for both, so no typing during a demo. The account menu at
-the bottom of the sidebar has **Restart demo**, which resets onboarding server side so the
-fingerprint splash plays again on the next run-through.
+Type the email and password on the sign-in page. There are no one-tap account buttons and no
+**Restart demo** control: Streetcar is live, so onboarding is not reset from the app.
 
 ## How it is built
 

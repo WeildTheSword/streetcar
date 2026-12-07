@@ -22,7 +22,7 @@ const TYPE_BY_VALUE = Object.fromEntries(TYPES.map((type) => [type.value, type])
 
 /** Logs: recent activity across Streetcar, newest first, filterable by kind. */
 export function AdvisorLogsPage() {
-  const { session, logout, restartDemo } = useAuth();
+  const { session, logout } = useAuth();
   const { data: entries, error, reload } = useLoad(fetchLogs);
   const [type, setType] = useState("all");
 
@@ -30,7 +30,7 @@ export function AdvisorLogsPage() {
   const now = new Date();
 
   return (
-    <AppShell sections={SECTIONS} user={advisorShellUser(session)} onSignOut={logout} onRestart={restartDemo}>
+    <AppShell sections={SECTIONS} user={advisorShellUser(session)} onSignOut={logout}>
       <PageHeading title="Logs" lede="The last 50 things that happened on Streetcar, newest first.">
         <div className="flex items-center gap-2">
           <Label htmlFor="log-type" className="text-[12.5px] font-medium text-ink-2">

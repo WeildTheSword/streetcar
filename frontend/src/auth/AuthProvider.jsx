@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AuthContext } from "@/auth/authContext";
 import { SessionError } from "@/auth/sessionError";
-import { completeFingerprint, fetchSession, resetDemo, signIn, signUp } from "@/services/api";
+import { completeFingerprint, fetchSession, signIn, signUp } from "@/services/api";
 import { onUnauthorized, setAuthToken } from "@/services/httpClient";
 
 const STORAGE_KEY = "streetcar.session";
@@ -96,15 +96,10 @@ export function AuthProvider({ children }) {
     remember({ ...session, onboarded: true });
   }, [session, remember]);
 
-  // Puts the walkthrough back to its opening state between run-throughs.
-  const restartDemo = useCallback(async () => {
-    await resetDemo();
-    remember(null);
-  }, [remember]);
 
   const value = useMemo(
-    () => ({ session, login, loginWithToken, register, logout, finishOnboarding, restartDemo }),
-    [session, login, loginWithToken, register, logout, finishOnboarding, restartDemo],
+    () => ({ session, login, loginWithToken, register, logout, finishOnboarding }),
+    [session, login, loginWithToken, register, logout, finishOnboarding],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

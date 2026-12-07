@@ -1,4 +1,4 @@
-import { ChevronsUpDown, LogOut, RotateCcw } from "lucide-react";
+import { ChevronsUpDown, LogOut } from "lucide-react";
 import { Link } from "react-router-dom";
 import {
   DropdownMenu,
@@ -51,7 +51,7 @@ function NavItem({ icon: Icon, label, count, active, to }) {
  * The two-pane chrome shared by both products: a 240px sidebar and the page
  * body. Grid and sidebar values follow ui_kits/ exactly.
  */
-export function AppShell({ sections, user, onSignOut, onRestart, children }) {
+export function AppShell({ sections, user, onSignOut, children }) {
   return (
     <div className="grid min-h-screen grid-cols-[240px_1fr] bg-canvas">
       {/* Sticky so the account menu — and sign out — stay reachable on long pages. */}
@@ -114,10 +114,6 @@ export function AppShell({ sections, user, onSignOut, onRestart, children }) {
               {user.email}
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={onRestart}>
-              <RotateCcw className="size-4" />
-              Restart demo
-            </DropdownMenuItem>
             <DropdownMenuItem onSelect={onSignOut}>
               <LogOut className="size-4" />
               Sign out

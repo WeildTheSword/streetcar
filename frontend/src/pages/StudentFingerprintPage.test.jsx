@@ -16,7 +16,6 @@ vi.mock("@/auth/useAuth", () => ({
       initials: "MT",
     },
     logout: vi.fn(),
-    restartDemo: vi.fn(),
   }),
 }));
 

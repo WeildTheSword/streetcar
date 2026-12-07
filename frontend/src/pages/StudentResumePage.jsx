@@ -42,7 +42,7 @@ function problemsWith(form) {
 
 /** Resume: the student's resume, edited in place and saved to their account. */
 export function StudentResumePage() {
-  const { session, logout, restartDemo } = useAuth();
+  const { session, logout } = useAuth();
   const { counts } = useStudentCounts();
   const [form, setForm] = useState(BLANK);
   const { data: resume, error, setData: setResume, reload } = useLoad(() =>
@@ -86,7 +86,7 @@ export function StudentResumePage() {
       sections={studentSections("resume", counts)}
       user={studentShellUser(session)}
       onSignOut={logout}
-      onRestart={restartDemo}
+     
     >
       <PageHeading title="Resume" lede="What your advisor sees before each session. Keep it current." />
 
