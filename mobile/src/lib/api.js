@@ -116,6 +116,9 @@ export const api = {
   schedule: () => request("/me/schedule"),
   saveToSchedule: (entry) => request("/me/schedule", { method: "POST", body: entry }),
   removeFromSchedule: (entryKey) => request(`/me/schedule/${encodeURIComponent(entryKey)}`, { method: "DELETE" }),
+  /* the other students with each of these sections saved, keyed by crn or course code:
+     {key: {total, people: [{name, initials, character}]}}; at most 60 keys a request */
+  classmates: (keys) => request(`/me/classmates?keys=${keys.map(encodeURIComponent).join(",")}`),
   /* null (204) until the student chooses a goal */
   goal: () => request("/me/goal"),
   saveGoal: (goal) => request("/me/goal", { method: "PUT", body: goal }),
