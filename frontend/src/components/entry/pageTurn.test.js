@@ -1,54 +1,61 @@
-import { backAt, curlAt, curlX, sagAt, stringPath } from "./pageTurn";
+import { cornerFold, sagAt, stringPath } from "./pageTurn";
+import { GROMMET_IN } from "./thread";
+import { grommetOf } from "./turnOver";
 
-const [W, R] = [1440, 120];
+const [W, H] = [1440, 900];
+const sOf = ([x, y], n) => x * n[0] + y * n[1];
 
-describe("curlX", () => {
-  test("is flat before the bend, rolls up to R past it at the side, and comes back over the top", () => {
+describe("cornerFold", () => {
+  test("before the turn the whole page is flat and nothing is lifted", () => {
+    // Arrange + Act
+    const fold = cornerFold(W, H, 0);
+
+    // Assert
+    expect(fold.flat).toHaveLength(4);
+    expect(fold.flap).toHaveLength(0);
+  });
+
+  test("a little way in, only the bottom right corner is lifted, as a triangle whose point lies by the corner", () => {
+    // Arrange + Act
+    const fold = cornerFold(W, H, 0.05);
+
+    // Assert
+    expect(fold.flap).toHaveLength(3);
+    const lifted = fold.flap.map(([x, y]) => x + y);
+    expect(Math.min(...lifted)).toBeGreaterThan(W + H - 400);
+    expect(fold.flat.some(([x, y]) => x === 0 && y === 0)).toBe(true);
+  });
+
+  test("the lifted part is the corner folded over the fold line, so it lies on the flat side of it", () => {
+    // Arrange + Act
+    const fold = cornerFold(W, H, 0.4);
+
+    // Assert
+    for (const p of fold.flap) expect(sOf(p, fold.n)).toBeLessThanOrEqual(fold.at + 1e-6);
+    expect(sOf([W, H], fold.n)).toBeCloseTo(Math.hypot(W, H));
+  });
+
+  test("by the end the fold has swept to the top left corner and nothing is left flat", () => {
+    // Arrange + Act
+    const fold = cornerFold(W, H, 1);
+
+    // Assert
+    expect(fold.at).toBeCloseTo(0);
+    expect(fold.flat.length).toBeLessThan(3);
+  });
+});
+
+describe("grommetOf", () => {
+  test("is in the bottom right corner of the part of the page in the window, in the page's own coordinates", () => {
     // Arrange
-    const xb = 800;
+    const shown = { left: 0, top: 0, width: 1440, height: 810, rect: { left: 0, top: -40 } };
 
-    // Act + Assert
-    expect(curlX(xb, R, -100)).toBe(700);
-    expect(curlX(xb, R, (Math.PI * R) / 2)).toBeCloseTo(xb + R);
-    expect(curlX(xb, R, Math.PI * R)).toBeCloseTo(xb);
-    expect(curlX(xb, R, Math.PI * R + 200)).toBeCloseTo(xb - 200);
-  });
-});
-
-describe("curlAt", () => {
-  test("before the turn nothing is past the bend and the edge is where it was", () => {
-    // Arrange + Act
-    const curl = curlAt(W, R, W);
+    // Act
+    const [x, y] = grommetOf(shown);
 
     // Assert
-    expect(curl).toEqual({ past: 0, facing: 0, edge: W });
-  });
-
-  test("well into the turn the edge has come back over the top, the length of paper keeping", () => {
-    // Arrange + Act
-    const curl = curlAt(W, R, 700);
-
-    // Assert: 740 px past the bend, of which half a roll still faces up
-    expect(curl.past).toBe(740);
-    expect(curl.facing).toBeCloseTo((Math.PI * R) / 2);
-    expect(curl.edge).toBeCloseTo(700 - (740 - Math.PI * R));
-  });
-});
-
-describe("backAt", () => {
-  test("shows no back while the paper is still rising", () => {
-    // Arrange + Act + Assert
-    expect(backAt(W, R, W - 50)).toBeNull();
-  });
-
-  test("once it has turned over, the back runs from the page's edge to the top of the roll", () => {
-    // Arrange + Act
-    const back = backAt(W, R, 700);
-
-    // Assert
-    expect(back.from).toBeCloseTo(curlAt(W, R, 700).edge);
-    expect(back.to).toBe(700 + R);
-    expect(back.gradient).toMatch(/^linear-gradient\(to right, rgb\(/);
+    expect(x).toBe(1440 - GROMMET_IN);
+    expect(y).toBe(810 + 40 - GROMMET_IN);
   });
 });
 
@@ -61,6 +68,14 @@ describe("stringPath", () => {
     // Assert: a quadratic's middle is half way to its control point
     expect(hanging).toBe("M 0.0 40.0 Q 50.0 50.0 100.0 40.0");
     expect(taut).toBe("M 0.0 40.0 Q 50.0 40.0 100.0 40.0");
+  });
+
+  test("bellies out to the lower left of a line that runs steeply down to the right, as a slack thread does", () => {
+    // Arrange + Act
+    const path = stringPath([100, 0], [100, 200], 10);
+
+    // Assert: the control point is 2 x sag to the left of the vertical line's middle
+    expect(path).toBe("M 100.0 0.0 Q 80.0 100.0 100.0 200.0");
   });
 });
 

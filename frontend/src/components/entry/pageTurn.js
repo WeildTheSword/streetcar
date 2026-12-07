@@ -1,71 +1,73 @@
 /* ══ The page turning ═════════════════════════════════════
    On signing in (SCRUM-172) the signed-out page turns like a page in a
-   book, pulled from its right edge: a thin string runs straight across from
-   the back of the streetcar to a grommet near that edge, and as the
-   streetcar drives off to the left it pulls the edge over after it, the
-   next page showing where the page was.
-
-   The paper bends as real paper does. Left of `xb` it lies flat; past it,
-   it rolls up round a cylinder of radius R (lifting off the next page,
-   turning over at the top) and then lies flat again, face down, back toward
-   the left. Measured along the paper, `s` past the bend, it shows at x =
-   curlX(xb, R, s) on the screen. `xb` sweeps from the right edge to past the
-   left one. Pure geometry, so it can be tested without a browser. */
+   book. Since SCRUM-197 it is lifted by its bottom right corner, where the
+   pull tag hangs: the corner peels up and over along a fold line square to
+   the page's diagonal, the fold sweeping to the top left corner as the
+   streetcar drives off pulling the string, the next page showing where the
+   page was. Pure geometry, so it can be tested without a browser. */
 
 /* where the string is tied to the streetcar: the back of its body, low
    down, as fractions of the streetcar picture (streetcar-wordcar.png) */
 export const HITCH = [0.865, 0.6];
 
-/** Where the paper `s` past the bend shows on the screen, for a bend at `xb` of radius `R`. */
-export function curlX(xb, R, s) {
-  if (s <= 0) return xb + s;
-  if (s <= Math.PI * R) return xb + R * Math.sin(s / R);
-  return xb - (s - Math.PI * R);
+/* the part of the polygon `poly` on one side of the line x . n = at, found by clipping each edge against it */
+function clipSide(poly, n, at, keepAbove) {
+  const side = (p) => (keepAbove ? 1 : -1) * (p[0] * n[0] + p[1] * n[1] - at);
+  const out = [];
+  poly.forEach((p, i) => {
+    const q = poly[(i + 1) % poly.length];
+    const [dp, dq] = [side(p), side(q)];
+    if (dp >= 0) out.push(p);
+    if ((dp > 0 && dq < 0) || (dp < 0 && dq > 0)) {
+      const k = dp / (dp - dq);
+      out.push([p[0] + k * (q[0] - p[0]), p[1] + k * (q[1] - p[1])]);
+    }
+  });
+  return out;
+}
+
+/** `p` mirrored in the line x . n = at. */
+export function mirror(p, n, at) {
+  const d = 2 * (p[0] * n[0] + p[1] * n[1] - at);
+  return [p[0] - d * n[0], p[1] - d * n[1]];
 }
 
 /**
- * The curl of a W wide page with its bend at `xb`: how much paper is past
- * the bend (`past`), how much of that still faces up (`facing`, the rising
- * side of the roll), and where the page's right edge shows (`edge`).
+ * The fold of a W by H page, `t` (0 to 1) of the way through the turn. The
+ * fold line is square to the diagonal from the top left to the bottom right
+ * corner, at `at` along it (the diagonal's length at the start, 0 at the
+ * end). `flat` is the part of the page still lying flat, `flap` the corner
+ * folded over onto it (both as lists of [x, y] points), `n` the unit
+ * direction of the diagonal.
  */
-export function curlAt(W, R, xb) {
-  const past = Math.max(0, W - xb);
-  return { past, facing: Math.min(past, (Math.PI * R) / 2), edge: curlX(xb, R, past) };
-}
-
-/* the back of the paper, lit from the front: darkest where it faces sideways at the top of the roll */
-const BACK = [246, 244, 239];
-const lit = (k) => `rgb(${BACK.map((c) => Math.round(c * k)).join(",")})`;
-
-/**
- * The back of the paper where it shows, face down: from `from` to `to` on
- * the screen, and its shading as a CSS gradient across a page of any width,
- * in px from the left. Null while none of the back shows yet.
- */
-export function backAt(W, R, xb) {
-  const { past } = curlAt(W, R, xb);
-  if (past <= (Math.PI * R) / 2) return null;
-  const top = xb + R;
-  const from = curlX(xb, R, past);
-  const stops = [];
-  /* the flat part, face down, a little lighter toward its far edge */
-  if (past > Math.PI * R) stops.push(`${lit(1)} ${from.toFixed(1)}px`, `${lit(0.97)} ${xb.toFixed(1)}px`);
-  /* round the roll, from the top of the turn back up to where it faces sideways */
-  for (let i = 0; i <= 6; i++) {
-    const phi = Math.PI - (i / 6) * (Math.PI / 2);
-    const s = phi * R;
-    if (s > past) continue;
-    stops.push(`${lit(0.62 + 0.38 * Math.abs(Math.cos(phi)))} ${curlX(xb, R, s).toFixed(1)}px`);
-  }
-  return { from, to: top, gradient: `linear-gradient(to right, ${stops.join(", ")})` };
+export function cornerFold(W, H, t) {
+  const size = Math.hypot(W, H);
+  const n = [W / size, H / size];
+  const at = size * (1 - t);
+  const page = [[0, 0], [W, 0], [W, H], [0, H]];
+  if (t <= 0) return { n, at, flat: page, flap: [] };
+  const flat = clipSide(page, n, at, false);
+  const lifted = clipSide(page, n, at, true);
+  const flap = lifted.length < 3 ? [] : lifted.map((p) => mirror(p, n, at));
+  return { n, at, flat, flap };
 }
 
 /**
- * The string from `from` to `to` as an SVG path, hanging `sag` px below the
- * straight line at its middle (a thread is never quite straight).
+ * The string from `from` to `to` as an SVG path, hanging `sag` px off the
+ * straight line at its middle, on the lower side of it (a thread is never
+ * quite straight, and a slack one belly out below the line between its
+ * ends, which for a steep line is to the side).
  */
-export const stringPath = ([x1, y1], [x2, y2], sag = 0) =>
-  `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${((x1 + x2) / 2).toFixed(1)} ${((y1 + y2) / 2 + 2 * sag).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+export function stringPath([x1, y1], [x2, y2], sag = 0) {
+  const [dx, dy] = [x2 - x1, y2 - y1];
+  const length = Math.hypot(dx, dy) || 1;
+  /* the unit normal to the line that points down the screen */
+  const flip = dx < 0 ? -1 : 1;
+  const [nx, ny] = [(-dy / length) * flip, (dx / length) * flip];
+  const cx = (x1 + x2) / 2 + 2 * sag * nx;
+  const cy = (y1 + y2) / 2 + 2 * sag * ny;
+  return `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+}
 
 /**
  * How far the string hangs at time `t` of the turn: its droop while still,

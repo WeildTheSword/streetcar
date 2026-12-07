@@ -2,14 +2,14 @@ import { stringPath } from "./pageTurn";
 
 /* ══ The thread and its grommet ═══════════════════════════
    A thin twisted thread from the back of the streetcar to a metal grommet
-   punched through the page near its right edge, knotted there with its two
+   punched through the page in its bottom right corner, knotted there with its two
    ends hanging (SCRUM-172, the product owner's pick). Drawn into an SVG by
    hand so the still page (PullString) and the page turn (turnOver) share it. */
 
 const SVG = "http://www.w3.org/2000/svg";
-/* the grommet's outer radius, and how far in from the page's edge its middle sits, px */
+/* the grommet's outer radius, and how far in from the page's right and bottom edges its middle sits, px */
 export const GROMMET_R = 10;
-export const GROMMET_IN = GROMMET_R + 6;
+export const GROMMET_IN = GROMMET_R + 18;
 
 function el(doc, name, attrs) {
   const node = doc.createElementNS(SVG, name);
@@ -57,7 +57,7 @@ export function makeThread(doc) {
       knot.setAttribute("d", `M ${(x - 2).toFixed(1)} ${y.toFixed(1)} q 3 -4 5 -1 q 2 3 -1 4`);
       tails.setAttribute(
         "d",
-        `M ${(x + 1).toFixed(1)} ${(y + 3).toFixed(1)} q 5 8 2 17 M ${(x + 1).toFixed(1)} ${(y + 3).toFixed(1)} q 9 5 10 15`,
+        `M ${(x + 1).toFixed(1)} ${(y + 3).toFixed(1)} q 3 6 -1 12 M ${(x + 1).toFixed(1)} ${(y + 3).toFixed(1)} q 7 3 7 10`,
       );
     },
   };

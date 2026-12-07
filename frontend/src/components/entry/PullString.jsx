@@ -1,14 +1,14 @@
 import { useLayoutEffect, useRef } from "react";
-import { GROMMET_IN, makeThread } from "./thread";
-import { REST_SAG, hitchOf, shownPart } from "./turnOver";
+import { makeThread } from "./thread";
+import { grommetOf, hitchOf, restSag, shownPart } from "./turnOver";
 
 /**
- * The thread from the back of the streetcar across to the grommet near the
- * page's right edge, hanging a little while the page is still (SCRUM-172).
- * On signing in the streetcar pulls it and the page turns over from that
- * edge (turnOver.js). It is drawn over the whole of the page it is put in,
- * which holds the streetcar; the grommet sits near the right edge of the
- * part of the page in the window.
+ * The thread from the back of the streetcar down to the pull tag in the
+ * page's bottom right corner, draping in a curve while the page is still
+ * (SCRUM-172, moved to the corner in SCRUM-197). On signing in the streetcar
+ * pulls it and the page peels up from that corner (turnOver.js). It is drawn
+ * over the whole of the page it is put in, which holds the streetcar; the tag
+ * rests in the bottom right corner of the part of the page in the window.
  */
 export function PullString() {
   const own = useRef(null);
@@ -24,7 +24,8 @@ export function PullString() {
       if (!car) return;
       const shown = shownPart(page);
       const from = hitchOf(car, shown.rect);
-      thread.draw(from, [shown.left + shown.width - shown.rect.left - GROMMET_IN, from[1]], REST_SAG);
+      const tag = grommetOf(shown);
+      thread.draw(from, tag, restSag(Math.hypot(tag[0] - from[0], tag[1] - from[1])));
     };
     measure();
     const view = page.ownerDocument.defaultView;

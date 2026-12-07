@@ -1,29 +1,30 @@
-import { HITCH, backAt, curlAt, curlX, easeInOut, sagAt } from "./pageTurn";
+import { HITCH, cornerFold, easeInOut, mirror, sagAt } from "./pageTurn";
 import { GROMMET_IN, makeThread } from "./thread";
 
 /* ══ Turning the signed-out page over ══════════════════════
    On signing in (SCRUM-172) the streetcar drives off to the left, pulling a
-   thread tied to a grommet near the page's right edge, and the page curls
-   over after it like a sheet of paper (pageTurn.js has the geometry). The
-   next page is really there underneath: a copy of this page is laid over the
-   window, the account is opened under it, and the copy is what turns.
+   thread tied to the pull tag in the page's bottom right corner, and the
+   page peels up from that corner like a sheet of paper (SCRUM-197;
+   pageTurn.js has the geometry). The next page is really there underneath:
+   a copy of this page is laid over the window, the account is opened under
+   it, and the copy is what turns.
 
-   The copy is drawn in three parts: the flat part left of the bend; the
-   rising side of the roll, in thin vertical strips each squeezed as the
-   paper turns away and shaded as it faces sideways; and the back of the
-   paper, plain, from the top of the roll over to the page's edge. */
+   The copy is drawn in two parts: the flat part, clipped to what the fold
+   has not reached, and the corner folded over onto it, showing the back of
+   the paper, shaded round the fold, with a shadow cast under it and on the
+   next page. */
 
 export const TURN_MS = 2800;
 /* under reduced motion the page only fades */
 export const FADE_MS = 300;
-/* how far the thread hangs at its middle while the page is still, px */
-export const REST_SAG = 5;
+
 /* the share of the turn over which the thread pulls taut */
 const TAUT_BY = 0.08;
-/* the width of paper in each strip of the roll, px */
-const STRIP = 7;
-/* the roll's radius against the page's width */
-const radiusFor = (W) => Math.min(Math.max(W * 0.075, 46), 115);
+/* the lifted corner's shading across its width from the fold, as the paper rounds over it, px */
+const ROUND = 46;
+/* how far the thread hangs below its straight line when the page is still: a share of its length */
+const SAG_OF = 0.04;
+export const restSag = (length) => Math.min(Math.max(length * SAG_OF, 6), 30);
 
 /** Where the thread is tied to `car` (the streetcar picture), relative to `origin`'s top-left. */
 export function hitchOf(car, origin = { left: 0, top: 0 }) {
@@ -45,10 +46,20 @@ export function shownPart(page) {
   return { left, top, width: Math.max(right - left, 0), height: Math.max(bottom - top, 0), rect };
 }
 
+/**
+ * Where the pull tag hangs: in the bottom right corner of the part of the
+ * page in the window, in the page's own coordinates.
+ */
+export function grommetOf(shown) {
+  return [
+    shown.left + shown.width - shown.rect.left - GROMMET_IN,
+    shown.top + shown.height - shown.rect.top - GROMMET_IN,
+  ];
+}
+
 /* a copy of `page` as it looks now, typed values and all, with nothing that
-   could be found in place of the real page, set so that x = `offset` of the
-   shown part sits at the left of whatever holds it */
-function copyOf(page, box, offset = 0) {
+   could be found in place of the real page, set to sit in the frame of the shown part */
+function copyOf(page, box) {
   const copy = page.cloneNode(true);
   const typed = page.querySelectorAll("input");
   copy.querySelectorAll("input").forEach((input, i) => {
@@ -62,7 +73,7 @@ function copyOf(page, box, offset = 0) {
   for (const el of copy.querySelectorAll("[data-turn]")) el.style.visibility = "hidden";
   Object.assign(copy.style, {
     position: "absolute",
-    left: `${box.rect.left - box.left - offset}px`,
+    left: `${box.rect.left - box.left}px`,
     top: `${box.rect.top - box.top}px`,
     width: `${page.clientWidth}px`,
     height: `${page.clientHeight}px`,
@@ -118,35 +129,25 @@ export function turnOver(page, go, { still = false } = {}) {
     );
   }
 
-  const R = radiusFor(W);
-  /* the shadow the lifted paper casts on the next page, just past the roll */
-  const shadow = frameOf(doc, box, "overflow:visible");
+  /* the corner lifts from the bottom right, so the layer says where */
+  layer.setAttribute("data-turn-from", "bottom-right");
+
+  /* the shadow the lifted corner casts on the next page, just past the fold */
+  const shadow = frameOf(doc, box);
   const shadowBand = doc.createElement("div");
-  shadowBand.style.cssText = "position:absolute;top:0;bottom:0;width:90px;opacity:0;background:linear-gradient(to right, rgba(0,0,0,0.26), rgba(0,0,0,0))";
+  shadowBand.style.cssText = "position:absolute;left:-90px;top:0;width:90px;opacity:0;transform-origin:90px 0;background:linear-gradient(to right, rgba(0,0,0,0), rgba(0,0,0,0.30))";
   shadow.append(shadowBand);
   layer.insertBefore(shadow, flat);
 
-  /* the rising side of the roll, in strips, each its own copy of the page */
-  const rising = frameOf(doc, box, "overflow:visible");
-  const strips = [];
-  for (let k = 0; k < Math.ceil((Math.PI * R) / 2 / STRIP); k++) {
-    const strip = doc.createElement("div");
-    strip.style.cssText = `position:absolute;top:0;left:0;width:${STRIP + 0.8}px;height:${H}px;overflow:hidden;transform-origin:left center;display:none`;
-    const inner = copyOf(page, box);
-    const shade = doc.createElement("div");
-    shade.style.cssText = "position:absolute;inset:0;background:#000;opacity:0";
-    strip.append(inner, shade);
-    rising.append(strip);
-    strips.push({ strip, inner, shade, start: k * STRIP });
-  }
-  layer.append(rising);
-
-  /* the back of the paper, from the top of the roll over to the page's edge */
-  const backFrame = frameOf(doc, box, "overflow:visible;filter:drop-shadow(-8px 0 12px rgba(0,0,0,0.20))");
+  /* the corner folded over, clipped to its shape, with the shadow it casts on the flat part */
+  const flapFrame = frameOf(doc, box, "filter:drop-shadow(-6px -6px 10px rgba(0,0,0,0.28))");
+  const flap = doc.createElement("div");
+  flap.style.cssText = "position:absolute;inset:0;display:none";
   const back = doc.createElement("div");
-  back.style.cssText = `position:absolute;top:0;height:${H}px;left:0;width:0`;
-  backFrame.append(back);
-  layer.append(backFrame);
+  back.style.cssText = "position:absolute;left:0;top:0;transform-origin:0 0";
+  flap.append(back);
+  flapFrame.append(flap);
+  layer.append(flapFrame);
 
   /* the streetcar, which drives off to the left with the thread */
   const car = page.querySelector('[data-turn="car"]');
@@ -172,49 +173,48 @@ export function turnOver(page, go, { still = false } = {}) {
   doc.body.append(layer);
   go();
 
-  /* the thread keeps its length: the streetcar is that far left of the grommet */
-  const grommetOn = W - GROMMET_IN;
-  const length = hitch ? box.left + grommetOn - hitch[0] : 0;
-  /* the bend sweeps from the right edge until the whole roll has passed the left one */
-  const travel = W + R + 4;
+  /* the tag, in the window's coordinates, and in the frame's while it is folded over */
+  const [gx, gy] = grommetOf(box);
+  const tag = [box.rect.left + gx, box.rect.top + gy];
+  const inFrame = [tag[0] - box.left, tag[1] - box.top];
+  /* the thread keeps its length: the streetcar can be no further than that from the tag */
+  const length = hitch ? Math.hypot(tag[0] - hitch[0], tag[1] - hitch[1]) : 0;
+  const rest = restSag(length);
+  const polygon = (points) => `polygon(${points.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(",")})`;
 
   const draw = (t) => {
-    const xb = W - travel * easeInOut(t);
-    const curl = curlAt(W, R, xb);
-    flat.style.clipPath = `inset(0 ${Math.max(0, W - xb).toFixed(1)}px 0 0)`;
+    const eased = easeInOut(t);
+    const fold = cornerFold(W, H, eased);
+    const { n, at } = fold;
+    flat.style.clipPath = fold.flat.length >= 3 ? polygon(fold.flat) : "polygon(0 0,0 0,0 0)";
 
-    for (const { strip, inner, shade, start } of strips) {
-      if (start >= curl.facing) {
-        strip.style.display = "none";
-        continue;
-      }
-      const width = Math.min(STRIP, curl.facing - start);
-      const phi = (start + width / 2) / R;
-      strip.style.display = "block";
-      strip.style.width = `${width + 0.8}px`;
-      strip.style.transform = `translateX(${curlX(xb, R, start).toFixed(2)}px) scaleX(${Math.max(Math.cos(phi), 0.02).toFixed(3)})`;
-      inner.style.left = `${(box.rect.left - box.left - xb - start).toFixed(2)}px`;
-      shade.style.opacity = (0.5 * (1 - Math.cos(phi))).toFixed(3);
-    }
+    /* the fold line's frame: its origin where the line meets the diagonal, x running back over the page */
+    const angle = (Math.atan2(n[1], n[0]) * 180) / Math.PI + 180;
+    const anchor = `translate(${(n[0] * at).toFixed(1)}px, ${(n[1] * at).toFixed(1)}px) rotate(${angle.toFixed(2)}deg)`;
+    if (fold.flap.length >= 3) {
+      flap.style.display = "block";
+      flap.style.clipPath = polygon(fold.flap);
+      const reach = Math.hypot(W, H);
+      back.style.width = `${reach}px`;
+      back.style.height = `${reach * 2}px`;
+      back.style.transform = `${anchor} translateY(${-reach}px)`;
+      back.style.background = `linear-gradient(to right, rgb(206,203,196) 0, rgb(250,248,243) ${ROUND * 0.35}px, rgb(246,244,239) ${ROUND}px, rgb(238,235,229) 100%)`;
+    } else flap.style.display = "none";
 
-    const paper = backAt(W, R, xb);
-    if (paper) {
-      back.style.display = "block";
-      back.style.left = `${paper.from.toFixed(1)}px`;
-      back.style.width = `${(paper.to - paper.from).toFixed(1)}px`;
-      back.style.background = paper.gradient;
-      back.style.backgroundPosition = `${(-paper.from).toFixed(1)}px 0`;
-      back.style.backgroundSize = `${W}px 100%`;
-    } else back.style.display = "none";
+    const lifted = Math.min(1, (1 - at / Math.hypot(W, H)) * 12);
+    shadowBand.style.height = `${(Math.hypot(W, H) * 2).toFixed(0)}px`;
+    shadowBand.style.transform = `${anchor} translateY(${-Math.hypot(W, H)}px)`;
+    shadowBand.style.opacity = (fold.flat.length >= 3 ? lifted : 0).toFixed(3);
 
-    const lifted = Math.min(1, curl.past / 40);
-    shadowBand.style.left = `${(xb + R * Math.sin(Math.min(curl.facing / R, Math.PI / 2))).toFixed(1)}px`;
-    shadowBand.style.opacity = (lifted * (curl.past > 0 ? 1 : 0)).toFixed(3);
-
-    const grommet = curlX(xb, R, grommetOn - xb);
-    const dx = Math.min(0, box.left + grommet - length - (hitch ? hitch[0] : 0));
-    if (carCopy) carCopy.style.transform = `translateX(${dx.toFixed(1)}px)`;
-    if (hitch) thread.draw([hitch[0] + dx, hitch[1]], [box.left + grommet, hitch[1]], sagAt(t, REST_SAG, TAUT_BY));
+    /* the tag stays where it is until the fold reaches it, then is carried over with the paper */
+    const onPaper = inFrame[0] * n[0] + inFrame[1] * n[1] > at ? mirror(inFrame, n, at) : inFrame;
+    const end = [box.left + onPaper[0], box.top + onPaper[1]];
+    if (carCopy && hitch) {
+      const across = Math.sqrt(Math.max(length * length - (end[1] - hitch[1]) ** 2, 0));
+      const dx = Math.min(0, end[0] - across - hitch[0]);
+      carCopy.style.transform = `translateX(${dx.toFixed(1)}px)`;
+      thread.draw([hitch[0] + dx, hitch[1]], end, sagAt(t, rest, TAUT_BY));
+    } else thread.draw(end, end, 0);
   };
 
   return new Promise((resolve) => {
