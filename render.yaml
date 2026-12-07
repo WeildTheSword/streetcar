@@ -29,8 +29,9 @@ services:
       # Sign-up and sign-in go through Supabase Auth with the anon key.
       - key: SUPABASE_ANON_KEY
         sync: false
-      # Unused since SCRUM-174: the backend no longer creates Supabase users.
-      # Delete it from Render's environment first, then remove it here.
+      # Gives the seeded directory people their sign-ins at startup (SCRUM-181).
+      # It bypasses every rule in the project, so it belongs only here, never in
+      # Vercel or the frontend.
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
       # Claude reads the degree audit PDFs students upload. Optional; without it
