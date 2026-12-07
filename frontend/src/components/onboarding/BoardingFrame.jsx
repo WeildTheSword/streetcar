@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
-import wordcar from "@/assets/entry/streetcar-wordcar.png";
+import frozen from "@/assets/streetcar-frozen@3x.png";
 import { cn } from "@/lib/utils";
 import { ShotgunStreet } from "./ShotgunStreet";
 
@@ -10,9 +10,6 @@ const TABS = [
   ["Transcript", "#f7c5cc"],
   ["Fingerprint", "#bfddf3"],
 ];
-
-/* the six standing in front of the streetcar, as in the logo, in their colours */
-const SIX = Object.values(import.meta.glob("../../assets/entry/line/peep-*.png", { eager: true, import: "default" }));
 
 const EASE = [0.16, 1, 0.3, 1];
 
@@ -70,33 +67,22 @@ export function TransferSlip({ step, children }) {
   );
 }
 
-/** The streetcar with its six standing in front of it, as in the logo; they arrive one after another. */
+/**
+ * The logo as the phone shows it (mobile/assets/streetcar-frozen@3x.png, its
+ * welcome's last frame): the streetcar with its name down the side and the
+ * six standing in front of it in their colours. It pulls in from the right.
+ */
 function StreetcarWithSix({ still }) {
   return (
-    <div className="relative w-[min(78vw,330px)] lg:w-[min(34vw,460px)]" style={{ aspectRatio: "1275 / 470" }}>
-      <motion.img
-        src={wordcar}
-        alt="Streetcar"
-        className="absolute top-0 left-0 w-full"
-        initial={still ? false : { opacity: 0, x: 80 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.9, ease: EASE }}
-      />
-      <div aria-hidden className="absolute right-[24%] bottom-0 left-[7%] flex items-end justify-between">
-        {SIX.map((src, i) => (
-          <motion.img
-            key={src}
-            src={src}
-            alt=""
-            data-testid="boarding-person"
-            className="-mx-[2%] h-auto w-[19%]"
-            initial={still ? false : { opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.5 + i * 0.09, ease: EASE }}
-          />
-        ))}
-      </div>
-    </div>
+    <motion.img
+      src={frozen}
+      alt="Streetcar"
+      data-testid="boarding-logo"
+      className="w-[min(78vw,320px)] lg:w-[min(30vw,400px)]"
+      initial={still ? false : { opacity: 0, x: 90 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: 1, ease: EASE }}
+    />
   );
 }
 
