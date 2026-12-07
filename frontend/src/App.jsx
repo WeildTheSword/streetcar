@@ -27,6 +27,7 @@ import { StudentCoursesPage } from "@/pages/StudentCoursesPage";
 import { StudentDashboard } from "@/pages/StudentDashboard";
 import { StudentFingerprintPage } from "@/pages/StudentFingerprintPage";
 import { StudentResumePage } from "@/pages/StudentResumePage";
+import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
 import SubmissionsPage from "@/pages/SubmissionsPage";
 import { WelcomePage } from "@/pages/WelcomePage";
 
@@ -63,6 +64,7 @@ function App() {
             <Route path="/onboarding" element={<OnboardingPage />} />
             <Route path="/student" element={<StudentDashboard />} />
             <Route path="/student/courses" element={<StudentCoursesPage />} />
+            <Route path="/student/schedule" element={<StudentSchedulePage />} />
             <Route path="/student/alumni" element={<StudentAlumniPage />} />
             <Route path="/student/appointments" element={<StudentAppointmentsPage />} />
             <Route path="/student/applications" element={<StudentApplicationsPage />} />
