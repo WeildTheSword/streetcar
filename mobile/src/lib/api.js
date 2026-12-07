@@ -121,6 +121,10 @@ export const api = {
   deleteApplication: (id) => request(`/me/applications/${id}`, { method: "DELETE" }),
   resume: () => request("/me/resume"),
   saveResume: (resume) => request("/me/resume", { method: "PUT", body: resume }),
+  /* the resume read from a PDF: null (204) until one is uploaded; the upload reads it and saves it */
+  structuredResume: () => request("/me/resume/structured"),
+  uploadResume: (file) => readPdf("/me/resume/pdf", file, "resume.pdf"),
+  removeStructuredResume: () => request("/me/resume/structured", { method: "DELETE" }),
   /* the hearted schedule: one entry added or removed at a time, so two tabs never overwrite each other */
   schedule: () => request("/me/schedule"),
   saveToSchedule: (entry) => request("/me/schedule", { method: "POST", body: entry }),
