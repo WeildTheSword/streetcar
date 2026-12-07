@@ -10,7 +10,7 @@ vi.mock("@/auth/useAuth");
 
 const auth = { login: vi.fn(), logout: vi.fn(), register: vi.fn() };
 /* longer than the page turn (turnOver.js TURN_MS) */
-const TURN_DONE_MS = 2600;
+const TURN_DONE_MS = 3000;
 /* the copy of the page laid over the next one as it turns, outside the rendered tree */
 const turning = () => document.querySelector('[data-testid="page-turn"]');
 

@@ -1,48 +1,82 @@
 /* ══ The page turning ═════════════════════════════════════
    On signing in (SCRUM-172) the signed-out page turns like a page in a
-   book, pulled from its right edge: a string runs straight across from the
-   back of the streetcar to a pull tag on that edge, and as the streetcar
-   drives off to the left it pulls the edge over after it, the next page
-   showing where the page was.
+   book, pulled from its right edge: a thin string runs straight across from
+   the back of the streetcar to a grommet near that edge, and as the
+   streetcar drives off to the left it pulls the edge over after it, the
+   next page showing where the page was.
 
-   The fold is a straight up-and-down line `a` in from the right edge. What
-   lies right of it is cut from the page; the folded flap is that same strip
-   mirrored across the line, drawn on top as the back of the paper, so the
-   page's right edge (and its tag) is at W - 2a. The string keeps its length,
-   so the streetcar has gone 2a to the left. Pure geometry, so it can be
-   tested without a browser. */
+   The paper bends as real paper does. Left of `xb` it lies flat; past it,
+   it rolls up round a cylinder of radius R (lifting off the next page,
+   turning over at the top) and then lies flat again, face down, back toward
+   the left. Measured along the paper, `s` past the bend, it shows at x =
+   curlX(xb, R, s) on the screen. `xb` sweeps from the right edge to past the
+   left one. Pure geometry, so it can be tested without a browser. */
 
 /* where the string is tied to the streetcar: the back of its body, low
    down, as fractions of the streetcar picture (streetcar-wordcar.png) */
 export const HITCH = [0.865, 0.6];
 
-/**
- * The page still showing and the flap folded over it, for a W × H page with
- * the fold `a` in from its right edge, and `edge`, where the page's right
- * edge has been pulled to.
- */
-export function turnAt(W, H, a) {
-  const fold = Math.min(Math.max(W - a, 0), W);
-  const page = fold <= 0 ? [] : [[0, 0], [fold, 0], [fold, H], [0, H]];
-  const width = W - fold;
-  const flap = width <= 0 ? [] : [[fold - width, 0], [fold, 0], [fold, H], [fold - width, H]];
-  return { page, flap, edge: fold - width };
+/** Where the paper `s` past the bend shows on the screen, for a bend at `xb` of radius `R`. */
+export function curlX(xb, R, s) {
+  if (s <= 0) return xb + s;
+  if (s <= Math.PI * R) return xb + R * Math.sin(s / R);
+  return xb - (s - Math.PI * R);
 }
 
 /**
- * The back of the folded flap: shaded where it bends at the fold, lighter
- * toward its edge. `a` is how far in the fold is; the gradient runs right to
- * left across the whole W wide page, in px from its right edge.
+ * The curl of a W wide page with its bend at `xb`: how much paper is past
+ * the bend (`past`), how much of that still faces up (`facing`, the rising
+ * side of the roll), and where the page's right edge shows (`edge`).
  */
-export const flapShade = (a) =>
-  `linear-gradient(to left, #d8d6cf ${a.toFixed(1)}px, #f2f1ec ${(a * 1.22).toFixed(1)}px, #fbfaf7 ${(2 * a).toFixed(1)}px)`;
+export function curlAt(W, R, xb) {
+  const past = Math.max(0, W - xb);
+  return { past, facing: Math.min(past, (Math.PI * R) / 2), edge: curlX(xb, R, past) };
+}
 
-/** A straight line from `from` to `to` as an SVG path. */
-export const stringPath = ([x1, y1], [x2, y2]) => `M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+/* the back of the paper, lit from the front: darkest where it faces sideways at the top of the roll */
+const BACK = [246, 244, 239];
+const lit = (k) => `rgb(${BACK.map((c) => Math.round(c * k)).join(",")})`;
 
-/** A polygon as a CSS clip-path. */
-export const polygon = (points) =>
-  points.length ? `polygon(${points.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(", ")})` : "polygon(0 0, 0 0, 0 0)";
+/**
+ * The back of the paper where it shows, face down: from `from` to `to` on
+ * the screen, and its shading as a CSS gradient across a page of any width,
+ * in px from the left. Null while none of the back shows yet.
+ */
+export function backAt(W, R, xb) {
+  const { past } = curlAt(W, R, xb);
+  if (past <= (Math.PI * R) / 2) return null;
+  const top = xb + R;
+  const from = curlX(xb, R, past);
+  const stops = [];
+  /* the flat part, face down, a little lighter toward its far edge */
+  if (past > Math.PI * R) stops.push(`${lit(1)} ${from.toFixed(1)}px`, `${lit(0.97)} ${xb.toFixed(1)}px`);
+  /* round the roll, from the top of the turn back up to where it faces sideways */
+  for (let i = 0; i <= 6; i++) {
+    const phi = Math.PI - (i / 6) * (Math.PI / 2);
+    const s = phi * R;
+    if (s > past) continue;
+    stops.push(`${lit(0.62 + 0.38 * Math.abs(Math.cos(phi)))} ${curlX(xb, R, s).toFixed(1)}px`);
+  }
+  return { from, to: top, gradient: `linear-gradient(to right, ${stops.join(", ")})` };
+}
+
+/**
+ * The string from `from` to `to` as an SVG path, hanging `sag` px below the
+ * straight line at its middle (a thread is never quite straight).
+ */
+export const stringPath = ([x1, y1], [x2, y2], sag = 0) =>
+  `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${((x1 + x2) / 2).toFixed(1)} ${((y1 + y2) / 2 + 2 * sag).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+
+/**
+ * How far the string hangs at time `t` of the turn: its droop while still,
+ * pulled taut by `taut`, with a small twang as it snaps tight.
+ */
+export function sagAt(t, rest, taut) {
+  if (t <= 0) return rest;
+  if (t < taut) return rest * (1 - t / taut);
+  const after = (t - taut) / taut;
+  return -rest * 0.35 * Math.exp(-3 * after) * Math.sin(after * Math.PI * 3);
+}
 
 /** Smooth in and out, as a page lifted and let go. */
 export const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);

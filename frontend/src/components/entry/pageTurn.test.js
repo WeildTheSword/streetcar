@@ -1,75 +1,78 @@
-import { flapShade, polygon, stringPath, turnAt } from "./pageTurn";
+import { backAt, curlAt, curlX, sagAt, stringPath } from "./pageTurn";
 
-describe("turnAt", () => {
-  test("before the turn starts the whole page shows and nothing is folded", () => {
+const [W, R] = [1440, 120];
+
+describe("curlX", () => {
+  test("is flat before the bend, rolls up to R past it at the side, and comes back over the top", () => {
     // Arrange
-    const [W, H] = [1440, 900];
+    const xb = 800;
 
-    // Act
-    const { page, flap, edge } = turnAt(W, H, 0);
-
-    // Assert
-    expect(page).toEqual([[0, 0], [W, 0], [W, H], [0, H]]);
-    expect(flap).toEqual([]);
-    expect(edge).toBe(W);
-  });
-
-  test("part way, the strip right of the fold is cut away and folded over to its left", () => {
-    // Arrange
-    const [W, H] = [1440, 900];
-
-    // Act
-    const { page, flap, edge } = turnAt(W, H, 300);
-
-    // Assert
-    expect(page).toEqual([[0, 0], [1140, 0], [1140, H], [0, H]]);
-    expect(flap).toEqual([[840, 0], [1140, 0], [1140, H], [840, H]]);
-    expect(edge).toBe(840);
-  });
-
-  test("once the fold reaches the left edge no page is left", () => {
-    // Arrange
-    const [W, H] = [1440, 900];
-
-    // Act
-    const { page, edge } = turnAt(W, H, W);
-
-    // Assert
-    expect(page).toEqual([]);
-    expect(edge).toBe(-W);
+    // Act + Assert
+    expect(curlX(xb, R, -100)).toBe(700);
+    expect(curlX(xb, R, (Math.PI * R) / 2)).toBeCloseTo(xb + R);
+    expect(curlX(xb, R, Math.PI * R)).toBeCloseTo(xb);
+    expect(curlX(xb, R, Math.PI * R + 200)).toBeCloseTo(xb - 200);
   });
 });
 
-describe("flapShade", () => {
-  test("is darkest at the fold and lightest at the flap's edge", () => {
+describe("curlAt", () => {
+  test("before the turn nothing is past the bend and the edge is where it was", () => {
     // Arrange + Act
-    const shade = flapShade(100);
+    const curl = curlAt(W, R, W);
 
     // Assert
-    expect(shade).toBe("linear-gradient(to left, #d8d6cf 100.0px, #f2f1ec 122.0px, #fbfaf7 200.0px)");
+    expect(curl).toEqual({ past: 0, facing: 0, edge: W });
+  });
+
+  test("well into the turn the edge has come back over the top, the length of paper keeping", () => {
+    // Arrange + Act
+    const curl = curlAt(W, R, 700);
+
+    // Assert: 740 px past the bend, of which half a roll still faces up
+    expect(curl.past).toBe(740);
+    expect(curl.facing).toBeCloseTo((Math.PI * R) / 2);
+    expect(curl.edge).toBeCloseTo(700 - (740 - Math.PI * R));
+  });
+});
+
+describe("backAt", () => {
+  test("shows no back while the paper is still rising", () => {
+    // Arrange + Act + Assert
+    expect(backAt(W, R, W - 50)).toBeNull();
+  });
+
+  test("once it has turned over, the back runs from the page's edge to the top of the roll", () => {
+    // Arrange + Act
+    const back = backAt(W, R, 700);
+
+    // Assert
+    expect(back.from).toBeCloseTo(curlAt(W, R, 700).edge);
+    expect(back.to).toBe(700 + R);
+    expect(back.gradient).toMatch(/^linear-gradient\(to right, rgb\(/);
   });
 });
 
 describe("stringPath", () => {
-  test("draws the string straight between its ends", () => {
+  test("hangs the string below the straight line by its sag, and draws it straight with none", () => {
     // Arrange + Act
-    const path = stringPath([10, 40], [300, 40]);
+    const hanging = stringPath([0, 40], [100, 40], 5);
+    const taut = stringPath([0, 40], [100, 40]);
 
-    // Assert
-    expect(path).toBe("M 10.0 40.0 L 300.0 40.0");
+    // Assert: a quadratic's middle is half way to its control point
+    expect(hanging).toBe("M 0.0 40.0 Q 50.0 50.0 100.0 40.0");
+    expect(taut).toBe("M 0.0 40.0 Q 50.0 40.0 100.0 40.0");
   });
 });
 
-describe("polygon", () => {
-  test("writes points as a CSS clip-path, and an empty shape as nothing", () => {
+describe("sagAt", () => {
+  test("droops at rest, is pulled taut, and twangs a little before settling straight", () => {
     // Arrange
-    const square = [[0, 0], [10, 0], [10, 10]];
+    const [rest, taut] = [6, 0.1];
 
-    // Act
-    const css = polygon(square);
-
-    // Assert
-    expect(css).toBe("polygon(0.0px 0.0px, 10.0px 0.0px, 10.0px 10.0px)");
-    expect(polygon([])).toBe("polygon(0 0, 0 0, 0 0)");
+    // Act + Assert
+    expect(sagAt(0, rest, taut)).toBe(6);
+    expect(sagAt(0.05, rest, taut)).toBeCloseTo(3);
+    expect(Math.abs(sagAt(0.12, rest, taut))).toBeGreaterThan(0);
+    expect(Math.abs(sagAt(0.9, rest, taut))).toBeLessThan(0.01);
   });
 });
