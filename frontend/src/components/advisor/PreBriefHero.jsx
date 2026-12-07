@@ -37,7 +37,7 @@ export function PreBriefHero({ nextStudent, nextAppointment }) {
               {nextStudent.matchPercent}% match
             </span>
             <span className="text-[12.5px] text-muted-ink">
-              · based on GPA {nextStudent.gpa}, ACCN-2010 (A+) &amp; 3 other metrics
+              · based on GPA {Number(nextStudent.gpa).toFixed(2)}, ACCN-2010 (A) &amp; 3 other metrics
             </span>
           </div>
         </div>
