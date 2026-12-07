@@ -8,8 +8,8 @@ import java.util.List;
 /**
  * Hardcoded demo fixtures for the pitch walkthrough. Content mirrors the
  * high-fidelity mockups in ui_kits/. Every method is a pure function of its
- * arguments: this class holds no state, so the demo's mutable progress lives in
- * {@link DemoSessionState} instead.
+ * arguments: this class holds no state: the name and onboarding state a person sees
+ * are applied by {@link CurrentProfiles} from their own account.
  */
 @Component
 public class DemoFixtures {

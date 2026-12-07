@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { crossingAt, firstCast, recast } from "./crowd";
+import { crossingAt, firstCast, recast, seeded } from "./crowd";
 
 /* a random source that always answers `value` */
 const always = (value) => () => value;
@@ -42,5 +42,23 @@ describe("crowd", () => {
     expect(next[0].person).toBe(1);
     expect(crossingAt(next[0], 1000, 100)).toBe(0);
     expect(next[1]).toBe(walks[1]);
+  });
+
+  test("a seeded source gives the same numbers for the same seed, and others for another", () => {
+    // Arrange
+    const draw = (seed) => {
+      const random = seeded(seed);
+      return [random(), random(), random()];
+    };
+
+    // Act
+    const once = draw(180);
+    const again = draw(180);
+    const other = draw(188);
+
+    // Assert
+    expect(again).toEqual(once);
+    expect(other).not.toEqual(once);
+    for (const n of once) expect(n >= 0 && n < 1).toBe(true);
   });
 });

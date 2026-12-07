@@ -271,6 +271,17 @@ CREATE TABLE IF NOT EXISTS completed_courses (
 );
 CREATE INDEX IF NOT EXISTS completed_courses_user_id_idx ON completed_courses (user_id);
 
+-- When the student finished the fingerprint onboarding (SCRUM-190). Null until they
+-- do. It is per account: before this it was one in-memory flag shared by every student.
+-- A student who already saved their onboarding answers and confirmed courses before
+-- this column existed counts as onboarded; any other student is sent through it.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS onboarded_at TIMESTAMP WITH TIME ZONE;
+UPDATE users SET onboarded_at = CURRENT_TIMESTAMP
+WHERE onboarded_at IS NULL
+  AND role = 'STUDENT'
+  AND EXISTS (SELECT 1 FROM student_onboarding o WHERE o.user_id = users.id)
+  AND EXISTS (SELECT 1 FROM completed_courses c WHERE c.user_id = users.id);
+
 -- The person each user made when they created their account: which drawing
 -- from the street crowd, and the colours of its skin and clothes (#rrggbb,
 -- null to leave that part white).

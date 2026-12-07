@@ -10,50 +10,41 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CurrentProfilesTest {
-    private DemoSessionState session;
     private CurrentProfiles profiles;
 
     @BeforeEach
     void setUp() {
-        session = new DemoSessionState();
-        profiles = new CurrentProfiles(new DemoFixtures(), session);
+        profiles = new CurrentProfiles(new DemoFixtures());
     }
 
     @Test
-    void morganUsesTheFixtureIdentityBeforeAnySignUp() {
-        // Arrange: fresh session from setUp
-
+    void morganForAnAdvisorKeepsTheFixtureName() {
         // Act
         Student morgan = profiles.morgan();
 
         // Assert
-        assertEquals(DemoFixtures.MORGAN, profiles.morganIdentity());
         assertEquals("Morgan A. Thibodaux", morgan.name());
-        assertFalse(morgan.onboarded());
-    }
-
-    @Test
-    void morganReflectsSignUpNameAndOnboarding() {
-        // Arrange
-        Identity jordan = new Identity("Jordan Lee", "JL");
-        session.setIdentity("morgan-thibodaux", jordan);
-        session.completeOnboarding("morgan-thibodaux");
-
-        // Act
-        Student morgan = profiles.morgan();
-
-        // Assert
-        assertEquals(jordan, profiles.morganIdentity());
-        assertEquals("Jordan Lee", morgan.name());
         assertTrue(morgan.onboarded());
     }
 
     @Test
-    void billReflectsSignUpName() {
+    void morganAsWearsTheGivenNameAndOnboardingState() {
         // Arrange
-        session.setIdentity("bill-hudlow", new Identity("Dana Fox", "DF"));
+        Identity jordan = new Identity("Jordan Lee", "JL");
 
+        // Act
+        Student morgan = profiles.morganAs(jordan, false);
+
+        // Assert
+        assertEquals("Jordan Lee", morgan.name());
+        assertEquals("JL", morgan.initials());
+        assertFalse(morgan.onboarded());
+    }
+
+    @Test
+    void billAsWearsTheGivenNameAndBillKeepsTheFixtureName() {
         // Act + Assert
-        assertEquals("Dana Fox", profiles.bill().name());
+        assertEquals("Dana Fox", profiles.billAs(new Identity("Dana Fox", "DF")).name());
+        assertEquals("Bill Hudlow", profiles.bill().name());
     }
 }

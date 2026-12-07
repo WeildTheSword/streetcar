@@ -1,5 +1,7 @@
 package com.streetcar.backend.service;
 
+import com.streetcar.backend.model.User;
+
 /**
  * One strategy per kind of account. Each role knows which fixture profile
  * it wears, the subtitle a new account starts with, and whether it has to
@@ -50,9 +52,9 @@ public enum AccountRole {
     /** Whether this role has to complete the fingerprint onboarding. */
     public abstract boolean mustOnboard();
 
-    /** True when this role needs no onboarding, or the profile has finished it. */
-    public boolean isOnboarded(String profileId, DemoSessionState session) {
-        return !mustOnboard() || session.isOnboarded(profileId);
+    /** True when this role needs no onboarding, or this account has finished it. */
+    public boolean isOnboarded(User user) {
+        return !mustOnboard() || user.getOnboardedAt() != null;
     }
 
     /**

@@ -1,8 +1,10 @@
 package com.streetcar.backend.service;
 
+import com.streetcar.backend.model.Advisor;
 import com.streetcar.backend.model.AdvisorDashboard;
 import com.streetcar.backend.model.Appointment;
 import com.streetcar.backend.model.AuthenticatedUser;
+import com.streetcar.backend.model.Identity;
 import com.streetcar.backend.model.Student;
 import com.streetcar.backend.repository.UserRepository;
 import org.springframework.data.domain.Sort;
@@ -45,11 +47,18 @@ public class AdvisorService {
         Student nextStudent = profiles.morgan();
         int studentCount = users.findByRole(AccountRole.STUDENT.name(), Sort.unsorted()).size();
         return Optional.of(new AdvisorDashboard(
-            profiles.bill().withCounts(studentCount, schedule.size()),
+            billFor(who).withCounts(studentCount, schedule.size()),
             nextStudent,
             next,
             schedule,
             fixtures.updates(),
             alumni.radar()));
+    }
+
+    /** The demo advisor under the signed-in advisor's own name. */
+    private Advisor billFor(AuthenticatedUser who) {
+        return users.findById(who.id())
+            .map(user -> profiles.billAs(new Identity(user.getDisplayName(), Names.initials(user.getDisplayName()))))
+            .orElseGet(profiles::bill);
     }
 }

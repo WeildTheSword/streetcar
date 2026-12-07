@@ -5,7 +5,6 @@ import com.streetcar.backend.model.AlumniConversation;
 import com.streetcar.backend.model.AlumniRadarRow;
 import com.streetcar.backend.model.Appointment;
 import com.streetcar.backend.model.AuthenticatedUser;
-import com.streetcar.backend.model.Identity;
 import com.streetcar.backend.model.User;
 import com.streetcar.backend.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,7 +29,6 @@ class AdvisorServiceTest {
     private static final Appointment JASMINE_AT_ONE = appointment("11", "5", "Jasmine L. Okoye", "1:00 PM");
     private static final Appointment MORGAN_AT_ELEVEN = appointment("10", "1", "Morgan A. Thibodaux", "11:30 AM");
 
-    private DemoSessionState session;
     private AppointmentService appointments;
     private AlumniService alumni;
     private UserRepository users;
@@ -38,11 +36,10 @@ class AdvisorServiceTest {
 
     @BeforeEach
     void setUp() {
-        session = new DemoSessionState();
         appointments = mock(AppointmentService.class);
         alumni = mock(AlumniService.class);
         users = mock(UserRepository.class);
-        service = new AdvisorService(new DemoFixtures(), new CurrentProfiles(new DemoFixtures(), session),
+        service = new AdvisorService(new DemoFixtures(), new CurrentProfiles(new DemoFixtures()),
                 appointments, alumni, users);
         User morgan = new User("morgan@tulane.edu", "hash", "STUDENT", "Morgan A. Thibodaux");
         ReflectionTestUtils.setField(morgan, "id", 1L);
@@ -113,18 +110,29 @@ class AdvisorServiceTest {
     }
 
     @Test
-    void getDashboardShowsMorganUnderSignUpNameAndOnboardingState() {
+    void getDashboardShowsTheFixtureStudentUnderTheFixtureName() {
         // Arrange
         when(appointments.today(3)).thenReturn(List.of());
-        session.setIdentity("morgan-thibodaux", new Identity("Jordan Lee", "JL"));
-        session.completeOnboarding("morgan-thibodaux");
 
         // Act
         AdvisorDashboard dashboard = service.getDashboard("bill-hudlow", BILL).orElseThrow();
 
         // Assert
-        assertEquals("Jordan Lee", dashboard.nextStudent().name());
-        assertEquals("JL", dashboard.nextStudent().initials());
+        assertEquals("Morgan A. Thibodaux", dashboard.nextStudent().name());
         assertTrue(dashboard.nextStudent().onboarded());
+    }
+
+    @Test
+    void getDashboardShowsTheSignedInAdvisorsOwnName() {
+        // Arrange
+        when(appointments.today(3)).thenReturn(List.of());
+        when(users.findById(3L)).thenReturn(Optional.of(new User("dana@tulane.edu", null, "ADVISOR", "Dana Fox")));
+
+        // Act
+        AdvisorDashboard dashboard = service.getDashboard("bill-hudlow", BILL).orElseThrow();
+
+        // Assert
+        assertEquals("Dana Fox", dashboard.advisor().name());
+        assertEquals("DF", dashboard.advisor().initials());
     }
 }

@@ -1,6 +1,10 @@
 package com.streetcar.backend.service;
 
+import com.streetcar.backend.model.User;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.time.OffsetDateTime;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -55,14 +59,16 @@ class AccountRoleTest {
     }
 
     @Test
-    void onboardedOnlyAsksTheSessionWhenTheRoleMustOnboard() {
+    void onboardedOnlyAsksTheAccountWhenTheRoleMustOnboard() {
         // Arrange
-        DemoSessionState session = new DemoSessionState();
+        User student = new User("a@tulane.edu", null, "STUDENT", "A");
+        User advisor = new User("b@tulane.edu", null, "ADVISOR", "B");
+        User finished = new User("c@tulane.edu", null, "STUDENT", "C");
+        ReflectionTestUtils.setField(finished, "onboardedAt", OffsetDateTime.now());
 
         // Act + Assert
-        assertTrue(AccountRole.ADVISOR.isOnboarded(DemoFixtures.BILL_ID, session));
-        assertFalse(AccountRole.STUDENT.isOnboarded(DemoFixtures.MORGAN_ID, session));
-        session.completeOnboarding(DemoFixtures.MORGAN_ID);
-        assertTrue(AccountRole.STUDENT.isOnboarded(DemoFixtures.MORGAN_ID, session));
+        assertTrue(AccountRole.ADVISOR.isOnboarded(advisor));
+        assertFalse(AccountRole.STUDENT.isOnboarded(student));
+        assertTrue(AccountRole.STUDENT.isOnboarded(finished));
     }
 }
