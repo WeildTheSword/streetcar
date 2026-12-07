@@ -5,11 +5,13 @@ import com.streetcar.backend.model.AdvisingAppointment;
 import com.streetcar.backend.model.Appointment;
 import com.streetcar.backend.model.AppointmentEntry;
 import com.streetcar.backend.model.AppointmentRequest;
+import com.streetcar.backend.model.CharacterEntry;
 import com.streetcar.backend.model.Submission;
 import com.streetcar.backend.model.User;
 import com.streetcar.backend.repository.AppointmentRepository;
 import com.streetcar.backend.repository.StudentProfileRepository;
 import com.streetcar.backend.repository.SubmissionRepository;
+import com.streetcar.backend.repository.UserCharacterRepository;
 import com.streetcar.backend.repository.UserRepository;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -38,15 +40,17 @@ public class AppointmentService {
     private final UserRepository users;
     private final SubmissionRepository submissions;
     private final StudentProfileRepository studentProfiles;
+    private final UserCharacterRepository characters;
     private final Clock clock;
 
     public AppointmentService(AppointmentRepository appointments, UserRepository users,
                               SubmissionRepository submissions, StudentProfileRepository studentProfiles,
-                              Clock clock) {
+                              UserCharacterRepository characters, Clock clock) {
         this.appointments = appointments;
         this.users = users;
         this.submissions = submissions;
         this.studentProfiles = studentProfiles;
+        this.characters = characters;
         this.clock = clock;
     }
 
@@ -75,7 +79,10 @@ public class AppointmentService {
         return appointments.findByStudentIdOrderByStartsAtAsc(studentId).stream().map(AppointmentService::entry).toList();
     }
 
-    /** Appointments on someone's account page, each named by the other side. */
+    /**
+     * Appointments on someone's account page, each named by the other side, with that person's account id and
+     * drawing, so the student's meeting pill can show the advisor and open a chat with them.
+     */
     @Transactional(readOnly = true)
     public List<AccountAppointment> forAccount(User user) {
         boolean advisor = AccountRole.ADVISOR.name().equals(user.getRole());
@@ -83,9 +90,18 @@ public class AppointmentService {
                 ? appointments.findByAdvisorIdOrderByStartsAtAsc(user.getId())
                 : appointments.findByStudentIdOrderByStartsAtAsc(user.getId());
         return rows.stream()
-                .map(a -> new AccountAppointment(a.getId(),
-                        (advisor ? a.getStudent() : a.getAdvisor()).getDisplayName(), a.getStartsAt(), a.getTagList()))
+                .map(a -> {
+                    User other = advisor ? a.getStudent() : a.getAdvisor();
+                    return new AccountAppointment(a.getId(), other.getId(), other.getDisplayName(),
+                            drawingOf(other.getId()), a.getStartsAt(), a.getTagList());
+                })
                 .toList();
+    }
+
+    private CharacterEntry drawingOf(long userId) {
+        return characters.findById(userId)
+                .map(saved -> new CharacterEntry(saved.getPeepId(), saved.getSkin(), saved.getClothes()))
+                .orElse(null);
     }
 
     /** Books a session with a student account. A missing time or a non-student is refused. */

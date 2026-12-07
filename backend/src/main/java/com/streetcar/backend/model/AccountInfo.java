@@ -20,8 +20,13 @@ public record AccountInfo(
 
     public record Alumni(String school, int gradYear, String currentRole, String city) {}
 
-    /** An appointment, named by the other side: the student for an advisor, the advisor for a student. */
-    public record AccountAppointment(long id, String withName, OffsetDateTime startsAt, List<String> tags) {}
+    /**
+     * An appointment, named by the other side: the student for an advisor, the advisor for a student. withId is
+     * that person's account id (users.id, so a chat can be opened with them) and withCharacter their drawing, or
+     * null when they have not made one.
+     */
+    public record AccountAppointment(long id, long withId, String withName, CharacterEntry withCharacter,
+                                     OffsetDateTime startsAt, List<String> tags) {}
 
     /**
      * A conversation, named by the other side (withId is that person's account id): the alum for a student, the
