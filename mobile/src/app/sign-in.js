@@ -11,7 +11,6 @@ import {
 import { Redirect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BackButton } from "../components/BackButton";
-import { DemoAccounts } from "../components/DemoAccounts";
 import { FrozenCrowd } from "../components/crowd/FrozenCrowd";
 import { FrozenFrame } from "../components/crowd/FrozenFrame";
 import { Rise } from "../components/motion";
@@ -112,13 +111,6 @@ export default function SignIn() {
                   style={styles.submit}
                 />
               </Rise>
-              <DemoAccounts
-                disabled={busy}
-                onPick={(account) => {
-                  setEmail(account.email);
-                  setPassword(account.password);
-                }}
-              />
             </View>
 
           </View>
