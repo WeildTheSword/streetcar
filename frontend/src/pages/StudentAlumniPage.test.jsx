@@ -44,6 +44,21 @@ describe("StudentAlumniPage", () => {
     fetchSummary.mockResolvedValue({ alumni: 1, appointments: 0, applications: 0 });
   });
 
+  test("a whole magnolia sits on each bottom corner of the page, apart from the top backdrop", async () => {
+    // Arrange
+    fetchMyAlumni.mockResolvedValue([SARAH]);
+
+    // Act
+    renderPage();
+    await screen.findByText(/Sarah Kim/);
+
+    // Assert
+    const corners = screen.getAllByTestId("magnolia-corner");
+    expect(corners).toHaveLength(2);
+    expect(corners[0].className).toMatch(/bottom-0/);
+    expect(corners[1].className).toMatch(/right-0/);
+  });
+
   test("lists alumni with a status pill, or a Reach out button when there is no conversation", async () => {
     // Arrange
     fetchMyAlumni.mockResolvedValue([SARAH, DEV]);

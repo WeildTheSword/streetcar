@@ -5,6 +5,7 @@ import { CharacterFigure } from "@/components/character/CharacterFigure";
 import { fallbackPeep } from "@/components/character/fallbackPeep";
 import { MagnoliaPetals } from "@/components/MagnoliaPetals";
 import backdrop from "@/assets/alumni/alumni-backdrop.svg";
+import magnoliaCorner from "@/assets/alumni/magnolia-corner.svg";
 import crest from "@/assets/alumni/tulane-crest.svg";
 import { useAuth } from "@/auth/useAuth";
 import { AppShell } from "@/components/AppShell";
@@ -200,6 +201,23 @@ export function StudentAlumniPage() {
           aria-hidden="true"
           draggable={false}
           className="pointer-events-none absolute top-0 left-1/2 h-auto w-full min-w-[1240px] -translate-x-1/2 select-none"
+        />
+        {/* the bottom magnolias sit on the page's own bottom corners, so they are never cut short */}
+        <img
+          src={magnoliaCorner}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          data-testid="magnolia-corner"
+          className="pointer-events-none absolute bottom-0 left-0 w-[300px] select-none"
+        />
+        <img
+          src={magnoliaCorner}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          data-testid="magnolia-corner"
+          className="pointer-events-none absolute right-0 bottom-0 w-[300px] -scale-x-100 select-none"
         />
         <div
           aria-hidden="true"
