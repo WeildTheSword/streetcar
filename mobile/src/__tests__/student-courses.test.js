@@ -175,3 +175,89 @@ describe("the course catalogue", () => {
     expect(within(screen.getByText("FINE 4170").parent).getByText("Completed")).toBeOnTheScreen();
   });
 });
+
+describe("your record, beside the catalogue", () => {
+  const TABLE = [
+    { id: 1, code: "FINE 4170", title: "Financial Modeling", description: "Valuation." },
+    { id: 2, code: "CMPS 1500", title: "Intro to Computer Science", description: "Programming." },
+  ];
+  const profile = (completedCourses, extra = {}) => ({ id: 7, createdAt: "2026-10-03T15:30:00Z", completedCourses, ...extra });
+
+  afterEach(async () => {
+    await backToRealTimers();
+  });
+
+  test("with no profile submitted, says so and offers to submit one", async () => {
+    // Arrange
+    mockApi({ "GET /catalog?q=&limit=50": json(CATALOG), "GET /courses": json(TABLE), "GET /submissions": json([]) });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student/courses" });
+
+    // Assert
+    expect(await screen.findByText("No profile submitted yet. Submit one to mark the courses you have completed.")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Submit a profile" })).toBeOnTheScreen();
+    expect(screen.queryByText("Not in the catalogue")).toBeNull();
+  });
+
+  test("Submit a profile opens the Profiles tab", async () => {
+    // Arrange
+    mockApi({ "GET /catalog?q=&limit=50": json(CATALOG), "GET /courses": json(TABLE), "GET /submissions": json([]) });
+    await renderApp({ session: STUDENT, url: "/student/courses" });
+
+    // Act
+    await fireEvent.press(await screen.findByRole("button", { name: "Submit a profile" }));
+
+    // Assert
+    await waitFor(() => expect(screen).toHavePathname("/student/profiles"));
+  });
+
+  test("lists the completed courses of the latest profile that the catalogue does not have", async () => {
+    // Arrange
+    mockApi({
+      "GET /catalog?q=&limit=50": json(CATALOG),
+      "GET /courses": json(TABLE),
+      "GET /submissions": json([
+        profile("FINE 4170, PSYC 1000", { id: 6, createdAt: "2026-09-01T15:30:00Z" }),
+        profile("fine-4170, ECON 1010, HIST 2000"),
+      ]),
+    });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student/courses" });
+
+    // Assert
+    expect(await screen.findByText("Not in the catalogue")).toBeOnTheScreen();
+    expect(screen.getAllByTestId("outside-course").map((c) => c.props.children)).toEqual(["ECON 1010", "HIST 2000"]);
+    expect(screen.getByText("3 completed")).toBeOnTheScreen();
+  });
+
+  test("when every completed course is in the catalogue, says so, tags it and counts it in the meta", async () => {
+    // Arrange
+    mockApi({
+      "GET /catalog?q=&limit=50": json(CATALOG),
+      "GET /courses": json(TABLE),
+      "GET /submissions": json([profile("CMPS1500")]),
+    });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student/courses" });
+
+    // Assert
+    expect(await screen.findByText("Every completed course is in the catalogue.")).toBeOnTheScreen();
+    expect(screen.getByTestId("catalogue-meta")).toHaveTextContent("2 courses · 1 completed");
+    expect(within(screen.getByText("CMPS 1500").parent).getByText("Completed")).toBeOnTheScreen();
+  });
+
+  test("a record that cannot be loaded leaves the catalogue in place and says to pull down", async () => {
+    // Arrange
+    mockApi({ "GET /catalog?q=&limit=50": json(CATALOG), "GET /courses": json(TABLE), "GET /submissions": json({ message: "Down" }, 503) });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student/courses" });
+
+    // Assert
+    expect(await screen.findByText("Could not load your record. Pull down to try again.")).toBeOnTheScreen();
+    expect(screen.getByText("FINE 4170")).toBeOnTheScreen();
+  });
+});

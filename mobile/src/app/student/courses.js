@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { router } from "expo-router";
 import {
   Body,
   Card,
@@ -14,12 +15,96 @@ import { RmpLine } from "../../components/RmpLine";
 import { SaveError } from "../../components/SaveError";
 import { ApiError, api } from "../../lib/api";
 import { useCompletedCourses } from "../../lib/useCompletedCourses";
+import { useLoad } from "../../lib/useLoad";
+import { formatDateTime } from "../../components/student/StudentPage";
 import { useSchedule } from "../../lib/useSchedule";
 import { useSession } from "../../lib/session";
 import { colors, radius } from "../../theme";
 
 const DEBOUNCE_MS = 300;
 const LIMIT = 50;
+
+/* "CMPS 1500", "cmps-1500" and "CMPS1500" are the same course, as on the website */
+const normalize = (code) => (code ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+/** The most recent submission, by createdAt and then id. */
+function latestOf(submissions) {
+  return [...submissions].sort(
+    (a, b) => new Date(b.createdAt ?? 0) - new Date(a.createdAt ?? 0) || (b.id ?? 0) - (a.id ?? 0),
+  )[0];
+}
+
+/** The course codes a submission lists as completed, trimmed and without blanks. */
+const completedCodes = (submission) =>
+  (submission?.completedCourses ?? "")
+    .split(",")
+    .map((code) => code.trim())
+    .filter(Boolean);
+
+/* as the website's Courses page: the course table and the student's profiles, the latest of which says what they completed */
+const loadRecord = () =>
+  Promise.all([api.courses(), api.submissions()]).then(([courses, submissions]) => ({
+    courses: courses ?? [],
+    latest: latestOf(submissions ?? []),
+  }));
+
+/** "Your record", as the website's: from the latest submitted profile, the completed courses
+ *  the catalogue does not have, or a prompt to submit a profile first. */
+function RecordCard({ record, error }) {
+  if (!record) {
+    return error ? (
+      <Card>
+        <Eyebrow>Your record</Eyebrow>
+        <Body muted style={styles.small}>Could not load your record. Pull down to try again.</Body>
+      </Card>
+    ) : null;
+  }
+  const completed = completedCodes(record.latest);
+  const catalogue = new Set(record.courses.map((c) => normalize(c.code)));
+  const outside = completed.filter((code) => !catalogue.has(normalize(code)));
+  return (
+    <Card>
+      <View style={[ui.row, { marginBottom: 6 }]}>
+        <Eyebrow style={{ flex: 1, marginBottom: 0 }}>Your record</Eyebrow>
+        {record.latest ? <Text style={styles.meta}>{completed.length} completed</Text> : null}
+      </View>
+      {!record.latest ? (
+        <View>
+          <Body muted style={styles.small}>
+            No profile submitted yet. Submit one to mark the courses you have completed.
+          </Body>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Submit a profile"
+            hitSlop={8}
+            onPress={() => router.navigate("/student/profiles")}
+            style={{ alignSelf: "flex-start", marginTop: 8 }}
+          >
+            <Text style={styles.link}>Submit a profile</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <View style={{ gap: 8 }}>
+          {formatDateTime(record.latest.createdAt) ? (
+            <Text style={styles.meta}>From your profile submitted {formatDateTime(record.latest.createdAt)}.</Text>
+          ) : null}
+          <Text style={styles.subhead}>Not in the catalogue</Text>
+          {outside.length === 0 ? (
+            <Body muted style={styles.small}>Every completed course is in the catalogue.</Body>
+          ) : (
+            <View accessibilityLabel="Completed courses not in the catalogue" style={styles.chips}>
+              {outside.map((code) => (
+                <Text key={code} testID="outside-course" style={styles.chip}>
+                  {code}
+                </Text>
+              ))}
+            </View>
+          )}
+        </View>
+      )}
+    </Card>
+  );
+}
 
 /** One section of a course: who teaches it, when and where, with a heart that puts it on the schedule. */
 function SectionRow({ course, section, first, saved, onSave }) {
@@ -51,7 +136,11 @@ export default function Courses() {
   const [query, setQuery] = useState("");
   const [term, setTerm] = useState("");
   const [, toggle, isSaved, saveError] = useSchedule(session.profileId);
-  const { codes: completed } = useCompletedCourses(session.profileId);
+  const { codes: audited } = useCompletedCourses(session.profileId);
+  const { data: record, error: recordError, reload: reloadRecord } = useLoad(loadRecord);
+  /* completed: from the degree audit, and from the latest submitted profile as on the website */
+  const completed = new Set([...audited, ...completedCodes(record?.latest)].map(normalize));
+  const isCompleted = (code) => completed.has(normalize(code));
 
   /* the search waits for a pause in typing */
   useEffect(() => {
@@ -87,7 +176,10 @@ export default function Courses() {
   }, [term, again]);
   const { data, error } = result;
   const loading = result.term !== term;
-  const reload = () => setAgain((n) => n + 1);
+  const reload = () => {
+    setAgain((n) => n + 1);
+    reloadRecord();
+  };
 
   return (
     <Screen refreshing={loading && !!data} onRefresh={reload}>
@@ -96,6 +188,7 @@ export default function Courses() {
         <Body muted>Fall 2026 · from tulanecourses.com</Body>
         <SaveError message={saveError} />
       </View>
+      <RecordCard record={record} error={recordError} />
       <TextInput
         value={query}
         onChangeText={setQuery}
@@ -116,6 +209,11 @@ export default function Courses() {
                 update.
               </Body>
             )}
+            {courses.length > 0 && (
+              <Text testID="catalogue-meta" style={styles.meta}>
+                {Math.min(courses.length, LIMIT)} courses · {courses.slice(0, LIMIT).filter((c) => isCompleted(c.code)).length} completed
+              </Text>
+            )}
             {courses.length === 0 ? (
               <Body muted>No courses match that search.</Body>
             ) : (
@@ -123,7 +221,7 @@ export default function Courses() {
                 <Card key={c.code}>
                   <View style={ui.row}>
                     <Text style={styles.code}>{c.code}</Text>
-                    {completed.has(c.code) && <Text style={styles.completed}>Completed</Text>}
+                    {isCompleted(c.code) && <Text style={styles.completed}>Completed</Text>}
                   </View>
                   <Text style={styles.title}>{c.title}</Text>
                   {(c.creditsText ?? c.credits) != null && (
@@ -204,4 +302,19 @@ const styles = StyleSheet.create({
   credits: { fontSize: 12, color: colors.muted2, marginTop: 2 },
   sectionTitle: { fontSize: 13.5, fontWeight: "600", color: colors.ink },
   detail: { fontSize: 12, color: colors.muted2, marginTop: 2 },
+  meta: { fontSize: 12, color: colors.muted2 },
+  small: { fontSize: 13 },
+  subhead: { fontSize: 12.5, fontWeight: "600", color: colors.ink2 },
+  link: { fontSize: 13, fontWeight: "600", color: colors.burgundy },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  chip: {
+    fontSize: 11.5,
+    fontWeight: "600",
+    color: colors.muted,
+    backgroundColor: "#eceae5",
+    borderRadius: 999,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    overflow: "hidden",
+  },
 });
