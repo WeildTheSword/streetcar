@@ -180,35 +180,39 @@ export const FALLBACK_STUDENT = {
   ],
   "courses": [
     {
-      "code": "FINE 4150",
-      "title": "Advanced Corporate Valuation",
-      "why": "LBO, DCF, and M&A modeling — exactly what Goldman Round 2 will screen for.",
-      "instructor": "Dr. Pham",
-      "meeting": "TR 9:30",
+      "code": "FINE 4170",
+      "title": "Financial Modeling",
+      "credits": 3,
+      "why": "Teaches pro-forma forecasting and Monte Carlo simulation in spreadsheets — the financial modeling an investment banking analyst needs.",
+      "instructor": "C. Edward Fee",
+      "meeting": "MW 3:30-4:45 pm",
       "fit": "A+"
     },
     {
-      "code": "ACCN 3100",
+      "code": "ACCN 4130",
       "title": "Financial Statement Analysis",
-      "why": "Extends your ACCN-2010 A+ — writing-intensive, strengthens the banker narrative.",
-      "instructor": "Dr. Okonkwo",
-      "meeting": "W 14:00",
+      "credits": 3,
+      "why": "Applies FASB and SEC pronouncements to analyze firms — the statement reading behind investment banking valuation work.",
+      "instructor": "Deen Kemsley",
+      "meeting": "TR 3:30-4:45 pm",
       "fit": "A"
     },
     {
-      "code": "CMPS 3240",
-      "title": "Quantitative Methods in Finance",
-      "why": "Your Finance+CS edge — Python/SQL for trading desks. 4 Goldman alumni took this.",
-      "instructor": "Prof. Arroyo",
-      "meeting": "MW 11:00",
+      "code": "CMPS 3160",
+      "title": "Introduction to Data Science",
+      "credits": 3,
+      "why": "Covers SQL, statistical analysis and data visualization — a data skill to pair with your finance coursework for investment banking.",
+      "instructor": "Rebecca J Faust",
+      "meeting": "MWF 9:00-9:50 am",
       "fit": "A−"
     },
     {
-      "code": "FINE 3320",
-      "title": "Mergers, Acquisitions & Restructuring",
-      "why": "M&A Consultant adjacent path (71% fit) — hedge if banking Round 2 stalls.",
-      "instructor": "Dr. Varma",
-      "meeting": "TR 13:00",
+      "code": "FINE 4100",
+      "title": "Advanced Financial Management",
+      "credits": 3,
+      "why": "Covers advanced capital budgeting, mergers and acquisitions, and financial distress — the corporate finance behind investment banking deals.",
+      "instructor": "Mark M McNabb",
+      "meeting": "MWF 10:00-10:50 am",
       "fit": "B+"
     }
   ],
@@ -276,8 +280,8 @@ export const FALLBACK_STUDENT = {
       "done": false
     },
     {
-      "title": "Pre-register FINE 4150",
-      "detail": "Spring enrollment opens tomorrow — Dr. Pham's valuation section fills fast.",
+      "title": "Pre-register FINE 4170",
+      "detail": "Enrollment opens tomorrow — Financial Modeling meets MW 3:30-4:45 pm with C. Edward Fee.",
       "meta": "Due Wed · Registrar",
       "done": false
     },
@@ -473,35 +477,39 @@ export const FALLBACK_ADVISOR_DASHBOARD = {
     ],
     "courses": [
       {
-        "code": "FINE 4150",
-        "title": "Advanced Corporate Valuation",
-        "why": "LBO, DCF, and M&A modeling — exactly what Goldman Round 2 will screen for.",
-        "instructor": "Dr. Pham",
-        "meeting": "TR 9:30",
+        "code": "FINE 4170",
+        "title": "Financial Modeling",
+        "credits": 3,
+        "why": "Teaches pro-forma forecasting and Monte Carlo simulation in spreadsheets — the financial modeling an investment banking analyst needs.",
+        "instructor": "C. Edward Fee",
+        "meeting": "MW 3:30-4:45 pm",
         "fit": "A+"
       },
       {
-        "code": "ACCN 3100",
+        "code": "ACCN 4130",
         "title": "Financial Statement Analysis",
-        "why": "Extends your ACCN-2010 A+ — writing-intensive, strengthens the banker narrative.",
-        "instructor": "Dr. Okonkwo",
-        "meeting": "W 14:00",
+        "credits": 3,
+        "why": "Applies FASB and SEC pronouncements to analyze firms — the statement reading behind investment banking valuation work.",
+        "instructor": "Deen Kemsley",
+        "meeting": "TR 3:30-4:45 pm",
         "fit": "A"
       },
       {
-        "code": "CMPS 3240",
-        "title": "Quantitative Methods in Finance",
-        "why": "Your Finance+CS edge — Python/SQL for trading desks. 4 Goldman alumni took this.",
-        "instructor": "Prof. Arroyo",
-        "meeting": "MW 11:00",
+        "code": "CMPS 3160",
+        "title": "Introduction to Data Science",
+        "credits": 3,
+        "why": "Covers SQL, statistical analysis and data visualization — a data skill to pair with your finance coursework for investment banking.",
+        "instructor": "Rebecca J Faust",
+        "meeting": "MWF 9:00-9:50 am",
         "fit": "A−"
       },
       {
-        "code": "FINE 3320",
-        "title": "Mergers, Acquisitions & Restructuring",
-        "why": "M&A Consultant adjacent path (71% fit) — hedge if banking Round 2 stalls.",
-        "instructor": "Dr. Varma",
-        "meeting": "TR 13:00",
+        "code": "FINE 4100",
+        "title": "Advanced Financial Management",
+        "credits": 3,
+        "why": "Covers advanced capital budgeting, mergers and acquisitions, and financial distress — the corporate finance behind investment banking deals.",
+        "instructor": "Mark M McNabb",
+        "meeting": "MWF 10:00-10:50 am",
         "fit": "B+"
       }
     ],
@@ -569,8 +577,8 @@ export const FALLBACK_ADVISOR_DASHBOARD = {
         "done": false
       },
       {
-        "title": "Pre-register FINE 4150",
-        "detail": "Spring enrollment opens tomorrow — Dr. Pham's valuation section fills fast.",
+        "title": "Pre-register FINE 4170",
+        "detail": "Enrollment opens tomorrow — Financial Modeling meets MW 3:30-4:45 pm with C. Edward Fee.",
         "meta": "Due Wed · Registrar",
         "done": false
       },

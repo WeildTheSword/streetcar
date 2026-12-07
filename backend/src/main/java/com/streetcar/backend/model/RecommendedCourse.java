@@ -4,6 +4,7 @@ package com.streetcar.backend.model;
 public record RecommendedCourse(
         String code,
         String title,
+        int credits,
         String why,
         String instructor,
         String meeting,

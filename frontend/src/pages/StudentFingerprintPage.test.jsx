@@ -50,7 +50,7 @@ describe("StudentFingerprintPage", () => {
     expect(screen.getByText(`${FALLBACK_STUDENT.matchPercent}%`)).toBeInTheDocument();
     expect(screen.getByText(FALLBACK_STUDENT.adjacentPaths[0].title)).toBeInTheDocument();
     expect(screen.getByText(FALLBACK_STUDENT.transcript[0].title)).toBeInTheDocument();
-    expect(screen.getByText(new RegExp(FALLBACK_STUDENT.courses[0].title))).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(FALLBACK_STUDENT.courses[0].code))).toBeInTheDocument();
   });
 
   test("Retake fingerprint goes back to onboarding", async () => {

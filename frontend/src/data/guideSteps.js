@@ -53,7 +53,7 @@ export const STUDENT_STEPS = [
   {
     title: "Courses ranked by fit, not popularity",
     target: "courses",
-    body: "Each row carries the reason it's there. FINE 4150 is first because LBO and DCF modeling is what a Goldman second round actually screens for.",
+    body: "Each row carries the reason it's there. FINE 4170 is first because spreadsheet financial modeling is the skill an investment banking analyst needs on day one.",
   },
   {
     title: "The advisor is already in the loop",

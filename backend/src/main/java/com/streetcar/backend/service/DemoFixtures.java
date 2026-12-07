@@ -116,18 +116,18 @@ public class DemoFixtures {
 
     private static List<RecommendedCourse> recommendedCourses() {
         return List.of(
-            new RecommendedCourse("FINE 4150", "Advanced Corporate Valuation",
-                "LBO, DCF, and M&A modeling — exactly what Goldman Round 2 will screen for.",
-                "Dr. Pham", "TR 9:30", "A+"),
-            new RecommendedCourse("ACCN 3100", "Financial Statement Analysis",
-                "Extends your ACCN-2010 A+ — writing-intensive, strengthens the banker narrative.",
-                "Dr. Okonkwo", "W 14:00", "A"),
-            new RecommendedCourse("CMPS 3240", "Quantitative Methods in Finance",
-                "Your Finance+CS edge — Python/SQL for trading desks. 4 Goldman alumni took this.",
-                "Prof. Arroyo", "MW 11:00", "A−"),
-            new RecommendedCourse("FINE 3320", "Mergers, Acquisitions & Restructuring",
-                "M&A Consultant adjacent path (71% fit) — hedge if banking Round 2 stalls.",
-                "Dr. Varma", "TR 13:00", "B+")
+            new RecommendedCourse("FINE 4170", "Financial Modeling", 3,
+                "Teaches pro-forma forecasting and Monte Carlo simulation in spreadsheets — the financial modeling an investment banking analyst needs.",
+                "C. Edward Fee", "MW 3:30-4:45 pm", "A+"),
+            new RecommendedCourse("ACCN 4130", "Financial Statement Analysis", 3,
+                "Applies FASB and SEC pronouncements to analyze firms — the statement reading behind investment banking valuation work.",
+                "Deen Kemsley", "TR 3:30-4:45 pm", "A"),
+            new RecommendedCourse("CMPS 3160", "Introduction to Data Science", 3,
+                "Covers SQL, statistical analysis and data visualization — a data skill to pair with your finance coursework for investment banking.",
+                "Rebecca J Faust", "MWF 9:00-9:50 am", "A−"),
+            new RecommendedCourse("FINE 4100", "Advanced Financial Management", 3,
+                "Covers advanced capital budgeting, mergers and acquisitions, and financial distress — the corporate finance behind investment banking deals.",
+                "Mark M McNabb", "MWF 10:00-10:50 am", "B+")
         );
     }
 
@@ -160,8 +160,8 @@ public class DemoFixtures {
             new ActionItem("Submit 4 more IB applications",
                 "Cohort median is 23 by end of November; you're at 14.",
                 "Due Fri · via 12Twenty", false),
-            new ActionItem("Pre-register FINE 4150",
-                "Spring enrollment opens tomorrow — Dr. Pham's valuation section fills fast.",
+            new ActionItem("Pre-register FINE 4170",
+                "Enrollment opens tomorrow — Financial Modeling meets MW 3:30-4:45 pm with C. Edward Fee.",
                 "Due Wed · Registrar", false),
             new ActionItem("Review Sarah's reply with Bill",
                 "Your next appointment is scheduled for 11:30 today.",
