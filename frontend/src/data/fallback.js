@@ -182,20 +182,20 @@ export const FALLBACK_STUDENT = {
     {
       "term": "Fall '23",
       "deansList": false,
-      "program": {
-        "change": "Admitted",
-        "school": "A. B. Freeman School of Business",
-        "degree": "Bachelor of Science in Management"
-      },
+      "program": "Admitted program: A. B. Freeman School of Business, Bachelor of Science in Management",
+      "withdrawnOn": null,
       "transferCredits": [],
-      "withdrawnOn": null
+      "current": null,
+      "cumulative": null
     },
     {
       "term": "Fall '24",
       "deansList": true,
       "program": null,
+      "withdrawnOn": null,
       "transferCredits": [],
-      "withdrawnOn": null
+      "current": null,
+      "cumulative": null
     }
   ],
   "courses": [
@@ -499,20 +499,20 @@ export const FALLBACK_ADVISOR_DASHBOARD = {
       {
         "term": "Fall '23",
         "deansList": false,
-        "program": {
-          "change": "Admitted",
-          "school": "A. B. Freeman School of Business",
-          "degree": "Bachelor of Science in Management"
-        },
+        "program": "Admitted program: A. B. Freeman School of Business, Bachelor of Science in Management",
+        "withdrawnOn": null,
         "transferCredits": [],
-        "withdrawnOn": null
+        "current": null,
+        "cumulative": null
       },
       {
         "term": "Fall '24",
         "deansList": true,
         "program": null,
+        "withdrawnOn": null,
         "transferCredits": [],
-        "withdrawnOn": null
+        "current": null,
+        "cumulative": null
       }
     ],
     "courses": [

@@ -115,14 +115,14 @@ public class DemoFixtures {
         );
     }
 
-    /** The registrar's notes on Morgan's terms: admitted to Freeman in the first, Dean's List in the third. */
+    /** The registrar's notes on Morgan's terms: admitted to Freeman in the first, Dean's List in the third.
+     *  No totals are printed (current and cumulative are null): the phone computes them from the courses. */
     private static List<TranscriptTerm> transcriptTerms() {
         return List.of(
             new TranscriptTerm("Fall '23", false,
-                new TranscriptTerm.Program("Admitted", "A. B. Freeman School of Business",
-                    "Bachelor of Science in Management"),
-                List.of(), null),
-            new TranscriptTerm("Fall '24", true, null, List.of(), null)
+                "Admitted program: A. B. Freeman School of Business, Bachelor of Science in Management",
+                null, List.of(), null, null),
+            new TranscriptTerm("Fall '24", true, null, null, List.of(), null, null)
         );
     }
 

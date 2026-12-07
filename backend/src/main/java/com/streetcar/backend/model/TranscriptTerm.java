@@ -1,28 +1,29 @@
 package com.streetcar.backend.model;
 
+import com.fasterxml.jackson.annotation.JsonPropertyDescription;
+
 import java.util.List;
 
 /**
- * The registrar's notes on one term of the student's record, beside the courses in
- * {@link TranscriptEntry}: whether the term made the Dean's List, a program the student was
- * admitted to or revised into, transfer credit applied to the term, and the date the student
- * withdrew from it. Every note but the term is optional: {@code program} and {@code withdrawnOn}
- * may be null and {@code transferCredits} empty.
+ * One term of an unofficial transcript: its notes and its printed totals. The term's courses are in
+ * {@link AuditReading#courses()}, under the same term name. In the API's answer, a note or a totals
+ * row the transcript does not print is null.
  */
 public record TranscriptTerm(
+        @JsonPropertyDescription("The term heading exactly as printed, for example '2023 Fall'. The same text "
+                + "as the term of this term's courses.")
         String term,
+        @JsonPropertyDescription("True when the term is marked DEAN'S LIST.")
         boolean deansList,
-        Program program,
+        @JsonPropertyDescription("The ADMITTED PROGRAM or REVISED PROGRAM note (school and degree) in one line, "
+                + "or an empty string when the term has none.")
+        String program,
+        @JsonPropertyDescription("The date of a WITHDRAWN note as printed (mm/dd/yyyy), or an empty string.")
+        String withdrawnOn,
+        @JsonPropertyDescription("Each 'Transfer Credit Applied to' note in the term. Empty when none.")
         List<TransferCredit> transferCredits,
-        String withdrawnOn) {
-
-    public TranscriptTerm {
-        transferCredits = transferCredits == null ? List.of() : List.copyOf(transferCredits);
-    }
-
-    /** A program change on the record: "Admitted" or "Revised", with the school and the degree. */
-    public record Program(String change, String school, String degree) {}
-
-    /** Hours of transfer credit from one institution, applied to the term. */
-    public record TransferCredit(String institution, double hours) {}
+        @JsonPropertyDescription("The term's CURRENT row. Not printed for a term still in progress.")
+        TermTotals current,
+        @JsonPropertyDescription("The term's CUMULATIVE row.")
+        TermTotals cumulative) {
 }

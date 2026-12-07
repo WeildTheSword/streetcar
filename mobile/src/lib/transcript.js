@@ -12,7 +12,7 @@
    are attempted only: no hours earned. A blank grade (or IP) is in progress. F earns nothing, but its
    hours count as quality hours. Transfer credit counts toward the cumulative earned hours, never toward
    the quality hours. Where the data carries the registrar's printed figures (a course's qualityPoints or
-   earnedCredits, a term's thisTerm or cumulative), those win over the computed ones. */
+   earnedCredits, a term's current or cumulative row), those win over the computed ones. */
 
 const GRADE_POINTS = {
   "A+": 4,
@@ -106,6 +106,13 @@ export function totals(lines) {
   return { ehrs, qhrs, qpts, gpa: gpaOf(qpts, qhrs) };
 }
 
+/** A printed CURRENT or CUMULATIVE row ({printed, earnedHours, qualityHours, qualityPoints, gpa}, the
+ *  server's TermTotals) as { ehrs, qhrs, qpts, gpa }, or null when the term does not print it. */
+function printedFigures(row) {
+  if (!row || row.printed === false) return null;
+  return { ehrs: row.earnedHours, qhrs: row.qualityHours, qpts: row.qualityPoints, gpa: row.gpa };
+}
+
 /** The computed figures with any the registrar printed laid over them. */
 function withPrinted(computed, print) {
   if (!print) return computed;
@@ -127,26 +134,29 @@ function termRank(term) {
   return year * 10 + (season ? SEASONS[season] : 0);
 }
 
-/** A term's notes, each optional: deansList, program, transferCredits ([{institution, hours}]) with their
- *  transferHours (the printed transferTotal, or their sum), and withdrawnOn. */
+const text = (value) => String(value ?? "").trim() || null;
+
+/** A term's notes, each optional: deansList, program (one line, or null), transferCredits
+ *  ([{institution, hours}]) with their transferHours (their sum), and withdrawnOn (or null). */
 function termNotes(note) {
-  const transferCredits = (note.transferCredits ?? []).map((t) => ({ ...t, hours: Number(t.hours || 0) }));
-  const transferHours = isNumber(note.transferTotal)
-    ? note.transferTotal
-    : round(transferCredits.reduce((sum, t) => sum + t.hours, 0), 2);
+  const transferCredits = (note.transferCredits ?? [])
+    .filter(Boolean)
+    .map((t) => ({ ...t, hours: Number(t.hours || 0) }));
   return {
     deansList: note.deansList === true,
-    program: note.program ?? null,
+    program: text(note.program),
     transferCredits,
-    transferHours,
-    withdrawnOn: note.withdrawnOn ?? null,
+    transferHours: round(transferCredits.reduce((sum, t) => sum + t.hours, 0), 2),
+    withdrawnOn: text(note.withdrawnOn),
   };
 }
 
 /** { terms, cumulative }: the terms oldest first (a term with no year keeps its place after the dated
  *  ones), each { term, courses, notes, inProgress, thisTerm, cumulative }. A term whose courses are all in
  *  progress, or that has none (transfer credit alone), has no This term row, only a Cumulative one.
- *  `notes` is the student's transcriptTerms: [{term, deansList, program, transferCredits, withdrawnOn}]. */
+ *  `notes` is the student's transcriptTerms, the server's TranscriptTerm: [{term, deansList, program,
+ *  withdrawnOn, transferCredits, current, cumulative}], where current and cumulative are the printed
+ *  rows (null, or printed false, when not printed) that win over this term's and the cumulative figures. */
 export function transcriptByTerm(transcript = [], notes = []) {
   const byTerm = new Map();
   for (const c of transcript) byTerm.set(c.term, [...(byTerm.get(c.term) ?? []), c]);
@@ -171,11 +181,12 @@ export function transcriptByTerm(transcript = [], notes = []) {
     const courses = byTerm.get(term).map(courseLine);
     const termNote = termNotes(note);
     const inProgress = courses.length > 0 && courses.every((c) => c.status === "inProgress");
-    const thisTerm = inProgress || courses.length === 0 ? null : withPrinted(totals(courses), note.thisTerm);
+    const thisTerm =
+      inProgress || courses.length === 0 ? null : withPrinted(totals(courses), printedFigures(note.current));
     const ehrs = round(running.ehrs + (thisTerm?.ehrs ?? 0) + termNote.transferHours, 2);
     const qhrs = round(running.qhrs + (thisTerm?.qhrs ?? 0), 2);
     const qpts = round(running.qpts + (thisTerm?.qpts ?? 0), 2);
-    running = withPrinted({ ehrs, qhrs, qpts, gpa: gpaOf(qpts, qhrs) }, note.cumulative);
+    running = withPrinted({ ehrs, qhrs, qpts, gpa: gpaOf(qpts, qhrs) }, printedFigures(note.cumulative));
     return { term, courses, notes: termNote, inProgress, thisTerm, cumulative: running };
   });
   return { terms, cumulative: running };
@@ -203,12 +214,7 @@ export function formatDate(value) {
 /** The quiet lines under a term's name: its program, its transfer credit and their total, and a withdrawal. */
 export function noteLines(notes) {
   const lines = [];
-  const { program } = notes;
-  if (typeof program === "string" && program) lines.push(program);
-  else if (program) {
-    const what = [program.school, program.degree].filter(Boolean).join(", ");
-    lines.push(`${program.change || "Admitted"} program: ${what}`);
-  }
+  if (notes.program) lines.push(notes.program);
   for (const t of notes.transferCredits) lines.push(`Transfer credit: ${t.institution}, ${formatHours(t.hours)} hours`);
   if (notes.transferHours > 0) lines.push(`Transfer total: ${formatHours(notes.transferHours)} hours`);
   if (notes.withdrawnOn) lines.push(`Withdrew from the term on ${formatDate(notes.withdrawnOn)}`);

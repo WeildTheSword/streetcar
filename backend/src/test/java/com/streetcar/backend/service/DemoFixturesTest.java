@@ -113,21 +113,23 @@ class DemoFixturesTest {
             notes.stream().filter(TranscriptTerm::deansList).map(TranscriptTerm::term).toList());
         TranscriptTerm first = notes.get(0);
         assertEquals("Fall '23", first.term());
-        assertEquals("Admitted", first.program().change());
+        assertEquals("Admitted program: A. B. Freeman School of Business, Bachelor of Science in Management",
+            first.program());
+        assertNull(notes.get(1).program());
         assertTrue(notes.stream().allMatch(n -> n.transferCredits().isEmpty() && n.withdrawnOn() == null));
     }
 
     @Test
-    void aTermWithNoTransferCreditCarriesAnEmptyList() {
+    void morgansTermsPrintNoTotalsSoThePhoneComputesThem() {
         // Arrange
-        String term = "2024 Spring";
+        Identity who = DemoFixtures.MORGAN;
 
         // Act
-        TranscriptTerm note = new TranscriptTerm(term, false, null, null, null);
+        List<TranscriptTerm> notes = fixtures.morgan(who, false).transcriptTerms();
 
         // Assert
-        assertEquals(List.of(), note.transferCredits());
-        assertNull(note.program());
+        assertFalse(notes.isEmpty());
+        assertTrue(notes.stream().allMatch(n -> n.current() == null && n.cumulative() == null));
     }
 
     @Test

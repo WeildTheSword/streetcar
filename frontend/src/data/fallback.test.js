@@ -15,11 +15,10 @@ describe("the fallback student's transcript", () => {
     expect(grades).toEqual(["A"]);
     expect(transcriptTerms.every((t) => terms.has(t.term))).toBe(true);
     expect(deansList).toEqual(["Fall '24"]);
-    expect(transcriptTerms[0].program).toEqual({
-      change: "Admitted",
-      school: "A. B. Freeman School of Business",
-      degree: "Bachelor of Science in Management",
-    });
+    expect(transcriptTerms[0].program).toBe(
+      "Admitted program: A. B. Freeman School of Business, Bachelor of Science in Management",
+    );
+    expect(transcriptTerms.every((t) => t.current === null && t.cumulative === null)).toBe(true);
   });
 
   test("is the same in the advisor dashboard's copy", () => {

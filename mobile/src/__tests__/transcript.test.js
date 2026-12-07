@@ -205,21 +205,23 @@ describe("the transcript by term", () => {
     ]);
   });
 
-  test("a Dean's List term carries the flag, and a program note reads as admitted or revised", () => {
-    // Arrange
+  test("a Dean's List term carries the flag, and a program note reads as its one printed line", () => {
+    // Arrange: the empty strings a reading leaves for no note read as none
     const transcript = [row("2023 Fall", "ACCN 2010", 3, "A"), row("2024 Spring", "FINE 3010", 3, "A")];
     const notes = [
-      { term: "2023 Fall", program: { change: "Admitted", school: "School of Science and Engineering", degree: "Bachelor of Science" } },
-      { term: "2024 Spring", deansList: true, program: { change: "Revised", school: "Freeman School of Business", degree: "Bachelor of Science in Management" } },
+      { term: "2023 Fall", program: "Admitted program: School of Science and Engineering, Bachelor of Science", withdrawnOn: "" },
+      { term: "2024 Spring", deansList: true, program: " Revised program: Freeman School of Business, Bachelor of Science in Management " },
+      { term: "2024 Summer", program: "", withdrawnOn: "  " },
     ];
 
     // Act
     const { terms } = transcriptByTerm(transcript, notes);
 
     // Assert
-    expect(terms.map((t) => t.notes.deansList)).toEqual([false, true]);
+    expect(terms.map((t) => t.notes.deansList)).toEqual([false, true, false]);
     expect(noteLines(terms[0].notes)).toEqual(["Admitted program: School of Science and Engineering, Bachelor of Science"]);
     expect(noteLines(terms[1].notes)).toEqual(["Revised program: Freeman School of Business, Bachelor of Science in Management"]);
+    expect(noteLines(terms[2].notes)).toEqual([]);
   });
 
   test("an in-progress last term has no This term row and carries the cumulative forward unchanged", () => {
@@ -257,17 +259,33 @@ describe("the transcript by term", () => {
     expect(terms[1].cumulative).toEqual({ ehrs: 6, qhrs: 3, qpts: 12, gpa: 4 });
   });
 
-  test("printed term figures win, and the next term's cumulative builds on them", () => {
-    // Arrange
+  test("printed CURRENT and CUMULATIVE rows win, and the next term's cumulative builds on them", () => {
+    // Arrange: the rows in the server's TermTotals shape
     const transcript = [row("2023 Fall", "ACCN 2010", 3, "A"), row("2024 Spring", "FINE 3010", 3, "A")];
-    const notes = [{ term: "2023 Fall", thisTerm: { qpts: 11.5 }, cumulative: { ehrs: 3, qhrs: 3, qpts: 11.5, gpa: 3.833 } }];
+    const printed = { printed: true, earnedHours: 3, qualityHours: 3, qualityPoints: 11.5, gpa: 3.833 };
+    const notes = [{ term: "2023 Fall", current: printed, cumulative: printed }];
 
     // Act
     const { terms } = transcriptByTerm(transcript, notes);
 
     // Assert
     expect(terms[0].thisTerm).toEqual({ ehrs: 3, qhrs: 3, qpts: 11.5, gpa: 3.833 });
+    expect(terms[0].cumulative).toEqual({ ehrs: 3, qhrs: 3, qpts: 11.5, gpa: 3.833 });
     expect(terms[1].cumulative).toEqual({ ehrs: 6, qhrs: 6, qpts: 23.5, gpa: 3.917 });
+  });
+
+  test("a row the transcript does not print (printed false, or null) leaves the computed figures", () => {
+    // Arrange
+    const transcript = [row("2023 Fall", "ACCN 2010", 3, "A")];
+    const none = { printed: false, earnedHours: 0, qualityHours: 0, qualityPoints: 0, gpa: 0 };
+    const notes = [{ term: "2023 Fall", current: none, cumulative: null }];
+
+    // Act
+    const { terms } = transcriptByTerm(transcript, notes);
+
+    // Assert
+    expect(terms[0].thisTerm).toEqual({ ehrs: 3, qhrs: 3, qpts: 12, gpa: 4 });
+    expect(terms[0].cumulative).toEqual({ ehrs: 3, qhrs: 3, qpts: 12, gpa: 4 });
   });
 
   test("an all-A transcript is a 4.000", () => {

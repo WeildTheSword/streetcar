@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 export const ROW_MS = 130;
-export const STAGE_MS = 850;
+export const STAGE_MS = 600;
 
 /** The onboarding's animated reveal, as frontend/src/hooks/useTranscriptReveal.js:
  *  transcript rows stream in one at a time while `streaming` is true, then the

@@ -38,7 +38,7 @@ const TERM_NOTES = [
   {
     term: "2023 Fall",
     deansList: true,
-    program: { change: "Admitted", school: "Freeman School of Business", degree: "Bachelor of Science in Management" },
+    program: "Admitted program: Freeman School of Business, Bachelor of Science in Management",
     transferCredits: [{ institution: "Advanced Placement", hours: 3 }],
   },
   { term: "2024 Summer", withdrawnOn: "2024-06-20" },
