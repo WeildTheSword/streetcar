@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Redirect, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ProfilePhase } from "../components/onboarding/ProfilePhase";
+import { RecordPhase } from "../components/onboarding/RecordPhase";
+import { inTermOrder, termGroups } from "../components/audit/termGroups";
 import { ScanPhase } from "../components/onboarding/ScanPhase";
 import { STAGES } from "../components/onboarding/data";
 import { TranscriptPhase } from "../components/onboarding/TranscriptPhase";
@@ -12,7 +14,9 @@ import { useSession } from "../lib/session";
 import { colors } from "../theme";
 
 /** A student's first session, as the website's /onboarding: the profile
- *  form, the transcript read in row by row, then the fingerprint scan.
+ *  form, the unofficial transcript uploaded as a PDF and its courses checked
+ *  and saved (SCRUM-153), those saved courses read in row by row, then the
+ *  fingerprint scan.
  *  Continuing makes the fingerprint (POST /students/{id}/fingerprint) and
  *  opens the student's side. Also where "Retake fingerprint" leads. */
 export default function Onboarding() {
@@ -20,6 +24,10 @@ export default function Onboarding() {
   const router = useRouter();
   const [phase, setPhase] = useState("profile");
   const [student, setStudent] = useState(null);
+  /* the courses saved from the transcript: what the transcript step shows */
+  const [record, setRecord] = useState(EMPTY);
+  /* the reading's per-term notes and printed totals, for the transcript step (not saved) */
+  const [terms, setTerms] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const profileId = session?.profileId;
@@ -36,9 +44,8 @@ export default function Onboarding() {
     };
   }, [profileId]);
 
-  const transcript = useMemo(() => student?.transcript ?? [], [student]);
   const { shown, credits, transcriptDone, stage, scanComplete } = useTranscriptReveal({
-    transcript,
+    transcript: record,
     streaming: phase === "transcript",
     scanning: phase === "scan",
     stageCount: STAGES.length,
@@ -86,11 +93,22 @@ export default function Onboarding() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.canvas }}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {phase === "profile" ? (
-          <ProfilePhase onSubmit={() => setPhase("transcript")} />
-        ) : (
+        {phase === "profile" && <ProfilePhase onSubmit={() => setPhase("record")} />}
+        {phase === "record" && (
+          <RecordPhase
+            profileId={profileId}
+            onSaved={(saved, printed) => {
+              /* in term order, so each term's rows stream in together under its heading */
+              setRecord(inTermOrder(saved));
+              setTerms(printed);
+              setPhase("transcript");
+            }}
+          />
+        )}
+        {phase === "transcript" && (
           <TranscriptPhase
             name={student?.name ?? session.displayName}
+            groups={termGroups(record, terms)}
             shown={shown}
             credits={credits}
             done={transcriptDone}
@@ -101,6 +119,8 @@ export default function Onboarding() {
     </SafeAreaView>
   );
 }
+
+const EMPTY = [];
 
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 48 },
