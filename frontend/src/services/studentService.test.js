@@ -12,7 +12,9 @@ import {
   fetchOnboarding,
   fetchResume,
   fetchSummary,
+  readTranscript,
   removeFromSchedule,
+  saveCompletedCourses,
   saveGoal,
   saveOnboarding,
   saveResume,
@@ -60,6 +62,7 @@ describe("studentService through the HTTP client", () => {
     ["addToSchedule", addToSchedule, [{ code: "FINE 4170" }], "POST", "/me/schedule", { code: "FINE 4170" }],
     ["removeFromSchedule", removeFromSchedule, ["66626"], "DELETE", "/me/schedule/66626", undefined],
     ["fetchCompletedCourses", fetchCompletedCourses, [], "GET", "/me/completed-courses", undefined],
+    ["saveCompletedCourses", saveCompletedCourses, [[{ code: "FINE 3010" }]], "PUT", "/me/completed-courses", [{ code: "FINE 3010" }]],
     ["fetchGoal", fetchGoal, [], "GET", "/me/goal", undefined],
     ["saveGoal", saveGoal, [{ targetRole: "Investment Banker" }], "PUT", "/me/goal", { targetRole: "Investment Banker" }],
   ])("%s calls %s %s", async (_name, fn, args, method, path, body) => {
@@ -97,6 +100,43 @@ describe("studentService through the HTTP client", () => {
 
     // Act + Assert
     await expect(fetchApplications()).rejects.toThrow("Unable to reach the server.");
+  });
+
+  test("readTranscript posts the PDF as multipart with the student's consent", async () => {
+    // Arrange
+    const fetchMock = respond(200, { courses: [], terms: [] });
+    vi.stubGlobal("fetch", fetchMock);
+    const pdf = new File(["%PDF-1.7"], "transcript.pdf", { type: "application/pdf" });
+
+    // Act
+    const result = await readTranscript(pdf);
+
+    // Assert
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(result).toEqual({ courses: [], terms: [] });
+    expect(new URL(url).pathname).toBe("/me/transcript");
+    expect(init.method).toBe("POST");
+    expect(init.headers).toBeUndefined();
+    expect(init.body.get("consent")).toBe("true");
+    expect(init.body.get("file").name).toBe("transcript.pdf");
+  });
+
+  test("a transcript refused without a message gets the plain message for its status", async () => {
+    // Arrange
+    vi.stubGlobal("fetch", respond(503));
+    const pdf = new File(["%PDF-1.7"], "transcript.pdf", { type: "application/pdf" });
+
+    // Act + Assert
+    await expect(readTranscript(pdf)).rejects.toThrow("Reading transcripts is not set up on this server.");
+  });
+
+  test("a transcript refused with the server's message passes it through", async () => {
+    // Arrange
+    vi.stubGlobal("fetch", respond(422, { message: "That PDF does not look like an unofficial transcript." }));
+    const pdf = new File(["%PDF-1.7"], "transcript.pdf", { type: "application/pdf" });
+
+    // Act + Assert
+    await expect(readTranscript(pdf)).rejects.toThrow("That PDF does not look like an unofficial transcript.");
   });
 
   test("a delete's 204 resolves to null", async () => {
