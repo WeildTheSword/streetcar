@@ -11,6 +11,7 @@ const HEADER_FRAME_H = 58;
 /**
  * Bottom tabs for one role. Signed-out users go to the welcome and the wrong role
  * goes back to the landing redirect, mirroring the web app's RequireAuth.
+ * A tab with `hidden: true` is a page of the role with no button in the tab bar.
  */
 export function RoleTabs({ role, tabs }) {
   const { session, restoring } = useSession();
@@ -39,6 +40,8 @@ export function RoleTabs({ role, tabs }) {
           name={tab.name}
           options={{
             title: tab.title,
+            /* a page reached from another page, not from the tab bar */
+            ...(tab.hidden ? { href: null } : null),
             tabBarIcon: ({ focused, color, size }) => <TabIcon name={tab.icon} focused={focused} color={color} size={size} />,
           }}
         />
