@@ -10,6 +10,7 @@ import com.streetcar.backend.model.SignupRequest;
 import com.streetcar.backend.model.SupabaseSession;
 import com.streetcar.backend.model.User;
 import com.streetcar.backend.repository.AdvisorAllowlist;
+import com.streetcar.backend.repository.UserCharacterRepository;
 import com.streetcar.backend.repository.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -39,10 +40,12 @@ public class AuthService {
     private final PasswordEncoder passwords;
     private final DemoFixtures fixtures;
     private final DemoSessionState session;
+    private final UserCharacterRepository characters;
 
     public AuthService(UserRepository users, SupabaseAuthClient supabase, SupabaseUserService accounts,
                        PasswordEncoder passwords, DemoFixtures fixtures, DemoSessionState session,
-                       AdvisorAllowlist advisors) {
+                       AdvisorAllowlist advisors, UserCharacterRepository characters) {
+        this.characters = characters;
         this.users = users;
         this.advisors = advisors;
         this.supabase = supabase;
@@ -123,7 +126,7 @@ public class AuthService {
     private AuthResponse startSession(String token, User user) {
         SessionInfo session = wearProfile(user);
         return new AuthResponse(token, session.role(), session.profileId(), session.displayName(),
-            session.initials(), session.subtitle(), session.onboarded());
+            session.initials(), session.subtitle(), session.onboarded(), session.hasCharacter());
     }
 
     /** Wears the user's name over their role's fixture profile and describes the signed-in session. */
@@ -140,7 +143,8 @@ public class AuthService {
             who.name(),
             who.initials(),
             role.defaultSubtitle(),
-            role.isOnboarded(profileId, session));
+            role.isOnboarded(profileId, session),
+            user.getId() != null && characters.existsById(user.getId()));
     }
 
     private static boolean isComplete(SignupRequest request) {

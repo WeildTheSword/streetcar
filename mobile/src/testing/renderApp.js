@@ -12,6 +12,7 @@ export const STUDENT = {
   initials: "ML",
   subtitle: "Finance + CS · Junior",
   onboarded: true,
+  hasCharacter: true,
 };
 
 export const ADVISOR = { ...STUDENT, token: "advisor-token", role: "ADVISOR", profileId: "bill" };

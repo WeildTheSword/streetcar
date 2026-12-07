@@ -8,6 +8,7 @@ import com.streetcar.backend.model.SignupRequest;
 import com.streetcar.backend.model.SupabaseSession;
 import com.streetcar.backend.model.User;
 import com.streetcar.backend.repository.AdvisorAllowlist;
+import com.streetcar.backend.repository.UserCharacterRepository;
 import com.streetcar.backend.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,6 +46,7 @@ class AuthServiceTest {
     private final PasswordEncoder passwords = new BCryptPasswordEncoder(4);
     private DemoSessionState session;
     private AdvisorAllowlist advisors;
+    private UserCharacterRepository characters;
     private AuthService service;
 
     @BeforeEach
@@ -55,7 +57,9 @@ class AuthServiceTest {
         when(users.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
         session = new DemoSessionState();
         advisors = mock(AdvisorAllowlist.class);
-        service = new AuthService(users, supabase, accounts, passwords, new DemoFixtures(), session, advisors);
+        characters = mock(UserCharacterRepository.class);
+        service = new AuthService(users, supabase, accounts, passwords, new DemoFixtures(), session, advisors,
+            characters);
     }
 
     private static SupabaseSession supabaseSession(String token, String email) {
@@ -336,5 +340,53 @@ class AuthServiceTest {
         assertEquals(DemoFixtures.BILL_ID, session.profileId());
         assertEquals("BH", session.initials());
         assertTrue(session.onboarded());
+    }
+
+    @Test
+    void theSessionSaysWhetherTheUserHasMadeACharacter() {
+        // Arrange
+        User bill = new User("bill@tulane.edu", null, "ADVISOR", "Bill Hudlow");
+        ReflectionTestUtils.setField(bill, "id", 3L);
+        when(users.findById(3L)).thenReturn(Optional.of(bill));
+        when(characters.existsById(3L)).thenReturn(false);
+        AuthenticatedUser who = new AuthenticatedUser(3, "ADVISOR");
+
+        // Act
+        boolean before = service.currentSession(who).orElseThrow().hasCharacter();
+        when(characters.existsById(3L)).thenReturn(true);
+        boolean after = service.currentSession(who).orElseThrow().hasCharacter();
+
+        // Assert
+        assertFalse(before);
+        assertTrue(after);
+    }
+
+    @Test
+    void signInSaysWhetherTheUserHasMadeACharacter() {
+        // Arrange
+        signsInAs("morgan@tulane.edu", "streetcar", "STUDENT", "Morgan A. Thibodaux");
+        AuthRequest request = new AuthRequest("morgan@tulane.edu", "streetcar");
+
+        // Act
+        boolean before = service.signIn(request).orElseThrow().hasCharacter();
+        when(characters.existsById(any())).thenReturn(true);
+        boolean after = service.signIn(request).orElseThrow().hasCharacter();
+
+        // Assert
+        assertFalse(before);
+        assertTrue(after);
+    }
+
+    @Test
+    void aNewSignUpHasNoCharacterYet() {
+        // Arrange
+        supabaseSignsUp();
+
+        // Act
+        AuthResponse created = service.signUp(
+            new SignupRequest("Alex Rivera", "alex@tulane.edu", "secret", "STUDENT")).orElseThrow();
+
+        // Assert
+        assertFalse(created.hasCharacter());
     }
 }

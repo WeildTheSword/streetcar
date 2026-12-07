@@ -46,6 +46,8 @@ export default function Onboarding() {
 
   if (!session) return <Redirect href="/" />;
   if (session.role !== "STUDENT") return <Redirect href="/" />;
+  /* the character comes first (SCRUM-150) */
+  if (session.hasCharacter === false) return <Redirect href="/character" />;
 
   async function finish() {
     if (busy) return;

@@ -5,6 +5,8 @@ import { useState } from "react";
 import { Body, Button, Card, ErrorText, Eyebrow, Loadable, Screen, Title, styles as ui } from "../components/ui";
 import { API_URL, api } from "../lib/api";
 import { useLoad } from "../lib/useLoad";
+import { useCharacter } from "../lib/useCharacter";
+import { CharacterFigure } from "../components/character/CharacterFigure";
 import { useSession } from "../lib/session";
 
 const ROLE_LABEL = { STUDENT: "Student", ADVISOR: "Career advisor", ALUMNI: "Alumni" };
@@ -73,6 +75,7 @@ export function AccountScreen() {
   const router = useRouter();
   const { data: account, error, loading, reload } = useLoad(api.account);
   const [resetError, setResetError] = useState(null);
+  const [character] = useCharacter();
   if (!session) return null;
 
   /* as the website's Restart demo: put the walkthrough back to its opening
@@ -92,14 +95,27 @@ export function AccountScreen() {
       <Effect>
       <Card>
         <View style={ui.row}>
-          <View style={styles.avatar}>
-            <Text style={styles.initials}>{session.initials}</Text>
-          </View>
+          {/* their character once it has loaded, otherwise their initials */}
+          {character ? (
+            <View style={styles.figure}>
+              <CharacterFigure testID="account-character" peepId={character.peepId} skin={character.skin} clothes={character.clothes} size={64} />
+            </View>
+          ) : (
+            <View style={styles.avatar}>
+              <Text style={styles.initials}>{session.initials}</Text>
+            </View>
+          )}
           <View style={{ flex: 1 }}>
             <Title style={{ fontSize: 19 }}>{session.displayName}</Title>
             <Body muted>{session.subtitle}</Body>
           </View>
         </View>
+        <Button
+          title="Change your character"
+          variant="secondary"
+          style={{ marginTop: 12 }}
+          onPress={() => router.push("/character?edit=1")}
+        />
         <View style={ui.divider} />
         <Eyebrow>Role</Eyebrow>
         <Body>{ROLE_LABEL[session.role] ?? session.role}</Body>
@@ -158,4 +174,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   initials: { fontSize: 17, fontWeight: "700", color: "#3d3a35" },
+  figure: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: "#efece6",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    overflow: "hidden",
+  },
 });

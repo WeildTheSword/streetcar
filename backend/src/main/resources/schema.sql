@@ -210,3 +210,14 @@ CREATE TABLE IF NOT EXISTS completed_courses (
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS completed_courses_user_id_idx ON completed_courses (user_id);
+
+-- The person each user made when they created their account: which drawing
+-- from the street crowd, and the colours of its skin and clothes (#rrggbb,
+-- null to leave that part white).
+CREATE TABLE IF NOT EXISTS user_characters (
+    user_id BIGINT PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+    peep_id INT NOT NULL,
+    skin VARCHAR(7),
+    clothes VARCHAR(7),
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL
+);

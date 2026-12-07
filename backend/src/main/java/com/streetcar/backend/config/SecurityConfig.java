@@ -55,6 +55,8 @@ public class SecurityConfig {
                         .requestMatchers("/auth/**").permitAll()
                         .requestMatchers(HttpMethod.DELETE, "/submissions/**").hasRole("ADVISOR")
                         .requestMatchers("/advisor/**", "/advisors/**").hasRole("ADVISOR")
+                        // Every signed-in role makes a character, so this comes before the student-only rule.
+                        .requestMatchers("/me/character").authenticated()
                         // A student's own tabs: advisors and alumni have none.
                         .requestMatchers("/me/**").hasRole("STUDENT")
                         .anyRequest().authenticated())

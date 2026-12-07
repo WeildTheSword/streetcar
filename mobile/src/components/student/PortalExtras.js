@@ -34,11 +34,15 @@ export const GRADUATION_LINE = "November 18 · 26 weeks to graduation";
 
 /** The portal's head, as the website's PathHeader: the weeks to graduation, the welcome,
  *  and the shortcuts to log a move, book with Bill and see the fingerprint. */
-export function PortalHeader({ firstName }) {
+export function PortalHeader({ firstName, figure = null }) {
   return (
     <View testID="portal-header" style={{ gap: 8 }}>
       <Eyebrow style={{ marginBottom: 0 }}>{GRADUATION_LINE}</Eyebrow>
-      <Body muted>Welcome back, {firstName}.</Body>
+      {/* the student's character, when there is one, beside the greeting */}
+      <View style={[ui.row, { gap: 10 }]}>
+        {figure}
+        <Body muted>Welcome back, {firstName}.</Body>
+      </View>
       <View style={[ui.row, { gap: 8, flexWrap: "wrap" }]}>
         <HeadButton title="Log a move" icon="add" onPress={() => router.push("/student-records/applications")} />
         <HeadButton title="Book with Bill" icon="calendar-outline" dark onPress={() => router.push("/student-records/appointments")} />

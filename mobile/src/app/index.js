@@ -21,6 +21,10 @@ export default function Index() {
     );
   }
   if (!session) return <Redirect href="/start" />;
+  /* a new account makes its character before anything else, onboarding included (SCRUM-150) */
+  if ((session.role === "STUDENT" || session.role === "ADVISOR") && session.hasCharacter === false) {
+    return <Redirect href="/character" />;
+  }
   if (session.role === "ADVISOR") return <Redirect href="/advisor" />;
   /* a new student makes their fingerprint first, as on the website */
   if (session.role === "STUDENT" && session.onboarded === false) return <Redirect href="/onboarding" />;

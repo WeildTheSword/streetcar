@@ -27,6 +27,8 @@ import { SaveError } from "../../components/SaveError";
 import { useGoal } from "../../lib/useGoal";
 import { useSchedule } from "../../lib/useSchedule";
 import { useSession } from "../../lib/session";
+import { useCharacter } from "../../lib/useCharacter";
+import { CharacterFigure } from "../../components/character/CharacterFigure";
 import { colors } from "../../theme";
 
 /* the portal's sections come in one after another, this far apart */
@@ -89,6 +91,7 @@ export default function StudentHome() {
   const [saved, toggleSaved, isSaved, saveError] = useSchedule(session.profileId);
   /* the counts beside the More rows; the portal does not wait for them or report their failure */
   const { data: counts } = useLoad(api.summary);
+  const [character] = useCharacter();
 
   return (
     <Screen refreshing={loading && !!data} onRefresh={reload}>
@@ -97,7 +100,17 @@ export default function StudentHome() {
           return (
             <>
               <Effect>
-                <PortalHeader firstName={session.displayName.split(" ")[0]} />
+                {/* their character beside the greeting, once it has loaded */}
+                <PortalHeader
+                  firstName={session.displayName.split(" ")[0]}
+                  figure={
+                    character && (
+                      <View style={styles.me}>
+                        <CharacterFigure testID="portal-character" peepId={character.peepId} skin={character.skin} clothes={character.clothes} size={44} />
+                      </View>
+                    )
+                  }
+                />
               </Effect>
 
               {/* first, what they are aiming for, theirs to set */}
@@ -204,6 +217,8 @@ export default function StudentHome() {
 }
 
 const styles = StyleSheet.create({
+  /* a round frame for the character, cut at the waist */
+  me: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#efece6", alignItems: "center", justifyContent: "flex-end", overflow: "hidden" },
   source: { fontSize: 11.5, color: colors.muted2, marginTop: 8 },
   fitNote: { fontSize: 13, marginTop: -4, marginBottom: 8 },
   itemTitle: { fontSize: 14.5, fontWeight: "600", color: colors.ink },

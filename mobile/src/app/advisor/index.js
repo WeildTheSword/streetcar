@@ -7,6 +7,8 @@ import { Body, Card, Eyebrow, Loadable, Screen, styles as ui } from "../../compo
 import { api } from "../../lib/api";
 import { useLoad } from "../../lib/useLoad";
 import { useSession } from "../../lib/session";
+import { useCharacter } from "../../lib/useCharacter";
+import { CharacterFigure } from "../../components/character/CharacterFigure";
 import { colors } from "../../theme";
 
 /* the console's sections come in one after another, this far apart */
@@ -37,12 +39,24 @@ export default function AdvisorConsole() {
   const { session } = useSession();
   const load = useCallback(() => api.advisorDashboard(session.profileId), [session.profileId]);
   const { data, error, loading, reload } = useLoad(load);
+  const [character] = useCharacter();
 
   return (
     <Screen refreshing={loading && !!data} onRefresh={reload}>
       <Loadable loading={loading} error={error} data={data} onRetry={reload}>
         {(d) => (
           <>
+            {/* their character beside their name, once it has loaded */}
+            {character && (
+              <Effect>
+                <View style={ui.row}>
+                  <View style={styles.me}>
+                    <CharacterFigure testID="console-character" peepId={character.peepId} skin={character.skin} clothes={character.clothes} size={44} />
+                  </View>
+                  <Body muted>{session.displayName}</Body>
+                </View>
+              </Effect>
+            )}
             <Effect>
               <View style={[ui.row, { gap: 10 }]}>
                 <Stat label="Students" value={d.advisor.studentCount} />
@@ -152,6 +166,8 @@ function Stat({ label, value }) {
 }
 
 const styles = StyleSheet.create({
+  /* a round frame for the character, cut at the waist */
+  me: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#efece6", alignItems: "center", justifyContent: "flex-end", overflow: "hidden" },
   stat: { fontSize: 28, fontWeight: "700", color: colors.ink },
   itemTitle: { fontSize: 14.5, fontWeight: "600", color: colors.ink },
   meta: { fontSize: 11.5, color: colors.muted2, marginTop: 2 },
