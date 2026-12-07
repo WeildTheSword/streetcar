@@ -16,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /** Searches the full Fall 2026 schedule by course code or title. */
 @Service
@@ -25,10 +26,18 @@ public class CatalogService {
     static final int DEFAULT_LIMIT = 50;
     static final int MAX_LIMIT = 200;
 
+    private static final Set<String> TERM_WORDS = Set.of(TERM_NAME.toLowerCase(Locale.ROOT).split(" "));
+
     private final CatalogRepository catalog;
 
     public CatalogService(CatalogRepository catalog) {
         this.catalog = catalog;
+    }
+
+    /** Whether a printed term, 'Fall 2026' or the transcript's '2026 Fall', is the catalogue's term. */
+    public static boolean isCurrentTerm(String printed) {
+        return printed != null
+                && Set.of(printed.strip().toLowerCase(Locale.ROOT).split("\\s+")).equals(TERM_WORDS);
     }
 
     /** Up to {@code limit} courses (50 when null, at most 200, at least 1) matching q, by code. */

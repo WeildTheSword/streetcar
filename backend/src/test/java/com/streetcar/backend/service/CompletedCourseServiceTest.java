@@ -43,6 +43,7 @@ class CompletedCourseServiceTest {
     private CompletedCourseRepository courses;
     private CatalogRepository catalog;
     private UserRepository users;
+    private InProgressScheduleService inProgress;
     private CompletedCourseService service;
 
     @BeforeEach
@@ -51,7 +52,8 @@ class CompletedCourseServiceTest {
         courses = mock(CompletedCourseRepository.class);
         catalog = mock(CatalogRepository.class);
         users = mock(UserRepository.class);
-        service = new CompletedCourseService(reader, courses, catalog, users);
+        inProgress = mock(InProgressScheduleService.class);
+        service = new CompletedCourseService(reader, courses, catalog, users, inProgress);
     }
 
     private static AuditCourse course(String code, String term, String grade, double credits, String status) {
@@ -193,6 +195,20 @@ class CompletedCourseServiceTest {
         assertEquals(2, saved.size());
         assertTrue(saved.get(0).inCatalogue());
         assertFalse(saved.get(1).inCatalogue());
+    }
+
+    @Test
+    void replacingHandsTheCleanListToTheScheduleSoCurrentCoursesLandOnIt() {
+        // Arrange
+        when(users.findById(7L)).thenReturn(Optional.of(new User("a@tulane.edu", null, "STUDENT", "Alex")));
+        when(catalog.findCodes(any())).thenReturn(List.of());
+
+        // Act
+        service.replace(7L, List.of(course("CMPS 3300", " 2026 Fall ", null, 3, "IN_PROGRESS")));
+
+        // Assert
+        verify(inProgress).addCurrentTerm(7L, List.of(
+                new AuditCourse("CMPS 3300", "Title of CMPS 3300", "2026 Fall", null, 3, "IN_PROGRESS")));
     }
 
     @Test
