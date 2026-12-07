@@ -490,17 +490,15 @@ describe("the website's sections on the portal", () => {
     ],
   };
 
-  test("shows the next meeting, concerns and alumni conversations below the existing sections, and no strategies", async () => {
+  test("shows concerns and alumni conversations below the existing sections, and no strategies", async () => {
     // Arrange
     mockApi({ "GET /students/morgan": json(FULL), "GET /me/summary": json({ alumni: 3, appointments: 2, applications: 5 }) });
 
     // Act
     await renderApp({ session: STUDENT, url: "/student" });
-    await screen.findByText("Your next advising meeting");
+    await screen.findByText("Goldman Round 2.");
 
     // Assert
-    expect(screen.getByText("Bill Hudlow")).toBeOnTheScreen();
-    expect(screen.getByText("Goldman Round 2.")).toBeOnTheScreen();
     expect(screen.queryByText("Lead with your modeling coursework")).toBeNull();
     expect(screen.queryByText("Strategies for me")).toBeNull();
     expect(screen.getByText("Sarah Kim")).toBeOnTheScreen();
@@ -521,7 +519,7 @@ describe("the website's sections on the portal", () => {
     expect(await screen.findByText("Not saved yet")).toBeOnTheScreen();
     expect(screen).toHavePathname("/student-records/resume");
     await fireEvent.press(screen.getByRole("button", { name: "Back to the portal" }));
-    expect(await screen.findByText("Your next advising meeting")).toBeOnTheScreen();
+    expect(await screen.findByText("Welcome back, Morgan.")).toBeOnTheScreen();
     expect(screen).toHavePathname("/student");
   });
 });

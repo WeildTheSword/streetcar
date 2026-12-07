@@ -8,8 +8,8 @@ import { WeekStack } from "../../components/WeekStack";
 import { Effect } from "../../components/Effect";
 import { ScrollFade } from "../../components/ScrollFade";
 import { HeartButton } from "../../components/HeartButton";
+import { MeetingPill } from "../../components/student/MeetingPill";
 import {
-  AdvisingMeetingCard,
   AlumniConversationsCard,
   ConcernsCard,
   MoreCard,
@@ -98,6 +98,9 @@ export default function StudentHome() {
         {(s) => {
           return (
             <>
+              {/* the next advising meeting leads the portal, above the welcome, as on the website (SCRUM-204) */}
+              <MeetingPill />
+
               <Effect>
                 {/* their character beside the greeting, once it has loaded */}
                 <PortalHeader
@@ -181,9 +184,6 @@ export default function StudentHome() {
               )}
 
               {/* what the website's portal also shows, below the phone's own sections */}
-              <Effect delay={5 * STAGGER_MS}>
-                <AdvisingMeetingCard />
-              </Effect>
               <Effect delay={6 * STAGGER_MS}>
                 <ConcernsCard concerns={s.concerns ?? []} />
               </Effect>
