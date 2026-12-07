@@ -490,7 +490,7 @@ describe("the website's sections on the portal", () => {
     ],
   };
 
-  test("shows the next meeting, concerns, strategies and alumni conversations below the existing sections", async () => {
+  test("shows the next meeting, concerns and alumni conversations below the existing sections, and no strategies", async () => {
     // Arrange
     mockApi({ "GET /students/morgan": json(FULL), "GET /me/summary": json({ alumni: 3, appointments: 2, applications: 5 }) });
 
@@ -501,7 +501,8 @@ describe("the website's sections on the portal", () => {
     // Assert
     expect(screen.getByText("Bill Hudlow")).toBeOnTheScreen();
     expect(screen.getByText("Goldman Round 2.")).toBeOnTheScreen();
-    expect(screen.getByText("Lead with your modeling coursework")).toBeOnTheScreen();
+    expect(screen.queryByText("Lead with your modeling coursework")).toBeNull();
+    expect(screen.queryByText("Strategies for me")).toBeNull();
     expect(screen.getByText("Sarah Kim")).toBeOnTheScreen();
     expect(screen.getByText("Replied")).toBeOnTheScreen();
     expect(await screen.findByText("5")).toBeOnTheScreen();

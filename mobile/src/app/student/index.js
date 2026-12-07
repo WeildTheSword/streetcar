@@ -14,7 +14,6 @@ import {
   ConcernsCard,
   MoreCard,
   PortalHeader,
-  StrategiesCard,
   TextLink,
   TopFirmsCard,
 } from "../../components/student/PortalExtras";
@@ -193,11 +192,6 @@ export default function StudentHome() {
               {s.firms?.length > 0 && (
                 <Effect delay={7 * STAGGER_MS}>
                   <TopFirmsCard firms={s.firms} />
-                </Effect>
-              )}
-              {s.strategies?.length > 0 && (
-                <Effect delay={8 * STAGGER_MS}>
-                  <StrategiesCard strategies={s.strategies} />
                 </Effect>
               )}
               {s.conversations?.length > 0 && (
