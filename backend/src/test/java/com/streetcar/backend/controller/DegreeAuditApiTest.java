@@ -32,6 +32,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -312,6 +313,39 @@ class DegreeAuditApiTest {
                 .andExpect(jsonPath("$[0].inCatalogue").value(true));
         mvc.perform(get("/me/completed-courses").header(HttpHeaders.AUTHORIZATION, chris))
                 .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void savingInProgressCoursesOfTheCatalogueTermPutsThemOnTheScheduleOnceAndKeepsHearts() throws Exception {
+        // Arrange
+        mvc.perform(post("/me/schedule").header(HttpHeaders.AUTHORIZATION, alex)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"EBIO 1015\",\"title\":\"Hearted\",\"crn\":\"99999\"}"))
+                .andExpect(status().isCreated());
+        String body = list(entry("TEST 3000", "2026 Fall", "IN_PROGRESS"), entry("TEST 1000", "2026 Fall", "IN_PROGRESS"),
+                entry("ZZZZ 4000", "Fall 2026", "IN_PROGRESS"), entry("ACCT 2010", "2026 Fall", "COMPLETED"),
+                entry("PHIL 1010", "2025 Fall", "IN_PROGRESS"));
+
+        // Act: save twice
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(put("/me/completed-courses").header(HttpHeaders.AUTHORIZATION, alex)
+                            .contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isOk());
+        }
+
+        // Assert
+        mvc.perform(get("/me/schedule").header(HttpHeaders.AUTHORIZATION, alex))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(4)))
+                .andExpect(jsonPath("$[0].crn").value("99999"))
+                .andExpect(jsonPath("$[1].code").value("TEST 3000"))
+                .andExpect(jsonPath("$[1].crn").value("90003"))
+                .andExpect(jsonPath("$[1].meeting").value("TR 11:00 am-12:15 pm"))
+                .andExpect(jsonPath("$[2].code").value("TEST 1000"))
+                .andExpect(jsonPath("$[2].crn").doesNotExist())
+                .andExpect(jsonPath("$[2].meeting").doesNotExist())
+                .andExpect(jsonPath("$[3].code").value("ZZZZ 4000"))
+                .andExpect(jsonPath("$[3].title").value("A course"));
     }
 
     @Test

@@ -146,9 +146,53 @@ function change(profileId, entry) {
     });
 }
 
-/** [entries, toggle, isSaved, error] for `profileId`: entries is the saved list; toggle(entry) adds or
+/** Swaps one entry for another in place (the section a student picked): the new one is saved first, then
+ *  the old one removed; if either is refused the swap is undone and `error` says so. */
+function swap(profileId, from, to) {
+  const fromKey = entryKey(from);
+  const toKey = entryKey(to);
+  const { entries } = read(profileId);
+  if (!entries.some((e) => entryKey(e) === fromKey) || entries.some((e) => entryKey(e) === toKey)) return;
+  write(profileId, { entries: entries.map((e) => (entryKey(e) === fromKey ? to : e)), error: null });
+  pending.set(profileId, (pending.get(profileId) ?? 0) + 1);
+  changes.set(profileId, (changes.get(profileId) ?? 0) + 1);
+  const era = epoch;
+
+  api
+    .saveToSchedule(upload(to))
+    .then(() =>
+      api.removeFromSchedule(fromKey).catch((failure) => {
+        api.removeFromSchedule(toKey).catch(() => {});
+        throw failure;
+      }),
+    )
+    .catch(() => {
+      if (era !== epoch) return;
+      write(profileId, {
+        entries: read(profileId).entries.map((e) => (entryKey(e) === toKey ? from : e)),
+        error: SAVE_ERROR,
+      });
+    })
+    .finally(() => {
+      if (era !== epoch) return;
+      pending.set(profileId, pending.get(profileId) - 1);
+      if (!pending.get(profileId)) load(profileId);
+    });
+}
+
+/** Reads the list again from the server, for when something else changed it (the backend puts the
+ *  courses a transcript lists as in progress onto the schedule). */
+export function refreshSchedule(profileId) {
+  const state = read(profileId);
+  if (!state.loaded) return;
+  states.set(profileId, { ...state, loaded: false });
+  load(profileId);
+}
+
+/** [entries, toggle, isSaved, error, replace] for `profileId`: entries is the saved list; toggle(entry) adds or
  *  removes it by its key; isSaved(codeOrCrn) says whether that key is on the list; error is a message
- *  once a heart could not be saved, and null again at the next one. */
+ *  once a heart could not be saved, and null again at the next one; replace(from, to) swaps an entry for
+ *  another, a course for the section picked. */
 export function useSchedule(profileId) {
   const subscribe = useCallback(
     (onChange) => {
@@ -167,7 +211,8 @@ export function useSchedule(profileId) {
 
   const toggle = (entry) => change(profileId, entry);
   const isSaved = (codeOrCrn) => entries.some((e) => entryKey(e) === String(codeOrCrn));
-  return [entries, toggle, isSaved, error];
+  const replace = (from, to) => swap(profileId, from, to);
+  return [entries, toggle, isSaved, error, replace];
 }
 
 /** Tests only: forget what was read, so each test starts from the store. */

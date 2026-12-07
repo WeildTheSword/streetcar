@@ -43,13 +43,16 @@ public class CompletedCourseService {
     private final CompletedCourseRepository courses;
     private final CatalogRepository catalog;
     private final UserRepository users;
+    private final InProgressScheduleService inProgress;
 
     public CompletedCourseService(DegreeAuditReader reader, CompletedCourseRepository courses,
-                                  CatalogRepository catalog, UserRepository users) {
+                                  CatalogRepository catalog, UserRepository users,
+                                  InProgressScheduleService inProgress) {
         this.reader = reader;
         this.courses = courses;
         this.catalog = catalog;
         this.users = users;
+        this.inProgress = inProgress;
     }
 
     /** Reads a degree audit's courses; see {@link #readRecord}. */
@@ -124,7 +127,10 @@ public class CompletedCourseService {
         return row;
     }
 
-    /** Replaces the student's saved courses with this reviewed list. */
+    /**
+     * Replaces the student's saved courses with this reviewed list, and puts the courses they are
+     * taking this term on their schedule (SCRUM-188).
+     */
     @Transactional
     public List<CompletedCourseEntry> replace(long userId, List<AuditCourse> reviewed) {
         if (reviewed == null) {
@@ -142,6 +148,7 @@ public class CompletedCourseService {
         courses.saveAll(clean.stream()
                 .map(c -> new CompletedCourse(user, c.code(), c.title(), c.term(), c.grade(), c.credits(), c.status()))
                 .toList());
+        inProgress.addCurrentTerm(userId, clean);
         return entries(clean);
     }
 

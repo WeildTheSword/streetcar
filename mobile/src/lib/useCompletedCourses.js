@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { api } from "./api";
+import { refreshSchedule } from "./useSchedule";
 
 /* The courses a student confirmed from their degree audit, as GET /me/completed-courses
    returns them. One list per profile, shared in memory, so the Schedule tab and the
@@ -37,6 +38,7 @@ async function load(profileId) {
 export async function saveCompletedCourses(profileId, courses) {
   const saved = await api.saveCompletedCourses(courses);
   put(profileId, { courses: saved, status: "ready" });
+  refreshSchedule(profileId);
   return saved;
 }
 

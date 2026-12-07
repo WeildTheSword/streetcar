@@ -175,4 +175,82 @@ describe("the schedule planner", () => {
     expect(screen.getByLabelText("FINE 4170, Monday, 3:30 pm to 4:45 pm")).toBeOnTheScreen();
     expect(await SecureStore.getItemAsync(KEY)).toBeNull();
   });
+
+  test("past courses leave out what is in progress this term and keep every other course", async () => {
+    // Arrange
+    mockApi({
+      "GET /me/schedule": json([entry("FINE 4170", "MW 3:30-4:45 pm")]),
+      "GET /me/completed-courses": json([
+        { code: "CMPS 3300", title: "Software Studio", term: "2026 Fall", credits: 3, grade: null, status: "IN_PROGRESS", inCatalogue: true },
+        { code: "ACCN 2010", title: "Financial Accounting", term: "2026 Fall", credits: 3, grade: "A", status: "COMPLETED", inCatalogue: true },
+        { code: "ECON 1010", title: "Economics", term: "Spring 2026", credits: 3, grade: null, status: "IN_PROGRESS", inCatalogue: true },
+      ]),
+    });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student/schedule" });
+
+    // Assert
+    expect(await screen.findByText("ACCN 2010 · Financial Accounting")).toBeOnTheScreen();
+    expect(screen.getByText("ECON 1010 · Economics")).toBeOnTheScreen();
+    expect(screen.queryByText("CMPS 3300 · Software Studio")).toBeNull();
+    expect(screen.getByText("Past courses · 3 credits earned")).toBeOnTheScreen();
+  });
+
+  describe("choosing a section", () => {
+    const EBIO = entry("EBIO 1010", null, { title: "Principles of Biology", credits: 4, instructor: null });
+    const CATALOG = [
+      { code: "EBIO 1015", title: "Other", credits: 1, sections: [] },
+      {
+        code: "EBIO 1010",
+        title: "Principles of Biology",
+        credits: 4,
+        sections: [
+          { crn: "35865", section: "01", instructor: "Donata Henry", meeting: "MWF 10:00-10:50 am", rating: null },
+          { crn: "35866", section: "02", instructor: "Sam Carter", meeting: "TR 1:00-2:15 pm", rating: null },
+        ],
+      },
+    ];
+
+    test("a course with several sections and no meeting offers them, and the choice replaces it", async () => {
+      // Arrange
+      const fetchMock = mockApi({
+        "GET /me/schedule": json([EBIO]),
+        "GET /catalog?q=EBIO%201010&limit=10": json(CATALOG),
+        "POST /me/schedule": (init) => json(JSON.parse(init.body), 201),
+        "DELETE /me/schedule/EBIO%201010": json(null, 204),
+      });
+      await renderApp({ session: STUDENT, url: "/student/schedule" });
+      await fireEvent.press(await screen.findByRole("button", { name: "Choose your section" }));
+
+      // Act
+      await fireEvent.press(await screen.findByRole("button", { name: /TR 1:00-2:15 pm · Sam Carter/ }));
+
+      // Assert
+      await waitFor(() =>
+        expect(fetchMock).toHaveBeenCalledWith("http://api.test/me/schedule/EBIO%201010", expect.objectContaining({ method: "DELETE" })),
+      );
+      expect(bodiesSent(fetchMock, "POST", "/me/schedule")).toEqual([
+        { code: "EBIO 1010", title: "Principles of Biology", credits: 4, instructor: "Sam Carter", meeting: "TR 1:00-2:15 pm", section: "02", crn: "35866", rating: null },
+      ]);
+      expect(await screen.findByText("Sam Carter · TR 1:00-2:15 pm")).toBeOnTheScreen();
+      expect(screen.queryByRole("button", { name: "Choose your section" })).toBeNull();
+      expect(screen.getAllByTestId("schedule-item")).toHaveLength(1);
+    });
+
+    test("a course with one catalogue section shows no choice", async () => {
+      // Arrange
+      mockApi({
+        "GET /me/schedule": json([EBIO]),
+        "GET /catalog?q=EBIO%201010&limit=10": json([{ ...CATALOG[1], sections: [CATALOG[1].sections[0]] }]),
+      });
+
+      // Act
+      await renderApp({ session: STUDENT, url: "/student/schedule" });
+
+      // Assert
+      await screen.findByTestId("schedule-item");
+      expect(screen.queryByRole("button", { name: "Choose your section" })).toBeNull();
+    });
+  });
 });

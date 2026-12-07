@@ -25,6 +25,10 @@ public interface CatalogRepository extends Repository<CatalogCourse, Long> {
     @Query("select distinct c.code from CatalogCourse c where c.code in :codes")
     List<String> findCodes(@Param("codes") Collection<String> codes);
 
+    /** The courses of a term with one of these codes. */
+    @Query("select c from CatalogCourse c where c.term = :term and c.code in :codes")
+    List<CatalogCourse> findCourses(@Param("term") String term, @Param("codes") Collection<String> codes);
+
     /** The sections of these courses. */
     @Query("select s from CatalogSection s where s.courseId in :courseIds order by s.courseId, s.section, s.crn")
     List<CatalogSection> findSections(@Param("courseIds") Collection<Long> courseIds);

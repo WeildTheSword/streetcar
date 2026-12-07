@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useAuth } from "@/auth/useAuth";
 import { AppShell } from "@/components/AppShell";
 import { studentSections, studentShellUser } from "@/components/student/studentNav";
@@ -8,7 +9,8 @@ import { useCompletedCourses } from "@/hooks/useCompletedCourses";
 import { entryKey, useSchedule } from "@/hooks/useSchedule";
 import { useStudentCounts } from "@/hooks/useStudentCounts";
 import { DAY_NAMES, conflicts, formatTime, parseMeeting } from "@/lib/meeting";
-import { creditsLabel, earnedCredits, groupByTerm } from "@/lib/pastCourses";
+import { creditsLabel, earnedCredits, groupByTerm, leaveOutCurrent } from "@/lib/pastCourses";
+import { fetchCatalog } from "@/services/courseService";
 
 const DAYS = ["M", "T", "W", "R", "F"];
 
@@ -41,6 +43,74 @@ function WeekView({ courses }) {
           </section>
         );
       })}
+    </div>
+  );
+}
+
+/** The catalogue sections of a course the student is taking but has not picked a section for. */
+const SECTIONS_LIMIT = 10;
+
+/**
+ * For a saved course with no meeting and no section (one a transcript put on the schedule): when the
+ * catalogue lists several sections, a button that opens them, and the one picked replaces the entry.
+ */
+function SectionPicker({ course, onChoose }) {
+  const [sections, setSections] = useState([]);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    Promise.resolve()
+      .then(() => fetchCatalog(course.code, SECTIONS_LIMIT))
+      .then(
+        (found) => {
+          const match = (found ?? []).find((c) => c.code === course.code);
+          if (alive) setSections(match?.sections ?? []);
+        },
+        () => {},
+      );
+    return () => {
+      alive = false;
+    };
+  }, [course.code]);
+
+  if (sections.length < 2) return null;
+  return (
+    <div className="mt-2">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((on) => !on)}
+        className="text-[12.5px] font-medium text-burgundy underline"
+      >
+        Choose your section
+      </button>
+      {open && (
+        <ul className="mt-1.5 flex flex-col gap-1">
+          {sections.map((section) => (
+            <li key={section.crn ?? section.section}>
+              <button
+                type="button"
+                onClick={() =>
+                  onChoose(course, {
+                    code: course.code,
+                    title: course.title,
+                    credits: course.credits ?? null,
+                    instructor: section.instructor ?? null,
+                    meeting: section.meeting ?? null,
+                    section: section.section ?? null,
+                    crn: section.crn ?? null,
+                    rating: section.rating ?? null,
+                  })
+                }
+                className="w-full rounded-[10px] border border-hairline bg-canvas px-3 py-1.5 text-left text-[12.5px] text-ink"
+              >
+                {[section.meeting ?? "Time to be announced", section.instructor].filter(Boolean).join(" · ")}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -87,8 +157,9 @@ function PastCoursesPanel({ courses }) {
 export function StudentSchedulePage() {
   const { session, logout } = useAuth();
   const { counts } = useStudentCounts();
-  const { entries: saved, loaded, loadError, reload, toggle, error: saveError } = useSchedule();
+  const { entries: saved, loaded, loadError, reload, toggle, replace, error: saveError } = useSchedule();
   const past = useCompletedCourses();
+  const pastCourses = leaveOutCurrent(past.courses);
 
   const withCredits = saved.filter((course) => course.credits);
   const total = withCredits.reduce((sum, course) => sum + Number(course.credits), 0);
@@ -150,6 +221,7 @@ export function StudentSchedulePage() {
                           .join(" · ")}
                       </div>
                       {"rating" in course && <RmpLine rating={course.rating} instructor={course.instructor} />}
+                      {!course.meeting && !course.crn && <SectionPicker course={course} onChoose={replace} />}
                     </div>
                     <HeartButton on onClick={() => toggle(course)} label={`Remove ${course.code} from your schedule`} />
                   </li>
@@ -159,7 +231,7 @@ export function StudentSchedulePage() {
           </>
         )}
 
-        {past.status !== "loading" && past.courses.length === 0 && (
+        {past.status !== "loading" && pastCourses.length === 0 && (
           <Panel title="Past courses">
             <p className="text-[13px] text-muted-ink">
               No past courses on file. Add them from your degree audit on the Streetcar phone app, and they show up here
@@ -167,7 +239,7 @@ export function StudentSchedulePage() {
             </p>
           </Panel>
         )}
-        {past.courses.length > 0 && <PastCoursesPanel courses={past.courses} />}
+        {pastCourses.length > 0 && <PastCoursesPanel courses={pastCourses} />}
       </div>
     </AppShell>
   );

@@ -100,7 +100,44 @@ export function useSchedule() {
     [apply],
   );
 
+  /** Swaps one entry for another in place (the section a student picked): the new one is saved first, then the old one removed. */
+  const replace = useCallback(
+    (from, to) => {
+      const fromKey = entryKey(from);
+      const toKey = entryKey(to);
+      const before = current.current;
+      const at = before.findIndex((e) => entryKey(e) === fromKey);
+      if (at < 0 || before.some((e) => entryKey(e) === toKey)) return;
+      apply(before.map((e, i) => (i === at ? to : e)));
+      setError(null);
+      pending.current += 1;
+      changes.current += 1;
+
+      Promise.resolve()
+        .then(() => addToSchedule(upload(to)))
+        .then(() =>
+          Promise.resolve()
+            .then(() => removeFromSchedule(fromKey))
+            .catch((failure) => {
+              Promise.resolve()
+                .then(() => removeFromSchedule(toKey))
+                .catch(() => {});
+              throw failure;
+            }),
+        )
+        .catch(() => {
+          if (!alive.current) return;
+          apply(current.current.map((e) => (entryKey(e) === toKey ? from : e)));
+          setError(SAVE_ERROR);
+        })
+        .finally(() => {
+          pending.current -= 1;
+        });
+    },
+    [apply],
+  );
+
   const isSaved = (codeOrCrn) => entries.some((e) => entryKey(e) === String(codeOrCrn));
 
-  return { entries, loaded, loadError, reload: read, toggle, isSaved, error };
+  return { entries, loaded, loadError, reload: read, toggle, replace, isSaved, error };
 }
