@@ -1,25 +1,32 @@
-import { act, fireEvent, screen } from "@testing-library/react-native";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import * as SecureStore from "expo-secure-store";
-import { STUDENT, renderApp } from "../testing/renderApp";
+import { STUDENT, backToRealTimers, bodiesSent, json, mockApi, renderApp } from "../testing/renderApp";
 
 const KEY = "streetcar.schedule.morgan";
+const SAVE_ERROR = "Could not save that. Check your connection and try again.";
 const entry = (code, meeting, extra = {}) => ({
   code,
   title: `${code} title`,
   credits: null,
   instructor: "Dr. Roux",
   meeting,
+  section: null,
+  crn: null,
+  rating: null,
   ...extra,
 });
-const save = (...entries) => SecureStore.setItemAsync(KEY, JSON.stringify(entries));
 
 describe("the schedule planner", () => {
   afterEach(async () => {
+    await backToRealTimers();
     await SecureStore.deleteItemAsync(KEY);
   });
 
   test("with nothing saved, says how to add a course", async () => {
-    // Arrange and Act
+    // Arrange
+    mockApi({ "GET /me/schedule": json([]) });
+
+    // Act
     await renderApp({ session: STUDENT, url: "/student/schedule" });
 
     // Assert
@@ -29,7 +36,7 @@ describe("the schedule planner", () => {
 
   test("a saved course is a block on the grid, labelled by day and time, with the credits total", async () => {
     // Arrange
-    await save(entry("FINE 4170", "MW 3:30-4:45 pm", { credits: 3 }));
+    mockApi({ "GET /me/schedule": json([entry("FINE 4170", "MW 3:30-4:45 pm", { credits: 3 })]) });
 
     // Act
     await renderApp({ session: STUDENT, url: "/student/schedule" });
@@ -44,7 +51,7 @@ describe("the schedule planner", () => {
 
   test("two overlapping saved courses show the conflict notice", async () => {
     // Arrange
-    await save(entry("FINE 4170", "MW 3:30-4:45 pm"), entry("ECON 3000", "MW 4:00-5:15 pm"));
+    mockApi({ "GET /me/schedule": json([entry("FINE 4170", "MW 3:30-4:45 pm"), entry("ECON 3000", "MW 4:00-5:15 pm")]) });
 
     // Act
     await renderApp({ session: STUDENT, url: "/student/schedule" });
@@ -57,7 +64,7 @@ describe("the schedule planner", () => {
 
   test("a course with no readable time is listed as to be announced and left off the grid", async () => {
     // Arrange
-    await save(entry("FINE 4999", "Arranged"));
+    mockApi({ "GET /me/schedule": json([entry("FINE 4999", "Arranged")]) });
 
     // Act
     await renderApp({ session: STUDENT, url: "/student/schedule" });
@@ -68,28 +75,104 @@ describe("the schedule planner", () => {
     expect(screen.queryByLabelText(/^FINE 4999, /)).toBeNull();
   });
 
-  test("the heart takes a course off the schedule", async () => {
+  test("the heart takes a course off the schedule and tells the server", async () => {
     // Arrange
-    await save(entry("FINE 4170", "MW 3:30-4:45 pm"));
+    const fetchMock = mockApi({
+      "GET /me/schedule": json([entry("FINE 4170", "MW 3:30-4:45 pm")]),
+      "DELETE /me/schedule/FINE%204170": json(null, 204),
+    });
     await renderApp({ session: STUDENT, url: "/student/schedule" });
     const heart = await screen.findByRole("togglebutton", { name: "Remove FINE 4170 from your schedule" });
 
     // Act
-    await act(async () => fireEvent.press(heart));
+    await fireEvent.press(heart);
 
     // Assert
     expect(screen.getByText(/^Nothing saved yet/)).toBeOnTheScreen();
-    expect(JSON.parse(await SecureStore.getItemAsync(KEY))).toEqual([]);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("http://api.test/me/schedule/FINE%204170", expect.objectContaining({ method: "DELETE" })));
+    expect(screen.queryByText(SAVE_ERROR)).toBeNull();
   });
 
-  test("an older list of bare course codes is ignored rather than crashing", async () => {
+  test("when the server refuses the removal, the course comes back where it was and the screen says so", async () => {
     // Arrange
-    await SecureStore.setItemAsync(KEY, JSON.stringify(["FINE 4170", null, 7]));
+    mockApi({
+      "GET /me/schedule": json([entry("FINE 4170", "MW 3:30-4:45 pm"), entry("ECON 3000", "TR 9:00-10:15 am")]),
+      "DELETE /me/schedule/FINE%204170": json({ message: "No" }, 500),
+    });
+    await renderApp({ session: STUDENT, url: "/student/schedule" });
+    const heart = await screen.findByRole("togglebutton", { name: "Remove FINE 4170 from your schedule" });
+
+    // Act
+    await fireEvent.press(heart);
+
+    // Assert
+    expect(await screen.findByText(SAVE_ERROR)).toBeOnTheScreen();
+    const rows = screen.getAllByTestId("schedule-item");
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0]).getByText("FINE 4170 · FINE 4170 title")).toBeOnTheScreen();
+  });
+
+  test("an older list kept on this phone is uploaded once and then deleted from the phone", async () => {
+    // Arrange
+    const forgotten = jest.spyOn(SecureStore, "deleteItemAsync");
+    await SecureStore.setItemAsync(KEY, JSON.stringify([entry("FINE 4170", "MW 3:30-4:45 pm", { credits: 3, crn: "12345", section: "01" }), "FINE 1000", null]));
+    const fetchMock = mockApi({
+      "GET /me/schedule": json([]),
+      "POST /me/schedule": (init) => json(JSON.parse(init.body), 201),
+    });
 
     // Act
     await renderApp({ session: STUDENT, url: "/student/schedule" });
 
     // Assert
-    expect(await screen.findByText(/^Nothing saved yet/)).toBeOnTheScreen();
+    expect(await screen.findByLabelText("FINE 4170, Monday, 3:30 pm to 4:45 pm")).toBeOnTheScreen();
+    expect(bodiesSent(fetchMock, "POST", "/me/schedule")).toEqual([
+      { code: "FINE 4170", title: "FINE 4170 title", credits: 3, instructor: "Dr. Roux", meeting: "MW 3:30-4:45 pm", section: "01", crn: "12345", rating: null },
+    ]);
+    await waitFor(() => expect(forgotten).toHaveBeenCalledWith(KEY));
+    expect(await SecureStore.getItemAsync(KEY)).toBeNull();
+  });
+
+  test("an older list is not uploaded twice: what the server has is skipped, and the phone's copy still goes", async () => {
+    // Arrange
+    const forgotten = jest.spyOn(SecureStore, "deleteItemAsync");
+    await SecureStore.setItemAsync(KEY, JSON.stringify([entry("FINE 4170", "MW 3:30-4:45 pm")]));
+    const fetchMock = mockApi({ "GET /me/schedule": json([entry("FINE 4170", "MW 3:30-4:45 pm")]) });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student/schedule" });
+    await screen.findByTestId("week-grid");
+
+    // Assert
+    await waitFor(() => expect(forgotten).toHaveBeenCalledWith(KEY));
+    expect(await SecureStore.getItemAsync(KEY)).toBeNull();
+    expect(bodiesSent(fetchMock, "POST", "/me/schedule")).toEqual([]);
+  });
+
+  test("an older list stays on the phone when the server cannot be reached, to try again next time", async () => {
+    // Arrange
+    await SecureStore.setItemAsync(KEY, JSON.stringify([entry("FINE 4170", "MW 3:30-4:45 pm")]));
+    const fetchMock = mockApi({ "GET /me/schedule": json([]), "POST /me/schedule": json({ message: "Down" }, 503) });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student/schedule" });
+    await waitFor(() => expect(bodiesSent(fetchMock, "POST", "/me/schedule")).toHaveLength(1));
+
+    // Assert
+    expect(await SecureStore.getItemAsync(KEY)).not.toBeNull();
+  });
+
+  test("a list the server holds is not hidden when the phone has nothing stored", async () => {
+    // Arrange
+    mockApi({ "GET /me/schedule": json([entry("FINE 4170", "MW 3:30-4:45 pm")]) });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student/schedule" });
+
+    await screen.findByTestId("week-grid");
+
+    // Assert
+    expect(screen.getByLabelText("FINE 4170, Monday, 3:30 pm to 4:45 pm")).toBeOnTheScreen();
+    expect(await SecureStore.getItemAsync(KEY)).toBeNull();
   });
 });

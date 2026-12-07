@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import { Body, Card, Eyebrow, Screen, Title, styles as ui } from "../../components/ui";
 import { RmpLine } from "../../components/RmpLine";
+import { SaveError } from "../../components/SaveError";
 import { HeartButton } from "../../components/HeartButton";
 import { WeekGrid } from "../../components/WeekGrid";
 import { conflicts, parseMeeting } from "../../lib/meeting";
@@ -11,7 +12,7 @@ import { colors } from "../../theme";
 /** The weekly planner: the courses hearted on the portal, laid out Monday to Friday. */
 export default function StudentSchedule() {
   const { session } = useSession();
-  const [saved, toggle] = useSchedule(session.profileId);
+  const [saved, toggle, , saveError] = useSchedule(session.profileId);
 
   const withCredits = saved.filter((c) => c.credits);
   const total = withCredits.reduce((sum, c) => sum + Number(c.credits), 0);
@@ -25,6 +26,7 @@ export default function StudentSchedule() {
           Fall 2026
           {withCredits.length > 0 ? ` · ${total} credits` : ""}
         </Body>
+        <SaveError message={saveError} />
       </View>
 
       {saved.length === 0 ? (

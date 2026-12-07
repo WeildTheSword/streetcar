@@ -18,6 +18,7 @@ import { RmpLine } from "../../components/RmpLine";
 import { api } from "../../lib/api";
 import { useLoad } from "../../lib/useLoad";
 import { colons } from "../../lib/prose";
+import { SaveError } from "../../components/SaveError";
 import { useGoal } from "../../lib/useGoal";
 import { useSchedule } from "../../lib/useSchedule";
 import { useSession } from "../../lib/session";
@@ -33,7 +34,7 @@ const STAGGER_MS = 90;
 /** The goal card, then the roles by current fit with the goal's role marked. */
 function Goal({ portal, profileId, order }) {
   const firms = firmsByLikelihood(portal.firms);
-  const [goal, setGoal] = useGoal(profileId, { role: portal.targetRole, company: firms[0]?.name ?? "" });
+  const [goal, setGoal, goalError] = useGoal(profileId, { role: portal.targetRole, company: firms[0]?.name ?? "" });
   return (
     <>
       <Effect delay={order * STAGGER_MS}>
@@ -42,6 +43,7 @@ function Goal({ portal, profileId, order }) {
           roles={dealPaths(portal).map((c) => c.title)}
           companies={firms.map((f) => f.name)}
           onChange={setGoal}
+          error={goalError}
         />
       </Effect>
       {/* the target role and the paths next to it, one card at a time */}
@@ -87,7 +89,7 @@ export default function StudentHome() {
   const { session } = useSession();
   const load = useCallback(() => api.student(session.profileId), [session.profileId]);
   const { data, error, loading, reload } = useLoad(load);
-  const [saved, toggleSaved, isSaved] = useSchedule(session.profileId);
+  const [saved, toggleSaved, isSaved, saveError] = useSchedule(session.profileId);
   /* the counts beside the More rows; the portal does not wait for them or report their failure */
   const { data: counts } = useLoad(api.summary);
 
@@ -118,6 +120,7 @@ export default function StudentHome() {
                   <Card>
                     <Eyebrow>Recommended courses</Eyebrow>
                     <Body muted style={styles.fitNote}>Bars show how well each fits your target role.</Body>
+                    <SaveError message={saveError} />
                     {/* a window onto the list, its edges fading where there is more */}
                     <ScrollFade height={380}>
                       {s.courses.map((c, i) => (
@@ -145,7 +148,7 @@ export default function StudentHome() {
                 </Effect>
               )}
 
-              {/* what they have hearted, kept on this phone */}
+              {/* what they have hearted */}
               {saved.length > 0 && (
                 <Effect>
                   <Card>

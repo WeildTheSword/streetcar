@@ -1,5 +1,5 @@
-import { act, fireEvent, screen, within } from "@testing-library/react-native";
-import { STUDENT, json, mockApi, renderApp } from "../testing/renderApp";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
+import { STUDENT, bodiesSent, json, mockApi, renderApp } from "../testing/renderApp";
 import * as SecureStore from "expo-secure-store";
 
 const PORTAL = {
@@ -268,43 +268,82 @@ describe("recommended courses", () => {
 });
 
 describe("saving a recommended course to your schedule", () => {
+  const FINE_3010 = { code: "FINE 3010", title: "Corporate Finance", credits: 3, instructor: "Dr. Roux", meeting: "MW 10:00", section: null, crn: null, rating: null };
+
   afterEach(async () => {
     await SecureStore.deleteItemAsync("streetcar.schedule.morgan");
   });
 
-  test("the heart puts the course on your schedule, kept for next time, and a second tap takes it off", async () => {
+  test("the heart puts the course on your schedule, sent to the server, and a second tap takes it off", async () => {
     // Arrange
-    mockApi({ "GET /students/morgan": json(PORTAL) });
+    const fetchMock = mockApi({
+      "GET /students/morgan": json(PORTAL),
+      "GET /me/schedule": json([]),
+      "POST /me/schedule": json(FINE_3010, 201),
+      "DELETE /me/schedule/FINE%203010": json(null, 204),
+    });
     await renderApp({ session: STUDENT, url: "/student" });
     await screen.findByText("FINE 3010 · Corporate Finance");
     const heart = screen.getByRole("togglebutton", { name: "Save FINE 3010 to your schedule" });
 
     // Act
-    await act(async () => fireEvent.press(heart));
+    await fireEvent.press(heart);
 
     // Assert
     expect(screen.getByText("Your schedule")).toBeOnTheScreen();
     expect(within(screen.getByTestId("schedule-row")).getByText("FINE 3010 · Corporate Finance")).toBeOnTheScreen();
-    expect(JSON.parse(await SecureStore.getItemAsync("streetcar.schedule.morgan"))).toEqual([
-      expect.objectContaining({ code: "FINE 3010", title: "Corporate Finance", instructor: "Dr. Roux", meeting: "MW 10:00" }),
-    ]);
+    expect(bodiesSent(fetchMock, "POST", "/me/schedule")).toEqual([FINE_3010]);
 
     // Act
-    await act(async () => fireEvent.press(heart));
+    await fireEvent.press(heart);
 
     // Assert
     expect(screen.queryByText("Your schedule")).toBeNull();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("http://api.test/me/schedule/FINE%203010", expect.objectContaining({ method: "DELETE" })));
+  });
+
+  test("a course the server already holds is on your schedule when the portal opens", async () => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json(PORTAL), "GET /me/schedule": json([FINE_3010]) });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student" });
+
+    // Assert
+    expect(await screen.findByText("Your schedule")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("schedule-row")).getByText("FINE 3010 · Corporate Finance")).toBeOnTheScreen();
+  });
+
+  test("a heart the server refuses is taken back, and the card says it could not save", async () => {
+    // Arrange
+    mockApi({
+      "GET /students/morgan": json(PORTAL),
+      "GET /me/schedule": json([]),
+      "POST /me/schedule": json({ message: "No" }, 500),
+    });
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByText("FINE 3010 · Corporate Finance");
+
+    // Act
+    await fireEvent.press(screen.getByRole("togglebutton", { name: "Save FINE 3010 to your schedule" }));
+
+    // Assert
+    expect(await screen.findByText("Could not save that. Check your connection and try again.")).toBeOnTheScreen();
+    expect(screen.queryByText("Your schedule")).toBeNull();
+    expect(screen.getByRole("togglebutton", { name: "Save FINE 3010 to your schedule" }).props.accessibilityState).toEqual({ checked: false });
   });
 });
 
 describe("your goal, at the top of the portal", () => {
+  const SET = (role, company) => ({ targetRole: role, targetCompany: company });
+
   afterEach(async () => {
     await SecureStore.deleteItemAsync("streetcar.goal.morgan");
   });
 
   test("opens on your goal, set from your best fit and likeliest firm until you choose", async () => {
     // Arrange
-    mockApi({ "GET /students/morgan": json(PORTAL) });
+    mockApi({ "GET /students/morgan": json(PORTAL), "GET /me/goal": json(null, 204) });
 
     // Act
     await renderApp({ session: STUDENT, url: "/student" });
@@ -316,23 +355,95 @@ describe("your goal, at the top of the portal", () => {
     expect(screen.getByText("Roles by current fit")).toBeOnTheScreen();
   });
 
-  test("choosing a target role and company keeps them, marks that role's card, and they are there next time", async () => {
+  test("a goal the server holds replaces that starting point", async () => {
     // Arrange
-    mockApi({ "GET /students/morgan": json(PORTAL) });
+    mockApi({ "GET /students/morgan": json(PORTAL), "GET /me/goal": json(SET("Equity Research", "Evercore")) });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student" });
+
+    // Assert
+    expect(await screen.findByRole("button", { name: "Target role: Equity Research. Change" })).toBeOnTheScreen();
+  });
+
+  test("choosing a target role and company sends them to the server and marks that role's card", async () => {
+    // Arrange
+    const fetchMock = mockApi({
+      "GET /students/morgan": json(PORTAL),
+      "GET /me/goal": json(null, 204),
+      "PUT /me/goal": (init) => json(JSON.parse(init.body)),
+    });
     await renderApp({ session: STUDENT, url: "/student" });
     await screen.findByText("Your goal");
 
     // Act
-    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Target role: Investment Banking Analyst. Change" })));
-    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Equity Research" })));
-    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Target company: Evercore. Change" })));
-    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Evercore" })));
+    await fireEvent.press(screen.getByRole("button", { name: "Target role: Investment Banking Analyst. Change" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Equity Research" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Target company: Evercore. Change" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Evercore" }));
 
     // Assert
     expect(screen.getByRole("button", { name: "Target role: Equity Research. Change" })).toBeOnTheScreen();
-    expect(JSON.parse(await SecureStore.getItemAsync("streetcar.goal.morgan"))).toEqual({ role: "Equity Research", company: "Evercore" });
+    expect(bodiesSent(fetchMock, "PUT", "/me/goal").at(-1)).toEqual(SET("Equity Research", "Evercore"));
     const marked = screen.getAllByTestId("your-target", { includeHiddenElements: true });
     expect(marked).toHaveLength(1);
+  });
+
+  test("a goal the server refuses goes back to what it was, and the card says it could not save", async () => {
+    // Arrange
+    mockApi({
+      "GET /students/morgan": json(PORTAL),
+      "GET /me/goal": json(SET("Equity Research", "Evercore")),
+      "PUT /me/goal": json({ message: "No" }, 500),
+    });
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByRole("button", { name: "Target role: Equity Research. Change" });
+
+    // Act
+    await fireEvent.press(screen.getByRole("button", { name: "Target role: Equity Research. Change" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Investment Banking Analyst" }));
+
+    // Assert
+    expect(await screen.findByText("Could not save that. Check your connection and try again.")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Target role: Equity Research. Change" })).toBeOnTheScreen();
+  });
+
+  test("a goal kept on this phone is uploaded when the server has none, then deleted from the phone", async () => {
+    // Arrange
+    const forgotten = jest.spyOn(SecureStore, "deleteItemAsync");
+    await SecureStore.setItemAsync("streetcar.goal.morgan", JSON.stringify({ role: "Equity Research", company: "Evercore" }));
+    const fetchMock = mockApi({
+      "GET /students/morgan": json(PORTAL),
+      "GET /me/goal": json(null, 204),
+      "PUT /me/goal": (init) => json(JSON.parse(init.body)),
+    });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student" });
+
+    // Assert
+    expect(await screen.findByRole("button", { name: "Target role: Equity Research. Change" })).toBeOnTheScreen();
+    expect(bodiesSent(fetchMock, "PUT", "/me/goal")).toEqual([SET("Equity Research", "Evercore")]);
+    await waitFor(() => expect(forgotten).toHaveBeenCalledWith("streetcar.goal.morgan"));
+    expect(await SecureStore.getItemAsync("streetcar.goal.morgan")).toBeNull();
+  });
+
+  test("a goal kept on this phone stays there when the server cannot be reached", async () => {
+    // Arrange
+    await SecureStore.setItemAsync("streetcar.goal.morgan", JSON.stringify({ role: "Equity Research", company: "Evercore" }));
+    const fetchMock = mockApi({
+      "GET /students/morgan": json(PORTAL),
+      "GET /me/goal": json(null, 204),
+      "PUT /me/goal": json({ message: "Down" }, 503),
+    });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByText("Your goal");
+    await waitFor(() => expect(bodiesSent(fetchMock, "PUT", "/me/goal")).toHaveLength(1));
+
+    // Assert
+    expect(await SecureStore.getItemAsync("streetcar.goal.morgan")).not.toBeNull();
   });
 });
 

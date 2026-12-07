@@ -1,18 +1,19 @@
 import { AccessibilityInfo, Text } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import * as SecureStore from "expo-secure-store";
 import { HeartButton } from "../components/HeartButton";
 import { useSchedule } from "../lib/useSchedule";
+import { bodiesSent, json, mockApi } from "../testing/renderApp";
 
 const hidden = { includeHiddenElements: true };
 const LABEL = "Save FINE 4150 to your schedule";
 
 function Probe() {
-  const [codes, toggle] = useSchedule("test-heart");
+  const [codes, toggle, , error] = useSchedule("test-heart");
   return (
     <>
       <Text testID="codes">{JSON.stringify(codes)}</Text>
-      <Text onPress={() => toggle("FINE 4150")}>toggle</Text>
+      <Text testID="error">{error}</Text>
+      <Text onPress={() => toggle({ code: "FINE 4150", title: "Derivatives", credits: 3 })}>toggle</Text>
     </>
   );
 }
@@ -67,23 +68,63 @@ describe("HeartButton", () => {
 });
 
 describe("useSchedule", () => {
-  afterEach(() => SecureStore.deleteItemAsync("streetcar.schedule.test-heart"));
+  const ENTRY = { code: "FINE 4150", title: "Derivatives", credits: 3, instructor: null, meeting: null, section: null, crn: null, rating: null };
 
-  test("toggle adds then removes a code and persists it on this phone", async () => {
+  test("toggle adds then removes an entry on the server, and the list follows at once", async () => {
     // Arrange
+    const fetchMock = mockApi({
+      "GET /me/schedule": json([]),
+      "POST /me/schedule": json(ENTRY, 201),
+      "DELETE /me/schedule/FINE%204150": json(null, 204),
+    });
     await render(<Probe />);
     await act(async () => {});
 
     // Act
     await fireEvent.press(screen.getByText("toggle"));
-    const added = await SecureStore.getItemAsync("streetcar.schedule.test-heart");
     const shownAdded = screen.getByTestId("codes").props.children;
     await fireEvent.press(screen.getByText("toggle"));
-    const removed = await SecureStore.getItemAsync("streetcar.schedule.test-heart");
+    const shownRemoved = screen.getByTestId("codes").props.children;
 
     // Assert
-    expect(JSON.parse(added)).toEqual(["FINE 4150"]);
-    expect(shownAdded).toBe('["FINE 4150"]');
-    expect(JSON.parse(removed)).toEqual([]);
+    expect(JSON.parse(shownAdded)).toEqual([{ code: "FINE 4150", title: "Derivatives", credits: 3 }]);
+    expect(shownRemoved).toBe("[]");
+    expect(bodiesSent(fetchMock, "POST", "/me/schedule")).toEqual([ENTRY]);
+    expect(fetchMock).toHaveBeenCalledWith("http://api.test/me/schedule/FINE%204150", expect.objectContaining({ method: "DELETE" }));
+  });
+
+  test("a heart pressed before the list has loaded is not lost when the list arrives", async () => {
+    // Arrange
+    let arrive;
+    const late = new Promise((resolve) => (arrive = resolve));
+    let reads = 0;
+    mockApi({
+      /* the first read began before the heart and says nothing is saved; the next one, after it, has it */
+      "GET /me/schedule": () => (reads++ === 0 ? late : json([ENTRY])),
+      "POST /me/schedule": json(ENTRY, 201),
+    });
+    await render(<Probe />);
+
+    // Act
+    await fireEvent.press(screen.getByText("toggle"));
+    await act(async () => arrive(json([])));
+
+    // Assert
+    expect(JSON.parse(screen.getByTestId("codes").props.children)).toEqual([ENTRY]);
+  });
+
+  test("a heart the server refuses is undone and reported as an error", async () => {
+    // Arrange
+    mockApi({ "GET /me/schedule": json([]), "POST /me/schedule": json({ message: "No" }, 500) });
+    await render(<Probe />);
+    await act(async () => {});
+
+    // Act
+    await fireEvent.press(screen.getByText("toggle"));
+    await act(async () => {});
+
+    // Assert
+    expect(screen.getByTestId("codes").props.children).toBe("[]");
+    expect(screen.getByTestId("error").props.children).toBe("Could not save that. Check your connection and try again.");
   });
 });

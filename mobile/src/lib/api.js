@@ -96,6 +96,13 @@ export const api = {
   deleteApplication: (id) => request(`/me/applications/${id}`, { method: "DELETE" }),
   resume: () => request("/me/resume"),
   saveResume: (resume) => request("/me/resume", { method: "PUT", body: resume }),
+  /* the hearted schedule: one entry added or removed at a time, so two tabs never overwrite each other */
+  schedule: () => request("/me/schedule"),
+  saveToSchedule: (entry) => request("/me/schedule", { method: "POST", body: entry }),
+  removeFromSchedule: (entryKey) => request(`/me/schedule/${encodeURIComponent(entryKey)}`, { method: "DELETE" }),
+  /* null (204) until the student chooses a goal */
+  goal: () => request("/me/goal"),
+  saveGoal: (goal) => request("/me/goal", { method: "PUT", body: goal }),
 
   /* the signed-in advisor, as frontend/src/services/advisorService.js */
   advisorStudents: () => request("/advisor/students"),
