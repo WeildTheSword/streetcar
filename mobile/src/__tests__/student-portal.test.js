@@ -249,7 +249,7 @@ describe("top firms", () => {
 
 
 describe("recommended courses", () => {
-  test("say the letter is how well a course fits the target role, not a grade", async () => {
+  test("show how well each fits the target role as a meter of bars, with no letter that looks like a grade", async () => {
     // Arrange
     mockApi({ "GET /students/morgan": json(PORTAL) });
 
@@ -258,7 +258,8 @@ describe("recommended courses", () => {
     await screen.findByText("FINE 3010 · Corporate Finance");
 
     // Assert
-    expect(screen.getByText("Ranked by how well each fits your target role.")).toBeOnTheScreen();
-    expect(screen.getByLabelText("A+ fit for your target role")).toBeOnTheScreen();
+    expect(screen.getByText("Bars show how well each fits your target role.")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Fit for your target role: 5 of 5")).toBeOnTheScreen();
+    expect(screen.queryByText("A+")).toBeNull();
   });
 });
