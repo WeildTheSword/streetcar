@@ -3,8 +3,10 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { StartPage } from "./StartPage";
 import { useAuth } from "@/auth/useAuth";
+import { useStageTransition } from "@/transition/useStageTransition";
 
 vi.mock("@/auth/useAuth");
+vi.mock("@/transition/useStageTransition");
 
 const renderAt = (path = "/start") =>
   render(
@@ -21,10 +23,11 @@ const renderAt = (path = "/start") =>
 describe("StartPage", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    useAuth.mockReturnValue({ session: null });
+    useAuth.mockReturnValue({ session: null, login: vi.fn(), register: vi.fn() });
+    useStageTransition.mockReturnValue({ run: vi.fn() });
   });
 
-  test("renders the phone's welcome: the headline, the streetcar and the two ways on", () => {
+  test("renders the welcome: the headline, the streetcar and its six, the walkers and the card on signing in", () => {
     // Arrange + Act
     renderAt();
 
@@ -34,34 +37,35 @@ describe("StartPage", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("FIND YOUR PATH")).toBeInTheDocument();
     expect(screen.getByText("RIGHT")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Streetcar" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Get started" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "I already have an account" })).toBeInTheDocument();
     expect(
       screen.getByText("Courses, skills and advisors for Tulane students, in one place."),
     ).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Streetcar" })).toBeInTheDocument();
+    expect(screen.getAllByTestId("stopping-walker")).toHaveLength(6);
+    /* 22 along a wide window, 9 along a narrow one */
+    expect(screen.getAllByTestId("walker")).toHaveLength(31);
+    expect(screen.queryByTestId("standing-crowd")).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "I already have an account" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
   });
 
-  test("I already have an account opens the log-in page", () => {
+  test("Get started turns the card to making an account, and back again", () => {
     // Arrange
     renderAt();
 
     // Act
-    fireEvent.click(screen.getByRole("link", { name: "I already have an account" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Get started" }));
 
     // Assert
-    expect(screen.getByText("Sign-in page")).toBeInTheDocument();
-  });
-
-  test("Get started opens the create-account page", () => {
-    // Arrange
-    renderAt();
+    expect(screen.getByLabelText("Name")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Sign in" })).not.toBeInTheDocument();
 
     // Act
-    fireEvent.click(screen.getByRole("link", { name: "Get started" }));
+    fireEvent.click(screen.getByRole("tab", { name: "I already have an account" }));
 
     // Assert
-    expect(screen.getByText("Create-account page")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
   });
 
   test("someone already signed in is sent on to their own side", () => {

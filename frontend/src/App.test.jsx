@@ -43,9 +43,7 @@ describe("App", () => {
 
     // Assert
     expect(window.location.pathname).toBe("/start");
-    expect(document.querySelector("h1")?.getAttribute("aria-label")).toBe(
-      "Find your path to the right job",
-    );
+    expect(document.querySelector("h1")?.textContent).toContain("Find your path to the right job");
   });
 
   test("renders the callback to someone who is not signed in", async () => {

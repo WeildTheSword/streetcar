@@ -45,21 +45,23 @@ describe("CreateAccountPage", () => {
     useStageTransition.mockReturnValue(transition);
   });
 
-  test("renders the phone's first step: name and email, Continue waiting on both", () => {
+  test("renders the card open on Get started: name and email, Continue waiting on both", () => {
     // Arrange + Act
     renderPage();
 
     // Assert
-    expect(screen.getByRole("heading", { name: "Create your account" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Get started" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByText("Sign up with your email.")).toBeInTheDocument();
     expect(screen.getByLabelText("Name")).toHaveAttribute("placeholder", "Your full name");
     expect(screen.getByLabelText("Email")).toHaveAttribute("placeholder", "you@tulane.edu");
     expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
     expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
     expect(screen.queryByText("How will you be using Streetcar?")).not.toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Streetcar" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Back" })).not.toBeInTheDocument();
   });
 
-  test("offers Google and says so when Supabase is configured", () => {
+  test("offers Google and Apple and says so when Supabase is configured", () => {
     // Arrange
     vi.stubEnv("VITE_SUPABASE_URL", "https://project.supabase.test");
 
@@ -71,7 +73,7 @@ describe("CreateAccountPage", () => {
     expect(
       screen.getByText("Use your Tulane Google account, or sign up with your email."),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Apple/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue with Apple" })).toBeInTheDocument();
   });
 
   test("Continue opens the password step, showing who it is for and the FERPA line", () => {
