@@ -22,8 +22,8 @@ export function RequireAuth({ role }) {
     return <Navigate to={HOME_BY_ROLE[currentRole] ?? "/student"} replace />;
   }
 
-  // /welcome runs before onboarding, so it is exempt from the gate.
-  const preOnboarding = ["/onboarding", "/welcome"];
+  // A new account makes its character before onboarding, so that page is exempt from the gate.
+  const preOnboarding = ["/onboarding", "/character"];
   const needsOnboarding = currentRole === "STUDENT" && !session.onboarded;
   if (needsOnboarding && !preOnboarding.includes(location.pathname)) {
     return <Navigate to="/onboarding" replace />;

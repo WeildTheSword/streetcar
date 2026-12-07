@@ -23,7 +23,6 @@ vi.mock("@/auth/useAuth", () => ({
 }));
 vi.mock("react-router-dom", () => ({ useNavigate: () => navigate }));
 // The walkthrough overlay is its own component with its own timers; it is not under test here.
-vi.mock("@/components/DemoGuide", () => ({ DemoGuide: () => null }));
 
 /* the fixture profile still carries a fixture transcript: the onboarding must not show it */
 const STUDENT = {
@@ -120,9 +119,23 @@ describe("OnboardingPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next: upload your transcript" }));
 
     // Assert
-    expect(screen.getByRole("heading", { name: "Upload your unofficial transcript" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Show us your ticket." })).toBeInTheDocument();
     expect(screen.getByLabelText("Choose your transcript PDF")).toBeDisabled();
     expect(readTranscript).not.toHaveBeenCalled();
+  });
+
+  test("Dawn does not come in while onboarding is under way", async () => {
+    // Arrange
+    render(<OnboardingPage />);
+    await screen.findByRole("heading", { name: "Load your student profile" });
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Next: upload your transcript" }));
+
+    // Assert
+    expect(screen.getByRole("heading", { name: "Show us your ticket." })).toBeInTheDocument();
+    expect(screen.queryByTestId("dawn-guide")).not.toBeInTheDocument();
+    expect(screen.queryByText("Hi, I'm Dawn.")).not.toBeInTheDocument();
   });
 
   test("saving the checked courses streams the first saved row in and keeps the scan locked", async () => {

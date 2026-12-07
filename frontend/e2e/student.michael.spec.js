@@ -93,12 +93,6 @@ async function completeOnboarding(page) {
   await stubTranscriptReading(page);
   await page.getByRole("button", { name: "Next: upload your transcript" }).click();
 
-  /* Dawn's walkthrough can sit over the form in a small window; a student can skip it */
-  const skip = page.getByRole("button", { name: "Skip walkthrough" });
-  await skip.waitFor({ state: "visible", timeout: 3_000 }).then(
-    () => skip.click(),
-    () => {},
-  );
   await page.getByRole("checkbox", { name: /I authorize Streetcar to read my unofficial transcript/ }).check();
   await page.getByLabel("Choose your transcript PDF").setInputFiles({
     name: "unofficial-transcript.pdf",
@@ -186,10 +180,16 @@ test.describe("student flows", () => {
     await page.getByLabel("Confirm password").fill(password);
     await page.getByRole("button", { name: "Create account" }).click();
 
-    // The welcome splash moves on by itself to onboarding.
+    // A new account makes its character first, then boards.
+    await expect(page).toHaveURL(/\/character$/, { timeout: 15_000 });
+    await page.getByRole("radio", { name: "Person 2", exact: true }).click();
+    await page.getByRole("radiogroup", { name: "Clothes" }).getByRole("radio", { name: "Mint" }).click();
+    await page.getByRole("button", { name: "This is me" }).click();
     await expect(page.getByRole("heading", { name: "Load your student profile" })).toBeVisible({
       timeout: 15_000,
     });
+    // Dawn waits until onboarding is done.
+    await expect(page.getByTestId("dawn-guide")).toHaveCount(0);
     await completeOnboarding(page);
 
     // Assert

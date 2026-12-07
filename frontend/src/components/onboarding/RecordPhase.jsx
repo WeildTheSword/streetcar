@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FileUp, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FerpaDialog } from "@/components/FerpaDialog";
@@ -24,14 +24,9 @@ const isPdf = (file) => !file.type || file.type === "application/pdf" || /\.pdf$
 
 const primaryClass = "h-9 rounded-lg bg-ink text-[13px] font-medium hover:bg-ink-2";
 
-/** The pill above each step's heading, as the profile step's "First session". */
+/** The small label above the step's heading on the transfer slip, as the profile step's. */
 function Eyebrow({ children }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff4ff] px-2.5 py-1 text-[12px] font-semibold text-[#2563eb]">
-      <span className="size-1.5 rounded-full bg-[#2563eb]" />
-      {children}
-    </span>
-  );
+  return <span className="text-[12px] font-bold tracking-[0.14em] text-muted-ink uppercase">{children}</span>;
 }
 
 function ErrorText({ children }) {
@@ -49,9 +44,14 @@ function ErrorText({ children }) {
  * term, and saves them (PUT /me/completed-courses). `onSaved(saved, terms)` moves on with the list
  * the server kept and the reading's per-term notes and totals. The PDF itself is never stored.
  */
-export function RecordPhase({ onSaved }) {
+export function RecordPhase({ onSaved, onStage }) {
   const [step, setStep] = useState("choose"); // choose, reading, review, saving
   const [consent, setConsent] = useState(false);
+  /* where the student is, for the walk through beside the step: consent, choose, reading or review */
+  const stage = step === "choose" ? (consent ? "choose" : "consent") : step === "reading" ? "reading" : "review";
+  useEffect(() => {
+    onStage?.(stage);
+  }, [stage, onStage]);
   const [courses, setCourses] = useState([]);
   const [terms, setTerms] = useState([]);
   const [error, setError] = useState(null);
@@ -94,9 +94,9 @@ export function RecordPhase({ onSaved }) {
   if (step === "review" || step === "saving") {
     const saving = step === "saving";
     return (
-      <div className="w-full max-w-[640px] rounded-[10px] border border-hairline bg-surface p-8">
-        <Eyebrow>Your record</Eyebrow>
-        <h1 className="mt-2.5 text-[22px] font-bold tracking-[-0.02em] text-ink">Check your courses</h1>
+      <div className="w-full">
+        <Eyebrow>Step two</Eyebrow>
+        <h1 className="mt-2 text-[30px] leading-none font-black tracking-[-0.035em] text-ink sm:text-[38px]">Check your courses</h1>
         <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted-ink">
           {courses.length === 0
             ? "Nothing is left to save. Upload a different PDF to start again."
@@ -169,13 +169,12 @@ export function RecordPhase({ onSaved }) {
 
   const reading = step === "reading";
   return (
-    <div className="w-full max-w-[640px] rounded-[10px] border border-hairline bg-surface p-8">
-      <Eyebrow>Your record</Eyebrow>
-      <h1 className="mt-2.5 text-[22px] font-bold tracking-[-0.02em] text-ink">
-        Upload your unofficial transcript
-      </h1>
-      <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted-ink">
-        Streetcar reads your courses from your unofficial transcript. You need it as a PDF.
+    <div className="w-full">
+      <Eyebrow>Step two</Eyebrow>
+      <h1 className="mt-2 text-[30px] leading-none font-black tracking-[-0.035em] text-ink sm:text-[38px]">Show us your ticket.</h1>
+      <p className="mt-3 text-[14.5px] leading-relaxed text-muted-ink">
+        Your ticket is your unofficial transcript, as a PDF. Streetcar reads the courses on it, and you
+        check every one before anything is saved.
       </p>
 
       <ol data-tour="upload" className="mt-5 flex flex-col gap-3">

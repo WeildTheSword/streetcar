@@ -16,6 +16,7 @@ import { AdvisorStudentsPage } from "@/pages/AdvisorStudentsPage";
 import { AdvisorTrendsPage } from "@/pages/AdvisorTrendsPage";
 import { AlumniDirectoryPage } from "@/pages/AlumniDirectoryPage";
 import { AuthCallbackPage } from "@/pages/AuthCallbackPage";
+import { CharacterPage } from "@/pages/CharacterPage";
 import { CreateAccountPage } from "@/pages/CreateAccountPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { OnboardingPage } from "@/pages/OnboardingPage";
@@ -29,7 +30,6 @@ import { StudentFingerprintPage } from "@/pages/StudentFingerprintPage";
 import { StudentResumePage } from "@/pages/StudentResumePage";
 import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
 import SubmissionsPage from "@/pages/SubmissionsPage";
-import { WelcomePage } from "@/pages/WelcomePage";
 
 /** Sends a signed-in user to their own side, and everyone else to the welcome. */
 function LandingRedirect() {
@@ -55,7 +55,7 @@ function App() {
           <Route path="/auth/callback" element={<AuthCallbackPage />} />
 
           <Route element={<RequireAuth />}>
-            <Route path="/welcome" element={<WelcomePage />} />
+            <Route path="/character" element={<CharacterPage />} />
             <Route path="/profiles" element={<SubmissionsPage />} />
             <Route path="/account" element={<AccountPage />} />
           </Route>

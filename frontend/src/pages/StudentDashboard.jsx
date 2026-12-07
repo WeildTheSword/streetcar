@@ -196,7 +196,7 @@ export function StudentDashboard() {
         <span>Student Portal · v0.4</span>
       </div>
 
-      <DemoGuide key="student" steps={STUDENT_STEPS} />
+      <DemoGuide key="student" steps={STUDENT_STEPS} intro />
     </AppShell>
   );
 }
