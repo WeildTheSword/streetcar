@@ -76,7 +76,7 @@ function ReachOutForm({ alum, onSent, onClose }) {
 
 /** Alumni: every alum on Streetcar, where the student stands with each, and a way to reach out. */
 export function StudentAlumniPage() {
-  const { session, logout, restartDemo } = useAuth();
+  const { session, logout } = useAuth();
   const { counts, refresh } = useStudentCounts();
   const { data: alumni, error, setData: setAlumni, reload } = useLoad(fetchMyAlumni);
   const [openId, setOpenId] = useState(null);
@@ -94,7 +94,7 @@ export function StudentAlumniPage() {
       sections={studentSections("alumni", counts)}
       user={studentShellUser(session)}
       onSignOut={logout}
-      onRestart={restartDemo}
+     
     >
       <PageHeading title="Alumni" lede="Alumni on Streetcar, and where each conversation stands." />
 

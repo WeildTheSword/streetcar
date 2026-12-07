@@ -35,11 +35,11 @@ function BarPanel({ title, meta, rows, empty, label, value, detail, ariaLabel })
 
 /** Internal Hiring Trends: where students are applying, and where alumni work and live. */
 export function AdvisorTrendsPage() {
-  const { session, logout, restartDemo } = useAuth();
+  const { session, logout } = useAuth();
   const { data: trends, error, reload } = useLoad(fetchHiringTrends);
 
   return (
-    <AppShell sections={SECTIONS} user={advisorShellUser(session)} onSignOut={logout} onRestart={restartDemo}>
+    <AppShell sections={SECTIONS} user={advisorShellUser(session)} onSignOut={logout}>
       <PageHeading
         title="Internal Hiring Trends"
         lede="Where Tulane students are applying, and where Tulane alumni have landed."

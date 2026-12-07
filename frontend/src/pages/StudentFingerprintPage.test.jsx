@@ -16,7 +16,6 @@ vi.mock("@/auth/useAuth", () => ({
       initials: "MT",
     },
     logout: vi.fn(),
-    restartDemo: vi.fn(),
   }),
 }));
 
@@ -46,7 +45,7 @@ describe("StudentFingerprintPage", () => {
     expect(await screen.findByText(FALLBACK_STUDENT.matchBasis)).toBeInTheDocument();
     expect(fetchStudent).toHaveBeenCalledWith("morgan-thibodaux");
     expect(screen.getByText(FALLBACK_STUDENT.major)).toBeInTheDocument();
-    expect(screen.getByText(String(FALLBACK_STUDENT.gpa))).toBeInTheDocument();
+    expect(screen.getByText("4.00")).toBeInTheDocument();
     expect(screen.getByText(`${FALLBACK_STUDENT.matchPercent}%`)).toBeInTheDocument();
     expect(screen.getByText(FALLBACK_STUDENT.adjacentPaths[0].title)).toBeInTheDocument();
     expect(screen.getByText(FALLBACK_STUDENT.transcript[0].title)).toBeInTheDocument();

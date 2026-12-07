@@ -44,18 +44,4 @@ class DemoSessionStateTest {
         assertEquals(FALLBACK, before);
         assertEquals(alex, after);
     }
-
-    @Test
-    void resetClearsProgressAndIdentities() {
-        // Arrange
-        session.completeOnboarding(MORGAN);
-        session.setIdentity(MORGAN, new Identity("Alex Rivera", "AR"));
-
-        // Act
-        session.reset();
-
-        // Assert
-        assertFalse(session.isOnboarded(MORGAN));
-        assertEquals(FALLBACK, session.identityOr(MORGAN, FALLBACK));
-    }
 }

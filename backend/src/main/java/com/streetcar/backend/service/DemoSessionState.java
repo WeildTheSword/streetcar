@@ -39,10 +39,4 @@ public class DemoSessionState {
     public Identity identityOr(String profileId, Identity fallback) {
         return identities.getOrDefault(profileId, fallback);
     }
-
-    /** Resets onboarding and any created identities so the demo can run again. */
-    public void reset() {
-        onboarded.clear();
-        identities.clear();
-    }
 }

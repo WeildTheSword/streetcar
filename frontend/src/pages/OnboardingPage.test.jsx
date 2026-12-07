@@ -22,7 +22,7 @@ const STUDENT = {
   targetRole: "Investment Banker",
   transcript: [
     { term: "Fall '23", code: "ACCN 2010", title: "Financial Accounting", credits: 3, grade: "A" },
-    { term: "Fall '23", code: "CMPS 1500", title: "Intro to Computer Science", credits: 4, grade: "A-" },
+    { term: "Fall '23", code: "CMPS 1500", title: "Intro to Computer Science", credits: 4, grade: "A" },
     { term: "Spring '24", code: "FINE 3010", title: "Financial Management", credits: 3, grade: "A" },
   ],
 };
