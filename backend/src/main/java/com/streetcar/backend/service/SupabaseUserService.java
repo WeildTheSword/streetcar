@@ -59,8 +59,11 @@ public class SupabaseUserService {
         }
     }
 
+    /** Apple's hidden-email addresses are random strings, so they make a poor name. */
+    private static final String APPLE_RELAY_DOMAIN = "@privaterelay.appleid.com";
+
     private static String displayName(String email, Map<String, Object> claims) {
-        String name = email.split("@", 2)[0];
+        String name = email.toLowerCase().endsWith(APPLE_RELAY_DOMAIN) ? "New student" : email.split("@", 2)[0];
         if (claims.get("user_metadata") instanceof Map<?, ?> metadata) {
             for (String key : new String[] {"full_name", "name"}) {
                 if (metadata.get(key) instanceof String given && !given.isBlank()) {

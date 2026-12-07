@@ -104,6 +104,33 @@ class SupabaseUserServiceTest {
     }
 
     @Test
+    void anAppleRelayEmailWithNoNameIsCalledNewStudent() {
+        // Act
+        User created = createdFrom(claims("x7k2q9@PrivateRelay.AppleID.com", null));
+
+        // Assert
+        assertEquals("New student", created.getDisplayName());
+    }
+
+    @Test
+    void anAppleRelayEmailWithAGivenNameKeepsThatName() {
+        // Act
+        User created = createdFrom(claims("x7k2q9@privaterelay.appleid.com", Map.of("full_name", "Alex Rivera")));
+
+        // Assert
+        assertEquals("Alex Rivera", created.getDisplayName());
+    }
+
+    @Test
+    void aNormalEmailWithNoNameStillUsesTheLocalPart() {
+        // Act
+        User created = createdFrom(claims("alex@gmail.com", Map.of()));
+
+        // Assert
+        assertEquals("alex", created.getDisplayName());
+    }
+
+    @Test
     void aNameTooLongForTheColumnIsShortened() {
         // Act
         User created = createdFrom(claims("alex@tulane.edu", Map.of("name", "x".repeat(500))));
