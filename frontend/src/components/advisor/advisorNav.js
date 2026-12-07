@@ -65,7 +65,7 @@ export function advisorShellUser(session) {
     name: session.displayName,
     subtitle: session.subtitle,
     initials: session.initials,
-    email: session.email ?? "bill.hudlow@tulane.edu",
+    email: session.email,
     badge: predators,
   };
 }

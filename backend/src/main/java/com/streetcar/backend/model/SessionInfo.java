@@ -8,4 +8,5 @@ public record SessionInfo(
         String initials,
         String subtitle,
         boolean onboarded,
-        boolean hasCharacter) {}
+        boolean hasCharacter,
+        String email) {}

@@ -15,7 +15,7 @@ describe("sessionRole", () => {
     expect(role).toBe(kept);
   });
 
-  test("gives an offline label session the role it was given", () => {
+  test("gives a session the role it was given", () => {
     // Arrange
     const session = { token: "demo-bill-hudlow", role: "ADVISOR" };
 

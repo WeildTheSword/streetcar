@@ -49,6 +49,6 @@ export function studentShellUser(session) {
     name: session.displayName,
     subtitle: session.subtitle,
     initials: session.initials,
-    email: session.email ?? "morgan@tulane.edu",
+    email: session.email,
   };
 }

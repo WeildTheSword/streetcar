@@ -779,24 +779,3 @@ export const FALLBACK_ADVISOR_DASHBOARD = {
     }
   ]
 };
-
-export const FALLBACK_USERS = [
-  {
-    email: "morgan@tulane.edu",
-    password: "streetcar",
-    role: "STUDENT",
-    profileId: "morgan-thibodaux",
-    displayName: "Morgan A. Thibodaux",
-    initials: "MT",
-    subtitle: "Finance + CS \u00b7 Junior",
-  },
-  {
-    email: "bill.hudlow@tulane.edu",
-    password: "streetcar",
-    role: "ADVISOR",
-    profileId: "bill-hudlow",
-    displayName: "Bill Hudlow",
-    initials: "BH",
-    subtitle: "Freeman \u00b7 Consultant",
-  },
-];

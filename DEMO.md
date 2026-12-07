@@ -79,4 +79,6 @@ this file used to list are not seeded. The dashboards behind them are still the
 demo's fixtures: a new account wears its own name over its role's fixture profile.
 
 The frontend keeps a hand-kept copy of the fixtures and falls back to them if the API is
-unreachable, so a dead backend degrades the demo rather than ending it mid-pitch.
+unreachable, so a dead backend degrades the demo rather than ending it mid-pitch. Signing in
+is the exception: it always needs the API, and with the server down the sign-in page says
+Streetcar can't reach its server (SCRUM-180).

@@ -1,7 +1,6 @@
 import {
   FALLBACK_ADVISOR_DASHBOARD,
   FALLBACK_STUDENT,
-  FALLBACK_USERS,
 } from "@/data/fallback";
 import { setLive } from "./connectionStatus";
 import { HttpError, request as send } from "./httpClient";
@@ -46,65 +45,41 @@ async function withFallback(call, fallback) {
   }
 }
 
+/* Runs `call`, and when the API cannot be reached tells ConnectionNotice so
+   before passing the failure on. */
+async function live(call) {
+  try {
+    return await call();
+  } catch (error) {
+    if (!(error instanceof ApiError)) setLive(false);
+    throw error;
+  }
+}
+
 // Onboarding lives on the server, but the fallback path needs somewhere to
 // remember that the fingerprint was completed.
 let offlineOnboarded = false;
 
+/**
+ * Signs in through the API. There is no offline sign-in: an account only
+ * exists on the server, so an unreachable server is an error, not a guest pass.
+ */
 export function signIn(email, password) {
-  return withFallback(
-    () =>
-      request("/auth/login", {
-        method: "POST",
-        body: { email, password },
-      }),
-    () => {
-      const normalized = email.trim().toLowerCase();
-      const user = FALLBACK_USERS.find(
-        (candidate) =>
-          candidate.email === normalized && candidate.password === password,
-      );
-      if (!user) {
-        throw new ApiError(401, "Invalid credentials");
-      }
-      return {
-        token: `demo-${user.profileId}`,
-        role: user.role,
-        profileId: user.profileId,
-        displayName: user.displayName,
-        initials: user.initials,
-        subtitle: user.subtitle,
-        onboarded: user.role !== "STUDENT" || offlineOnboarded,
-      };
-    },
+  return live(() =>
+    request("/auth/login", {
+      method: "POST",
+      body: { email, password },
+    }),
   );
 }
 
+/** Creates an account through the API; like signIn, never offline. */
 export function signUp({ name, email, password, role }) {
-  return withFallback(
-    () =>
-      request("/auth/signup", {
-        method: "POST",
-        body: { name, email, password, role },
-      }),
-    () => {
-      // Offline: mint a session over the fixture profile, same as the server.
-      // Nobody picks a role at sign-up, so offline everyone is a student.
-      const offlineRole = role ?? "STUDENT";
-      const profileId = offlineRole === "ADVISOR" ? "bill-hudlow" : "morgan-thibodaux";
-      const parts = name.trim().split(/\s+/).filter(Boolean);
-      const initials = (
-        (parts[0]?.[0] ?? "?") + (parts.length > 1 ? parts[parts.length - 1][0] : "")
-      ).toUpperCase();
-      return {
-        token: `demo-${profileId}`,
-        role: offlineRole,
-        profileId,
-        displayName: name.trim(),
-        initials,
-        subtitle: offlineRole === "ADVISOR" ? "Freeman · Consultant" : "Finance + CS · Junior",
-        onboarded: offlineRole === "ADVISOR",
-      };
-    },
+  return live(() =>
+    request("/auth/signup", {
+      method: "POST",
+      body: { name, email, password, role },
+    }),
   );
 }
 
