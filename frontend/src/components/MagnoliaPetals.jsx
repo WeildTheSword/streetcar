@@ -34,7 +34,7 @@ const wantsStillness = () =>
  */
 export function MagnoliaPetals() {
   const still = wantsStillness();
-  const petals = useMemo(makePetals, []);
+  const petals = useMemo(() => makePetals(), []);
   const refs = useRef([]);
 
   useEffect(() => {
