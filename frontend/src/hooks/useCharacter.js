@@ -50,8 +50,3 @@ export function useCharacter() {
 
   return live && loaded.token === token ? loaded.character : null;
 }
-
-/** Tests only: forget every read, so each test starts fresh. */
-export function forgetCharacters() {
-  reads.clear();
-}

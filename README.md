@@ -161,7 +161,7 @@ None. All three families (Playfair Display v40, Cormorant Garamond v21, Cinzel v
 
 ## Live app and deployment
 
-- **Site:** https://streetcar-nola.vercel.app (sign in with the accounts in [`DEMO.md`](DEMO.md))
+- **Site:** https://streetcar-nola.vercel.app (create an account with Get started; [`DEMO.md`](DEMO.md) has the walkthrough)
 - **API:** https://streetcar-backend.onrender.com (every route outside `/auth/**` answers 401 without a token)
 
 | Piece | Host | Configured with (names only) |
@@ -172,7 +172,7 @@ None. All three families (Playfair Display v40, Cormorant Garamond v21, Cinzel v
 
 **How a deploy happens.** Neither host deploys on its own. A push to `main` runs [`ci.yml`](.github/workflows/ci.yml); once the backend tests and coverage gate, the frontend lint, tests and build, the Docker image check and the Playwright run all pass, the `deploy-backend` and `deploy-frontend` jobs POST the Render and Vercel deploy hooks, kept as the GitHub secrets `RENDER_DEPLOY_HOOK_URL` and `VERCEL_DEPLOY_HOOK_URL`. A red check means nothing ships.
 
-**Checked on the live site, 2026-12-05.** Signed in through Supabase Auth as the demo student, a submission was created and then edited, and the student's list showed only their own submissions, with no Delete. Signed in as the demo advisor, the list showed every submission with Delete, and deleting the test submission removed it from Supabase. "Continue with Google" appears on the sign-in page.
+**Checked on the live site, 2026-12-05.** Signed in through Supabase Auth as the demo student (an account that no longer exists), a submission was created and then edited, and the student's list showed only their own submissions, with no Delete. Signed in as the demo advisor, the list showed every submission with Delete, and deleting the test submission removed it from Supabase. "Continue with Google" appears on the sign-in page.
 
 **Coverage.** `./mvnw verify` on 2026-12-05, with Supabase sign-in merged: service line coverage 99.8% (898 of 900 lines in `com.streetcar.backend.service`), against the 70% gate.
 
@@ -190,7 +190,7 @@ The phone app lives in [`mobile/`](mobile/) — an Expo Router app that talks to
 2. Copy `mobile/.env.example` to `mobile/.env` and set `EXPO_PUBLIC_API_URL` to the live Render backend, with no trailing slash.
 3. From `mobile/`, run `npm install`, then `npm start` (or `npm run tunnel` when the phone is not on the same network).
 4. Scan the QR code the terminal prints — the Camera app on iOS, the Expo Go app on Android.
-5. Sign in with one of the accounts in [`DEMO.md`](DEMO.md).
+5. Create an account with Get started. There are no shared demo accounts; [`DEMO.md`](DEMO.md) explains how to make an advisor.
 
 Run `npm test` from `mobile/` to run the app's tests once (jest-expo and React Native Testing Library); they never contact a real API.
 

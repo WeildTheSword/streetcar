@@ -4,6 +4,7 @@ import { DotsThree, Microphone, MicrophoneSlash } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { AuthContext } from "@/auth/authContext";
 import { fetchHuddle, joinHuddle, leaveHuddle } from "@/services/huddleService";
+import { MASKS, PICTURES } from "@/components/character/peeps";
 
 /* ══ Huddle ════════════════════════════════════════════════
    A voice room with two people in it. Join and your orb pops in
@@ -57,9 +58,6 @@ function hsl(h, s, l) {
   return `#${f(0)}${f(8)}${f(4)}`;
 }
 
-/* the street crowd's drawing for a peep id, as public/peeps serves it
-   (copied from mobile/assets/peeps, the same files the phone draws) */
-const pad = (id) => String(id).padStart(3, "0");
 
 /* Someone's character, drawn as the phone's CharacterFigure draws it:
    the picture, then a mask for the skin and one for the clothes laid
@@ -74,7 +72,7 @@ function Face({ person }) {
   }
   return (
     <span className="hdl-figure" data-testid="huddle-character" data-peep={c.peepId}>
-      <img src={`/peeps/peep-${pad(c.peepId)}.png`} alt="" draggable={false} />
+      <img src={PICTURES[c.peepId]} alt="" draggable={false} />
       {["skin", "clothes"].map((part) =>
         c[part] ? (
           <i
@@ -82,8 +80,8 @@ function Face({ person }) {
             className="hdl-tint"
             style={{
               backgroundColor: c[part],
-              maskImage: `url(/peeps/tint/${part}-${pad(c.peepId)}.png)`,
-              WebkitMaskImage: `url(/peeps/tint/${part}-${pad(c.peepId)}.png)`,
+              maskImage: `url(${MASKS[part][c.peepId]})`,
+              WebkitMaskImage: `url(${MASKS[part][c.peepId]})`,
             }}
           />
         ) : null,

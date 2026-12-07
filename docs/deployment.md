@@ -66,7 +66,7 @@ The first start with `SUPABASE_SERVICE_ROLE_KEY` set gives each account the app 
 
 ## CORS
 
-`config/CorsConfig.java` reads `ALLOWED_ORIGINS` (comma-separated, defaulting to the two Vite dev ports) and always adds the Capacitor app origins (`capacitor://localhost`, `https://localhost`, `http://localhost`).
+`config/CorsConfig.java` reads `ALLOWED_ORIGINS` (comma-separated, defaulting to the two Vite dev ports). The phone app calls the API natively and sends no Origin, so it needs no entry.
 
 ## Notes
 
