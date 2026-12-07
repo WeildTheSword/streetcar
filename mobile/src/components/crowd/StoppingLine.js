@@ -4,7 +4,7 @@ import { TINTS } from "./tints";
 import { BOB, poseAt, strideSeconds } from "./walkCycle";
 
 /* ══ StoppingLine ════════════════════════════════════════
-   The welcome's crowd: a line of people walking right, the last seven of
+   The welcome's crowd: a line of people walking right, the last six of
    them chosen, who stop dead in one exact frame at `stopAt` (the
    streetcar landing), each in their own place, and take on their colours
    as they do. Others walk ahead of them and are off the right of the
@@ -12,7 +12,7 @@ import { BOB, poseAt, strideSeconds } from "./walkCycle";
    it runs on the native thread and lands on the same frame as the car.
    Before `walkFrom` and after `stopAt` they stand still. */
 
-/* the seven who stop, from left to right, as cast in the line picker:
+/* the six who stop, from left to right, as cast in the line picker:
    the colour of their skin and of their clothes, or null for white */
 export const LINE = [
   { id: 48, skin: "#FAD2B4", clothes: null },
@@ -21,7 +21,6 @@ export const LINE = [
   { id: 45, skin: "#926349", clothes: null },
   { id: 68, skin: "#F1CDB3", clothes: null },
   { id: 98, skin: null, clothes: null },
-  { id: 44, skin: null, clothes: null },
 ];
 /* who walks ahead of them, nearest first; nobody with a face from the line */
 export const AHEAD = [13, 91, 2, 37, 69, 102];

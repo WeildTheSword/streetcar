@@ -3,7 +3,7 @@ import baked from "../../../assets/streetcar-frozen.json";
 
 /* ══ FrozenFrame ═════════════════════════════════════════
    The welcome's last frame as one small picture: the streetcar with its
-   name down its side and the seven people of the line standing in front
+   name down its side and the six people of the line standing in front
    of it in their colours, exactly where they froze, cut where a 390 pt
    screen cuts them. Baked from LINE by scripts/bake_frozen_frame.py
    (shrinking each drawing on the phone lost the faces); rerun it after

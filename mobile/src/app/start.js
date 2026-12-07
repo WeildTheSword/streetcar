@@ -21,7 +21,7 @@ import { colors } from "../theme";
        the word, which is squashed flat, dust kicking out either side,
        and springs back up
        as the streetcar itself, the letters white down its side, the
-       last seven people stopping dead in front of it as it lands and
+       last six people stopping dead in front of it as it lands and
        taking on their colours, and at that same instant FIND YOUR PATH
        slams in at the top from the left, TO THE RIGHT JOB. from the
        right;
