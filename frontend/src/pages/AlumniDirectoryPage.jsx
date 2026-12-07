@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AlumniIcon } from "@/components/character/AlumniIcon";
 import { useAuth } from "@/auth/useAuth";
+import { MessageButton } from "@/components/chat/MessageButton";
 import { AppShell } from "@/components/AppShell";
 import { advisorSections, advisorShellUser } from "@/components/advisor/advisorNav";
 import { PageHeading, Panel } from "@/components/PagePanel";
@@ -56,7 +57,7 @@ export function AlumniDirectoryPage() {
             <table className="w-full border-collapse">
               <thead>
                 <tr className="border-b border-hairline text-left">
-                  {["Alum", "Current role", "City", "Students"].map((heading) => (
+                  {["Alum", "Current role", "City", "Students", ""].map((heading) => (
                     <th
                       key={heading}
                       className="pb-2 text-[10.5px] font-medium tracking-wide text-muted-ink-2 uppercase"
@@ -85,6 +86,9 @@ export function AlumniDirectoryPage() {
                     <td className="py-3 text-[13px] text-ink-2">{alum.currentRole}</td>
                     <td className="py-3 text-[13px] text-ink-2">{alum.city}</td>
                     <td className="py-3 text-[13px] text-ink tnum">{alum.studentCount}</td>
+                    <td className="py-3 text-right">
+                      <MessageButton alumnusId={alum.id} size="xs" />
+                    </td>
                   </tr>
                 ))}
               </tbody>

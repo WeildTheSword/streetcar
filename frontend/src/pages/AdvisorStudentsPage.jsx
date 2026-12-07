@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/auth/useAuth";
 import { AppShell } from "@/components/AppShell";
 import { advisorSections, advisorShellUser } from "@/components/advisor/advisorNav";
+import { MessageButton } from "@/components/chat/MessageButton";
 import { Initials, PageHeading, Panel, Pill } from "@/components/PagePanel";
 import { applicationStatus } from "@/lib/applicationStatus";
 import { formatDate, formatDateTime, initialsOf } from "@/lib/format";
@@ -50,12 +51,15 @@ function ResumePanel({ resume, studentId }) {
       title="Resume"
       meta={resume?.updatedAt ? `Updated ${formatDateTime(resume.updatedAt)}` : undefined}
     >
-      <Link
-        to={`/resumes/${studentId}`}
-        className="mb-3 inline-block text-[13px] font-medium text-[#2563eb] underline-offset-2 hover:underline"
-      >
-        View resume
-      </Link>
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <Link
+          to={`/resumes/${studentId}`}
+          className="text-[13px] font-medium text-[#2563eb] underline-offset-2 hover:underline"
+        >
+          View resume
+        </Link>
+        <MessageButton studentId={studentId} />
+      </div>
       {!resume ? (
         <p className="text-[13px] text-muted-ink">No resume on file.</p>
       ) : (

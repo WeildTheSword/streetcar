@@ -1,6 +1,7 @@
 import { useParams } from "react-router-dom";
 import { sessionRole } from "@/auth/sessionRole";
 import { useAuth } from "@/auth/useAuth";
+import { MessageButton } from "@/components/chat/MessageButton";
 import { AppShell } from "@/components/AppShell";
 import { LoadError, PageHeading } from "@/components/PagePanel";
 import { ResumeView } from "@/components/ResumeView";
@@ -19,7 +20,9 @@ export function ResumeViewPage() {
 
   return (
     <AppShell sections={sections} user={user} onSignOut={logout}>
-      <PageHeading title="Resume" lede="Read from the PDF the student uploaded." />
+      <PageHeading title="Resume" lede="Read from the PDF the student uploaded.">
+        {sessionRole(session) !== "STUDENT" && <MessageButton studentId={Number(studentId)} />}
+      </PageHeading>
       <div className="mt-6 max-w-[1040px]">
         {error && <LoadError message={error} onRetry={reload} />}
         {!data && !error && <p className="text-[13.5px] text-muted-ink">Loading the resume…</p>}
