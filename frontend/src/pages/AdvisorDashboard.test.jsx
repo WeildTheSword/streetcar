@@ -36,6 +36,8 @@ describe("AdvisorDashboard", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     Element.prototype.scrollIntoView = vi.fn();
+    // Today's schedule hides sessions that are over, so the console is drawn at 9:00 AM, before them all.
+    vi.spyOn(Date, "now").mockReturnValue(new Date(2026, 11, 7, 9, 0).getTime());
     // Skip the Wave's one-time introduction so the walkthrough opens on the advisor steps.
     sessionStorage.setItem("streetcar.guideIntroduced", "1");
   });

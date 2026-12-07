@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { Effect } from "../../components/Effect";
@@ -8,6 +8,7 @@ import { api } from "../../lib/api";
 import { useLoad } from "../../lib/useLoad";
 import { useSession } from "../../lib/session";
 import { useCharacter } from "../../lib/useCharacter";
+import { syncAppointmentReminders } from "../../lib/appointmentReminders";
 import { CharacterFigure } from "../../components/character/CharacterFigure";
 import { colors } from "../../theme";
 
@@ -40,6 +41,12 @@ export default function AdvisorConsole() {
   const load = useCallback(() => api.advisorDashboard(session.profileId), [session.profileId]);
   const { data, error, loading, reload } = useLoad(load);
   const [character] = useCharacter();
+
+  /* each load of today's schedule sets a phone reminder 10 minutes before every session still to come */
+  const schedule = data?.schedule;
+  useEffect(() => {
+    if (schedule) syncAppointmentReminders(schedule, { role: session.role }).catch(() => {});
+  }, [schedule, session.role]);
 
   return (
     <Screen refreshing={loading && !!data} onRefresh={reload}>
