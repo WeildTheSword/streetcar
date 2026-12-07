@@ -11,20 +11,24 @@ import {
 } from "react-native";
 import { colors, radius } from "../theme";
 import { usePress } from "./motion";
+import { PastelBackground } from "./PastelBackground";
 
 /** A scrolling page with pull-to-refresh. */
 export function Screen({ children, refreshing = false, onRefresh }) {
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.screenContent}
-      keyboardShouldPersistTaps="handled"
-      refreshControl={
-        onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} /> : undefined
-      }
-    >
-      {children}
-    </ScrollView>
+    <View style={{ flex: 1, backgroundColor: colors.canvas }}>
+      <PastelBackground />
+      <ScrollView
+        style={[styles.screen, { backgroundColor: "transparent" }]}
+        contentContainerStyle={styles.screenContent}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} /> : undefined
+        }
+      >
+        {children}
+      </ScrollView>
+    </View>
   );
 }
 

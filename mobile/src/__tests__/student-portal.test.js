@@ -265,6 +265,34 @@ describe("recommended courses", () => {
   });
 });
 
+describe("saving a recommended course to your schedule", () => {
+  afterEach(async () => {
+    await SecureStore.deleteItemAsync("streetcar.schedule.morgan");
+  });
+
+  test("the heart puts the course on your schedule, kept for next time, and a second tap takes it off", async () => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json(PORTAL) });
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByText("FINE 3010 · Corporate Finance");
+    const heart = screen.getByRole("togglebutton", { name: "Save FINE 3010 to your schedule" });
+
+    // Act
+    await act(async () => fireEvent.press(heart));
+
+    // Assert
+    expect(screen.getByText("Your schedule")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("schedule-row")).getByText("FINE 3010 · Corporate Finance")).toBeOnTheScreen();
+    expect(JSON.parse(await SecureStore.getItemAsync("streetcar.schedule.morgan"))).toEqual(["FINE 3010"]);
+
+    // Act
+    await act(async () => fireEvent.press(heart));
+
+    // Assert
+    expect(screen.queryByText("Your schedule")).toBeNull();
+  });
+});
+
 describe("your goal, at the top of the portal", () => {
   afterEach(async () => {
     await SecureStore.deleteItemAsync("streetcar.goal.morgan");
