@@ -70,15 +70,20 @@ export function EntryPage({ initial = "signin" }) {
   return (
     <main data-testid="entry-page" data-leaving={leaving} className="relative min-h-screen overflow-hidden">
       <div ref={sheet} data-testid="entry-sheet" className="relative min-h-screen overflow-hidden bg-white">
+      {/* On a desktop the page is drawn at 90%, the proportions the product
+          owner chose (SCRUM-182). Inside it every size taken from the window
+          is divided by 0.9, so it lays out as the browser's own 90% zoom
+          would. The pull string stays outside it: it measures the page. */}
+      <div className="lg:[zoom:0.9]">
       {/* people along the whole bottom, behind everything, standing still */}
       <WalkingCrowd count={16} height={230} className="absolute inset-x-0 bottom-0 hidden h-[230px] lg:block" />
       <WalkingCrowd count={8} height={170} className="absolute inset-x-0 bottom-0 h-[170px] lg:hidden" />
 
-      <div className="relative z-10 flex min-h-screen flex-col px-6 pb-[150px] sm:px-12 lg:grid lg:grid-cols-[minmax(0,1fr)_500px] lg:gap-10 lg:pl-[clamp(3rem,6.25vw,90px)] lg:pb-[230px] lg:pr-[clamp(3rem,7.6vw,110px)]">
-        <div className="pt-10 lg:col-start-1 lg:row-start-1 lg:pt-[clamp(56px,calc(100vh-640px),170px)]">
+      <div className="relative z-10 flex min-h-screen flex-col px-6 pb-[150px] sm:px-12 lg:grid lg:min-h-[calc(100vh/0.9)] lg:grid-cols-[minmax(0,1fr)_500px] lg:gap-10 lg:pl-[clamp(3rem,calc(6.25vw/0.9),90px)] lg:pb-[230px] lg:pr-[clamp(3rem,calc(7.6vw/0.9),110px)]">
+        <div className="pt-10 lg:col-start-1 lg:row-start-1 lg:pt-[clamp(56px,calc(100vh/0.9-640px),170px)]">
           {/* the line height is set apart from the classes: a size class would otherwise take its place */}
           <h1
-            className="text-[min(13vw,72px)] font-extrabold tracking-[-0.035em] whitespace-nowrap text-ink lg:text-[min(120px,calc((100vw-640px)/6.2))]"
+            className="text-[min(13vw,72px)] font-extrabold tracking-[-0.035em] whitespace-nowrap text-ink lg:text-[min(120px,calc((100vw/0.9-640px)/6.2))]"
             style={{ lineHeight: 1 }}
           >
             <span className="sr-only">Find your path to the right job</span>
@@ -88,12 +93,12 @@ export function EntryPage({ initial = "signin" }) {
               </span>
             ))}
           </h1>
-          <p className="mt-4 text-[16px] leading-[1.45] text-muted-ink lg:mt-[26px] lg:text-[min(22px,1.6vw)]">
+          <p className="mt-4 text-[16px] leading-[1.45] text-muted-ink lg:mt-[26px] lg:text-[min(22px,calc(1.6vw/0.9))]">
             Courses, skills and advisors for Tulane students, in one place.
           </p>
         </div>
 
-        <div className="flex justify-center pt-[min(44vw,200px)] lg:col-start-2 lg:row-start-1 lg:block lg:pt-[clamp(150px,calc(100vh-560px),232px)]">
+        <div className="flex justify-center pt-[min(44vw,200px)] lg:col-start-2 lg:row-start-1 lg:block lg:pt-[clamp(150px,calc(100vh/0.9-560px),232px)]">
           <div className="relative w-full max-w-[500px]">
             {/* the streetcar with its name, about the card's width, its speed lines past the right */}
             <WelcomeScene className="absolute bottom-full left-[-11.41%] w-[122.82%] translate-y-[26.65%]" />
@@ -152,6 +157,7 @@ export function EntryPage({ initial = "signin" }) {
             </div>
           </div>
         </div>
+      </div>
       </div>
       <PullString />
       </div>
