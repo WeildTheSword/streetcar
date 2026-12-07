@@ -1,9 +1,13 @@
-import { StyleSheet, Text, View } from "react-native";
-import { Body, Card, Eyebrow, Screen, Title, styles as ui } from "../../components/ui";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Body, Button, Card, Eyebrow, Screen, Title, styles as ui } from "../../components/ui";
+import { AuditImportSheet } from "../../components/audit/AuditImportSheet";
+import { PastCourses } from "../../components/audit/PastCourses";
 import { RmpLine } from "../../components/RmpLine";
 import { HeartButton } from "../../components/HeartButton";
 import { WeekGrid } from "../../components/WeekGrid";
 import { conflicts, parseMeeting } from "../../lib/meeting";
+import { useCompletedCourses } from "../../lib/useCompletedCourses";
 import { entryKey, useSchedule } from "../../lib/useSchedule";
 import { useSession } from "../../lib/session";
 import { colors } from "../../theme";
@@ -12,6 +16,8 @@ import { colors } from "../../theme";
 export default function StudentSchedule() {
   const { session } = useSession();
   const [saved, toggle] = useSchedule(session.profileId);
+  const past = useCompletedCourses(session.profileId);
+  const [importing, setImporting] = useState(false);
 
   const withCredits = saved.filter((c) => c.credits);
   const total = withCredits.reduce((sum, c) => sum + Number(c.credits), 0);
@@ -26,6 +32,14 @@ export default function StudentSchedule() {
           {withCredits.length > 0 ? ` · ${total} credits` : ""}
         </Body>
       </View>
+
+      {past.status !== "loading" && past.courses.length === 0 && (
+        <Card>
+          <Eyebrow>Past courses</Eyebrow>
+          <Body muted>Add what you have already taken from your degree audit, so it shows up here and on the catalogue.</Body>
+          <Button title="Add your past courses" onPress={() => setImporting(true)} style={{ marginTop: 12 }} />
+        </Card>
+      )}
 
       {saved.length === 0 ? (
         <Card>
@@ -68,6 +82,17 @@ export default function StudentSchedule() {
           </Card>
         </>
       )}
+
+      {past.courses.length > 0 && (
+        <>
+          <PastCourses courses={past.courses} />
+          <Pressable accessibilityRole="link" onPress={() => setImporting(true)} style={styles.update}>
+            <Text style={styles.updateText}>Update from your degree audit</Text>
+          </Pressable>
+        </>
+      )}
+
+      {importing && <AuditImportSheet save={past.save} onClose={() => setImporting(false)} />}
     </Screen>
   );
 }
@@ -77,6 +102,8 @@ const styles = StyleSheet.create({
   noticeTitle: { fontWeight: "700", color: colors.danger, marginBottom: 2 },
   noticeText: { color: colors.danger, fontSize: 13 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6 },
+  update: { alignSelf: "center", paddingVertical: 8 },
+  updateText: { fontSize: 14, fontWeight: "600", color: colors.burgundy, textDecorationLine: "underline" },
   itemTitle: { fontSize: 15, fontWeight: "600", color: colors.ink },
   source: { fontSize: 12, color: colors.muted2, marginTop: 2 },
 });

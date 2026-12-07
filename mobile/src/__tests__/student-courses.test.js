@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import * as SecureStore from "expo-secure-store";
 import { router } from "expo-router";
 import { STUDENT, backToRealTimers, json, mockApi, renderApp } from "../testing/renderApp";
@@ -114,5 +114,24 @@ describe("the course catalogue", () => {
     expect(screen.getByText("Valuation.")).toBeOnTheScreen();
     expect(screen.getByText("The full Fall 2026 catalogue arrives with the next server update.")).toBeOnTheScreen();
     expect(screen.queryByRole("togglebutton")).toBeNull();
+  });
+
+  test("a course the student has completed carries a Completed tag, and one still in progress does not", async () => {
+    // Arrange
+    mockApi({
+      "GET /catalog?q=&limit=50": json(CATALOG),
+      "GET /me/completed-courses": json([
+        { code: "FINE 4170", title: "Financial Modeling", term: "Fall 2024", grade: "A", credits: 3, status: "COMPLETED", inCatalogue: true },
+        { code: "CMPS 1500", title: "Intro", term: "Spring 2025", grade: null, credits: 4, status: "IN_PROGRESS", inCatalogue: true },
+      ]),
+    });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student/courses" });
+    await screen.findByText("CMPS 1500");
+
+    // Assert
+    expect(await screen.findAllByText("Completed")).toHaveLength(1);
+    expect(within(screen.getByText("FINE 4170").parent).getByText("Completed")).toBeOnTheScreen();
   });
 });
