@@ -135,9 +135,9 @@ const PROMISES = [
   },
 ];
 
-function Field({ label, required, hint, children }) {
+function Field({ label, required, hint, className, children }) {
   return (
-    <div className="flex flex-col">
+    <div className={cn("flex flex-col", className)}>
       <label className="text-[13px] font-medium text-ink-2">
         {label}
         {required && <span className="ml-1 font-semibold text-[#2563eb]">*</span>}
@@ -245,7 +245,7 @@ export function OnboardingPage() {
           </div>
 
           <form
-            className="mt-6 grid grid-cols-2 gap-x-5 gap-y-5"
+            className="mt-6 grid grid-cols-2 gap-x-5 gap-y-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,10.5rem)]"
             onSubmit={(event) => {
               event.preventDefault();
               saveAnswers({
@@ -260,7 +260,8 @@ export function OnboardingPage() {
               setPhase("record");
             }}
           >
-            <Field label="Major / program">
+            {/* the major gets the room: its longest name must never be cut off */}
+            <Field label="Major / program" className="col-span-2 sm:col-span-1">
               <select
                 value={major}
                 data-walk="0"
@@ -273,7 +274,7 @@ export function OnboardingPage() {
               </select>
             </Field>
 
-            <Field label="Expected graduation">
+            <Field label="Expected graduation" className="col-span-2 sm:col-span-1">
               <select
                 value={gradTerm}
                 data-walk="0"
