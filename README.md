@@ -176,7 +176,7 @@ None. All three families (Playfair Display v40, Cormorant Garamond v21, Cinzel v
 
 **Coverage.** `./mvnw verify` on 2026-12-05, with Supabase sign-in merged: service line coverage 99.8% (898 of 900 lines in `com.streetcar.backend.service`), against the 70% gate.
 
-[`docs/deployment.md`](docs/deployment.md) has the one-time setup and what was checked on the live services; [`docs/google-sign-in.md`](docs/google-sign-in.md) covers the Google and Supabase Auth configuration.
+[`docs/deployment.md`](docs/deployment.md) has the one-time setup and what was checked on the live services; [`docs/google-sign-in.md`](docs/google-sign-in.md) covers the Google and Supabase Auth configuration, and [`docs/apple-sign-in.md`](docs/apple-sign-in.md) what Apple sign-in needs.
 
 ---
 

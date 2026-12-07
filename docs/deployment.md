@@ -74,3 +74,5 @@ Accounts are Supabase users. People make their own by signing up; the backend ma
 - The Render free plan sleeps after inactivity; the first request after a sleep takes up to a minute. Open the API URL shortly before a demo.
 - Without `DB_URL` the container falls back to an H2 file inside the container, which Render discards on every deploy. Always set the Supabase values.
 - To build the image locally: `docker build -t streetcar-backend backend`, then `docker run -p 9000:9000 -e PORT=9000 -e SUPABASE_URL=<project URL> -e SUPABASE_ANON_KEY streetcar-backend`. The last one is passed through from your shell.
+
+Apple sign-in needs its own Apple Developer and Supabase setup: see [apple-sign-in.md](apple-sign-in.md).
