@@ -163,3 +163,35 @@ CREATE TABLE IF NOT EXISTS advisor_emails (
 INSERT INTO advisor_emails (email)
 SELECT 'bill.hudlow@tulane.edu'
 WHERE NOT EXISTS (SELECT 1 FROM advisor_emails WHERE email = 'bill.hudlow@tulane.edu');
+
+-- The courses and sections a student has hearted onto their schedule, oldest
+-- first by id. entry_key is the section's crn when it has one, else the course
+-- code, so a student holds a given section (or course) once. The rating_*
+-- columns are the instructor's RateMyProfessors figures, null when unmatched.
+CREATE TABLE IF NOT EXISTS saved_courses (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    entry_key VARCHAR(40) NOT NULL,
+    code VARCHAR(20) NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    credits NUMERIC(5,2),
+    instructor VARCHAR(300),
+    meeting VARCHAR(200),
+    section VARCHAR(10),
+    crn VARCHAR(20),
+    rating_score NUMERIC(3,1),
+    rating_count INT,
+    rating_difficulty NUMERIC(3,1),
+    rating_would_take_again INT,
+    rating_url VARCHAR(300),
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    CONSTRAINT saved_courses_user_entry_key UNIQUE (user_id, entry_key)
+);
+
+-- The role and the company a student is aiming for, one row per student.
+CREATE TABLE IF NOT EXISTS student_goals (
+    user_id BIGINT PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+    target_role VARCHAR(200) NOT NULL,
+    target_company VARCHAR(200) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL
+);

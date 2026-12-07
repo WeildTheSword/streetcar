@@ -6,12 +6,16 @@ import com.streetcar.backend.model.ApplicationEntry;
 import com.streetcar.backend.model.ApplicationRequest;
 import com.streetcar.backend.model.AuthenticatedUser;
 import com.streetcar.backend.model.ConversationRequest;
+import com.streetcar.backend.model.GoalEntry;
 import com.streetcar.backend.model.ResumeEntry;
 import com.streetcar.backend.model.ResumeRequest;
+import com.streetcar.backend.model.ScheduleEntry;
 import com.streetcar.backend.model.StudentWorkspaceSummary;
 import com.streetcar.backend.service.ApplicationService;
 import com.streetcar.backend.service.ConflictException;
+import com.streetcar.backend.service.GoalService;
 import com.streetcar.backend.service.ResumeService;
+import com.streetcar.backend.service.ScheduleService;
 import com.streetcar.backend.service.StudentWorkspaceService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -42,12 +46,16 @@ public class StudentWorkspaceController {
     private final StudentWorkspaceService workspace;
     private final ApplicationService applications;
     private final ResumeService resumes;
+    private final ScheduleService schedule;
+    private final GoalService goals;
 
     public StudentWorkspaceController(StudentWorkspaceService workspace, ApplicationService applications,
-                                      ResumeService resumes) {
+                                      ResumeService resumes, ScheduleService schedule, GoalService goals) {
         this.workspace = workspace;
         this.applications = applications;
         this.resumes = resumes;
+        this.schedule = schedule;
+        this.goals = goals;
     }
 
     @GetMapping("/summary")
@@ -104,6 +112,34 @@ public class StudentWorkspaceController {
     @PutMapping("/resume")
     public ResumeEntry saveResume(@RequestBody ResumeRequest request, @AuthenticationPrincipal AuthenticatedUser who) {
         return resumes.save(who.id(), request);
+    }
+
+    @GetMapping("/schedule")
+    public List<ScheduleEntry> schedule(@AuthenticationPrincipal AuthenticatedUser who) {
+        return schedule.forStudent(who.id());
+    }
+
+    @PostMapping("/schedule")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ScheduleEntry addToSchedule(@RequestBody ScheduleEntry entry, @AuthenticationPrincipal AuthenticatedUser who) {
+        return schedule.add(who.id(), entry);
+    }
+
+    @DeleteMapping("/schedule/{entryKey}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void removeFromSchedule(@PathVariable String entryKey, @AuthenticationPrincipal AuthenticatedUser who) {
+        schedule.remove(who.id(), entryKey);
+    }
+
+    /** The goal, or 204 when the student has not chosen one. */
+    @GetMapping("/goal")
+    public ResponseEntity<GoalEntry> goal(@AuthenticationPrincipal AuthenticatedUser who) {
+        return goals.find(who.id()).map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.noContent().build());
+    }
+
+    @PutMapping("/goal")
+    public GoalEntry saveGoal(@RequestBody GoalEntry goal, @AuthenticationPrincipal AuthenticatedUser who) {
+        return goals.save(who.id(), goal);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
