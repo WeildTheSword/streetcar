@@ -366,6 +366,18 @@ describe("your goal, at the top of the portal", () => {
     expect(await screen.findByRole("button", { name: "Target role: Equity Research. Change" })).toBeOnTheScreen();
   });
 
+  test("a role set by onboarding, with no company yet, shows beside the likeliest firm (SCRUM-173)", async () => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json(PORTAL), "GET /me/goal": json(SET("Equity Research", null)) });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student" });
+
+    // Assert
+    expect(await screen.findByRole("button", { name: "Target role: Equity Research. Change" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Target company: Evercore. Change" })).toBeOnTheScreen();
+  });
+
   test("choosing a target role and company sends them to the server and marks that role's card", async () => {
     // Arrange
     const fetchMock = mockApi({

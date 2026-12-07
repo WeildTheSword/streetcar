@@ -2,12 +2,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchGoal, saveGoal } from "@/services/studentService";
 import { SAVE_ERROR } from "@/hooks/useSchedule";
 
+// Onboarding sets the role alone (SCRUM-173), so the company can be null: the fallback's stands in for it.
 const fromServer = (goal) =>
-  goal && goal.targetRole && goal.targetCompany ? { role: goal.targetRole, company: goal.targetCompany } : null;
+  goal && goal.targetRole ? { role: goal.targetRole, company: goal.targetCompany || null } : null;
 
 /**
  * The role and company the student is aiming for, from GET /me/goal, as the
- * phone's portal reads it. Until they choose one, `fallback` ({ role, company })
+ * phone's portal reads it. It is also the onboarding career goal, which sets the role. Until they choose one, `fallback` ({ role, company })
  * stands in, the same default the phone shows. `setGoal({ role })` or
  * `setGoal({ company })` shows the change at once, saves it with PUT /me/goal,
  * and undoes it with `error` set if the server does not take it.
