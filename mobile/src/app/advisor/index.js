@@ -19,7 +19,7 @@ function Avatar({ initials }) {
   );
 }
 
-/* the insight and record pages the console opens, each a hidden tab */
+/* the insight and record pages the console opens, in the advisor-records stack */
 const LINKS = [
   { href: "/advisor-records/trends", title: "Hiring trends", detail: "Where students apply and alumni work" },
   { href: "/advisor-records/performance", title: "Performance", detail: "Your advising load and reach" },

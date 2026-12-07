@@ -11,24 +11,70 @@ const NEW_STUDENT = {
   onboarded: false,
 };
 
-/** Fills the sign-up form. The password is a placeholder for the test only. */
-async function fill({ confirm = "pw-test" } = {}) {
+/** Step one: name and email, then Continue. */
+async function fillDetails() {
   await fireEvent.changeText(screen.getByPlaceholderText("Your full name"), "Sam Rivers");
   await fireEvent.changeText(screen.getByPlaceholderText("you@tulane.edu"), "sam@tulane.edu");
-  await fireEvent.changeText(screen.getByPlaceholderText("Password"), "pw-test");
+  await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+}
+
+/** Both steps of the sign-up form. The password is a placeholder for the test only. */
+async function fill({ confirm = "pw-test" } = {}) {
+  await fillDetails();
+  await fireEvent.changeText(await screen.findByPlaceholderText("Password"), "pw-test");
   await fireEvent.changeText(screen.getByPlaceholderText("Confirm password"), confirm);
 }
 
 describe("making an account with email", () => {
-  test("shows the name, email, password and role fields", async () => {
-    // Arrange and Act
+  test("asks for the name and email first, with Continue waiting until both are filled in", async () => {
+    // Arrange
     await renderApp({ url: "/create-account" });
+    await screen.findByRole("header", { name: "Create your account" });
+
+    // Act
+    await fireEvent.changeText(screen.getByPlaceholderText("Your full name"), "Sam Rivers");
 
     // Assert
-    expect(await screen.findByRole("header", { name: "Create your account" })).toBeOnTheScreen();
+    expect(screen.getByPlaceholderText("you@tulane.edu")).toBeOnTheScreen();
+    expect(screen.queryByPlaceholderText("Password")).toBeNull();
+    expect(screen.queryByRole("radio", { name: "Advisor" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+  });
+
+  test("Continue, once both are filled in, shows the role and the password fields, and Edit goes back", async () => {
+    // Arrange
+    await renderApp({ url: "/create-account" });
+    await screen.findByRole("header", { name: "Create your account" });
+
+    // Act
+    await fillDetails();
+
+    // Assert
+    expect(await screen.findByPlaceholderText("Password")).toBeOnTheScreen();
+    expect(screen.getByPlaceholderText("Confirm password")).toBeOnTheScreen();
     expect(screen.getByRole("radio", { name: "Student" })).toBeOnTheScreen();
     expect(screen.getByRole("radio", { name: "Advisor" })).toBeOnTheScreen();
-    expect(screen.getByPlaceholderText("Your full name")).toBeOnTheScreen();
+    expect(screen.getByText("sam@tulane.edu")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Create account" })).toBeDisabled();
+    await fireEvent.press(screen.getByRole("button", { name: "Edit name and email" }));
+    expect(screen.getByPlaceholderText("you@tulane.edu").props.value).toBe("sam@tulane.edu");
+  });
+
+  test("an advisor sign-up for an email not on the advisor list shows the server's reason", async () => {
+    // Arrange
+    const reason = "Advisor accounts are only for emails the career center has added. Sign up as a student, or ask the career center to add your email.";
+    mockApi({ "POST /auth/signup": json({ message: reason }, 403) });
+    await renderApp({ url: "/create-account" });
+    await screen.findByRole("header", { name: "Create your account" });
+    await fill();
+    await fireEvent.press(screen.getByRole("radio", { name: "Advisor" }));
+
+    // Act
+    await fireEvent.press(screen.getByRole("button", { name: "Create account" }));
+
+    // Assert
+    expect(await screen.findByText(reason)).toBeOnTheScreen();
+    expect(await savedSession()).toBeNull();
   });
 
   test("a session answer signs the new student in and sends them to onboarding", async () => {
