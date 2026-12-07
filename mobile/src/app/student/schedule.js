@@ -5,12 +5,14 @@ import { AuditImportSheet } from "../../components/audit/AuditImportSheet";
 import { PastCourses } from "../../components/audit/PastCourses";
 import { AvatarGroup } from "../../components/AvatarGroup";
 import { RmpLine } from "../../components/RmpLine";
+import { SectionPicker } from "../../components/SectionPicker";
 import { SaveError } from "../../components/SaveError";
 import { HeartButton } from "../../components/HeartButton";
 import { WeekGrid } from "../../components/WeekGrid";
 import { conflicts, parseMeeting } from "../../lib/meeting";
 import { useClassmates } from "../../lib/useClassmates";
 import { useCompletedCourses } from "../../lib/useCompletedCourses";
+import { leaveOutCurrent } from "../../lib/pastCourses";
 import { entryKey, useSchedule } from "../../lib/useSchedule";
 import { useSession } from "../../lib/session";
 import { colors } from "../../theme";
@@ -18,8 +20,9 @@ import { colors } from "../../theme";
 /** The weekly planner: the courses hearted on the portal, laid out Monday to Friday. */
 export default function StudentSchedule() {
   const { session } = useSession();
-  const [saved, toggle, , saveError] = useSchedule(session.profileId);
+  const [saved, toggle, , saveError, replace] = useSchedule(session.profileId);
   const past = useCompletedCourses(session.profileId);
+  const pastCourses = leaveOutCurrent(past.courses);
   const [importing, setImporting] = useState(false);
 
   const withCredits = saved.filter((c) => c.credits);
@@ -39,7 +42,7 @@ export default function StudentSchedule() {
         <SaveError message={saveError} />
       </View>
 
-      {past.status !== "loading" && past.courses.length === 0 && (
+      {past.status !== "loading" && pastCourses.length === 0 && (
         <Card>
           <Eyebrow>Past courses</Eyebrow>
           <Body muted>Add what you have already taken from your degree audit, so it shows up here and on the catalogue.</Body>
@@ -80,6 +83,7 @@ export default function StudentSchedule() {
                       {[c.instructor, parseMeeting(c.meeting) ? c.meeting : "Time to be announced"].filter(Boolean).join(" · ")}
                     </Text>
                     {"rating" in c && <RmpLine rating={c.rating} instructor={c.instructor} />}
+                    {!c.meeting && !c.crn && <SectionPicker course={c} onChoose={replace} />}
                     {classmates[entryKey(c)] && (
                       <AvatarGroup
                         people={classmates[entryKey(c)].people}
@@ -96,9 +100,9 @@ export default function StudentSchedule() {
         </>
       )}
 
-      {past.courses.length > 0 && (
+      {pastCourses.length > 0 && (
         <>
-          <PastCourses courses={past.courses} />
+          <PastCourses courses={pastCourses} />
           <Pressable accessibilityRole="link" onPress={() => setImporting(true)} style={styles.update}>
             <Text style={styles.updateText}>Update from your degree audit</Text>
           </Pressable>

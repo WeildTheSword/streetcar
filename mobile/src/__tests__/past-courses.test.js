@@ -1,4 +1,4 @@
-import { creditsLabel, earnedCredits, groupByTerm, newestTermFirst } from "../lib/pastCourses";
+import { creditsLabel, earnedCredits, groupByTerm, isCurrentTerm, leaveOutCurrent, newestTermFirst } from "../lib/pastCourses";
 
 const c = (term, credits, status = "COMPLETED") => ({ code: "TEST 1000", term, credits, status });
 
@@ -38,5 +38,24 @@ describe("past courses", () => {
   test("credits read as singular for one and plural otherwise", () => {
     // Act and Assert
     expect([creditsLabel(1), creditsLabel(3), creditsLabel(0.5)]).toEqual(["1 credit", "3 credits", "0.5 credits"]);
+  });
+
+  test("the catalogue term reads the same in either printed order, and in-progress courses of it are left out", () => {
+    // Arrange
+    const list = [
+      { code: "A 1", term: "2026 Fall", credits: 3, status: "IN_PROGRESS" },
+      { code: "B 1", term: "Fall 2026", credits: 3, status: "IN_PROGRESS" },
+      { code: "C 1", term: "Fall 2026", credits: 3, status: "COMPLETED" },
+      { code: "D 1", term: "Spring 2026", credits: 3, status: "IN_PROGRESS" },
+    ];
+
+    // Act and Assert
+    expect([isCurrentTerm("2026 Fall"), isCurrentTerm(" fall 2026"), isCurrentTerm("2025 Fall"), isCurrentTerm(undefined)]).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
+    expect(leaveOutCurrent(list).map((x) => x.code)).toEqual(["C 1", "D 1"]);
   });
 });

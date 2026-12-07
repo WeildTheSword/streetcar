@@ -37,3 +37,16 @@ export function groupByTerm(courses) {
 
 /** "3 credits", "1 credit", "0.5 credits". */
 export const creditsLabel = (n) => `${n} ${n === 1 ? "credit" : "credits"}`;
+
+/** The catalogue's term, as the backend names it: the schedule screen's term. */
+export const CURRENT_TERM = "Fall 2026";
+
+/** Whether a printed term, "Fall 2026" or the transcript's "2026 Fall", is the catalogue's term. */
+export function isCurrentTerm(term) {
+  const words = (text) => String(text ?? "").toLowerCase().split(/\s+/).filter(Boolean).sort().join(" ");
+  return words(term) === words(CURRENT_TERM);
+}
+
+/** The past courses without those still in progress this term: the schedule holds them now (SCRUM-188). */
+export const leaveOutCurrent = (courses) =>
+  courses.filter((c) => !(c.status === "IN_PROGRESS" && isCurrentTerm(c.term)));
