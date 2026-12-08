@@ -4,6 +4,7 @@ import { RecordView } from "./RecordView";
 import { AuthContext } from "@/auth/authContext";
 import { fetchStudent } from "@/services/api";
 import { FALLBACK_STUDENT } from "@/data/fallback";
+import { MemoryRouter } from "react-router-dom";
 
 vi.mock("@/services/api");
 vi.mock("@/hooks/useCharacter", () => ({ useCharacter: () => null }));
@@ -13,7 +14,9 @@ const renderView = (onBack = () => {}) =>
     <AuthContext.Provider
       value={{ session: { role: "STUDENT", profileId: "morgan-thibodaux", displayName: "Ada Test", initials: "AT" } }}
     >
-      <RecordView onBack={onBack} />
+      <MemoryRouter>
+        <RecordView onBack={onBack} />
+      </MemoryRouter>
     </AuthContext.Provider>,
   );
 
@@ -50,6 +53,18 @@ describe("RecordView", () => {
     // Assert
     expect(screen.queryByText("Transcript")).not.toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  test("keeps the fingerprint page's retake: a link to /onboarding", async () => {
+    // Arrange
+    fetchStudent.mockResolvedValue(FALLBACK_STUDENT);
+
+    // Act
+    renderView();
+    await screen.findByText(FALLBACK_STUDENT.matchBasis);
+
+    // Assert
+    expect(screen.getByRole("link", { name: "Retake fingerprint" })).toHaveAttribute("href", "/onboarding");
   });
 
   test("the back arrow calls onBack", async () => {

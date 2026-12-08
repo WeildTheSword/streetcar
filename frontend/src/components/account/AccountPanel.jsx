@@ -112,7 +112,7 @@ function AccountHome({ role, user, onTourReset }) {
  * reduced motion it appears without the slide. Students and advisors only.
  */
 export function AccountPanel({ role, user, onSignOut, onTourReset }) {
-  const { view, open, close } = useAccountPanel();
+  const { view, open, close, chipRef } = useAccountPanel();
   const reduce = useReducedMotion();
   const View = VIEWS[role]?.[view];
   const body = View ? (
@@ -129,7 +129,15 @@ export function AccountPanel({ role, user, onSignOut, onTourReset }) {
           className="fixed inset-0 z-50 bg-ink/40"
           onClick={close}
         />
-        <DialogPrimitive.Content asChild aria-describedby={undefined}>
+        <DialogPrimitive.Content
+          asChild
+          aria-describedby={undefined}
+          // The chip is not a Radix trigger, so focus is handed back to it by hand.
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            chipRef.current?.focus();
+          }}
+        >
           <motion.div
             data-motion={reduce ? "static" : "slide"}
             initial={reduce ? false : { x: "-100%" }}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ViewHeader } from "./AccountPanelContext";
+import { useGoal } from "@/hooks/useGoal";
 import { initialsOf } from "@/lib/format";
 import { fetchAccount } from "@/services/advisorService";
 
@@ -12,6 +13,16 @@ function Fact({ label, value }) {
       <dd className="text-[14px] text-ink">{value}</dd>
     </div>
   );
+}
+
+// No fallback: a student with no goal yet reads "Not set".
+const NO_GOAL = { role: "", company: "" };
+
+/** The student's career goal, read only, from GET /me/goal as My Path reads it. */
+function GoalFact() {
+  const { goal } = useGoal(NO_GOAL);
+  const shown = goal.role ? (goal.company ? `${goal.role} at ${goal.company}` : goal.role) : "Not set";
+  return <Fact label="Goal" value={shown} />;
 }
 
 /** Profile (frames 45 and 27): what My Account showed about the signed-in user. */
@@ -45,6 +56,7 @@ export function ProfileView({ onBack }) {
             {account.role === "STUDENT" && (
               <>
                 <Fact label="Class year" value={account.classYear ?? "Not set"} />
+                <GoalFact />
                 <Fact label="Profiles submitted" value={account.submissionCount} />
               </>
             )}

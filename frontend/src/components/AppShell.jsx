@@ -211,9 +211,10 @@ function ChipFace({ user, character }) {
 
 /** A student's or advisor's chip: one click opens the account panel (frame 43). */
 function PanelChip({ user, character }) {
-  const { open, view } = useAccountPanel();
+  const { open, view, chipRef } = useAccountPanel();
   return (
     <button
+      ref={chipRef}
       type="button"
       data-tour="account"
       aria-haspopup="dialog"

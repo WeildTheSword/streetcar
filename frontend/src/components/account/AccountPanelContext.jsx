@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo } from "react";
+import { createContext, useCallback, useContext, useMemo, useRef } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AuthContext } from "@/auth/authContext";
@@ -18,6 +18,8 @@ const AccountPanelContext = createContext(null);
 export function AccountPanelProvider({ children }) {
   const location = useLocation();
   const navigate = useNavigate();
+  // The chip that opens the panel, so closing can give it focus back.
+  const chipRef = useRef(null);
   const params = new URLSearchParams(location.search);
   const raw = params.get("panel");
   const view = PANEL_VIEWS.includes(raw) ? raw : null;
@@ -40,6 +42,7 @@ export function AccountPanelProvider({ children }) {
       view,
       open: (next = "account") => go(next),
       close: () => go(null, { replace: true }),
+      chipRef,
     }),
     [view, go],
   );
@@ -47,7 +50,7 @@ export function AccountPanelProvider({ children }) {
   return <AccountPanelContext.Provider value={value}>{children}</AccountPanelContext.Provider>;
 }
 
-/** `{ open(view = "account"), close(), view }` for the account panel of the AppShell around you. */
+/** `{ open(view = "account"), close(), view, chipRef }` for the account panel of the AppShell around you. */
 export function useAccountPanel() {
   const context = useContext(AccountPanelContext);
   if (!context) throw new Error("useAccountPanel must be used inside AppShell");

@@ -1,10 +1,12 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { ProfileView } from "./ProfileView";
 import { AuthContext } from "@/auth/authContext";
 import { fetchAccount } from "@/services/advisorService";
+import { fetchGoal } from "@/services/studentService";
 
 vi.mock("@/services/advisorService");
+vi.mock("@/services/studentService");
 vi.mock("@/hooks/useCharacter", () => ({ useCharacter: () => null }));
 
 const STUDENT = {
@@ -50,6 +52,37 @@ describe("ProfileView", () => {
     expect(fact("Profiles submitted")).toHaveTextContent("2");
   });
 
+  test("a student sees their career goal, read only, from GET /me/goal", async () => {
+    // Arrange
+    fetchAccount.mockResolvedValue(STUDENT);
+    fetchGoal.mockResolvedValue({ targetRole: "Investment Banker", targetCompany: "Goldman Sachs" });
+
+    // Act
+    renderView("STUDENT");
+
+    // Assert
+    expect(await screen.findByText("Investment Banker at Goldman Sachs")).toBeInTheDocument();
+    expect(fact("Goal")).toHaveTextContent("Investment Banker at Goldman Sachs");
+    expect(screen.queryByRole("button", { name: /edit/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  });
+
+  test.each([
+    [{ targetRole: "Consultant", targetCompany: null }, "Consultant"],
+    [null, "Not set"],
+  ])("a goal of %j reads %s", async (goal, shown) => {
+    // Arrange
+    fetchAccount.mockResolvedValue(STUDENT);
+    fetchGoal.mockResolvedValue(goal);
+
+    // Act
+    renderView("STUDENT");
+    await screen.findByText("ada@tulane.edu");
+
+    // Assert
+    await waitFor(() => expect(fact("Goal")).toHaveTextContent(shown));
+  });
+
   test("an advisor sees no class year and no profiles submitted", async () => {
     // Arrange
     fetchAccount.mockResolvedValue(ADVISOR);
@@ -62,6 +95,8 @@ describe("ProfileView", () => {
     expect(fact("Role")).toHaveTextContent("Advisor");
     expect(screen.queryByText("Class year")).not.toBeInTheDocument();
     expect(screen.queryByText("Profiles submitted")).not.toBeInTheDocument();
+    expect(screen.queryByText("Goal")).not.toBeInTheDocument();
+    expect(fetchGoal).not.toHaveBeenCalled();
   });
 
   test("a failed load says so", async () => {

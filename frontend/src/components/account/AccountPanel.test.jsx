@@ -12,6 +12,7 @@ import { FALLBACK_STUDENT } from "@/data/fallback";
 vi.mock("@/services/advisorService");
 vi.mock("@/services/api");
 vi.mock("@/services/submissionService");
+vi.mock("@/services/studentService");
 vi.mock("@/hooks/useCharacter", () => ({ useCharacter: () => null }));
 
 const motionPreference = vi.hoisted(() => ({ reduce: false }));

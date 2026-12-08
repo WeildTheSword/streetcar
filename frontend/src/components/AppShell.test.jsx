@@ -231,6 +231,26 @@ describe("AppShell account panel", () => {
     expect(screen.queryByRole("menuitem", { name: "Sign out" })).not.toBeInTheDocument();
   });
 
+  test.each([
+    ["Esc", () => fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" })],
+    ["the X", () => fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }))],
+    ["the backdrop", () => fireEvent.click(screen.getByTestId("account-backdrop"))],
+  ])("closing with %s puts focus back on the chip", async (_how, closeIt) => {
+    // Arrange
+    renderWith(studentSections("path"), "/student", STUDENT);
+    const chip = sidebar().getByRole("button", { name: /Ada Test/ });
+    chip.focus();
+    fireEvent.click(chip);
+    await waitFor(() => expect(screen.getByRole("dialog")).toContainElement(document.activeElement));
+
+    // Act
+    closeIt();
+
+    // Assert
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(chip).toHaveFocus());
+  });
+
   test("?panel= on any shell page opens the panel on that view", () => {
     // Arrange / Act
     renderWith(studentSections("courses"), "/student/courses?panel=account", STUDENT);
