@@ -384,6 +384,35 @@ class AppointmentServiceTest {
     }
 
     @Test
+    void finishingWithNextTagsTagsTheNextSession() {
+        // Arrange
+        when(appointments.findById(9L)).thenReturn(Optional.of(appointment(9, bill, morgan, AT_1130, "First session")));
+        savesReturnTheirArgument();
+
+        // Act
+        AppointmentEntry.Finished result = service.finish(1, 9,
+                new FinishRequest(null, null, "2026-12-14T11:30:00-06:00", " Mock technical screen, LBO drill "));
+
+        // Assert
+        assertEquals(List.of("Mock technical screen", "LBO drill"), result.next().tags());
+        assertEquals(List.of("First session"), result.finished().tags());
+    }
+
+    @Test
+    void blankNextTagsLeaveTheNextSessionUntagged() {
+        // Arrange
+        when(appointments.findById(9L)).thenReturn(Optional.of(appointment(9, bill, morgan, AT_1130, "")));
+        savesReturnTheirArgument();
+
+        // Act
+        AppointmentEntry next = service.finish(1, 9,
+                new FinishRequest(null, null, "2026-12-14T11:30:00-06:00", "   ")).next();
+
+        // Assert
+        assertEquals(List.of(), next.tags());
+    }
+
+    @Test
     void finishingAnotherAdvisorsOrAMissingSessionIsNotFound() {
         // Arrange
         when(appointments.findById(9L)).thenReturn(Optional.of(appointment(9, bill, morgan, AT_1130, "")));

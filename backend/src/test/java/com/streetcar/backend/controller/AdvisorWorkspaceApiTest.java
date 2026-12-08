@@ -234,6 +234,19 @@ class AdvisorWorkspaceApiTest {
     }
 
     @Test
+    void finishingWithNextTagsTagsTheNextSession() throws Exception {
+        // Arrange
+        long id = booked();
+
+        // Act and Assert
+        finish(id, advisor, "{\"tags\":\"First session\",\"nextStartsAt\":\"" + LATER
+                + "\",\"nextTags\":\"Mock technical screen\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.next.tags", hasSize(1)))
+                .andExpect(jsonPath("$.next.tags[0]").value("Mock technical screen"));
+    }
+
+    @Test
     void finishingWithNoNextTimeBooksNothingMore() throws Exception {
         // Arrange
         long id = booked();
