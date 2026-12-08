@@ -9,6 +9,7 @@ import com.streetcar.backend.model.CharacterEntry;
 import com.streetcar.backend.model.Conversation;
 import com.streetcar.backend.model.User;
 import com.streetcar.backend.repository.AlumniProfileRepository;
+import com.streetcar.backend.repository.ChatParticipantRepository;
 import com.streetcar.backend.repository.ConversationRepository;
 import com.streetcar.backend.repository.StudentResumeRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,6 +39,7 @@ class AlumniServiceTest {
     private ConversationRepository conversations;
     private CharacterService characters;
     private StudentResumeRepository resumes;
+    private ChatParticipantRepository chatParticipants;
     private AlumniService service;
 
     private final User morgan = user(1, "STUDENT", "Morgan A. Thibodaux");
@@ -51,7 +53,8 @@ class AlumniServiceTest {
         conversations = mock(ConversationRepository.class);
         characters = mock(CharacterService.class);
         resumes = mock(StudentResumeRepository.class);
-        service = new AlumniService(profiles, conversations, characters, resumes, CLOCK);
+        chatParticipants = mock(ChatParticipantRepository.class);
+        service = new AlumniService(profiles, conversations, characters, resumes, chatParticipants, CLOCK);
     }
 
     private static User user(long id, String role, String name) {
@@ -174,6 +177,43 @@ class AlumniServiceTest {
                 "Senior Manager · KPMG M&A", "Chicago, IL", 0, "0 matches", null), radar.get(0));
         assertEquals(new AlumniRadarRow("SK", "Sarah Kim '16", "Freeman · Finance",
                 "Goldman Sachs IBD", "New York, NY", 2, "2 students", null), radar.get(1));
+    }
+
+    @Test
+    void theRadarCountsChatOnlyStudentsAndEachStudentOnceAcrossBothKinds() {
+        // Arrange
+        AlumniProfile sarahs = profile(sarah, "Freeman · Finance", 2016, "Goldman Sachs IBD", "New York, NY");
+        AlumniProfile jamess = profile(james, "Freeman · Accounting", 2022, "Senior Manager · KPMG M&A", "Chicago, IL");
+        when(profiles.findAllByOrderByGradYearDescUserDisplayNameAsc()).thenReturn(List.of(jamess, sarahs));
+        when(conversations.findByAlumnusIdOrderByUpdatedAtDesc(11L)).thenReturn(List.of());
+        when(chatParticipants.studentsWhoWroteTo(11L)).thenReturn(List.of(2L));
+        when(conversations.findByAlumnusIdOrderByUpdatedAtDesc(10L)).thenReturn(List.of(
+                conversation(1, morgan, sarah, "reply", NOW)));
+        when(chatParticipants.studentsWhoWroteTo(10L)).thenReturn(List.of(1L, 2L));
+
+        // Act
+        List<AlumniRadarRow> radar = service.radar();
+
+        // Assert
+        assertEquals(1, radar.get(0).matches());
+        assertEquals("1 student", radar.get(0).matchLabel());
+        assertEquals(2, radar.get(1).matches());
+        assertEquals("2 students", radar.get(1).matchLabel());
+    }
+
+    @Test
+    void theDirectoryCountsChatOnlyStudents() {
+        // Arrange
+        when(profiles.findAllByOrderByGradYearDescUserDisplayNameAsc()).thenReturn(List.of(
+                profile(sarah, "Freeman · Finance", 2016, "Goldman Sachs IBD", "New York, NY")));
+        when(conversations.findByAlumnusIdOrderByUpdatedAtDesc(10L)).thenReturn(List.of());
+        when(chatParticipants.studentsWhoWroteTo(10L)).thenReturn(List.of(1L, 2L));
+
+        // Act
+        List<AlumniEntry> directory = service.directory();
+
+        // Assert
+        assertEquals(2, directory.get(0).studentCount());
     }
 
     @Test

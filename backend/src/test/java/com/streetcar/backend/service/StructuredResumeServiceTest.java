@@ -9,6 +9,7 @@ import com.streetcar.backend.model.ResumeSection;
 import com.streetcar.backend.model.StructuredResume;
 import com.streetcar.backend.model.StudentResume;
 import com.streetcar.backend.model.User;
+import com.streetcar.backend.repository.ChatParticipantRepository;
 import com.streetcar.backend.repository.ConversationRepository;
 import com.streetcar.backend.repository.StudentResumeRepository;
 import com.streetcar.backend.repository.UserRepository;
@@ -45,6 +46,7 @@ class StructuredResumeServiceTest {
     private StudentResumeRepository stored;
     private UserRepository users;
     private ConversationRepository conversations;
+    private ChatParticipantRepository chatParticipants;
     private StructuredResumeService service;
     private User morgan;
 
@@ -54,7 +56,8 @@ class StructuredResumeServiceTest {
         stored = mock(StudentResumeRepository.class);
         users = mock(UserRepository.class);
         conversations = mock(ConversationRepository.class);
-        service = new StructuredResumeService(reader, stored, users, conversations, CLOCK);
+        chatParticipants = mock(ChatParticipantRepository.class);
+        service = new StructuredResumeService(reader, stored, users, conversations, chatParticipants, CLOCK);
         morgan = new User("morgan@tulane.edu", "x", "STUDENT", "Morgan Thibodaux");
         ReflectionTestUtils.setField(morgan, "id", 5L);
     }
@@ -216,6 +219,30 @@ class StructuredResumeServiceTest {
 
         // Act and Assert
         assertTrue(service.forViewer(new AuthenticatedUser(20, "ALUMNI"), 5).isEmpty());
+        assertThrows(AccessDeniedException.class, () -> service.forViewer(new AuthenticatedUser(21, "ALUMNI"), 5));
+    }
+
+    @Test
+    void anAlumnusMayOpenAStudentWhoWroteToThemInChatWithNoOlderConversation() {
+        // Arrange
+        when(conversations.existsByStudentIdAndAlumnusId(5L, 20L)).thenReturn(false);
+        when(chatParticipants.studentsWhoWroteTo(20L)).thenReturn(List.of(4L, 5L));
+        when(stored.findById(5L)).thenReturn(Optional.empty());
+
+        // Act
+        Optional<StructuredResume> resume = service.forViewer(new AuthenticatedUser(20, "ALUMNI"), 5);
+
+        // Assert
+        assertTrue(resume.isEmpty());
+    }
+
+    @Test
+    void anAlumnusWithNeitherKindOfConversationIsRefused() {
+        // Arrange
+        when(conversations.existsByStudentIdAndAlumnusId(5L, 21L)).thenReturn(false);
+        when(chatParticipants.studentsWhoWroteTo(21L)).thenReturn(List.of(6L));
+
+        // Act and Assert
         assertThrows(AccessDeniedException.class, () -> service.forViewer(new AuthenticatedUser(21, "ALUMNI"), 5));
     }
 

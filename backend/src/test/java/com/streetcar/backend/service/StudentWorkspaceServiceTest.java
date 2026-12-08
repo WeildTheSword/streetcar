@@ -4,11 +4,15 @@ import com.streetcar.backend.model.AccountInfo.AccountAppointment;
 import com.streetcar.backend.model.AlumniContact;
 import com.streetcar.backend.model.AlumniProfile;
 import com.streetcar.backend.model.CharacterEntry;
+import com.streetcar.backend.model.ChatMessageEntry;
+import com.streetcar.backend.model.ChatPerson;
+import com.streetcar.backend.model.ChatSummary;
 import com.streetcar.backend.model.Conversation;
 import com.streetcar.backend.model.StudentWorkspaceSummary;
 import com.streetcar.backend.model.User;
 import com.streetcar.backend.repository.AlumniProfileRepository;
 import com.streetcar.backend.repository.AppointmentRepository;
+import com.streetcar.backend.repository.ChatParticipantRepository;
 import com.streetcar.backend.repository.ConversationRepository;
 import com.streetcar.backend.repository.JobApplicationRepository;
 import com.streetcar.backend.repository.UserRepository;
@@ -46,6 +50,7 @@ class StudentWorkspaceServiceTest {
     private AppointmentService appointments;
     private CharacterService characters;
     private ChatService chat;
+    private ChatParticipantRepository chatParticipants;
     private StudentWorkspaceService service;
 
     private final User morgan = user(5, "STUDENT", "Morgan A. Thibodaux");
@@ -66,8 +71,9 @@ class StudentWorkspaceServiceTest {
         appointments = mock(AppointmentService.class);
         characters = mock(CharacterService.class);
         chat = mock(ChatService.class);
+        chatParticipants = mock(ChatParticipantRepository.class);
         service = new StudentWorkspaceService(users, alumniProfiles, conversations, appointmentRows, applications,
-                appointments, characters, chat, CLOCK);
+                appointments, characters, chat, chatParticipants, CLOCK);
     }
 
     private static User user(long id, String role, String name) {
@@ -94,6 +100,21 @@ class StudentWorkspaceServiceTest {
 
         // Assert
         assertEquals(new StudentWorkspaceSummary(5, 2, 6), summary);
+    }
+
+    @Test
+    void summaryCountsAlumniTheStudentWroteToOnlyInChatOnce() {
+        // Arrange
+        when(conversations.countByStudentId(5L)).thenReturn(1L);
+        when(chatParticipants.alumniWrittenToBy(5L)).thenReturn(List.of(20L, 21L));
+        when(conversations.existsByStudentIdAndAlumnusId(5L, 20L)).thenReturn(true);
+        when(conversations.existsByStudentIdAndAlumnusId(5L, 21L)).thenReturn(false);
+
+        // Act
+        StudentWorkspaceSummary summary = service.summary(5);
+
+        // Assert
+        assertEquals(2, summary.alumni());
     }
 
     @Test
@@ -144,6 +165,62 @@ class StudentWorkspaceServiceTest {
                         "San Francisco, CA", null, null, null, null),
                 new AlumniContact(20, "Sarah Kim", "SK", "Freeman · Finance", 2016, "Goldman Sachs IBD",
                         "New York, NY", "reply", "Replied", "Happy to chat", null)), rows);
+    }
+
+    /** A chat with the alum as the student sees it, its newest message sent by them or by the alum. */
+    private static ChatSummary chatWith(User alum, boolean lastIsMine, String body) {
+        ChatMessageEntry last = new ChatMessageEntry(9, 3, lastIsMine ? 5 : alum.getId(), lastIsMine, body, NOW);
+        return new ChatSummary(3, new ChatPerson(alum.getId(), alum.getDisplayName(), "ALUMNI", "Alum", null),
+                last, 0, NOW);
+    }
+
+    @Test
+    void alumniShowAChatOnlyConversationTheStudentWroteInFromItsNewestMessage() {
+        // Arrange
+        when(alumniProfiles.findAllByOrderByGradYearDescUserDisplayNameAsc()).thenReturn(List.of(rahulProfile, sarahProfile));
+        when(chatParticipants.alumniWrittenToBy(5L)).thenReturn(List.of(21L));
+        when(chat.conversations(5L)).thenReturn(List.of(chatWith(rahul, true, "Could we talk Friday?")));
+
+        // Act
+        List<AlumniContact> rows = service.alumni(5);
+
+        // Assert
+        assertEquals(new AlumniContact(21, "Rahul Patel", "RP", "SSE · Computer Science", 2023, "SWE-III · Anthropic",
+                "San Francisco, CA", "sent", "Sent", "Could we talk Friday?", null), rows.get(0));
+        assertEquals(null, rows.get(1).status());
+    }
+
+    @Test
+    void aChatOnlyConversationWhoseNewestMessageIsTheAlumsShowsAsReplied() {
+        // Arrange
+        when(alumniProfiles.findAllByOrderByGradYearDescUserDisplayNameAsc()).thenReturn(List.of(rahulProfile));
+        when(chatParticipants.alumniWrittenToBy(5L)).thenReturn(List.of(21L));
+        when(chat.conversations(5L)).thenReturn(List.of(chatWith(rahul, false, "Friday works.")));
+
+        // Act
+        AlumniContact row = service.alumni(5).get(0);
+
+        // Assert
+        assertEquals("reply", row.status());
+        assertEquals("Replied", row.statusLabel());
+        assertEquals("Friday works.", row.snippet());
+    }
+
+    @Test
+    void anOlderConversationStillWinsOverAChatWithTheSameAlum() {
+        // Arrange
+        when(alumniProfiles.findAllByOrderByGradYearDescUserDisplayNameAsc()).thenReturn(List.of(sarahProfile));
+        when(conversations.findByStudentIdOrderByUpdatedAtDesc(5L)).thenReturn(List.of(
+                new Conversation(morgan, sarah, "reply", "Happy to chat", NOW, true)));
+        when(chatParticipants.alumniWrittenToBy(5L)).thenReturn(List.of(20L));
+
+        // Act
+        AlumniContact row = service.alumni(5).get(0);
+
+        // Assert
+        assertEquals("reply", row.status());
+        assertEquals("Happy to chat", row.snippet());
+        verify(chat, never()).conversations(anyLong());
     }
 
     @Test

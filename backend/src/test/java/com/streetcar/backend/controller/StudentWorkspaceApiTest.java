@@ -4,6 +4,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.streetcar.backend.TestTokens;
 import com.streetcar.backend.model.AdvisingAppointment;
 import com.streetcar.backend.model.AlumniProfile;
+import com.streetcar.backend.model.ChatOpenRequest;
 import com.streetcar.backend.model.Conversation;
 import com.streetcar.backend.model.JobApplication;
 import com.streetcar.backend.model.User;
@@ -21,6 +22,7 @@ import com.streetcar.backend.repository.UserCharacterRepository;
 import com.streetcar.backend.repository.StudentProfileRepository;
 import com.streetcar.backend.repository.SubmissionRepository;
 import com.streetcar.backend.repository.UserRepository;
+import com.streetcar.backend.service.ChatService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -82,6 +84,8 @@ class StudentWorkspaceApiTest {
     private StudentActionDoneRepository actionsDone;
     @Autowired
     private StudentActionRepository customActions;
+    @Autowired
+    private ChatService chat;
 
     private MockMvc mvc;
     private long chrisId;
@@ -186,6 +190,24 @@ class StudentWorkspaceApiTest {
                 .andExpect(jsonPath("$[1].status").value("reply"))
                 .andExpect(jsonPath("$[1].statusLabel").value("Replied"))
                 .andExpect(jsonPath("$[1].snippet").value("Happy to chat"));
+    }
+
+    @Test
+    void anAlumTheStudentWroteToOnlyInChatCountsAndShowsTheNewestMessage() throws Exception {
+        // Arrange
+        long id = chat.open(chrisId, new ChatOpenRequest(null, rahulId, null)).id();
+        chat.send(chrisId, id, "Could we talk APM?");
+
+        // Act and Assert
+        mvc.perform(get("/me/alumni").header(HttpHeaders.AUTHORIZATION, chris))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(rahulId))
+                .andExpect(jsonPath("$[0].status").value("sent"))
+                .andExpect(jsonPath("$[0].statusLabel").value("Sent"))
+                .andExpect(jsonPath("$[0].snippet").value("Could we talk APM?"))
+                .andExpect(jsonPath("$[1].snippet").value("Happy to chat"));
+        mvc.perform(get("/me/summary").header(HttpHeaders.AUTHORIZATION, chris))
+                .andExpect(jsonPath("$.alumni").value(2));
     }
 
     @Test

@@ -10,6 +10,7 @@ import com.streetcar.backend.model.ResumeReading;
 import com.streetcar.backend.model.ResumeSection;
 import com.streetcar.backend.model.StructuredResume;
 import com.streetcar.backend.model.StudentResume;
+import com.streetcar.backend.repository.ChatParticipantRepository;
 import com.streetcar.backend.repository.ConversationRepository;
 import com.streetcar.backend.repository.StudentResumeRepository;
 import com.streetcar.backend.repository.UserRepository;
@@ -30,7 +31,8 @@ import java.util.Optional;
 /**
  * A student's resume read from a PDF (SCRUM-195): reads it with Claude, saves the sections as JSON
  * (never the PDF), and decides who may open it: the student their own, an advisor any student's, and an
- * alum only the resume of a student who has a conversation with them.
+ * alum only the resume of a student who has a conversation with them, an older one or one in live chat
+ * where the student has written (SCRUM-224).
  */
 @Service
 public class StructuredResumeService {
@@ -43,14 +45,17 @@ public class StructuredResumeService {
     private final StudentResumeRepository stored;
     private final UserRepository users;
     private final ConversationRepository conversations;
+    private final ChatParticipantRepository chatParticipants;
     private final Clock clock;
 
     public StructuredResumeService(ResumeReader reader, StudentResumeRepository stored, UserRepository users,
-                                   ConversationRepository conversations, Clock clock) {
+                                   ConversationRepository conversations,
+                                   ChatParticipantRepository chatParticipants, Clock clock) {
         this.reader = reader;
         this.stored = stored;
         this.users = users;
         this.conversations = conversations;
+        this.chatParticipants = chatParticipants;
         this.clock = clock;
     }
 
@@ -127,7 +132,7 @@ public class StructuredResumeService {
     /**
      * A student's resume as {@code viewer} may see it: empty when none is saved. A student gets only their
      * own, an advisor any student's (404 for an id that is not a student), an alum a student who has a
-     * conversation with them; everyone else is refused.
+     * conversation with them (an older one, or a chat the student has written in); everyone else is refused.
      */
     @Transactional(readOnly = true)
     public Optional<StructuredResume> forViewer(AuthenticatedUser viewer, long studentId) {
@@ -141,7 +146,8 @@ public class StructuredResumeService {
                     .filter(user -> AccountRole.STUDENT.name().equals(user.getRole()))
                     .orElseThrow(() -> new NoSuchElementException("Student not found."));
             case "ALUMNI" -> {
-                if (!conversations.existsByStudentIdAndAlumnusId(studentId, viewer.id())) {
+                if (!conversations.existsByStudentIdAndAlumnusId(studentId, viewer.id())
+                        && !chatParticipants.studentsWhoWroteTo(viewer.id()).contains(studentId)) {
                     throw denied();
                 }
             }
