@@ -33,8 +33,9 @@ export const startHuddle = (userId) => request("/advisor/huddles", { method: "PO
 
 /**
  * Finishes one of the advisor's sessions with its tags (a comma list), private
- * notes and, if wanted, the next session's ISO-8601 start. Resolves
- * { finished, next }, each an appointment entry, and next null when no time was given.
+ * notes and, if wanted, the next session's ISO-8601 start and its tags (a comma
+ * list). Resolves { finished, next }, each an appointment entry, and next null
+ * when no time was given.
  */
-export const finishAppointment = (id, { tags, notes = null, nextStartsAt = null } = {}) =>
-  request(`/advisor/appointments/${id}/finish`, { method: "POST", body: { tags, notes, nextStartsAt } });
+export const finishAppointment = (id, { tags, notes = null, nextStartsAt = null, nextTags = null } = {}) =>
+  request(`/advisor/appointments/${id}/finish`, { method: "POST", body: { tags, notes, nextStartsAt, nextTags } });

@@ -59,18 +59,24 @@ describe("finishAppointment", () => {
       tags: "LBO drill",
       notes: "Walked the LBO model twice.",
       nextStartsAt: "2026-12-14T17:30:00.000Z",
+      nextTags: "Mock technical screen",
     });
 
     // Assert
     expect(sent(fetchMock)).toEqual({
       path: "/advisor/appointments/9/finish",
       method: "POST",
-      body: { tags: "LBO drill", notes: "Walked the LBO model twice.", nextStartsAt: "2026-12-14T17:30:00.000Z" },
+      body: {
+        tags: "LBO drill",
+        notes: "Walked the LBO model twice.",
+        nextStartsAt: "2026-12-14T17:30:00.000Z",
+        nextTags: "Mock technical screen",
+      },
     });
     expect(result).toEqual(answer);
   });
 
-  test("sends null for a missing note or next time", async () => {
+  test("sends null for a missing note, next time or next tags", async () => {
     // Arrange
     const fetchMock = respond(200, { finished: { id: 9 }, next: null });
     vi.stubGlobal("fetch", fetchMock);
@@ -79,6 +85,6 @@ describe("finishAppointment", () => {
     await finishAppointment(9, { tags: "First session" });
 
     // Assert
-    expect(sent(fetchMock).body).toEqual({ tags: "First session", notes: null, nextStartsAt: null });
+    expect(sent(fetchMock).body).toEqual({ tags: "First session", notes: null, nextStartsAt: null, nextTags: null });
   });
 });

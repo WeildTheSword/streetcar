@@ -65,12 +65,25 @@ describe("Huddle", () => {
     expect(screen.queryByRole("button", { name: "Mute" })).not.toBeInTheDocument();
   });
 
-  it("reads nothing for an alum or someone signed out", async () => {
+  it("an alum reads the huddle too, sees the banner and can join", async () => {
     // Arrange
     fetchHuddle.mockResolvedValue(huddle({ withJoined: true }));
 
     // Act
     show(<Huddle />, "ALUMNI");
+
+    // Assert
+    expect(await screen.findByRole("region", { name: "Huddle" })).toBeInTheDocument();
+    expect(fetchHuddle).toHaveBeenCalled();
+    expect(screen.getByText("Your session with Bill Hudlow")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Join huddle" })).toBeInTheDocument();
+  });
+
+  it("reads nothing for someone signed out", async () => {
+    // Arrange
+    fetchHuddle.mockResolvedValue(huddle({ withJoined: true }));
+
+    // Act
     render(<Huddle />);
 
     // Assert
@@ -133,5 +146,100 @@ describe("Huddle", () => {
     expect(await screen.findByText("Nobody has joined yet")).toBeInTheDocument();
     expect(await screen.findByText("Bill Hudlow", {}, { timeout: 3000 })).toBeInTheDocument();
     expect(fetchHuddle.mock.calls.length).toBeGreaterThan(1);
+  });
+
+  describe("as the meeting pill on Today", () => {
+    const advisorHuddle = ({ youJoined = false, withJoined = true } = {}) => ({
+      appointmentId: 40,
+      startsAt: "2026-12-07T11:30:00-06:00",
+      endsAt: "2026-12-07T12:00:00-06:00",
+      you: person({ id: 1, joined: youJoined }),
+      with: person({ id: 5, name: "Michael Weild", initials: "MW", role: "STUDENT", joined: withJoined }),
+    });
+
+    it("names who is here, when it started, and offers Join huddle and Finish meeting", async () => {
+      // Arrange
+      fetchHuddle.mockResolvedValue(advisorHuddle());
+
+      // Act
+      show(<Huddle variant="pill" onFinish={() => {}} />, "ADVISOR");
+
+      // Assert
+      const pill = await screen.findByRole("region", { name: "Huddle" });
+      expect(pill).toHaveAttribute("data-variant", "pill");
+      expect(screen.getByText("Michael is here")).toBeInTheDocument();
+      expect(screen.getByText(/^Session under way since \d{1,2}:\d{2} [AP]M$/)).toBeInTheDocument();
+      expect(screen.getByRole("timer", { name: /^Live \d{2}:\d{2}:\d{2}$/ })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Join huddle" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Finish meeting" })).toBeInTheDocument();
+    });
+
+    it("says it is waiting while the other person has not joined", async () => {
+      // Arrange
+      fetchHuddle.mockResolvedValue(advisorHuddle({ withJoined: false }));
+
+      // Act
+      show(<Huddle variant="pill" />, "ADVISOR");
+
+      // Assert
+      expect(await screen.findByText("Waiting for Michael")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Finish meeting" })).not.toBeInTheDocument();
+    });
+
+    it("Finish meeting hands the huddle to the page, and joining shows Mute, More and Leave", async () => {
+      // Arrange
+      const onFinish = vi.fn();
+      fetchHuddle.mockResolvedValue(advisorHuddle());
+      joinHuddle.mockResolvedValue(advisorHuddle({ youJoined: true }));
+      show(<Huddle variant="pill" onFinish={onFinish} />, "ADVISOR");
+
+      // Act
+      fireEvent.click(await screen.findByRole("button", { name: "Join huddle" }));
+      await screen.findByRole("button", { name: "Leave" });
+      fireEvent.click(screen.getByRole("button", { name: "Finish meeting" }));
+
+      // Assert
+      expect(screen.getByRole("button", { name: "Mute" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "More options" })).toBeInTheDocument();
+      expect(onFinish).toHaveBeenCalledWith(expect.objectContaining({ appointmentId: 40 }));
+    });
+
+    it("while the pill is on the page, the shell's banner steps aside so the huddle shows once", async () => {
+      // Arrange
+      fetchHuddle.mockResolvedValue(advisorHuddle());
+
+      // Act
+      show(
+        <>
+          <Huddle />
+          <Huddle variant="pill" />
+        </>,
+        "ADVISOR",
+      );
+
+      // Assert
+      expect(await screen.findByRole("region", { name: "Huddle" })).toHaveAttribute("data-variant", "pill");
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(screen.getAllByRole("region", { name: "Huddle" })).toHaveLength(1);
+    });
+
+    it("shows a huddle the page just started without waiting for the next read, and reports it", async () => {
+      // Arrange
+      const onChange = vi.fn();
+      fetchHuddle.mockResolvedValue(null);
+      const view = show(<Huddle variant="pill" onChange={onChange} />, "ADVISOR");
+      await waitFor(() => expect(fetchHuddle).toHaveBeenCalled());
+
+      // Act
+      view.rerender(
+        <AuthContext.Provider value={{ session: { role: "ADVISOR", token: "ADVISOR-token" } }}>
+          <Huddle variant="pill" onChange={onChange} adopt={{ huddle: advisorHuddle({ youJoined: true }) }} />
+        </AuthContext.Provider>,
+      );
+
+      // Assert
+      expect(await screen.findByText("Michael is here")).toBeInTheDocument();
+      expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ appointmentId: 40 }));
+    });
   });
 });
