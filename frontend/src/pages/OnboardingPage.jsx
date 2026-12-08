@@ -464,7 +464,7 @@ export function OnboardingPage() {
                 )}
               </Button>
               <p className="mt-3 text-[11.5px] text-muted-ink-2">
-                You control what is shared. Revoke access any time in Settings.
+                You control what is shared. Nothing is read until you agree.
               </p>
             </div>
           </div>

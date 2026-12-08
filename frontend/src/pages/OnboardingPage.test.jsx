@@ -228,6 +228,8 @@ describe("OnboardingPage", () => {
     expect(screen.queryByText("FIXT 1000")).not.toBeInTheDocument();
     expect(screen.queryByText("Reading your record…")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Issue my ticket" })).toBeEnabled();
+    expect(screen.getByText("You control what is shared. Nothing is read until you agree.")).toBeInTheDocument();
+    expect(screen.queryByText(/Revoke access any time/)).not.toBeInTheDocument();
     expect(screen.getByText("Once your ticket is issued, this stays current on its own.")).toBeInTheDocument();
     expect(screen.getByText("Your record is compared with the paths Tulane alumni took and where Freeman graduates were placed.")).toBeInTheDocument();
     expect(screen.queryByText(/1,204/)).not.toBeInTheDocument();

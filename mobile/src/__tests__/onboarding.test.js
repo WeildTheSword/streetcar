@@ -277,6 +277,8 @@ describe("a new student's onboarding", () => {
     expect(JSON.parse(put.body)).toEqual(kept);
     expect(screen.getByText("Your unofficial transcript")).toBeOnTheScreen();
     expect(screen.getAllByTestId("transcript-row")).toHaveLength(3);
+    expect(screen.getByText("You control what is shared. Nothing is read until you agree.")).toBeOnTheScreen();
+    expect(screen.queryByText(/Revoke access any time/)).toBeNull();
     expect(screen.getByText("CMPS 2200")).toBeOnTheScreen();
     expect(screen.getByText("FINE 3010")).toBeOnTheScreen();
     expect(screen.queryByText("FIXT 1000")).toBeNull();

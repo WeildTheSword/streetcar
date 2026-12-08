@@ -69,7 +69,7 @@ export function TranscriptPhase({ name, groups, shown, credits, done, onNext }) 
           disabled={!done}
           style={{ marginTop: 16 }}
         />
-        <Body muted style={{ marginTop: 10 }}>You control what is shared. Revoke access any time in Settings.</Body>
+        <Body muted style={{ marginTop: 10 }}>You control what is shared. Nothing is read until you agree.</Body>
       </Card>
     </>
   );
