@@ -70,4 +70,33 @@ describe("PathDeck", () => {
     expect(within(top()).getByTestId("your-target")).toBeInTheDocument();
     expect(screen.queryByText("Investment Banker")).not.toBeInTheDocument();
   });
+
+  test("each card names the next role and its fit, as the hero deck shows it", () => {
+    // Arrange
+    render(<PathDeck portal={FALLBACK_STUDENT} goalRole="Investment Banker" />);
+    expect(within(top()).getByText("Next: Private Equity Analyst, 79%")).toBeInTheDocument();
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Next path" }));
+
+    // Assert
+    expect(within(top()).getByText("Next: M&A Consultant, 71%")).toBeInTheDocument();
+  });
+
+  test("the deck carries every adjacent path with its fit (checklist row 89)", () => {
+    // Arrange
+    render(<PathDeck portal={FALLBACK_STUDENT} goalRole="Investment Banker" />);
+    const dealt = [];
+
+    // Act
+    for (let i = 0; i <= FALLBACK_STUDENT.adjacentPaths.length; i += 1) {
+      dealt.push(`${within(top()).getByRole("heading").textContent} ${top().querySelector(".tnum").textContent}`);
+      fireEvent.click(screen.getByRole("button", { name: "Next path" }));
+    }
+
+    // Assert
+    for (const path of FALLBACK_STUDENT.adjacentPaths) {
+      expect(dealt).toContain(`${path.title} ${path.fitPercent}%`);
+    }
+  });
 });

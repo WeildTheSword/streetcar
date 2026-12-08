@@ -146,7 +146,7 @@ export function ConcernsCard({ concerns = [] }) {
   const busy = working || recorder.recording;
 
   return (
-    <SectionCard eyebrow="What's on your mind">
+    <SectionCard eyebrow="On your mind">
       {draft === null ? (
         <ConcernList concerns={saved} />
       ) : (

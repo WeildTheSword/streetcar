@@ -71,6 +71,52 @@ describe("GoalCard", () => {
     expect(screen.getByRole("button", { name: "Software Engineer" })).toHaveAttribute("aria-pressed", "true");
   });
 
+  test("the role list ranks each role by its fit, with the percent beside it", () => {
+    // Arrange
+    render(
+      <GoalCard
+        goal={{ role: "Investment Banker", company: "Goldman Sachs" }}
+        roles={ROLES}
+        fits={{ "Investment Banker": 87, "Private Equity Analyst": 79 }}
+        companies={COMPANIES}
+        onChange={vi.fn()}
+      />,
+    );
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Target role: Investment Banker. Change" }));
+
+    // Assert
+    const sheet = screen.getByRole("dialog", { name: "Choose your target role" });
+    expect(within(sheet).getByText("Pick one. Escape closes the list.")).not.toHaveClass("sr-only");
+    expect(within(sheet).getByRole("button", { name: "Investment Banker, 87% fit" })).toHaveTextContent("87%");
+    expect(within(sheet).getByRole("button", { name: "Private Equity Analyst, 79% fit" })).toHaveTextContent("79%");
+  });
+
+  test("a page can open the role list itself, as the hero's Change does", () => {
+    // Arrange
+    const onChange = vi.fn();
+    const onPickingChange = vi.fn();
+    render(
+      <GoalCard
+        goal={{ role: "Investment Banker", company: "Goldman Sachs" }}
+        roles={ROLES}
+        companies={COMPANIES}
+        onChange={onChange}
+        picking="role"
+        onPickingChange={onPickingChange}
+      />,
+    );
+    const sheet = screen.getByRole("dialog", { name: "Choose your target role" });
+
+    // Act
+    fireEvent.click(within(sheet).getByRole("button", { name: "Private Equity Analyst" }));
+
+    // Assert
+    expect(onChange).toHaveBeenCalledWith({ role: "Private Equity Analyst" });
+    expect(onPickingChange).toHaveBeenCalledWith(null);
+  });
+
   test("a failed save shows its message", () => {
     // Arrange
     render(<GoalCard goal={{ role: "A", company: "B" }} roles={[]} companies={[]} onChange={vi.fn()} error="Could not save that." />);
