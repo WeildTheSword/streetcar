@@ -36,6 +36,12 @@ const renderWithRecord = async (role = "ADVISOR") => {
 // scoped to the edit fieldset — its legend gives the group its accessible name.
 const editForm = () => within(screen.getByRole("group", { name: "Edit profile" }));
 
+// Delete opens the in-app dialog; its Delete profile button confirms.
+const confirmDelete = () => {
+  fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+  fireEvent.click(screen.getByRole("button", { name: "Delete profile" }));
+};
+
 describe("SubmissionsPage: the submitted list", () => {
   beforeEach(() => vi.resetAllMocks());
   afterEach(() => vi.restoreAllMocks());
@@ -62,12 +68,11 @@ describe("SubmissionsPage: the submitted list", () => {
 
   test("the API's refusal of a delete is shown to the user", async () => {
     // Arrange
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     await renderWithRecord("ADVISOR");
     deleteSubmission.mockRejectedValue(new Error("You do not have permission to do that."));
 
     // Act
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    confirmDelete();
 
     // Assert
     expect(await screen.findByRole("alert")).toHaveTextContent("You do not have permission to do that.");
@@ -144,44 +149,95 @@ describe("SubmissionsPage: the submitted list", () => {
     expect(updateSubmission).not.toHaveBeenCalled();
   });
 
+  test("Delete asks in an in-app dialog, never the browser's confirm", async () => {
+    // Arrange
+    const browserConfirm = vi.spyOn(window, "confirm");
+    await renderWithRecord();
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+    // Assert
+    const dialog = await screen.findByRole("dialog", { name: "Delete this profile?" });
+    expect(dialog).toHaveTextContent("(Computer Science: Data analyst) will be removed for good. This cannot be undone.");
+    expect(within(dialog).getByRole("button", { name: "Keep it" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Delete profile" })).toBeInTheDocument();
+    expect(browserConfirm).not.toHaveBeenCalled();
+    expect(deleteSubmission).not.toHaveBeenCalled();
+  });
+
   test("confirming a delete calls DELETE and removes the row without a reload", async () => {
     // Arrange
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     await renderWithRecord();
     deleteSubmission.mockResolvedValue(null);
 
     // Act
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    confirmDelete();
 
     // Assert
     await waitFor(() => expect(deleteSubmission).toHaveBeenCalledWith(7));
     expect(await screen.findByText("No profiles submitted yet.")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  test("dismissing the confirmation deletes nothing", async () => {
+  test("Keep it closes the dialog and deletes nothing", async () => {
     // Arrange
-    vi.spyOn(window, "confirm").mockReturnValue(false);
     await renderWithRecord();
-
-    // Act
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
 
+    // Act
+    fireEvent.click(await screen.findByRole("button", { name: "Keep it" }));
+
     // Assert
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(deleteSubmission).not.toHaveBeenCalled();
     expect(screen.getByText("Computer Science: Data analyst")).toBeInTheDocument();
   });
 
   test("a failed delete keeps the row and shows the error", async () => {
     // Arrange
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     await renderWithRecord();
     deleteSubmission.mockRejectedValue(new Error("Unable to reach the server."));
 
     // Act
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    confirmDelete();
 
     // Assert
     expect(await screen.findByText("Unable to reach the server.")).toBeInTheDocument();
     expect(screen.getByText("Computer Science: Data analyst")).toBeInTheDocument();
+  });
+
+  test("Escape inside the edit form cancels the edit and goes no further than the page", async () => {
+    // Arrange
+    await renderWithRecord();
+    const outside = vi.fn();
+    document.addEventListener("keydown", outside, true);
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+
+    // Act
+    fireEvent.keyDown(editForm().getByLabelText("Career goal"), { key: "Escape" });
+
+    // Assert
+    expect(screen.queryByRole("group", { name: "Edit profile" })).not.toBeInTheDocument();
+    expect(screen.getByText("Computer Science: Data analyst")).toBeInTheDocument();
+    expect(outside).not.toHaveBeenCalled();
+    document.removeEventListener("keydown", outside, true);
+  });
+
+  test("Escape inside the new profile form keeps what was typed and goes no further", async () => {
+    // Arrange
+    await renderWithRecord();
+    const outside = vi.fn();
+    document.addEventListener("keydown", outside, true);
+    const major = within(screen.getByRole("button", { name: "Save profile" }).closest("form")).getByLabelText("Major");
+    fireEvent.change(major, { target: { value: "Economics" } });
+
+    // Act
+    fireEvent.keyDown(major, { key: "Escape" });
+
+    // Assert
+    expect(major).toHaveValue("Economics");
+    expect(outside).not.toHaveBeenCalled();
+    document.removeEventListener("keydown", outside, true);
   });
 });

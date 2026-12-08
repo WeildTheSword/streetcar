@@ -113,11 +113,11 @@ test.describe("advisor flows", () => {
     await expect(row).toBeVisible();
 
     // Act
-    page.once("dialog", (dialog) => dialog.accept());
     const deleted = page.waitForResponse(
       (response) => response.url().includes("/submissions/") && response.request().method() === "DELETE",
     );
     await row.getByRole("button", { name: "Delete" }).click();
+    await page.getByRole("dialog", { name: "Delete this profile?" }).getByRole("button", { name: "Delete profile" }).click();
     const deleteResponse = await deleted;
 
     // Assert

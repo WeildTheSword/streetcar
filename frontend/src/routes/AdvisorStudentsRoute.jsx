@@ -2,25 +2,29 @@ import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/auth/useAuth";
 import { AppShell } from "@/components/AppShell";
 import { advisorSections, advisorShellUser } from "@/components/advisor/advisorNav";
+import { StudentsHeader } from "@/components/advisor/RosterTable";
 import { AdvisorStudentsPage } from "@/pages/AdvisorStudentsPage";
 import { AdvisorTrendsPage } from "@/pages/AdvisorTrendsPage";
 import SubmissionsPage from "@/pages/SubmissionsPage";
 
 const SECTIONS = advisorSections("students");
 
-/** The academic profiles, which have no shell of their own, under the Students place. */
+/** The academic profiles (frames 18 to 20), which have no shell of their own, under the Students place. */
 function ProfilesTab() {
   const { session, logout } = useAuth();
   return (
     <AppShell sections={SECTIONS} user={advisorShellUser(session)} onSignOut={logout}>
-      <SubmissionsPage />
+      <StudentsHeader tab="profiles" title="PROFILES." lede="EVERY ACADEMIC PROFILE, NEWEST FIRST." />
+      <div className="mt-6">
+        <SubmissionsPage titled={false} />
+      </div>
     </AppShell>
   );
 }
 
 /**
  * /advisor/students: `?tab=profiles` shows the academic profiles, `?tab=insights`
- * the hiring trends, and any other tab the roster (which reads `?student=`).
+ * Hiring and Outcomes, and any other tab the roster (which reads `?student=`).
  */
 export function AdvisorStudentsRoute() {
   const [params] = useSearchParams();

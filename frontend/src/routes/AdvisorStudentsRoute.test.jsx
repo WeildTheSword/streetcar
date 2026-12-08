@@ -1,11 +1,13 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, test, vi } from "vitest";
 import { AdvisorStudentsRoute } from "./AdvisorStudentsRoute";
 
 vi.mock("@/pages/AdvisorStudentsPage", () => ({ AdvisorStudentsPage: () => "Roster page" }));
 vi.mock("@/pages/AdvisorTrendsPage", () => ({ AdvisorTrendsPage: () => "Insights page" }));
-vi.mock("@/pages/SubmissionsPage", () => ({ default: () => "Profiles page" }));
+vi.mock("@/pages/SubmissionsPage", () => ({
+  default: ({ titled = true }) => (titled ? "Profiles page, titled" : "Profiles page"),
+}));
 vi.mock("@/components/AppShell", async (importOriginal) => ({
   ...(await importOriginal()),
   AppShell: ({ sections, user, children }) => (
@@ -56,6 +58,19 @@ describe("AdvisorStudentsRoute", () => {
     expect(shell).toHaveTextContent("Profiles page");
     expect(shell).toHaveTextContent("Bill Hudlow");
     expect(shell).toHaveAttribute("data-active", "students");
+  });
+
+  test("the profiles tab is headed PROFILES under the Students tabs, Profiles current, advisor-only list untitled", () => {
+    // Arrange + Act
+    renderAt("/advisor/students?tab=profiles");
+
+    // Assert
+    expect(screen.getByRole("heading", { level: 1, name: "PROFILES." })).toBeInTheDocument();
+    expect(screen.getByText("EVERY ACADEMIC PROFILE, NEWEST FIRST.")).toBeInTheDocument();
+    const tabs = screen.getByRole("navigation", { name: "Students views" });
+    expect(within(tabs).getByRole("link", { name: "Profiles" })).toHaveAttribute("aria-current", "page");
+    expect(within(tabs).getByRole("link", { name: "Roster" })).not.toHaveAttribute("aria-current");
+    expect(screen.queryByText("Profiles page, titled")).not.toBeInTheDocument();
   });
 
   test("switching the tab to profiles swaps the roster for the submissions page", () => {
