@@ -170,8 +170,10 @@ export function DemoGuide({ steps: rawSteps, tone = "light", intro = false, star
   // to its right when the window has room, so it never covers what it points
   // at or the controls under it, else below it or above it.
   const parkedLeft = window.innerWidth >= MD ? SIDEBAR + EDGE : EDGE;
+  // On a phone the guide narrows to the window, an edge's width in from each side.
+  const cardWidth = Math.min(CARD_WIDTH, window.innerWidth - 2 * EDGE);
   let placement = { left: parkedLeft, top: window.innerHeight - cardHeight - EDGE };
-  const beside = rect && rect.right + GAP + CARD_WIDTH + EDGE <= window.innerWidth;
+  const beside = rect && rect.right + GAP + cardWidth + EDGE <= window.innerWidth;
   if (beside) {
     placement = {
       left: rect.right + GAP,
@@ -188,7 +190,7 @@ export function DemoGuide({ steps: rawSteps, tone = "light", intro = false, star
           : Math.max(EDGE, window.innerHeight - cardHeight - EDGE);
     placement.left = Math.min(
       Math.max(rect.left, EDGE),
-      Math.max(EDGE, window.innerWidth - CARD_WIDTH - EDGE),
+      Math.max(EDGE, window.innerWidth - cardWidth - EDGE),
     );
   }
 
@@ -244,7 +246,7 @@ export function DemoGuide({ steps: rawSteps, tone = "light", intro = false, star
         data-testid="dawn-guide"
         className="fixed z-50 flex items-end transition-all duration-300"
         style={{
-          width: CARD_WIDTH,
+          width: cardWidth,
           gap: DAWN_GAP,
           top: placement.top,
           left: placement.left,

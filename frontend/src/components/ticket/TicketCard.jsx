@@ -108,11 +108,11 @@ export function TicketFront({ name, program, character, rows, printing = false, 
           <p className="mt-1 text-[12.5px] text-muted-ink">{program}</p>
           <dl className="mt-3 border-t border-hairline">
             {rows.map(({ label, value }) => (
-              <div key={label} className="flex min-h-[30px] items-center border-b border-hairline">
-                <dt className="w-[84px] shrink-0 text-[10px] font-extrabold tracking-[0.12em] text-muted-ink-2 uppercase sm:w-[92px]">
+              <div key={label} className="flex min-h-[30px] border-b border-hairline max-sm:flex-col max-sm:gap-0.5 max-sm:py-1.5 sm:items-center">
+                <dt className="shrink-0 text-[10px] font-extrabold tracking-[0.12em] text-muted-ink-2 uppercase sm:w-[92px]">
                   {label}
                 </dt>
-                <dd className="relative min-h-[20px] min-w-0 flex-1 text-[13.5px] leading-[20px] font-semibold text-ink tabular-nums">
+                <dd className="relative min-h-[20px] min-w-0 flex-1 text-[13.5px] max-sm:w-full leading-[20px] font-semibold text-ink tabular-nums">
                   {value}
                 </dd>
               </div>
@@ -138,7 +138,7 @@ export function TicketBack({ path, who, pills, className, children }) {
       className={cn("relative flex flex-col overflow-hidden rounded-[20px] border-[2.5px] border-ink p-[22px]", className)}
       style={{ background: BACK }}
     >
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-start justify-between gap-4 max-sm:flex-col-reverse">
         <div className="min-w-0">
           <p className="text-[11px] font-extrabold tracking-[0.16em] text-ink-2 uppercase">Strongest path</p>
           <p className="mt-2 max-w-[270px] text-[28px] leading-none font-black tracking-[-0.04em] text-ink sm:text-[34px]">

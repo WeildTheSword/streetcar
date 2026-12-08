@@ -201,7 +201,7 @@ export function StudentDashboard() {
         <AlumniTeaser />
       </div>
 
-      <div className="mt-8 flex justify-between border-t border-hairline pt-4 text-[12px] text-muted-ink-2">
+      <div className="mt-8 flex justify-between border-t border-hairline pt-4 text-[12px] text-muted-ink-2 max-sm:flex-col max-sm:gap-1">
         <span>Tulane University Pilot · New Orleans, LA</span>
         <span>FERPA opt-in · You control what is shared</span>
         <span>Student Portal · v0.4</span>
