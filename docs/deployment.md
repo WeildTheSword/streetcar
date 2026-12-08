@@ -76,3 +76,12 @@ Accounts are Supabase users. People make their own by signing up; the backend ma
 - To build the image locally: `docker build -t streetcar-backend backend`, then `docker run -p 9000:9000 -e PORT=9000 -e SUPABASE_URL=<project URL> -e SUPABASE_ANON_KEY streetcar-backend`. The last one is passed through from your shell.
 
 Apple sign-in needs its own Apple Developer and Supabase setup: see [apple-sign-in.md](apple-sign-in.md).
+
+## Installing the site on a phone (PWA)
+
+The site is a Progressive Web App (SCRUM-233), so a phone can add it to its home screen and open it full-screen with no browser bar. It needs no separate deploy: `frontend/public/manifest.json`, the icons beside it and `frontend/public/service-worker.js` ship with every Vercel deploy, and `frontend/src/registerServiceWorker.js` registers the worker in production builds only.
+
+- **iPhone:** open https://streetcar-nola.vercel.app in Safari (not Chrome), tap Share, then Add to Home Screen.
+- **Android:** open it in Chrome; accept the install prompt, or use the menu, then Install app.
+
+The worker fetches pages from the network first, so an installed app always gets the newest deploy; with no connection it opens the last page it loaded. Hashed files under `/assets/` are cached once fetched; API calls (another host) and anything that is not a GET pass straight through. To check it, open the live site in desktop Chrome, then DevTools, Application, Manifest: it should list the name, both icons and no installability errors, and Service workers should show `service-worker.js` activated. (Recent Chrome versions removed Lighthouse's separate PWA category, so this panel is the check.) Changing what the worker caches means renaming `CACHE` in `service-worker.js`, which drops the old cache on the next visit.
