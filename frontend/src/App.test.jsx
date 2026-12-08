@@ -84,6 +84,27 @@ describe("App", () => {
   });
 
   test.each([
+    ["someone who is not signed in", null],
+    ["a signed-in student", "STUDENT"],
+  ])("renders the home screen guide at /mobile to %s", async (_, role) => {
+    // Arrange
+    serveProfile(role ? { role, onboarded: true } : {});
+    if (role) {
+      sessionStorage.setItem("streetcar.session", JSON.stringify({
+        token: "header.payload.signature", role, onboarded: true,
+        profileId: "someone", displayName: "Alex Rivera", initials: "AR", subtitle: "",
+      }));
+    }
+
+    // Act
+    await renderAt("/mobile");
+
+    // Assert
+    expect(window.location.pathname).toBe("/mobile");
+    expect(document.querySelector("h1")?.textContent).toBe("Open this on your phone.");
+  });
+
+  test.each([
     ["STUDENT", true, "/student"],
     ["STUDENT", false, "/onboarding"],
     ["ADVISOR", true, "/advisor"],
