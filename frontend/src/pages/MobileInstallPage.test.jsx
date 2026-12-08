@@ -14,12 +14,14 @@ const UA = {
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
 };
 
-/* A browser: its user agent, touch points and clipboard, and whether it was opened from the home screen. */
-function browser({ userAgent, maxTouchPoints = 5, standalone = false, clipboard } = {}) {
+/* A browser: its user agent, touch points, clipboard and window width, and whether it was opened from the home screen. */
+function browser({ userAgent, maxTouchPoints = 5, standalone = false, clipboard, width = 1440 } = {}) {
   vi.stubGlobal("navigator", { userAgent, maxTouchPoints, standalone: false, clipboard });
   window.matchMedia = vi.fn((query) => ({
     media: query,
-    matches: query === "(display-mode: standalone)" && standalone,
+    matches:
+      (query === "(display-mode: standalone)" && standalone) ||
+      (query === "(max-width: 767px)" && width <= 767),
     addEventListener: () => {},
     removeEventListener: () => {},
   }));
@@ -182,6 +184,35 @@ describe("MobileInstallPage", () => {
     expect(screen.getByRole("link", { name: /Back to Streetcar/ })).toHaveAttribute("href", "/start");
   });
 
+  test("never shows a QR code on a phone-sized screen it could not name, but both sets of steps", () => {
+    // Arrange
+    browser({ userAgent: UA.desktop, maxTouchPoints: 0, width: 390 });
+
+    // Act
+    renderPage();
+
+    // Assert
+    expect(screen.queryByRole("img", { name: /QR code/ })).not.toBeInTheDocument();
+    const iphone = within(screen.getByRole("list", { name: "On iPhone" })).getAllByRole("listitem");
+    const android = within(screen.getByRole("list", { name: "On Android" })).getAllByRole("listitem");
+    expect(iphone[0]).toHaveTextContent("Tap Share in Safari's toolbar.");
+    expect(android[0]).toHaveTextContent("Tap the menu (the three dots).");
+    expect(screen.getByRole("heading", { name: "On iPhone" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "On Android" })).toBeInTheDocument();
+  });
+
+  test("keeps the QR code on a wide screen", () => {
+    // Arrange
+    browser({ userAgent: UA.desktop, maxTouchPoints: 0, width: 1024 });
+
+    // Act
+    renderPage();
+
+    // Assert
+    expect(screen.getByRole("img", { name: /QR code/ })).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "On iPhone" })).not.toBeInTheDocument();
+  });
+
   test("sends a visitor who opened it from the home screen on to the welcome", () => {
     // Arrange
     browser({ userAgent: UA.iphoneSafari, standalone: true });
@@ -198,8 +229,9 @@ describe("MobileInstallPage", () => {
     const texts = [];
 
     // Act
-    for (const userAgent of Object.values(UA)) {
-      browser({ userAgent });
+    const visitors = [...Object.values(UA).map((userAgent) => ({ userAgent })), { userAgent: UA.desktop, width: 390 }];
+    for (const visitor of visitors) {
+      browser(visitor);
       const { container, unmount } = renderPage();
       texts.push(container.textContent);
       unmount();

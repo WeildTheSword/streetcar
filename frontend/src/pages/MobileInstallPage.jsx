@@ -274,7 +274,40 @@ function AndroidGuide() {
   );
 }
 
+/* Under 768px the visitor is on a phone the user agent did not give away, and
+   a QR code would only ask them to scan their own screen. */
+const NARROW = "(max-width: 767px)";
+const watchWidth = (notify) => {
+  const query = window.matchMedia?.(NARROW);
+  query?.addEventListener?.("change", notify);
+  return () => query?.removeEventListener?.("change", notify);
+};
+const narrowNow = () => Boolean(window.matchMedia?.(NARROW)?.matches);
+
+/** A phone browser it could not name: both sets of steps, each under its phone. */
+function UnknownPhoneGuide() {
+  return (
+    <>
+      <Heading eyebrow="On your phone" title="Put Streetcar on your home screen.">
+        Follow the steps for your phone, and it sits beside your other apps.
+      </Heading>
+      <section aria-labelledby="steps-iphone" className="mt-10">
+        <h2 id="steps-iphone" className="eyebrow text-center">On iPhone</h2>
+        <Steps label="On iPhone" steps={SAFARI_STEPS} className="mt-4" />
+      </section>
+      <section aria-labelledby="steps-android" className="mt-10">
+        <h2 id="steps-android" className="eyebrow text-center">On Android</h2>
+        <Steps label="On Android" steps={ANDROID_STEPS} className="mt-4" />
+      </section>
+      <OpensLikeAnApp />
+      <ContinueInBrowser />
+    </>
+  );
+}
+
 function DesktopGuide() {
+  const narrow = useSyncExternalStore(watchWidth, narrowNow, () => false);
+  if (narrow) return <UnknownPhoneGuide />;
   return (
     <>
       <Heading eyebrow="Phone app" title="Open this on your phone.">
