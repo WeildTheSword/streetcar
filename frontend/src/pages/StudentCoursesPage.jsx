@@ -42,6 +42,25 @@ const loadTable = () =>
     latest: latestProfile(submissions ?? []),
   }));
 
+/**
+ * The Core list: each GET /courses course the term's catalogue holds, looked
+ * up by its own code (the catalogue runs to thousands of courses, so the first
+ * page of a plain listing may hold none of them). A code's search also finds
+ * longer codes such as its lab, so only the exact code is kept, and the search
+ * box is matched on code or title as the server matches it. Each lookup falls
+ * back to the current term as `fetchTermCatalog` does; `shown` says which term.
+ */
+async function fetchCoreCatalog(term, codes, search) {
+  const found = await Promise.all(codes.map((code) => fetchTermCatalog(term, code, LIMIT)));
+  const text = search.trim().toLowerCase();
+  const matches = (course) =>
+    !text || course.code.toLowerCase().includes(text) || (course.title ?? "").toLowerCase().includes(text);
+  const courses = found
+    .flatMap((each, i) => (each?.courses ?? []).filter((course) => normalize(course.code) === normalize(codes[i])))
+    .filter(matches);
+  return { courses, shown: found[0]?.shown ?? term };
+}
+
 /* Dawn's tour step 2 (frame 23), the one step this page shows: it sits second of the four, and its Next returns to My Path. */
 const TOUR_STEP = {
   title: "Courses ranked by fit",
@@ -117,6 +136,9 @@ function CourseItem({ course, completed, isSaved, toggle }) {
   );
 }
 
+/** A list's state before its first load: which term, search, attempt and core codes the courses are for. */
+const NOTHING_LOADED = { code: null, search: null, attempt: -1, key: null, courses: null, shown: null, error: null };
+
 const CHIP = "h-9 rounded-full border px-3.5 text-[13px] font-medium transition-colors";
 
 /**
@@ -139,7 +161,7 @@ export function StudentCoursesPage() {
 
   const { entries, toggle, isSaved, error: saveError } = useSchedule();
   const { courses: record, codes: audited } = useCompletedCourses();
-  const { data: table } = useLoad(loadTable);
+  const { data: table, error: tableError, reload: reloadTable } = useLoad(loadTable);
   const { data: student, error: studentError } = useLoad(() => fetchStudent(session.profileId));
   const terms = termsFor(record);
   const term = resolveTerm(code, terms);
@@ -153,7 +175,12 @@ export function StudentCoursesPage() {
   const [search, setSearch] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [coreOnly, setCoreOnly] = useState(false);
-  const [result, setResult] = useState({ code: null, search: null, attempt: -1, courses: null, shown: null, error: null });
+  const [result, setResult] = useState(NOTHING_LOADED);
+  const [coreResult, setCoreResult] = useState(NOTHING_LOADED);
+  // The Core list's codes, one per course, as a key its lookups can depend on; null until GET /courses is in.
+  const coreKey = table
+    ? JSON.stringify([...new Map((table.courses ?? []).map((course) => [normalize(course.code), course.code])).values()])
+    : null;
 
   // The address drops `?tour=` so a reload does not reopen Dawn, keeping the term she opened on.
   useEffect(() => {
@@ -183,14 +210,29 @@ export function StudentCoursesPage() {
     };
   }, [code, search, attempt]);
 
-  const settled = result.code === code && result.search === search && result.attempt === attempt;
-  const shown = result.code === code && result.shown ? result.shown : term;
+  // The Core list, looked up while its chip is on and GET /courses is in.
+  useEffect(() => {
+    if (!coreOnly || coreKey === null) return undefined;
+    let alive = true;
+    const key = coreKey;
+    fetchCoreCatalog(resolveTerm(code, []), JSON.parse(key), search).then(
+      (found) => alive && setCoreResult({ code, search, attempt, key, courses: found.courses, shown: found.shown, error: null }),
+      (failure) =>
+        alive && setCoreResult((previous) => ({ ...previous, code, search, attempt, key, error: failure.message })),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [coreOnly, coreKey, code, search, attempt]);
+
+  const view = coreOnly ? coreResult : result;
+  const settled =
+    view.code === code && view.search === search && view.attempt === attempt && (!coreOnly || view.key === coreKey);
+  const loadError = coreOnly && tableError ? tableError : settled ? view.error : null;
+  const shown = view.code === code && view.shown ? view.shown : term;
   const fallback = shown.code !== term.code;
-  const core = new Set((table?.courses ?? []).map((course) => normalize(course.code)));
-  const courses = (result.courses ?? [])
-    .slice(0, LIMIT)
-    .filter((course) => !coreOnly || core.has(normalize(course.code)));
-  const retry = () => setAttempt((n) => n + 1);
+  const courses = coreOnly ? (coreResult.courses ?? []) : (result.courses ?? []).slice(0, LIMIT);
+  const retry = () => (coreOnly && tableError ? reloadTable() : setAttempt((n) => n + 1));
 
   return (
     <AppShell sections={studentSections("courses", counts)} user={studentShellUser(session)} onSignOut={logout}>
@@ -283,9 +325,9 @@ export function StudentCoursesPage() {
           </p>
         )}
 
-        {settled && result.error ? (
-          <LoadError message={result.error} onRetry={retry} />
-        ) : !result.courses ? (
+        {loadError ? (
+          <LoadError message={loadError} onRetry={retry} />
+        ) : !view.courses ? (
           <p className="text-[13.5px] text-muted-ink">Loading courses…</p>
         ) : courses.length === 0 ? (
           <p className="text-[13px] text-muted-ink">

@@ -280,6 +280,74 @@ describe("StudentCoursesPage (Courses > Catalogue)", () => {
     expect(screen.getAllByTestId("catalogue-course")).toHaveLength(3);
   });
 
+  describe("Core list on the full catalogue, where a first page of 50 holds none of the core courses", () => {
+    // 50 code-ordered rows, all before CMPS 1500, as GET /catalog gives them with an empty search.
+    const FIRST_PAGE = Array.from({ length: 50 }, (_, i) => ({
+      code: `AAAA ${1000 + i}`,
+      title: `Filler course ${i}`,
+      credits: 3,
+      creditsText: "3",
+      sections: [],
+    }));
+    // A search for a code also finds its lab, which Core list leaves out.
+    const LAB = { code: "CMPS 1500L", title: "Introduction to Computer Science Lab", credits: 1, creditsText: "1", sections: [] };
+    const byQuery = (query) =>
+      query === "CMPS 1500" ? [LAB, CATALOGUE[1]] : query === "FINE 4170" ? [CATALOGUE[0]] : query ? [] : FIRST_PAGE;
+
+    beforeEach(() => {
+      fetchTermCatalog.mockImplementation((term, query) => Promise.resolve({ courses: byQuery(query), shown: term }));
+    });
+
+    test("Core list still shows every GET /courses course in the term", async () => {
+      // Arrange
+      renderPage();
+      expect(await courseItem("AAAA 1000")).toBeInTheDocument();
+      await waitFor(() => expect(fetchCourses).toHaveBeenCalled());
+
+      // Act
+      fireEvent.click(screen.getByRole("button", { name: "Core list" }));
+
+      // Assert
+      expect(await courseItem("CMPS 1500")).toBeInTheDocument();
+      expect(await courseItem("FINE 4170")).toBeInTheDocument();
+      expect(screen.getAllByTestId("catalogue-course")).toHaveLength(2);
+      expect(screen.queryByText("No core list courses match.")).not.toBeInTheDocument();
+      expect(fetchTermCatalog).toHaveBeenCalledWith(expect.objectContaining({ code: "202630" }), "CMPS 1500", 50);
+    });
+
+    test("Core list keeps to the search box", async () => {
+      // Arrange
+      renderPage();
+      await waitFor(() => expect(fetchCourses).toHaveBeenCalled());
+      fireEvent.click(screen.getByRole("button", { name: "Core list" }));
+      expect(await courseItem("FINE 4170")).toBeInTheDocument();
+
+      // Act
+      fireEvent.change(screen.getByRole("searchbox", { name: "Search courses" }), { target: { value: "financial" } });
+
+      // Assert
+      await waitFor(() => expect(screen.queryByText("Introduction to Computer Science")).not.toBeInTheDocument());
+      expect(screen.getAllByTestId("catalogue-course")).toHaveLength(1);
+      expect(await courseItem("FINE 4170")).toBeInTheDocument();
+    });
+
+    test("Core list on an empty Spring 2027 shows the Fall 2026 core courses, marked as such", async () => {
+      // Arrange
+      fetchTermCatalog.mockImplementation((term, query) => Promise.resolve({ courses: byQuery(query), shown: CURRENT_TERM }));
+      renderPage(PLANNING_URL);
+      await waitFor(() => expect(fetchCourses).toHaveBeenCalled());
+
+      // Act
+      fireEvent.click(screen.getByRole("button", { name: "Core list" }));
+
+      // Assert
+      expect(await courseItem("CMPS 1500")).toBeInTheDocument();
+      expect(await courseItem("FINE 4170")).toBeInTheDocument();
+      expect(screen.getByText("Spring 2027 courses are not in yet. Fall 2026 is shown until they are.")).toBeInTheDocument();
+      expect(fetchTermCatalog).toHaveBeenCalledWith(expect.objectContaining({ code: "202710" }), "FINE 4170", 50);
+    });
+  });
+
   test("a failed catalogue load can be retried", async () => {
     // Arrange
     fetchTermCatalog
