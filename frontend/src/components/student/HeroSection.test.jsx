@@ -56,7 +56,7 @@ describe("HeroSection", () => {
       "/student/courses?term=202710&tab=catalogue",
     );
     expect(screen.getByRole("link", { name: "Find alumni" })).toHaveAttribute("href", "/messages/alumni");
-    expect(screen.getByRole("button", { name: "Why 87%" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Why / })).toBeNull();
     expect(screen.getByText("Roles by current fit")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Career paths" })).toBeInTheDocument();
     expect(screen.getByTestId("skyline")).toHaveAttribute("aria-hidden", "true");
@@ -73,16 +73,6 @@ describe("HeroSection", () => {
     expect(onChangeGoal).toHaveBeenCalledTimes(1);
   });
 
-  test("Why with the real percent opens the account panel on Your record", () => {
-    // Arrange
-    renderHero({ percent: 79, role: "Private Equity Analyst" });
-
-    // Act
-    fireEvent.click(screen.getByRole("button", { name: "Why 79%" }));
-
-    // Assert
-    expect(screen.getByTestId("where")).toHaveTextContent("/student?panel=record");
-  });
 
   test("Plan Spring 2027 opens Courses on the planning term's catalogue, and Find alumni opens Messages, Alumni", () => {
     // Arrange

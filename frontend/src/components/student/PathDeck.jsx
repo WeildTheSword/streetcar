@@ -206,12 +206,13 @@ export function PathDeck({ portal, goalRole }) {
           ))
           .reverse()}
       </div>
-      {/* why, in one quiet line under the deck */}
-      <p data-testid="path-why" className="mt-2.5 mb-1.5 px-1 text-[14px] leading-5 text-muted-ink">
-        {top.target
-          ? top.body
-          : `${Math.abs(cards[0].percent - top.percent)} points from your target role, with skills that carry over.`}
-      </p>
+      {/* for an adjacent path, how far it is from the target, in one quiet line under the deck
+          (the target's own line was the demo profile's sample sentence, shown to everyone: SCRUM-236) */}
+      {!top.target && (
+        <p data-testid="path-why" className="mt-2.5 mb-1.5 px-1 text-[14px] leading-5 text-muted-ink">
+          {`${Math.abs(cards[0].percent - top.percent)} points from your target role, with skills that carry over.`}
+        </p>
+      )}
     </div>
   );
 }
