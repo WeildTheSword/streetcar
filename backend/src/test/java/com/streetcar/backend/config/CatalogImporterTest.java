@@ -10,8 +10,6 @@ import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -95,17 +93,27 @@ class CatalogImporterTest {
     }
 
     @Test
-    void theDefaultPatternFindsEveryTulaneCatalogueOnTheClasspath() throws Exception {
-        // Arrange
-        PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
+    void theDefaultPatternLoadsEveryTulaneFileAndLeavesFallUntouched() throws Exception {
+        // Arrange: the real Fall file plus the test-only tulane-209810.json fixture
+        Resource[] found = new PathMatchingResourcePatternResolver().getResources(CatalogImporter.DEFAULT_RESOURCES);
+        List<String> names = Arrays.stream(found).map(Resource::getFilename).toList();
+        CatalogImporter importer = importerOf(found);
+        List<Map<String, Object>> fallBefore = fallRows();
 
         // Act
-        List<String> names = Arrays.stream(resolver.getResources(CatalogImporter.DEFAULT_RESOURCES))
-                .map(Resource::getFilename).toList();
+        int first = importer.importIfMissing();
+        int second = importer.importIfMissing();
 
         // Assert
         assertTrue(names.contains("tulane-202630.json"), names.toString());
-        assertTrue(names.contains("tulane-202710.json"), names.toString());
+        assertTrue(names.contains("tulane-209810.json"), names.toString());
+        assertEquals(1, first);
+        assertEquals(0, second);
+        assertEquals(fallBefore, fallRows());
+        assertEquals("Fixture Spring Course", jdbc.queryForObject(
+                "SELECT title FROM catalog_courses WHERE term = '209810'", String.class));
+        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM catalog_sections s "
+                + "JOIN catalog_courses c ON c.id = s.course_id WHERE c.term = '209810'", Integer.class));
     }
 
     @Test
@@ -126,29 +134,6 @@ class CatalogImporterTest {
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM catalog_courses WHERE term = '202710'", Integer.class));
         assertEquals("Grace Hopper", jdbc.queryForObject("SELECT s.instructor FROM catalog_sections s "
                 + "JOIN catalog_courses c ON c.id = s.course_id WHERE c.term = '202710'", String.class));
-    }
-
-    @Test
-    void theCommittedSpringFileImportsEveryCourseAndSection() throws Exception {
-        // Arrange
-        Resource spring = new ClassPathResource("catalog/tulane-202710.json");
-        JsonNode courses;
-        try (var in = spring.getInputStream()) {
-            courses = JsonMapper.builder().build().readTree(in).path("courses");
-        }
-        int sections = 0;
-        for (JsonNode c : courses) {
-            sections += c.path("sections").size();
-        }
-
-        // Act
-        int inserted = importerOf(spring).importIfMissing();
-
-        // Assert
-        assertTrue(inserted > 0);
-        assertEquals(courses.size(), inserted);
-        assertEquals(sections, jdbc.queryForObject("SELECT COUNT(*) FROM catalog_sections s "
-                + "JOIN catalog_courses c ON c.id = s.course_id WHERE c.term = '202710'", Integer.class));
     }
 
     @Test

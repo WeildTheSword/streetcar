@@ -73,14 +73,14 @@ class CatalogApiTest {
     void theTermParameterPicksTheTermAndFallIsTheDefault() throws Exception {
         // Arrange
         String student = TestTokens.bearer(1L, "STUDENT");
-        jdbc.update("INSERT INTO catalog_courses (term, code, title) VALUES ('202710', 'TEST 4000', 'Spring Only')");
+        jdbc.update("INSERT INTO catalog_courses (term, code, title) VALUES ('202810', 'TEST 4000', 'Spring Only')");
         try {
             // Act + Assert
-            mvc.perform(get("/catalog").param("term", "202710").header(HttpHeaders.AUTHORIZATION, student))
+            mvc.perform(get("/catalog").param("term", "202810").header(HttpHeaders.AUTHORIZATION, student))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$", hasSize(1)))
                     .andExpect(jsonPath("$[0].code").value("TEST 4000"))
-                    .andExpect(jsonPath("$[0].term").value("Spring 2027"))
+                    .andExpect(jsonPath("$[0].term").value("Spring 2028"))
                     .andExpect(jsonPath("$[0].sections", hasSize(0)));
             mvc.perform(get("/catalog").param("term", "202630").header(HttpHeaders.AUTHORIZATION, student))
                     .andExpect(jsonPath("$", hasSize(3)))
@@ -88,7 +88,7 @@ class CatalogApiTest {
             mvc.perform(get("/catalog").header(HttpHeaders.AUTHORIZATION, student))
                     .andExpect(jsonPath("$", hasSize(3)));
         } finally {
-            jdbc.update("DELETE FROM catalog_courses WHERE term = '202710'");
+            jdbc.update("DELETE FROM catalog_courses WHERE term = '202810'");
         }
     }
 
@@ -97,6 +97,17 @@ class CatalogApiTest {
         String student = TestTokens.bearer(1L, "STUDENT");
 
         mvc.perform(get("/catalog").param("term", "209910").header(HttpHeaders.AUTHORIZATION, student))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void springTwentySevenIsNotInYetSoItIsAnEmptyList() throws Exception {
+        // Arrange
+        String student = TestTokens.bearer(1L, "STUDENT");
+
+        // Act + Assert
+        mvc.perform(get("/catalog").param("term", "202710").header(HttpHeaders.AUTHORIZATION, student))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
     }
