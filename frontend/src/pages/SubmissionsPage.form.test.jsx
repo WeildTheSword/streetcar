@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { AuthContext } from "@/auth/authContext";
 import SubmissionsPage from "./SubmissionsPage";
@@ -9,10 +9,10 @@ import {
 
 vi.mock("../services/submissionService");
 
-const renderPage = (role = "STUDENT") =>
+const renderPage = (role = "STUDENT", props = {}) =>
   render(
     <AuthContext.Provider value={{ session: { role } }}>
-      <SubmissionsPage />
+      <SubmissionsPage {...props} />
     </AuthContext.Provider>,
   );
 
@@ -43,6 +43,30 @@ describe("SubmissionsPage: the create form", () => {
     expect(screen.getByLabelText("Major")).toBeInTheDocument();
     expect(screen.getByLabelText("Career goal")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save profile" })).toBeInTheDocument();
+  });
+
+  test("the form sits in the New profile card with the note that every field is required", async () => {
+    // Arrange
+    renderPage("ADVISOR");
+
+    // Act
+    const card = (await screen.findByRole("heading", { name: "New profile" })).closest("section");
+
+    // Assert
+    expect(within(card).getByRole("button", { name: "Save profile" })).toBeInTheDocument();
+    expect(card).toHaveTextContent(
+      "All fields are required. Use sample data for this classroom demo. Students see only their own profiles and can edit them. Only advisors can delete.",
+    );
+    expect(screen.getByText("0 on file, newest first")).toBeInTheDocument();
+  });
+
+  test("under a page that has its own heading, the Academic Profile title is left out", async () => {
+    // Arrange + Act
+    renderPage("ADVISOR", { titled: false });
+
+    // Assert
+    expect(await screen.findByRole("heading", { name: "All Submitted Profiles" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Academic Profile" })).not.toBeInTheDocument();
   });
 
   test("submitting sends the typed values to the API once and confirms the save", async () => {
