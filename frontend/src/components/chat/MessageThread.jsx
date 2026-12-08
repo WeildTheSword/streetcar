@@ -1,9 +1,67 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { ChevronLeft, FileText, UserRound } from "lucide-react";
+import { StartHuddleButton } from "@/components/advisor/StartHuddleButton";
+import { PersonAvatar } from "@/components/chat/PersonAvatar";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Message, MessageContent, MessageFooter } from "@/components/ui/message";
 import { Button } from "@/components/ui/button";
 import { MAX_BODY } from "@/services/chatService";
 import { groupByDay, messageTime } from "@/lib/chatFormat";
+
+/**
+ * The open thread's header: who it is with, a way back on narrow screens, and
+ * what the viewer may do about them. An advisor or an alum talking with a
+ * student gets View resume (back to this thread from there); an advisor also
+ * gets Open record. An advisor talking with a student or an alum gets Start
+ * huddle. A student gets none of these, and neither does an alum whose thread
+ * is with someone else, such as the advisor who introduced a student: the
+ * server lets an alum read only the resume of a student they talk with.
+ */
+export function ThreadHeader({ conversation, conversationId, viewerRole, backTo = "/messages" }) {
+  const other = conversation?.other;
+  const withStudent = other?.role === "STUDENT";
+  const canReadResume = withStudent && (viewerRole === "ADVISOR" || viewerRole === "ALUMNI");
+  const canOpenRecord = withStudent && viewerRole === "ADVISOR";
+  const canHuddle = viewerRole === "ADVISOR" && (other?.role === "STUDENT" || other?.role === "ALUMNI");
+  return (
+    <header className="flex flex-wrap items-center gap-3 border-b border-hairline px-4 py-3">
+      <Link
+        to={backTo}
+        aria-label="Back to conversations"
+        className="-ml-1 flex size-8 items-center justify-center rounded-full text-muted-ink hover:bg-sidebar-bg md:hidden"
+      >
+        <ChevronLeft className="size-5" />
+      </Link>
+      {other && <PersonAvatar person={other} size={38} />}
+      <div className="min-w-0 flex-1 leading-tight">
+        <h2 className="truncate text-[15px] font-semibold text-ink">{other?.name ?? "Conversation"}</h2>
+        {other?.subtitle && <p className="truncate text-[12px] text-muted-ink-2">{other.subtitle}</p>}
+      </div>
+      {(canReadResume || canOpenRecord || canHuddle) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {canReadResume && (
+            <Button asChild variant="outline" size="sm">
+              <Link to={`/resumes/${other.userId}?from=${conversationId}`}>
+                <FileText className="size-3.5" aria-hidden="true" />
+                View resume
+              </Link>
+            </Button>
+          )}
+          {canOpenRecord && (
+            <Button asChild variant="outline" size="sm">
+              <Link to={`/advisor/students?student=${other.userId}`}>
+                <UserRound className="size-3.5" aria-hidden="true" />
+                Open record
+              </Link>
+            </Button>
+          )}
+          {canHuddle && <StartHuddleButton userId={other.userId} size="sm" />}
+        </div>
+      )}
+    </header>
+  );
+}
 
 /** The bubbles, oldest to newest, under their day headings. Mine sit right in the burgundy, theirs left in grey. */
 export function MessageList({ messages }) {
