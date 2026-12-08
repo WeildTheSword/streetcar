@@ -61,6 +61,8 @@ describe("Huddle", () => {
     expect(screen.getByText("Your session with Bill Hudlow")).toBeInTheDocument();
     expect(screen.getByText("Bill Hudlow")).toBeInTheDocument();
     expect(screen.getByTestId("huddle-character")).toHaveAttribute("data-peep", "13");
+    expect(screen.getByTestId("huddle-character").style.left).toMatch(/^-24\.418/);
+    expect(screen.getByTestId("huddle-character").style.top).toMatch(/^-6\.976/);
     expect(screen.getByRole("button", { name: "Join huddle" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Mute" })).not.toBeInTheDocument();
   });

@@ -490,8 +490,9 @@
    showing, on a light wash so the white parts read */
 .hdl-orb:has(.hdl-figure) { background: var(--hdl-w6); }
 
-/* cut to the face: a 156 square of the 240 x 324 drawing, centred on (128, 96) */
-.hdl-orb > .hdl-figure { position: absolute; left: -32.05%; top: -11.54%; width: 153.85%; height: auto; aspect-ratio: 240 / 324; }
+/* cut to the face: Huddle.jsx sets left, top and width from the drawing's own
+   172 px face square (faceCrop); these are the usual square's values */
+.hdl-orb > .hdl-figure { position: absolute; left: -23.26%; top: -9.3%; width: 139.53%; height: auto; aspect-ratio: 240 / 324; }
 
 .hdl-figure > img, .hdl-tint { position: absolute; inset: 0; width: 100%; height: 100%; }
 

@@ -2,6 +2,7 @@ import { Ticket } from "lucide-react";
 import { motion } from "framer-motion";
 import wordcar from "@/assets/entry/streetcar-wordcar.png";
 import { CharacterFigure } from "@/components/character/CharacterFigure";
+import { faceCrop } from "@/components/character/faceCrop";
 import { cn } from "@/lib/utils";
 
 /*
@@ -39,6 +40,16 @@ const initialsOf = (name) =>
  * one. `printing` prints it top to bottom, a bright edge running down it, as
  * the scan's card lands.
  */
+/* The photo is 124 by 190 and the drawing is drawn 270 tall. Each drawing's
+   own face square (faceCrop) is centred across the frame, its middle 86 px down. */
+const PHOTO_H = 270;
+function photoSpot(peepId) {
+  const k = PHOTO_H / 324;
+  const face = faceCrop(peepId);
+  const half = face.size / 2;
+  return { left: 62 - (face.x + half) * k, top: 86 - (face.y + half) * k };
+}
+
 export function Portrait({ character, name, printing = false }) {
   return (
     <div className="relative h-[190px] w-[124px] shrink-0 overflow-hidden rounded-[14px] border-2 border-ink bg-[#bfddf3]">
@@ -49,7 +60,9 @@ export function Portrait({ character, name, printing = false }) {
         transition={PRINT}
       >
         {character ? (
-          <CharacterFigure character={character} size={270} className="absolute top-[6px] left-[-38px]" />
+          <div className="absolute" data-testid="ticket-photo-figure" style={photoSpot(character.peepId)}>
+            <CharacterFigure character={character} size={PHOTO_H} />
+          </div>
         ) : (
           <span className="absolute inset-0 flex items-center justify-center text-[40px] font-black tracking-[-0.04em] text-ink">
             {initialsOf(name)}
