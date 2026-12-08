@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { E2E_ADVISOR, E2E_STUDENT } from "./support/accounts.mjs";
 
+/** My Path greets the student by the time of day: "MORNING, RILEY." (SCRUM-210). */
+const MY_PATH_GREETING = /^(MORNING|AFTERNOON|EVENING), /;
+
 /**
  * Advisor flows, end to end against the real API (SCRUM-109).
  *
@@ -155,7 +158,7 @@ test.describe("advisor flows", () => {
     expect(editButtons).toBe(1);
     expect(deleteButtons).toBe(0);
     await expect(page).toHaveURL(/\/student$/);
-    await expect(page.getByRole("heading", { name: "My Path" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: MY_PATH_GREETING })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Advisor Portal" })).toHaveCount(0);
   });
 });

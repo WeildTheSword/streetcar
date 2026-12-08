@@ -98,7 +98,8 @@ describe("ConcernsCard", () => {
     render(<ConcernsCard concerns={SAVED} />);
 
     // Assert
-    expect(screen.getByText("What's on your mind")).toBeInTheDocument();
+    expect(screen.getByText("On your mind")).toBeInTheDocument();
+    expect(screen.queryByText("What's on your mind")).not.toBeInTheDocument();
     expect(screen.getByText("The technical screen.").tagName).toBe("B");
     expect(screen.getByText(/No family help with the move/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();

@@ -1,13 +1,22 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { StudentDashboard } from "./StudentDashboard";
+import { ChatContext, IDLE_CHAT } from "@/chat/chatContext";
 import { fetchStudent } from "@/services/api";
 import { FALLBACK_STUDENT } from "@/data/fallback";
-import { addToSchedule, fetchGoal, fetchMyAppointments, fetchSummary, saveGoal } from "@/services/studentService";
+import {
+  fetchGoal,
+  fetchMyAlumni,
+  fetchMyAppointments,
+  fetchOnboarding,
+  fetchSummary,
+  saveGoal,
+} from "@/services/studentService";
 
 vi.mock("@/services/api");
 vi.mock("@/services/studentService");
+vi.mock("@/services/chatService");
 vi.mock("@/auth/useAuth", () => ({
   useAuth: () => ({
     session: {
@@ -23,84 +32,192 @@ vi.mock("@/auth/useAuth", () => ({
 // The walkthrough scrolls its target into view; jsdom has no layout to scroll.
 const originalScrollIntoView = Element.prototype.scrollIntoView;
 
-const renderDashboard = async () => {
+// 9:14 on Monday, December 7, local time.
+const NOW = new Date(2026, 11, 7, 9, 14);
+const at = (month, day, hour, minute = 0) => new Date(2026, month, day, hour, minute).toISOString();
+const BILL = { withId: 1, withName: "Bill Hudlow", withCharacter: null };
+const APPOINTMENTS = [
+  { id: 1, ...BILL, startsAt: at(10, 12, 11, 30), tags: ["Resume review"] },
+  { id: 2, ...BILL, startsAt: at(11, 7, 11, 30), tags: ["Goldman Round 2"] },
+];
+
+function WhereAmI() {
+  const location = useLocation();
+  return <p data-testid="where">{`${location.pathname}${location.search}${location.hash}`}</p>;
+}
+
+const renderDashboard = async ({ entry = "/student", conversations = null } = {}) => {
   fetchStudent.mockResolvedValue(FALLBACK_STUDENT);
   render(
-    <MemoryRouter>
-      <StudentDashboard />
-    </MemoryRouter>,
+    <ChatContext.Provider value={{ ...IDLE_CHAT, conversations }}>
+      <MemoryRouter initialEntries={[entry]}>
+        <StudentDashboard />
+        <WhereAmI />
+      </MemoryRouter>
+    </ChatContext.Provider>,
   );
-  await screen.findByText("Welcome back, Morgan.");
+  await screen.findByRole("heading", { level: 1, name: "MORNING, MORGAN." });
 };
 
-describe("StudentDashboard", () => {
+const where = () => screen.getByTestId("where").textContent;
+const follows = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+describe("StudentDashboard (My Path)", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
     Element.prototype.scrollIntoView = vi.fn();
   });
   afterEach(() => {
+    vi.useRealTimers();
     Element.prototype.scrollIntoView = originalScrollIntoView;
     // Dawn remembers a walkthrough once it is closed; each test starts unseen.
     localStorage.clear();
     vi.restoreAllMocks();
   });
 
-  test("each alumni conversation is drawn as an icon labelled with the alum's name", async () => {
+  test("renders in scroll order: the pill, the hero, Plan and People, Advising sessions, the alumni teaser, the footer", async () => {
     // Arrange
-    await renderDashboard();
-
-    // Act
-    const icon = screen.getByRole("img", { name: FALLBACK_STUDENT.conversations[0].name });
-
-    // Assert
-    expect(icon.querySelector("img")).not.toBeNull();
-    expect(icon).not.toHaveTextContent(FALLBACK_STUDENT.conversations[0].initials);
-  });
-
-  test("renders the student's name and every section of the path", async () => {
-    // Arrange
-    await renderDashboard();
-
-    // Act — nothing to act on; this checks what rendered
-    // Assert
-    expect(fetchStudent).toHaveBeenCalledWith("morgan-thibodaux");
-    // In the hero, and as the goal's target role.
-    expect(screen.getAllByText(FALLBACK_STUDENT.targetRole).length).toBeGreaterThan(1);
-    expect(screen.getByText("What's on your mind")).toBeInTheDocument();
-    expect(screen.getByText("My top firms")).toBeInTheDocument();
-    expect(screen.queryByText("Strategies for me")).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Recommended courses" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Alumni conversations" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "This week" })).toBeInTheDocument();
-    expect(screen.getByText(`${FALLBACK_STUDENT.courses[0].code} · ${FALLBACK_STUDENT.courses[0].title}`)).toBeInTheDocument();
-    const first = FALLBACK_STUDENT.courses[0];
-    expect(
-      screen.getByText(`${first.instructor} · ${first.meeting} · ${first.credits} credits`),
-    ).toBeInTheDocument();
-    expect(screen.getAllByRole("img", { name: /^Fit for your target role: \d of 5$/ })).toHaveLength(
-      FALLBACK_STUDENT.courses.length,
-    );
-    expect(screen.getByText(FALLBACK_STUDENT.firms[0].name, { ignore: "option" })).toBeInTheDocument();
-    // On the goal card, the path card's firm pile and in My top firms.
-    expect(screen.getAllByRole("img", { name: `${FALLBACK_STUDENT.firms[0].name} logo` })).toHaveLength(3);
-    expect(screen.getByText(FALLBACK_STUDENT.conversations[0].name)).toBeInTheDocument();
-  });
-
-  test("the next advising meeting leads the page, above the welcome", async () => {
-    // Arrange
-    const soon = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
-    fetchMyAppointments.mockResolvedValue([
-      { id: 9, withId: 1, withName: "Bill Hudlow", withCharacter: null, startsAt: soon, tags: [] },
-    ]);
+    fetchMyAppointments.mockResolvedValue(APPOINTMENTS);
+    fetchMyAlumni.mockResolvedValue([]);
 
     // Act
     await renderDashboard();
     const pill = await screen.findByRole("region", { name: "Your next advising meeting" });
 
     // Assert
-    const welcome = screen.getByText("Welcome back, Morgan.");
-    expect(pill.compareDocumentPosition(welcome) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(within(pill).getByRole("button", { name: "Message Bill" })).toBeInTheDocument();
+    const order = [
+      pill,
+      screen.getByRole("heading", { level: 1, name: "MORNING, MORGAN." }),
+      screen.getByRole("region", { name: "PLAN" }),
+      screen.getByRole("region", { name: "PEOPLE" }),
+      screen.getByRole("region", { name: "SESSIONS WITH BILL." }),
+      screen.getByRole("region", { name: "Alumni Center" }),
+      screen.getByText("Student Portal · v0.4"),
+    ];
+    order.slice(1).forEach((node, i) => expect(follows(order[i], node)).toBe(true));
+    expect(screen.getByText("Tulane University Pilot · New Orleans, LA")).toBeInTheDocument();
+    expect(screen.getByText("FERPA opt-in · You control what is shared")).toBeInTheDocument();
+    // The pill and the sessions share one fetch.
+    expect(fetchMyAppointments).toHaveBeenCalledTimes(1);
+    expect(fetchStudent).toHaveBeenCalledWith("morgan-thibodaux");
+  });
+
+  test("the hero carries the real fit, the goal with Change, Plan Spring 2027, Find alumni and Why 87%", async () => {
+    // Arrange, Act
+    await renderDashboard();
+
+    // Assert
+    expect(screen.getByTestId("fit-line")).toHaveTextContent("YOU ARE AN 87% FIT FOR INVESTMENT BANKER.");
+    expect(screen.getByTestId("goal-line")).toHaveTextContent("Investment Banker at Goldman Sachs");
+    expect(screen.getByRole("link", { name: "Plan Spring 2027" })).toHaveAttribute(
+      "href",
+      "/student/courses?term=202710&tab=catalogue",
+    );
+    expect(screen.getByRole("link", { name: "Find alumni" })).toHaveAttribute("href", "/messages/alumni");
+    expect(screen.getByRole("button", { name: "Why 87%" })).toBeInTheDocument();
+    expect(screen.getByText("Roles by current fit")).toBeInTheDocument();
+    expect(within(screen.getByTestId("path-card-top")).getByText("Next: Private Equity Analyst, 79%")).toBeInTheDocument();
+  });
+
+  test("Why 87% opens the account panel on Your record", async () => {
+    // Arrange
+    await renderDashboard();
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Why 87%" }));
+
+    // Assert
+    expect(where()).toBe("/student?panel=record");
+  });
+
+  test("Change on the goal line opens the role list by fit; a choice is saved and the fit line follows it", async () => {
+    // Arrange
+    fetchGoal.mockResolvedValue(null);
+    saveGoal.mockImplementation((goal) => Promise.resolve(goal));
+    await renderDashboard();
+
+    // Act
+    fireEvent.click(within(screen.getByTestId("goal-line")).getByRole("button", { name: "Change" }));
+    const sheet = screen.getByRole("dialog", { name: "Choose your target role" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Private Equity Analyst, 79% fit" }));
+
+    // Assert
+    await waitFor(() =>
+      expect(saveGoal).toHaveBeenCalledWith({ targetRole: "Private Equity Analyst", targetCompany: "Goldman Sachs" }),
+    );
+    expect(screen.getByTestId("fit-line")).toHaveTextContent("YOU ARE A 79% FIT FOR PRIVATE EQUITY ANALYST.");
+    expect(screen.getByRole("button", { name: "Why 79%" })).toBeInTheDocument();
+    expect(screen.getByTestId("goal-line")).toHaveTextContent("Private Equity Analyst at Goldman Sachs");
+  });
+
+  test("the dropped pieces are gone: tagline, Log a move, Book with Bill, the schedule, top firms, old alumni, courses", async () => {
+    // Arrange, Act
+    await renderDashboard();
+
+    // Assert
+    for (const gone of [
+      /ten-year bet/,
+      /Welcome back/,
+      "Log a move",
+      "Book with Bill",
+      "View fingerprint",
+      "Your schedule",
+      "My top firms",
+      "Refine your target list",
+      "Alumni conversations",
+      "Recommended courses",
+    ]) {
+      expect(screen.queryByText(gone)).not.toBeInTheDocument();
+    }
+    expect(screen.queryByRole("img", { name: /^Fit for your target role/ })).not.toBeInTheDocument();
+  });
+
+  test("People shows the latest replies from Messages, each opening its thread", async () => {
+    // Arrange
+    const conversations = [
+      {
+        id: 7,
+        other: { userId: 70, name: "Anna Chen", role: "ALUMNI", subtitle: "VP, Investment Banking", character: null },
+        lastMessage: { id: 1, body: "Happy to chat.", mine: false, sentAt: at(11, 7, 9, 0) },
+        updatedAt: at(11, 7, 9, 0),
+        unreadCount: 1,
+      },
+    ];
+    await renderDashboard({ conversations });
+
+    // Act
+    fireEvent.click(within(screen.getByRole("list", { name: "Latest replies" })).getByRole("link", { name: /Anna Chen/ }));
+
+    // Assert
+    expect(where()).toBe("/messages/7");
+  });
+
+  test("Advising sessions lists the student's sessions with Bill, and #sessions scrolls to them", async () => {
+    // Arrange
+    fetchMyAppointments.mockResolvedValue(APPOINTMENTS);
+
+    // Act
+    await renderDashboard({ entry: "/student#sessions" });
+    const sessions = await screen.findByRole("region", { name: "SESSIONS WITH BILL." });
+
+    // Assert
+    expect(within(sessions).getByText("1 booked · 1 past")).toBeInTheDocument();
+    expect(within(sessions).getByText("Resume review")).toBeInTheDocument();
+    expect(within(sessions).getByRole("button", { name: "Message Bill" })).toBeInTheDocument();
+    await waitFor(() => expect(Element.prototype.scrollIntoView.mock.contexts).toContain(sessions));
+  });
+
+  test("Plan meta reads the date and the weeks to the student's expected graduation", async () => {
+    // Arrange
+    fetchOnboarding.mockResolvedValue({ expectedGraduation: "May 2027" });
+
+    // Act
+    await renderDashboard();
+
+    // Assert
+    await waitFor(() => expect(screen.getByTestId("plan-meta")).toHaveTextContent("December 7 · 23 weeks to graduation"));
   });
 
   test("the sidebar counts come from the student's summary", async () => {
@@ -112,60 +229,39 @@ describe("StudentDashboard", () => {
 
     // Assert
     expect(await screen.findByRole("link", { name: /Applications\s*6/ })).toHaveAttribute("href", "/student/applications");
-    // Alumni and Appointments are no longer places in the sidebar (SCRUM-209).
     const sidebar = within(screen.getByRole("complementary"));
     expect(sidebar.getAllByRole("link").map((a) => a.getAttribute("href"))).not.toContain("/student/alumni");
   });
 
-  test("Dawn first comes in here, after onboarding, and introduces herself before the match score", async () => {
+  test("Dawn introduces herself, then step 1 is the match score, and its Next goes on to Courses for step 2", async () => {
     // Arrange
     await renderDashboard();
     expect(screen.getByText("Hi, I'm Dawn.")).toBeInTheDocument();
-
-    // Act
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-
-    // Assert
     expect(screen.getByText("The match score, and its alternatives")).toBeInTheDocument();
     expect(screen.getByText("2 of 5")).toBeInTheDocument();
-  });
-
-  test("advancing the walkthrough moves it from the match score to the courses", async () => {
-    // Arrange
-    await renderDashboard();
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(screen.getByText("The match score, and its alternatives")).toBeInTheDocument();
 
     // Act
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
 
     // Assert
-    expect(screen.getByText("Courses ranked by fit, not popularity")).toBeInTheDocument();
-    expect(screen.queryByText("The match score, and its alternatives")).not.toBeInTheDocument();
-    expect(screen.getByText("3 of 5")).toBeInTheDocument();
+    expect(where()).toBe("/student/courses?tour=2");
   });
 
-  test("every dashboard action is a link to the page it names", async () => {
-    // Arrange
-    await renderDashboard();
-    const destinations = {
-      "Log a move": "/student/applications",
-      "Book with Bill": "/student/appointments",
-      "View fingerprint": "/student/fingerprint",
-      "See all": "/student/courses",
-      "Inbox": "/student/alumni",
-      "Refine your target list": "/student/applications",
-    };
+  test("My Path opened with ?tour=3 resumes the tour at step 3, then step 4 ends it", async () => {
+    // Arrange, Act
+    await renderDashboard({ entry: "/student?tour=3" });
 
-    // Act — nothing to act on; this checks where each action leads
     // Assert
-    for (const [name, href] of Object.entries(destinations)) {
-      expect(screen.getByRole("link", { name })).toHaveAttribute("href", href);
-    }
-    expect(screen.queryByText("Open full playbook →")).not.toBeInTheDocument();
-    // The phone's alumni and concerns cards have no buttons of their own.
-    expect(screen.queryByRole("link", { name: "Open Sarah's reply" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Articulate your concerns/ })).not.toBeInTheDocument();
+    expect(screen.getByText("The advisor is already in the loop")).toBeInTheDocument();
+    expect(screen.getByText("4 of 5")).toBeInTheDocument();
+    expect(screen.queryByText("Hi, I'm Dawn.")).not.toBeInTheDocument();
+    // The address forgets the step, so a reload does not reopen the tour.
+    await waitFor(() => expect(where()).toBe("/student"));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("Now switch sides")).toBeInTheDocument();
+    expect(screen.getByText("5 of 5")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Got it" })).toBeInTheDocument();
   });
 
   const goalRow = (label, value) => screen.getByRole("button", { name: `${label}: ${value}. Change` });
@@ -174,7 +270,7 @@ describe("StudentDashboard", () => {
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: choice }));
   };
 
-  test("the goal starts from the API's target role and likeliest firm, and a change is saved to /me/goal", async () => {
+  test("Plan > Your goal starts from the API's target role and likeliest firm, and a change is saved to /me/goal", async () => {
     // Arrange
     fetchGoal.mockResolvedValue(null);
     saveGoal.mockImplementation((goal) => Promise.resolve(goal));
@@ -183,7 +279,7 @@ describe("StudentDashboard", () => {
     expect(goalRow("Target company", "Goldman Sachs")).toBeInTheDocument();
 
     // Act
-    choose("Target role", "Investment Banker", "Private Equity Analyst");
+    choose("Target role", "Investment Banker", "Private Equity Analyst, 79% fit");
 
     // Assert
     expect(goalRow("Target role", "Private Equity Analyst")).toBeInTheDocument();
@@ -192,7 +288,7 @@ describe("StudentDashboard", () => {
     );
   });
 
-  test("the path card tags the chosen goal role as Your target and follows a change at once", async () => {
+  test("the roles deck tags the chosen goal role as Your target and follows a change at once", async () => {
     // Arrange
     fetchGoal.mockResolvedValue(null);
     saveGoal.mockImplementation((goal) => Promise.resolve(goal));
@@ -202,7 +298,7 @@ describe("StudentDashboard", () => {
     expect(within(top).getByTestId("your-target")).toBeInTheDocument();
 
     // Act
-    choose("Target role", "Investment Banker", "M&A Consultant");
+    choose("Target role", "Investment Banker", "M&A Consultant, 71% fit");
 
     // Assert
     expect(within(screen.getByTestId("path-card-top")).queryByTestId("your-target")).not.toBeInTheDocument();
@@ -238,6 +334,7 @@ describe("StudentDashboard", () => {
     // Assert
     expect(await screen.findByRole("button", { name: "Target role: M&A Consultant. Change" })).toBeInTheDocument();
     expect(goalRow("Target company", "Morgan Stanley")).toBeInTheDocument();
+    expect(screen.getByTestId("fit-line")).toHaveTextContent("YOU ARE A 71% FIT FOR M&A CONSULTANT.");
   });
 
   test("a role set by onboarding, with no company yet, shows beside the likeliest firm (SCRUM-173)", async () => {
@@ -250,9 +347,11 @@ describe("StudentDashboard", () => {
     // Assert
     expect(await screen.findByRole("button", { name: "Target role: Software Engineer. Change" })).toBeInTheDocument();
     expect(goalRow("Target company", "Goldman Sachs")).toBeInTheDocument();
+    // A role the deck does not deal takes the target's fit.
+    expect(screen.getByTestId("fit-line")).toHaveTextContent("YOU ARE AN 87% FIT FOR SOFTWARE ENGINEER.");
   });
 
-  test("this week is the phone's stack, and Show all opens the full list", async () => {
+  test("This week is the phone's stack, and Show all opens the full list", async () => {
     // Arrange
     await renderDashboard();
     const total = FALLBACK_STUDENT.weeklyActions.length;
@@ -263,20 +362,5 @@ describe("StudentDashboard", () => {
     // Assert
     expect(screen.getByTestId("week-stack-cards")).toHaveAttribute("data-open", "true");
     expect(screen.getByRole("button", { name: "Show less" })).toBeInTheDocument();
-  });
-
-  test("hearting a recommended course saves it and lists it under Your schedule", async () => {
-    // Arrange
-    addToSchedule.mockImplementation((entry) => Promise.resolve(entry));
-    await renderDashboard();
-    const first = FALLBACK_STUDENT.courses[0];
-
-    // Act
-    fireEvent.click(screen.getByRole("button", { name: `Save ${first.code} to your schedule` }));
-
-    // Assert
-    await waitFor(() => expect(addToSchedule).toHaveBeenCalledWith(expect.objectContaining({ code: first.code, title: first.title })));
-    expect(screen.getByRole("heading", { name: "Your schedule" })).toBeInTheDocument();
-    expect(screen.getByTestId("schedule-row")).toHaveTextContent(`${first.code} · ${first.title}`);
   });
 });

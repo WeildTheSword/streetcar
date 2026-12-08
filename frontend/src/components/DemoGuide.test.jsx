@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { DemoGuide } from "./DemoGuide";
 import { Dawn } from "./Dawn";
@@ -13,7 +14,14 @@ const STEPS = [
   { title: "Your courses", target: "courses", body: "Each course says why it is there." },
 ];
 const OTHER_STEPS = [{ title: "Your record", target: "transcript", body: "The record loads itself." }];
+const FOUR_STEPS = ["one", "two", "three", "four"].map((n) => ({ title: `Step ${n}`, body: `The ${n} line.` }));
 const FORWARD = eyePair(0, 0, 1);
+
+/** The address the router is on, for the href step. */
+function WhereAmI() {
+  const location = useLocation();
+  return <p data-testid="where">{`${location.pathname}${location.search}`}</p>;
+}
 
 const signedInAs = (session) => useAuth.mockReturnValue({ session });
 
@@ -163,6 +171,49 @@ describe("DemoGuide, led by Dawn", () => {
     expect(screen.queryByText("Hi, I'm Dawn.")).not.toBeInTheDocument();
     expect(screen.getByText("Your record")).toBeInTheDocument();
     expect(screen.getByText("1 of 1")).toBeInTheDocument();
+  });
+
+  test("a step that carries an href sends Next to that address, where its page takes the tour on", () => {
+    // Arrange
+    reducedMotion();
+    const steps = [
+      { title: "Your match", target: "hero", body: "Your best match.", href: "/student/courses?tour=2" },
+      { title: "Your courses", target: "courses", body: "Each course says why." },
+    ];
+    render(
+      <MemoryRouter initialEntries={["/student"]}>
+        <Routes>
+          <Route path="/student" element={<DemoGuide steps={steps} />} />
+          <Route path="/student/courses" element={<WhereAmI />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("Your match")).toBeInTheDocument();
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    // Assert
+    expect(screen.getByTestId("where")).toHaveTextContent("/student/courses?tour=2");
+  });
+
+  test("startAt opens the tour at that step, past the introduction, even once the tour was seen", () => {
+    // Arrange
+    reducedMotion();
+    const { unmount } = render(<DemoGuide steps={FOUR_STEPS} intro />);
+    fireEvent.click(screen.getByRole("button", { name: "Skip walkthrough" }));
+    unmount();
+
+    // Act
+    render(<DemoGuide steps={FOUR_STEPS} intro startAt={3} />);
+
+    // Assert
+    expect(screen.getByText("Step three")).toBeInTheDocument();
+    expect(screen.queryByText("Hi, I'm Dawn.")).not.toBeInTheDocument();
+    expect(screen.getByText("4 of 5")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("Step four")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Got it" })).toBeInTheDocument();
   });
 
   test("her line types itself out one letter at a time", () => {

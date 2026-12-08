@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/auth/useAuth";
 import { Dawn } from "@/components/Dawn";
 import { keyDelay } from "@/lib/dawnEyes";
@@ -45,6 +46,21 @@ function useTyping(text) {
   return typed.text === text ? text.slice(0, typed.count) : "";
 }
 
+const NEXT =
+  "flex items-center gap-1 rounded-md bg-[#4A9FE0] px-2.5 py-1 text-[12px] font-medium text-white transition-colors hover:bg-[#3B8FD0]";
+
+/** Next on a step whose tour goes on on another page: it goes there. Apart,
+ *  so only a tour that crosses pages needs a router around it. */
+function NextPage({ href }) {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => navigate(href)} className={NEXT}>
+      Next
+      <ArrowRight className="size-3" />
+    </button>
+  );
+}
+
 const GAP = 18;
 const EDGE = 24;
 /* The sidebar is 240px from the md breakpoint up, with the account menu at its foot. */
@@ -61,17 +77,25 @@ const MD = 768;
  *
  * Advancing is manual: the reader clicks Next. Each walkthrough, and Dawn's
  * introduction, shows once per account; My Account can bring them back.
+ *
+ * A tour can run across pages. A step that carries `href` sends its Next to
+ * that address, where the next page picks the tour up; `startAt` (counting
+ * the tour's own steps from 1) opens it at that step, as a page reached that
+ * way does. A tour opened at a step shows even if it was seen before, since
+ * the address asked for it, and keeps the introduction's place in the count
+ * without showing it again, so the numbers match the page before.
  */
-export function DemoGuide({ steps: rawSteps, tone = "light", intro = false }) {
+export function DemoGuide({ steps: rawSteps, tone = "light", intro = false, startAt }) {
   const { session } = useAuth();
   // A walkthrough is known by its first step, so each screen's is remembered apart.
   const name = rawSteps?.[0]?.target ?? rawSteps?.[0]?.title ?? "tour";
+  const resuming = Number.isInteger(startAt) && startAt >= 1 && startAt <= (rawSteps?.length ?? 0);
   // Dawn introduces herself once per account, on the first screen that asks.
-  const [withIntro] = useState(() => intro && !hasSeenTour(session, "intro"));
-  const [tourSeen] = useState(() => hasSeenTour(session, name));
+  const [withIntro] = useState(() => intro && (resuming || !hasSeenTour(session, "intro")));
+  const [tourSeen] = useState(() => !resuming && hasSeenTour(session, name));
   const steps = [...(withIntro ? [INTRO_STEP] : []), ...(tourSeen ? [] : (rawSteps ?? []))];
 
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(() => (resuming ? (withIntro ? 1 : 0) + startAt - 1 : 0));
   const [dismissed, setDismissed] = useState(false);
   const [rect, setRect] = useState(null);
   const cardRef = useRef(null);
@@ -313,16 +337,20 @@ export function DemoGuide({ steps: rawSteps, tone = "light", intro = false }) {
                     Back
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() =>
-                    isLast ? close() : setIndex((current) => current + 1)
-                  }
-                  className="flex items-center gap-1 rounded-md bg-[#4A9FE0] px-2.5 py-1 text-[12px] font-medium text-white transition-colors hover:bg-[#3B8FD0]"
-                >
-                  {isLast ? "Got it" : "Next"}
-                  {!isLast && <ArrowRight className="size-3" />}
-                </button>
+                {step.href ? (
+                  <NextPage href={step.href} />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      isLast ? close() : setIndex((current) => current + 1)
+                    }
+                    className={NEXT}
+                  >
+                    {isLast ? "Got it" : "Next"}
+                    {!isLast && <ArrowRight className="size-3" />}
+                  </button>
+                )}
               </div>
             </div>
           </div>

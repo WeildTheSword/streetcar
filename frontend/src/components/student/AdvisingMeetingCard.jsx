@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ArrowDown } from "lucide-react";
 import { MessageButton } from "@/components/chat/MessageButton";
 import { PersonAvatar } from "@/components/chat/PersonAvatar";
 import { useNow } from "@/hooks/useNow";
@@ -45,6 +46,17 @@ function FlipDigits({ text }) {
   );
 }
 
+const stillness = () =>
+  typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/** Down My Path to the Advising sessions section: smoothly, or at once under reduced motion. */
+function toSessions(event) {
+  event.preventDefault();
+  document
+    .getElementById("sessions")
+    ?.scrollIntoView({ behavior: stillness() ? "auto" : "smooth", block: "start" });
+}
+
 /** The pill itself, moving on every second until the meeting is over. */
 function MeetingPill({ appointments, className }) {
   const now = useNow(1000);
@@ -80,6 +92,14 @@ function MeetingPill({ appointments, className }) {
         <span className="text-[14px] text-[#2f4d3e]">
           {dayLabel(start, now)} in {ADVISING_ROOM}
         </span>
+        <a
+          href="#sessions"
+          onClick={toSessions}
+          className="inline-flex items-center gap-1 text-[13.5px] font-semibold text-[#1e3d2f] underline underline-offset-2 hover:text-[#2f5d4b]"
+        >
+          All sessions
+          <ArrowDown className="size-3.5" aria-hidden="true" />
+        </a>
       </div>
 
       <span className="relative ml-auto flex items-center gap-3">
@@ -115,14 +135,19 @@ function MeetingPill({ appointments, className }) {
 
 /**
  * The student's next advising meeting, at the top of My Path: who with, when
- * and where, a live countdown to its start and a button to message the
- * advisor. Nothing shows while it loads, when none is booked, once the last
- * one is over, or when the appointments cannot be read.
+ * and where, All sessions down to the Advising sessions section, a live
+ * countdown to its start (Now once it is under way) and a button to message
+ * the advisor. Nothing shows while it loads, when none is booked, once the
+ * last one is over, or when the appointments cannot be read. A page that has
+ * the appointments already passes them as `appointments`; otherwise the card
+ * fetches its own.
  */
-export function AdvisingMeetingCard({ className }) {
-  const [appointments, setAppointments] = useState(null);
+export function AdvisingMeetingCard({ className, appointments: given }) {
+  const [fetched, setAppointments] = useState(null);
+  const appointments = given ?? fetched;
 
   useEffect(() => {
+    if (given !== undefined) return undefined;
     let cancelled = false;
     (async () => {
       try {
@@ -135,7 +160,7 @@ export function AdvisingMeetingCard({ className }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [given]);
 
   if (!appointments?.length) return null;
   return <MeetingPill appointments={appointments} className={className} />;

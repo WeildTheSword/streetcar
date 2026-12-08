@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { E2E_STUDENT } from "./support/accounts.mjs";
 
+/** My Path greets the student by the time of day: "MORNING, RILEY." (SCRUM-210). */
+const MY_PATH_GREETING = /^(MORNING|AFTERNOON|EVENING), /;
+
 /**
  * Student flows, end to end against the real API (SCRUM-108).
  *
@@ -159,7 +162,7 @@ test.describe("student flows", () => {
     expect(session.role).toBe("STUDENT");
     if (session.onboarded) {
       await expect(page).toHaveURL(/\/student$/);
-      await expect(page.getByRole("heading", { name: "My Path" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: MY_PATH_GREETING })).toBeVisible();
     } else {
       await expect(page).toHaveURL(/\/onboarding$/);
       await expect(page.getByRole("heading", { name: "Load your student profile" })).toBeVisible();
@@ -195,7 +198,7 @@ test.describe("student flows", () => {
 
     // Assert
     await expect(page).toHaveURL(/\/student$/);
-    await expect(page.getByRole("heading", { name: "My Path" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: MY_PATH_GREETING })).toBeVisible();
   });
 
   test("a student creates an academic profile, edits it, and sees the change", async ({ page }) => {

@@ -156,4 +156,73 @@ describe("AdvisingMeetingCard", () => {
     unmount();
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  test("All sessions scrolls smoothly down to the Advising sessions section", async () => {
+    // Arrange
+    const sessions = document.createElement("section");
+    sessions.id = "sessions";
+    sessions.scrollIntoView = vi.fn();
+    document.body.appendChild(sessions);
+    await renderCard([meeting()]);
+    const link = screen.getByRole("link", { name: "All sessions" });
+    expect(link).toHaveAttribute("href", "#sessions");
+
+    // Act
+    fireEvent.click(link);
+
+    // Assert
+    expect(sessions.scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
+    sessions.remove();
+  });
+
+  test("under reduced motion All sessions jumps straight there", async () => {
+    // Arrange
+    const original = window.matchMedia;
+    window.matchMedia = (query) => ({ matches: query === "(prefers-reduced-motion: reduce)", media: query });
+    const sessions = document.createElement("section");
+    sessions.id = "sessions";
+    sessions.scrollIntoView = vi.fn();
+    document.body.appendChild(sessions);
+    await renderCard([meeting()]);
+
+    // Act
+    fireEvent.click(screen.getByRole("link", { name: "All sessions" }));
+
+    // Assert
+    expect(sessions.scrollIntoView).toHaveBeenCalledWith({ behavior: "auto", block: "start" });
+    sessions.remove();
+    window.matchMedia = original;
+  });
+
+  test("given the appointments by the page, it shows them without fetching its own", async () => {
+    // Arrange
+    const appointments = [meeting()];
+
+    // Act
+    render(
+      <MemoryRouter>
+        <AdvisingMeetingCard appointments={appointments} />
+      </MemoryRouter>,
+    );
+
+    // Assert
+    expect(screen.getByText("Meet Bill at 11:30 AM")).toBeInTheDocument();
+    expect(fetchMyAppointments).not.toHaveBeenCalled();
+  });
+
+  test("the Now state keeps the meeting's who, when and where, with All sessions and Message Bill beside it", async () => {
+    // Arrange
+    vi.setSystemTime(new Date(2026, 11, 7, 11, 35));
+
+    // Act
+    await renderCard([meeting()]);
+
+    // Assert
+    const pill = screen.getByRole("region", { name: "Your next advising meeting" });
+    expect(pill).toHaveTextContent("Meet Bill at 11:30 AM");
+    expect(pill).toHaveTextContent("today in Goldring-Woldenberg 340");
+    expect(screen.getByRole("timer")).toHaveTextContent("Now");
+    expect(screen.getByRole("link", { name: "All sessions" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Message Bill" })).toBeInTheDocument();
+  });
 });

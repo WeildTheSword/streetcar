@@ -49,7 +49,7 @@ function Person({ id, tint }) {
   );
 }
 
-function Card({ card, count, isGoal }) {
+function Card({ card, count, next, isGoal }) {
   return (
     <>
       <div className="flex items-center gap-3">
@@ -115,11 +115,18 @@ function Card({ card, count, isGoal }) {
           </ul>
         </div>
       )}
-      {/* where this card is in the deck */}
-      <div className="mt-3.5 flex gap-1.5" aria-hidden="true">
-        {Array.from({ length: count }, (_, i) => (
-          <span key={i} className={`h-1.5 rounded-[3px] ${i === card.n ? "w-[18px] bg-ink" : "w-1.5 bg-[#dddcd7]"}`} />
-        ))}
+      {/* where this card is in the deck, and the role after it */}
+      <div className="mt-3.5 flex items-center justify-between gap-3">
+        <div className="flex gap-1.5" aria-hidden="true">
+          {Array.from({ length: count }, (_, i) => (
+            <span key={i} className={`h-1.5 rounded-[3px] ${i === card.n ? "w-[18px] bg-ink" : "w-1.5 bg-[#dddcd7]"}`} />
+          ))}
+        </div>
+        {next && (
+          <span className="truncate text-[12.5px] text-muted-ink">
+            Next: {next.title}, {next.percent}%
+          </span>
+        )}
       </div>
     </>
   );
@@ -189,7 +196,12 @@ export function PathDeck({ portal, goalRole }) {
                 transform: `translateY(${depth * BEHIND_Y}px) scale(${1 - depth * BEHIND_SCALE})`,
               }}
             >
-              <Card card={card} count={cards.length} isGoal={card.title === goalRole} />
+              <Card
+                card={card}
+                count={cards.length}
+                next={cards.length > 1 ? cards[(card.n + 1) % cards.length] : null}
+                isGoal={card.title === goalRole}
+              />
             </div>
           ))
           .reverse()}
