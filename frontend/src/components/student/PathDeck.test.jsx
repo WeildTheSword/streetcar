@@ -18,7 +18,8 @@ describe("PathDeck", () => {
     expect(within(top()).getByText("5 Freeman alumni")).toBeInTheDocument();
     expect(within(top()).getByText("Best odds")).toBeInTheDocument();
     expect(within(top()).getByTestId("path-person")).toBeInTheDocument();
-    expect(screen.getByTestId("path-why")).toHaveTextContent(FALLBACK_STUDENT.matchBasis);
+    expect(screen.queryByTestId("path-why")).toBeNull();
+    expect(screen.queryByText(FALLBACK_STUDENT.matchBasis)).toBeNull();
     expect(document.querySelector('[data-tour="hero"]')).not.toBeNull();
   });
 

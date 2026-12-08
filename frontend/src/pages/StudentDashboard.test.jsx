@@ -103,7 +103,7 @@ describe("StudentDashboard (My Path)", () => {
     expect(fetchStudent).toHaveBeenCalledWith("morgan-thibodaux");
   });
 
-  test("the hero carries the real fit, the goal with Change, Plan Spring 2027, Find alumni and Why 87%", async () => {
+  test("the hero carries the real fit, the goal with Change, Plan Spring 2027, and Find alumni, with no Why link", async () => {
     // Arrange, Act
     await renderDashboard();
 
@@ -115,21 +115,11 @@ describe("StudentDashboard (My Path)", () => {
       "/student/courses?term=202710&tab=catalogue",
     );
     expect(screen.getByRole("link", { name: "Find alumni" })).toHaveAttribute("href", "/messages/alumni");
-    expect(screen.getByRole("button", { name: "Why 87%" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Why / })).toBeNull();
     expect(screen.getByText("Roles by current fit")).toBeInTheDocument();
     expect(within(screen.getByTestId("path-card-top")).getByText("Next: Private Equity Analyst, 79%")).toBeInTheDocument();
   });
 
-  test("Why 87% opens the account panel on Your record", async () => {
-    // Arrange
-    await renderDashboard();
-
-    // Act
-    fireEvent.click(screen.getByRole("button", { name: "Why 87%" }));
-
-    // Assert
-    expect(where()).toBe("/student?panel=record");
-  });
 
   test("Change on the goal line opens the role list by fit; a choice is saved and the fit line follows it", async () => {
     // Arrange
@@ -147,7 +137,6 @@ describe("StudentDashboard (My Path)", () => {
       expect(saveGoal).toHaveBeenCalledWith({ targetRole: "Private Equity Analyst", targetCompany: "Goldman Sachs" }),
     );
     expect(screen.getByTestId("fit-line")).toHaveTextContent("YOU ARE A 79% FIT FOR PRIVATE EQUITY ANALYST.");
-    expect(screen.getByRole("button", { name: "Why 79%" })).toBeInTheDocument();
     expect(screen.getByTestId("goal-line")).toHaveTextContent("Private Equity Analyst at Goldman Sachs");
   });
 

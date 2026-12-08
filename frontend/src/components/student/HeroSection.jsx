@@ -1,6 +1,5 @@
 import { CalendarDays, Users } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useAccountPanel } from "@/components/account/AccountPanelContext";
 import { PathDeck } from "@/components/student/PathDeck";
 import { PathHeader } from "@/components/student/PathHeader";
 import { Button } from "@/components/ui/button";
@@ -266,7 +265,6 @@ const ACTION = "h-11 rounded-[10px] px-4 text-[15.5px] font-semibold";
  * the fit for the student's goal; `onChangeGoal` opens the page's goal dialog.
  */
 export function HeroSection({ firstName, percent, role, company, portal, onChangeGoal, now }) {
-  const panel = useAccountPanel();
   return (
     <section aria-label="Your path" className="relative">
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,450px)]">
@@ -298,13 +296,6 @@ export function HeroSection({ firstName, percent, role, company, portal, onChang
                 Find alumni
               </Link>
             </Button>
-            <button
-              type="button"
-              onClick={() => panel.open("record")}
-              className="px-2 text-[15.5px] font-semibold text-burgundy hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-            >
-              {`Why ${percent}%`}
-            </button>
           </div>
         </div>
 
