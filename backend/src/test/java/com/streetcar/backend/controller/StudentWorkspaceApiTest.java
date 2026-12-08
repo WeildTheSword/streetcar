@@ -211,6 +211,31 @@ class StudentWorkspaceApiTest {
     }
 
     @Test
+    void anAlumWhoOpenedAnEmptyChatWithTheStudentShowsAsAnOpenChat() throws Exception {
+        // Arrange
+        chat.open(rahulId, new ChatOpenRequest(null, null, chrisId));
+
+        // Act and Assert
+        mvc.perform(get("/me/alumni").header(HttpHeaders.AUTHORIZATION, chris))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(rahulId))
+                .andExpect(jsonPath("$[0].status").value("open"))
+                .andExpect(jsonPath("$[0].statusLabel").value("Chat open"))
+                .andExpect(jsonPath("$[0].snippet").value(nullValue()));
+    }
+
+    @Test
+    void anEmptyChatTheAlumOpenedCountsInTheSummary() throws Exception {
+        // Arrange
+        chat.open(rahulId, new ChatOpenRequest(null, null, chrisId));
+
+        // Act and Assert
+        mvc.perform(get("/me/summary").header(HttpHeaders.AUTHORIZATION, chris))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.alumni").value(2));
+    }
+
+    @Test
     void aStudentStartsAConversationOnceOnly() throws Exception {
         // Act and Assert
         mvc.perform(post("/me/alumni/" + rahulId + "/conversations").header(HttpHeaders.AUTHORIZATION, chris)

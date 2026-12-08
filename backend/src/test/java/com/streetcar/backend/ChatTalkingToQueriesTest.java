@@ -16,13 +16,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 import java.time.OffsetDateTime;
 import java.util.List;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * Who is talking to whom in live chat (SCRUM-224), read straight from the chat tables: a student counts
- * for an alum once the student has written in a conversation they share. Both sides are users ids.
+ * Who is talking to whom in live chat (SCRUM-224), read straight from the chat tables: any conversation an
+ * alum and a student share counts, whoever opened it and even before anyone writes. Both sides are users ids.
  */
 @SpringBootTest
 class ChatTalkingToQueriesTest {
@@ -75,20 +74,21 @@ class ChatTalkingToQueriesTest {
     }
 
     @Test
-    void anAlumsStudentsAreTheStudentsWhoWroteToThemEachOnce() {
+    void anAlumsStudentsAreEveryStudentTheyShareAChatWithEachOnce() {
         // Arrange
         chat(alex, sarah, alex, sarah);
         chatKeyed(alex, sarah, null, alex);     // a second conversation of the same pair
         chat(chris, sarah, sarah);              // only the alum wrote
         chat(jordan, sarah);                    // opened, nothing written
+        chatKeyed(jordan, sarah, null);         // and a second empty one of the same pair
         chat(bill, sarah, bill);                // an advisor is not a student
         chat(dana, sarah, dana);                // nor is another alum
 
         // Act
-        List<Long> students = participants.studentsWhoWroteTo(sarah.getId());
+        List<Long> students = participants.studentsInChatWith(sarah.getId());
 
         // Assert
-        assertEquals(List.of(alex.getId()), students);
+        assertEquals(List.of(alex.getId(), chris.getId(), jordan.getId()), students);
     }
 
     @Test
@@ -97,26 +97,37 @@ class ChatTalkingToQueriesTest {
         chat(alex, dana, alex);
 
         // Act
-        List<Long> students = participants.studentsWhoWroteTo(sarah.getId());
+        List<Long> students = participants.studentsInChatWith(sarah.getId());
 
         // Assert
         assertEquals(List.of(), students);
     }
 
     @Test
-    void aStudentsAlumniAreTheAlumniTheyWroteToEachOnce() {
+    void aStudentsAlumniAreEveryAlumTheyShareAChatWithEachOnce() {
         // Arrange
         chat(alex, sarah, sarah, alex);
         chatKeyed(alex, sarah, null, alex);     // a second conversation of the same pair
-        chat(alex, dana, dana);                 // only the alum wrote
+        chat(alex, dana);                       // opened, nothing written
         chat(alex, bill, alex);                 // an advisor is not an alum
-        chat(chris, dana, chris);               // someone else's conversation
+        chat(jordan, sarah, jordan);            // another student's conversation
 
         // Act
-        List<Long> alumni = participants.alumniWrittenToBy(alex.getId());
+        List<Long> alumni = participants.alumniInChatWith(alex.getId());
 
         // Assert
-        assertEquals(List.of(sarah.getId()), alumni);
-        assertEquals(Set.of(dana.getId()), Set.copyOf(participants.alumniWrittenToBy(chris.getId())));
+        assertEquals(List.of(sarah.getId(), dana.getId()), alumni);
+    }
+
+    @Test
+    void aStudentWithNoChatsHasNoAlumni() {
+        // Arrange
+        chat(chris, dana, dana);
+
+        // Act
+        List<Long> alumni = participants.alumniInChatWith(alex.getId());
+
+        // Assert
+        assertEquals(List.of(), alumni);
     }
 }

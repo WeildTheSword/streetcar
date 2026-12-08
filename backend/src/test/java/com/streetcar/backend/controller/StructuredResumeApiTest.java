@@ -60,6 +60,7 @@ class StructuredResumeApiTest {
     private long alexId;
     private long chrisId;
     private long danaId;
+    private long billId;
     private String alex;
     private String chris;
     private String advisor;
@@ -81,6 +82,7 @@ class StructuredResumeApiTest {
         alexId = alexUser.getId();
         chrisId = chrisUser.getId();
         danaId = dana.getId();
+        billId = bill.getId();
         alex = TestTokens.bearer(alexUser.getId(), "STUDENT");
         chris = TestTokens.bearer(chrisUser.getId(), "STUDENT");
         advisor = TestTokens.bearer(bill.getId(), "ADVISOR");
@@ -222,16 +224,44 @@ class StructuredResumeApiTest {
     }
 
     @Test
-    void anAlumnusSeesOnlyTheResumeOfAStudentWhoReachedOutToThem() throws Exception {
+    void anAlumnusWithAnOlderConversationSeesTheStudentsResume() throws Exception {
         // Arrange
         upload();
 
         // Act and Assert
         mvc.perform(get("/resumes/" + alexId).header(HttpHeaders.AUTHORIZATION, friend))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void anAlumnusWithNoConversationAtAllSeesAnyStudentsResume() throws Exception {
+        // Arrange
+        upload();
+
+        // Act and Assert
         mvc.perform(get("/resumes/" + alexId).header(HttpHeaders.AUTHORIZATION, stranger))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.header.name").value("Sample Student"));
+    }
+
+    @Test
+    void anAlumnusGetsNothingForAStudentWhoHasNoResume() throws Exception {
+        // Act and Assert
+        mvc.perform(get("/resumes/" + chrisId).header(HttpHeaders.AUTHORIZATION, stranger))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void anAlumnusIsRefusedAnIdThatIsNotAStudent() throws Exception {
+        // Act and Assert
+        mvc.perform(get("/resumes/" + billId).header(HttpHeaders.AUTHORIZATION, stranger))
                 .andExpect(status().isForbidden());
-        mvc.perform(get("/resumes/" + chrisId).header(HttpHeaders.AUTHORIZATION, friend))
+    }
+
+    @Test
+    void anAlumnusIsRefusedAnUnknownId() throws Exception {
+        // Act and Assert
+        mvc.perform(get("/resumes/999999").header(HttpHeaders.AUTHORIZATION, stranger))
                 .andExpect(status().isForbidden());
     }
 
@@ -249,17 +279,26 @@ class StructuredResumeApiTest {
     }
 
     @Test
-    void anAlumnusWhoOnlyOpenedOrWroteIntoAChatIsStillRefused() throws Exception {
+    void anAlumnusWhoOpenedAnEmptyChatSeesTheResume() throws Exception {
+        // Arrange
+        upload();
+        chat.open(danaId, new ChatOpenRequest(null, null, alexId));
+
+        // Act and Assert
+        mvc.perform(get("/resumes/" + alexId).header(HttpHeaders.AUTHORIZATION, stranger))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void anAlumnusWhoStartedTheChatAndOnlyWroteInItSeesTheResume() throws Exception {
         // Arrange
         upload();
         long id = chat.open(danaId, new ChatOpenRequest(null, null, alexId)).id();
-        mvc.perform(get("/resumes/" + alexId).header(HttpHeaders.AUTHORIZATION, stranger))
-                .andExpect(status().isForbidden());
         chat.send(danaId, id, "Hello Alex, send me your resume.");
 
         // Act and Assert
         mvc.perform(get("/resumes/" + alexId).header(HttpHeaders.AUTHORIZATION, stranger))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk());
     }
 
     @Test

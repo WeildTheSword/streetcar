@@ -106,7 +106,7 @@ class StudentWorkspaceServiceTest {
     void summaryCountsAlumniTheStudentWroteToOnlyInChatOnce() {
         // Arrange
         when(conversations.countByStudentId(5L)).thenReturn(1L);
-        when(chatParticipants.alumniWrittenToBy(5L)).thenReturn(List.of(20L, 21L));
+        when(chatParticipants.alumniInChatWith(5L)).thenReturn(List.of(20L, 21L));
         when(conversations.existsByStudentIdAndAlumnusId(5L, 20L)).thenReturn(true);
         when(conversations.existsByStudentIdAndAlumnusId(5L, 21L)).thenReturn(false);
 
@@ -178,7 +178,7 @@ class StudentWorkspaceServiceTest {
     void alumniShowAChatOnlyConversationTheStudentWroteInFromItsNewestMessage() {
         // Arrange
         when(alumniProfiles.findAllByOrderByGradYearDescUserDisplayNameAsc()).thenReturn(List.of(rahulProfile, sarahProfile));
-        when(chatParticipants.alumniWrittenToBy(5L)).thenReturn(List.of(21L));
+        when(chatParticipants.alumniInChatWith(5L)).thenReturn(List.of(21L));
         when(chat.conversations(5L)).thenReturn(List.of(chatWith(rahul, true, "Could we talk Friday?")));
 
         // Act
@@ -194,7 +194,7 @@ class StudentWorkspaceServiceTest {
     void aChatOnlyConversationWhoseNewestMessageIsTheAlumsShowsAsReplied() {
         // Arrange
         when(alumniProfiles.findAllByOrderByGradYearDescUserDisplayNameAsc()).thenReturn(List.of(rahulProfile));
-        when(chatParticipants.alumniWrittenToBy(5L)).thenReturn(List.of(21L));
+        when(chatParticipants.alumniInChatWith(5L)).thenReturn(List.of(21L));
         when(chat.conversations(5L)).thenReturn(List.of(chatWith(rahul, false, "Friday works.")));
 
         // Act
@@ -207,12 +207,45 @@ class StudentWorkspaceServiceTest {
     }
 
     @Test
+    void aChatOnlyConversationWithNoMessageYetShowsAsAnOpenChatWithNoSnippet() {
+        // Arrange
+        when(alumniProfiles.findAllByOrderByGradYearDescUserDisplayNameAsc()).thenReturn(List.of(rahulProfile));
+        when(chatParticipants.alumniInChatWith(5L)).thenReturn(List.of(21L));
+        when(chat.conversations(5L)).thenReturn(List.of(new ChatSummary(3,
+                new ChatPerson(21, "Rahul Patel", "ALUMNI", "Alum", null), null, 0, NOW)));
+
+        // Act
+        AlumniContact row = service.alumni(5).get(0);
+
+        // Assert
+        assertEquals(new AlumniContact(21, "Rahul Patel", "RP", "SSE · Computer Science", 2023, "SWE-III · Anthropic",
+                "San Francisco, CA", "open", "Chat open", null, null), row);
+    }
+
+    @Test
+    void anEmptyNewerChatDoesNotHideTheNewestMessageOfAnOlderChatWithTheSameAlum() {
+        // Arrange
+        when(alumniProfiles.findAllByOrderByGradYearDescUserDisplayNameAsc()).thenReturn(List.of(rahulProfile));
+        when(chatParticipants.alumniInChatWith(5L)).thenReturn(List.of(21L));
+        when(chat.conversations(5L)).thenReturn(List.of(
+                new ChatSummary(4, new ChatPerson(21, "Rahul Patel", "ALUMNI", "Alum", null), null, 0, NOW),
+                chatWith(rahul, false, "Friday works.")));
+
+        // Act
+        AlumniContact row = service.alumni(5).get(0);
+
+        // Assert
+        assertEquals("reply", row.status());
+        assertEquals("Friday works.", row.snippet());
+    }
+
+    @Test
     void anOlderConversationStillWinsOverAChatWithTheSameAlum() {
         // Arrange
         when(alumniProfiles.findAllByOrderByGradYearDescUserDisplayNameAsc()).thenReturn(List.of(sarahProfile));
         when(conversations.findByStudentIdOrderByUpdatedAtDesc(5L)).thenReturn(List.of(
                 new Conversation(morgan, sarah, "reply", "Happy to chat", NOW, true)));
-        when(chatParticipants.alumniWrittenToBy(5L)).thenReturn(List.of(20L));
+        when(chatParticipants.alumniInChatWith(5L)).thenReturn(List.of(20L));
 
         // Act
         AlumniContact row = service.alumni(5).get(0);

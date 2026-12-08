@@ -186,10 +186,10 @@ class AlumniServiceTest {
         AlumniProfile jamess = profile(james, "Freeman · Accounting", 2022, "Senior Manager · KPMG M&A", "Chicago, IL");
         when(profiles.findAllByOrderByGradYearDescUserDisplayNameAsc()).thenReturn(List.of(jamess, sarahs));
         when(conversations.findByAlumnusIdOrderByUpdatedAtDesc(11L)).thenReturn(List.of());
-        when(chatParticipants.studentsWhoWroteTo(11L)).thenReturn(List.of(2L));
+        when(chatParticipants.studentsInChatWith(11L)).thenReturn(List.of(2L));
         when(conversations.findByAlumnusIdOrderByUpdatedAtDesc(10L)).thenReturn(List.of(
                 conversation(1, morgan, sarah, "reply", NOW)));
-        when(chatParticipants.studentsWhoWroteTo(10L)).thenReturn(List.of(1L, 2L));
+        when(chatParticipants.studentsInChatWith(10L)).thenReturn(List.of(1L, 2L));
 
         // Act
         List<AlumniRadarRow> radar = service.radar();
@@ -207,7 +207,7 @@ class AlumniServiceTest {
         when(profiles.findAllByOrderByGradYearDescUserDisplayNameAsc()).thenReturn(List.of(
                 profile(sarah, "Freeman · Finance", 2016, "Goldman Sachs IBD", "New York, NY")));
         when(conversations.findByAlumnusIdOrderByUpdatedAtDesc(10L)).thenReturn(List.of());
-        when(chatParticipants.studentsWhoWroteTo(10L)).thenReturn(List.of(1L, 2L));
+        when(chatParticipants.studentsInChatWith(10L)).thenReturn(List.of(1L, 2L));
 
         // Act
         List<AlumniEntry> directory = service.directory();

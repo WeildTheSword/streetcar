@@ -35,6 +35,9 @@ import java.util.stream.Collectors;
  */
 @Service
 public class StudentWorkspaceService {
+    /** The status of a live chat with an alum that nobody has written in yet. */
+    static final String CHAT_OPEN = "open";
+
     private static final String ALUMNI = AccountRole.ALUMNI.name();
 
     private final UserRepository users;
@@ -67,11 +70,12 @@ public class StudentWorkspaceService {
 
     /**
      * How many alumni the student is talking to, appointments still to come, and applications. The alumni
-     * are their older conversations plus each alum they have written to only in live chat (SCRUM-224).
+     * are their older conversations plus each alum they share only a live chat with, even an empty one
+     * (SCRUM-224), the same alumni {@link #alumni} gives a status.
      */
     @Transactional(readOnly = true)
     public StudentWorkspaceSummary summary(long studentId) {
-        long chatOnly = chatParticipants.alumniWrittenToBy(studentId).stream()
+        long chatOnly = chatParticipants.alumniInChatWith(studentId).stream()
                 .filter(alumId -> !conversations.existsByStudentIdAndAlumnusId(studentId, alumId))
                 .count();
         return new StudentWorkspaceSummary(
@@ -88,34 +92,39 @@ public class StudentWorkspaceService {
 
     /**
      * Every alum, most recent graduates first, with this student's conversation if there is one: the older
-     * conversation, or else a live chat they have written in, shown by its newest message (SCRUM-224).
+     * conversation, or else a live chat they share, shown by its newest message, or as an open chat with no
+     * snippet when nobody has written yet (SCRUM-224).
      */
     @Transactional(readOnly = true)
     public List<AlumniContact> alumni(long studentId) {
         Map<Long, Conversation> threads = conversations.findByStudentIdOrderByUpdatedAtDesc(studentId).stream()
                 .collect(Collectors.toMap(c -> c.getAlumnus().getId(), Function.identity(), (newer, older) -> newer));
-        Map<Long, ChatMessageEntry> chats = newestChatMessages(studentId, threads.keySet());
+        Set<Long> chatOnly = chatParticipants.alumniInChatWith(studentId).stream()
+                .filter(alumId -> !threads.containsKey(alumId))
+                .collect(Collectors.toSet());
+        Map<Long, ChatMessageEntry> newest = newestChatMessages(studentId, chatOnly);
         return alumniProfiles.findAllByOrderByGradYearDescUserDisplayNameAsc().stream()
                 .map(profile -> {
                     Conversation thread = threads.get(profile.getUserId());
                     if (thread != null) {
                         return contact(profile, thread.getStatus(), thread.getSnippet());
                     }
-                    ChatMessageEntry last = chats.get(profile.getUserId());
-                    return last == null ? contact(profile, null, null)
+                    if (!chatOnly.contains(profile.getUserId())) {
+                        return contact(profile, null, null);
+                    }
+                    ChatMessageEntry last = newest.get(profile.getUserId());
+                    return last == null ? contact(profile, CHAT_OPEN, null)
                             : contact(profile, last.mine() ? "sent" : "reply", last.body());
                 })
                 .toList();
     }
 
     /**
-     * The newest message of the student's chat with each alum they have written to there and have no older
-     * conversation with, by the alum's users id. The chat list comes newest first, so a pair's newest wins.
+     * The newest message the student shares with each of these alumni in chat, by the alum's users id; an
+     * alum whose chats are all still empty is left out. The chat list comes newest first, so a pair's newest
+     * message wins.
      */
-    private Map<Long, ChatMessageEntry> newestChatMessages(long studentId, Set<Long> withThread) {
-        Set<Long> alumni = chatParticipants.alumniWrittenToBy(studentId).stream()
-                .filter(alumId -> !withThread.contains(alumId))
-                .collect(Collectors.toSet());
+    private Map<Long, ChatMessageEntry> newestChatMessages(long studentId, Set<Long> alumni) {
         if (alumni.isEmpty()) {
             return Map.of();
         }

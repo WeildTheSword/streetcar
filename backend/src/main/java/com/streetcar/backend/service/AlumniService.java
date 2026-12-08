@@ -132,14 +132,15 @@ public class AlumniService {
     }
 
     /**
-     * The students talking to this alum, each once: those with an older conversation and those who have
-     * written to them in live chat (SCRUM-224). Both are users ids, so one student in both counts once.
+     * The students talking to this alum, each once: those with an older conversation and those who share a
+     * live chat with them, whoever opened it and even before anyone writes (SCRUM-224). Both are users ids,
+     * so one student in both counts once.
      */
     private int studentCount(long alumnusId) {
         return (int) Stream.concat(
                         conversations.findByAlumnusIdOrderByUpdatedAtDesc(alumnusId).stream()
                                 .map(c -> c.getStudent().getId()),
-                        chatParticipants.studentsWhoWroteTo(alumnusId).stream())
+                        chatParticipants.studentsInChatWith(alumnusId).stream())
                 .distinct()
                 .count();
     }
@@ -155,6 +156,7 @@ public class AlumniService {
             case "sent" -> "Sent";
             case "draft" -> "Draft ready";
             case "warm" -> "Reply owed";
+            case StudentWorkspaceService.CHAT_OPEN -> "Chat open";
             default -> status;
         };
     }
