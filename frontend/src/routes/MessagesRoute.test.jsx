@@ -8,9 +8,9 @@ vi.mock("@/auth/useAuth");
 vi.mock("@/pages/MessagesPage", async () => {
   const { useParams } = await import("react-router-dom");
   return {
-    MessagesPage: function MessagesPage() {
+    MessagesPage: function MessagesPage({ filter }) {
       const { conversationId } = useParams();
-      return `Messages page${conversationId ? ` (thread ${conversationId})` : ""}`;
+      return `Messages page${filter ? ` [${filter}]` : ""}${conversationId ? ` (thread ${conversationId})` : ""}`;
     },
   };
 });
@@ -39,19 +39,20 @@ describe("MessagesRoute", () => {
   });
 
   test.each([
-    ["STUDENT", "/messages/alumni", "Student alumni page"],
-    ["STUDENT", "/messages?in=alumni", "Student alumni page"],
-    ["ADVISOR", "/messages/alumni", "Advisor alumni page"],
-    ["ADVISOR", "/messages?in=alumni", "Advisor alumni page"],
+    ["STUDENT", "/messages/alumni", "Messages page [alumni]"],
+    ["STUDENT", "/messages?in=alumni", "Messages page [alumni]"],
+    ["ADVISOR", "/messages/alumni", "Messages page [alumni]"],
+    ["ADVISOR", "/messages?in=alumni", "Messages page [alumni]"],
     ["ALUMNI", "/messages/alumni", "Messages page"],
+    ["ALUMNI", "/messages?in=students", "Messages page"],
     ["STUDENT", "/messages", "Messages page"],
-    ["STUDENT", "/messages/advisors", "Messages page"],
-    ["ADVISOR", "/messages/students", "Messages page"],
-    ["ADVISOR", "/messages?in=students", "Messages page"],
+    ["STUDENT", "/messages/advisors", "Messages page [advisors]"],
+    ["ADVISOR", "/messages/students", "Messages page [students]"],
+    ["ADVISOR", "/messages?in=students", "Messages page [students]"],
     ["STUDENT", "/messages?in=nonsense", "Messages page"],
     ["STUDENT", "/messages/12", "Messages page (thread 12)"],
-    ["STUDENT", "/messages/12?in=alumni", "Messages page (thread 12)"],
-    ["ADVISOR", "/messages/7?in=alumni", "Messages page (thread 7)"],
+    ["STUDENT", "/messages/12?in=alumni", "Messages page [alumni] (thread 12)"],
+    ["ADVISOR", "/messages/7?in=students", "Messages page [students] (thread 7)"],
   ])("a %s at %s sees the %s", (role, url, page) => {
     // Arrange
     signedInAs(role);
@@ -63,7 +64,19 @@ describe("MessagesRoute", () => {
     expect(screen.getByText(page)).toBeInTheDocument();
   });
 
-  test("choosing the Alumni filter swaps the inbox for the student alumni page", () => {
+  test("the Alumni filter no longer renders the old alumni pages", () => {
+    // Arrange
+    signedInAs("STUDENT");
+
+    // Act
+    renderAt("/messages/alumni");
+
+    // Assert
+    expect(screen.queryByText("Student alumni page")).not.toBeInTheDocument();
+    expect(screen.queryByText("Advisor alumni page")).not.toBeInTheDocument();
+  });
+
+  test("choosing the Alumni filter hands the inbox the alumni filter", () => {
     // Arrange
     signedInAs("STUDENT");
     renderAt("/messages");
@@ -73,7 +86,7 @@ describe("MessagesRoute", () => {
     fireEvent.click(screen.getByRole("link", { name: "Open alumni" }));
 
     // Assert
-    expect(screen.getByText("Student alumni page")).toBeInTheDocument();
+    expect(screen.getByText("Messages page [alumni]")).toBeInTheDocument();
     expect(screen.queryByText("Messages page")).not.toBeInTheDocument();
   });
 });

@@ -26,9 +26,9 @@ vi.mock("@/pages/SubmissionsPage", () => ({ default: () => "SubmissionsPage page
 vi.mock("@/pages/MessagesPage", async () => {
   const { useParams } = await import("react-router-dom");
   return {
-    MessagesPage: function MessagesPage() {
+    MessagesPage: function MessagesPage({ filter }) {
       const { conversationId } = useParams();
-      return `MessagesPage page${conversationId ? ` (thread ${conversationId})` : ""}`;
+      return `MessagesPage page${filter ? ` [${filter}]` : ""}${conversationId ? ` (thread ${conversationId})` : ""}`;
     },
   };
 });
@@ -148,7 +148,7 @@ describe("App", () => {
       expectRoute("STUDENT", "/student/schedule", "/student/courses?tab=schedule", "StudentSchedulePage page"));
 
     test("/student/alumni redirects to the Alumni filter of Messages", () =>
-      expectRoute("STUDENT", "/student/alumni", "/messages/alumni", "StudentAlumniPage page"));
+      expectRoute("STUDENT", "/student/alumni", "/messages/alumni", "MessagesPage page [alumni]"));
 
     test("/student/appointments redirects to the sessions on My Path", () =>
       expectRoute("STUDENT", "/student/appointments", "/student#sessions", "StudentDashboard page"));
@@ -158,14 +158,14 @@ describe("App", () => {
 
     test.each([
       ["STUDENT", "/messages", "MessagesPage page"],
-      ["STUDENT", "/messages/alumni", "StudentAlumniPage page"],
-      ["ADVISOR", "/messages/alumni", "AlumniDirectoryPage page"],
+      ["STUDENT", "/messages/alumni", "MessagesPage page [alumni]"],
+      ["ADVISOR", "/messages/alumni", "MessagesPage page [alumni]"],
       ["ALUMNI", "/messages/alumni", "MessagesPage page"],
-      ["STUDENT", "/messages/advisors", "MessagesPage page"],
-      ["ADVISOR", "/messages/students", "MessagesPage page"],
-      ["ADVISOR", "/messages?in=alumni", "AlumniDirectoryPage page"],
+      ["STUDENT", "/messages/advisors", "MessagesPage page [advisors]"],
+      ["ADVISOR", "/messages/students", "MessagesPage page [students]"],
+      ["ADVISOR", "/messages?in=alumni", "MessagesPage page [alumni]"],
       ["STUDENT", "/messages/12", "MessagesPage page (thread 12)"],
-      ["ADVISOR", "/messages/12?in=students", "MessagesPage page (thread 12)"],
+      ["ADVISOR", "/messages/12?in=students", "MessagesPage page [students] (thread 12)"],
       ["ALUMNI", "/messages", "MessagesPage page"],
     ])("/messages through its switch: a %s at %s sees %s", (role, url, shown) =>
       expectRoute(role, url, url, shown));
@@ -199,7 +199,7 @@ describe("App", () => {
       expectRoute("ADVISOR", "/advisor/reports", "/advisor/students?tab=roster", "AdvisorStudentsPage page"));
 
     test("/advisor/alumni redirects to the Alumni filter of Messages", () =>
-      expectRoute("ADVISOR", "/advisor/alumni", "/messages/alumni", "AlumniDirectoryPage page"));
+      expectRoute("ADVISOR", "/advisor/alumni", "/messages/alumni", "MessagesPage page [alumni]"));
 
     test.each([
       ["STUDENT", "/student?panel=account", "StudentDashboard page"],
