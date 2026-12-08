@@ -259,14 +259,15 @@ export function TicketScan({
         </motion.div>
       </motion.div>
 
-      <div className="mt-9 flex items-center justify-between gap-4 border-t border-hairline pt-5">
-        <p className="flex max-w-[262px] items-start gap-2 text-[12px] leading-[1.45] text-muted-ink">
+      <div className="mt-9 flex items-center justify-between gap-4 border-t border-hairline pt-5 max-sm:flex-col max-sm:items-stretch">
+        <p className="flex max-w-[262px] items-start max-sm:max-w-none gap-2 text-[12px] leading-[1.45] text-muted-ink">
           <ShieldCheck className="mt-px size-4 shrink-0 text-mint" aria-hidden="true" />
           Streetcar reads only what you opted in to share under the FERPA School-Official Authorization. Every view
           is attributable.
         </p>
         {done ? (
           <motion.div
+            className="max-sm:w-full"
             initial={still ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.5, duration: 0.6, ease: EASE }}
@@ -274,7 +275,7 @@ export function TicketScan({
             <Button
               onClick={onContinue}
               disabled={pending}
-              className="h-9 rounded-lg bg-ink text-[13px] font-medium hover:bg-ink-2"
+              className="h-9 rounded-lg bg-ink text-[13px] font-medium hover:bg-ink-2 max-sm:h-11 max-sm:w-full"
             >
               {pending ? (
                 <>

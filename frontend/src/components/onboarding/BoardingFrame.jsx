@@ -25,9 +25,9 @@ export function TransferSlip({ step, complete = false, children }) {
   return (
     <div
       data-testid="transfer-slip"
-      className="relative z-10 grid grid-cols-[72px_minmax(0,1fr)] overflow-hidden rounded-[24px] border-[2.5px] border-ink bg-surface shadow-[0_24px_60px_rgba(15,16,17,0.12)] sm:grid-cols-[104px_minmax(0,1fr)]"
+      className="relative z-10 grid overflow-hidden rounded-[24px] border-[2.5px] border-ink bg-surface shadow-[0_24px_60px_rgba(15,16,17,0.12)] max-sm:grid-cols-1 sm:grid-cols-[104px_minmax(0,1fr)]"
     >
-      <ol aria-label="Steps" className="grid grid-rows-3 border-r-[3px] border-dashed border-ink">
+      <ol aria-label="Steps" className="grid border-dashed border-ink max-sm:grid-cols-3 max-sm:border-b-[3px] sm:grid-rows-3 sm:border-r-[3px]">
         {TABS.map(([name, colour], i) => {
           const done = i < step || (complete && i === step);
           const current = i === step && !complete;
@@ -36,8 +36,8 @@ export function TransferSlip({ step, complete = false, children }) {
               key={name}
               aria-current={current ? "step" : undefined}
               className={cn(
-                "flex flex-col items-center justify-center gap-1 px-1 text-[10px] font-extrabold tracking-[0.1em] uppercase sm:text-[11.5px]",
-                i < TABS.length - 1 && "border-b-[2.5px] border-ink",
+                "flex flex-col items-center justify-center gap-1 px-1 text-[10px] max-sm:py-3 font-extrabold tracking-[0.1em] uppercase sm:text-[11.5px]",
+                i < TABS.length - 1 && "border-ink max-sm:border-r-[2.5px] sm:border-b-[2.5px]",
                 !done && !current && "text-muted-ink",
               )}
               style={{ background: done ? TABS[0][1] : current ? colour : "#fff" }}
@@ -45,7 +45,7 @@ export function TransferSlip({ step, complete = false, children }) {
               {done ? (
                 <Check className="size-7" strokeWidth={3} aria-hidden />
               ) : (
-                <span aria-hidden className="text-[34px] leading-none font-black sm:text-[42px]">
+                <span aria-hidden className="text-[28px] leading-none font-black sm:text-[42px]">
                   {i + 1}
                 </span>
               )}
