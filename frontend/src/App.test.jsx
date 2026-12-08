@@ -14,8 +14,6 @@ vi.mock("@/pages/StudentCoursesPage", () => page("StudentCoursesPage"));
 vi.mock("@/pages/StudentSchedulePage", () => page("StudentSchedulePage"));
 vi.mock("@/pages/StudentResumePage", () => page("StudentResumePage"));
 vi.mock("@/pages/StudentApplicationsPage", () => page("StudentApplicationsPage"));
-vi.mock("@/pages/StudentAlumniPage", () => page("StudentAlumniPage"));
-vi.mock("@/pages/AlumniDirectoryPage", () => page("AlumniDirectoryPage"));
 vi.mock("@/pages/AdvisorDashboard", () => page("AdvisorDashboard"));
 vi.mock("@/pages/AdvisorAppointmentsPage", () => page("AdvisorAppointmentsPage"));
 vi.mock("@/pages/AdvisorLogsPage", () => page("AdvisorLogsPage"));
@@ -192,8 +190,11 @@ describe("App", () => {
     test("/advisor/logs redirects to the activity view", () =>
       expectRoute("ADVISOR", "/advisor/logs", "/advisor?view=activity", "AdvisorLogsPage page"));
 
-    test.each(["/advisor/trends", "/advisor/outcomes"])("%s redirects to the Insights tab", (url) =>
-      expectRoute("ADVISOR", url, "/advisor/students?tab=insights", "AdvisorTrendsPage page"));
+    test("/advisor/trends redirects to the Insights tab", () =>
+      expectRoute("ADVISOR", "/advisor/trends", "/advisor/students?tab=insights", "AdvisorTrendsPage page"));
+
+    test("/advisor/outcomes redirects to the Insights tab with Outcomes shown", () =>
+      expectRoute("ADVISOR", "/advisor/outcomes", "/advisor/students?tab=insights&view=outcomes", "AdvisorTrendsPage page"));
 
     test("/advisor/reports redirects to the Roster tab", () =>
       expectRoute("ADVISOR", "/advisor/reports", "/advisor/students?tab=roster", "AdvisorStudentsPage page"));

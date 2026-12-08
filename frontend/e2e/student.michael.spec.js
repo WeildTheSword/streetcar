@@ -86,9 +86,9 @@ async function stubTranscriptReading(page) {
 /**
  * Drives the onboarding phases the way a student does: the profile form, then
  * the transcript upload (consent, a PDF, the review and "Save 2 courses"),
- * which opens the transcript phase. Its "Build my fingerprint" button unlocks
- * once every saved row has streamed in, and the scan then offers "Continue to
- * my path".
+ * which opens the transcript phase. Its "Issue my ticket" button unlocks
+ * once every saved row has streamed in, and the Ticket scan then offers
+ * "Continue to my path".
  */
 async function completeOnboarding(page) {
   await expect(page).toHaveURL(/\/onboarding$/);

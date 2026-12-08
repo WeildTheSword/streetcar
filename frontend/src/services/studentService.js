@@ -161,7 +161,7 @@ export function uploadResumePdf(file) {
 export const removeStructuredResume = () =>
   call("/me/resume/structured", { method: "DELETE" }, "Unable to remove your resume. Please try again.");
 
-/** A student's resume read from a PDF, for the student, an advisor or an alum who talks to them; null when none. */
+/** A student's resume read from a PDF, for the student, an advisor or any alum (no conversation needed); null when none. */
 export const fetchStudentResume = (studentId) =>
   call(`/resumes/${studentId}`, undefined, (status) =>
     status === 403 ? "You do not have permission to view that resume." : "Unable to load that resume. Please try again.");

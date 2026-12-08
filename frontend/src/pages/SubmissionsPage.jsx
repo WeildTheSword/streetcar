@@ -230,7 +230,7 @@ export default function SubmissionsPage({ titled = true }) {
           )}
           <div className="mt-2 flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setPendingDelete(null)}>Keep it</Button>
-            <Button type="button" className="bg-rose text-white hover:bg-rose/90" onClick={() => remove(pendingDelete.id)}>
+            <Button type="button" className="bg-rose text-white hover:bg-rose/90" onClick={() => pendingDelete && remove(pendingDelete.id)}>
               <Trash2 aria-hidden="true" />
               Delete profile
             </Button>

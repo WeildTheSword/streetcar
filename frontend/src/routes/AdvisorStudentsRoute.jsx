@@ -2,7 +2,7 @@ import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/auth/useAuth";
 import { AppShell } from "@/components/AppShell";
 import { advisorSections, advisorShellUser } from "@/components/advisor/advisorNav";
-import { StudentsHeader } from "@/components/advisor/RosterTable";
+import { StudentsHeader } from "@/components/advisor/StudentsHeader";
 import { AdvisorStudentsPage } from "@/pages/AdvisorStudentsPage";
 import { AdvisorTrendsPage } from "@/pages/AdvisorTrendsPage";
 import SubmissionsPage from "@/pages/SubmissionsPage";
