@@ -15,11 +15,17 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-TERM = sys.argv[1] if len(sys.argv) > 1 else "202630"
-TERM_NAME = "Fall 2026"
 BASE = "https://tulanecourses.com"
-OUT = Path(__file__).resolve().parent.parent / "src/main/resources/catalog" / f"tulane-{TERM}.json"
+CATALOG = Path(__file__).resolve().parent.parent / "src/main/resources/catalog"
 DELAY = 0.25
+SEASONS = {"10": "Spring", "20": "Summer", "30": "Fall"}
+
+
+def term_name(code):
+    """'Fall 2026' for 202630, 'Spring 2027' for 202710: the year, then the season code."""
+    if not re.fullmatch(r"\d{6}", code) or code[4:] not in SEASONS:
+        raise ValueError(f"not a Tulane term code: {code}")
+    return f"{SEASONS[code[4:]]} {code[:4]}"
 
 
 def get(url):
@@ -94,12 +100,15 @@ def credits_text(c):
 
 
 def main():
-    index = get(f"{BASE}/data/{TERM}/index.json")
+    term = sys.argv[1] if len(sys.argv) > 1 else "202630"
+    name = term_name(term)
+    out = CATALOG / f"tulane-{term}.json"
+    index = get(f"{BASE}/data/{term}/index.json")
     rmp = get(f"{BASE}/data/rmp.json")["professors"]
     subjects = sorted({c["s"] for c in index})
     courses = []
     for n, subj in enumerate(subjects, 1):
-        for c in get(f"{BASE}/data/{TERM}/subjects/{subj}.json"):
+        for c in get(f"{BASE}/data/{term}/subjects/{subj}.json"):
             courses.append({
                 "code": c["id"],
                 "title": c["title"],
@@ -111,14 +120,14 @@ def main():
         print(f"{n}/{len(subjects)} {subj}", file=sys.stderr)
         time.sleep(DELAY)
     courses.sort(key=lambda c: c["code"])
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    doc = {"term": TERM, "termName": TERM_NAME, "source": BASE,
+    out.parent.mkdir(parents=True, exist_ok=True)
+    doc = {"term": term, "termName": name, "source": BASE,
            "fetchedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
            "courses": courses}
-    OUT.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    out.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     secs = [s for c in courses for s in c["sections"]]
     print(f"{sum(1 for s in secs if s['rating'])} of {len(secs)} sections matched a rating", file=sys.stderr)
-    print(f"{len(courses)} courses ({len(index)} in index), {OUT.stat().st_size} bytes -> {OUT}")
+    print(f"{len(courses)} courses ({len(index)} in index), {out.stat().st_size} bytes -> {out}")
 
 
 if __name__ == "__main__":
