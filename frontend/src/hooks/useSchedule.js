@@ -4,6 +4,9 @@ import { addToSchedule, fetchSchedule, removeFromSchedule } from "@/services/stu
 /** What the page says when a heart could not be saved, in the phone's words. */
 export const SAVE_ERROR = "Could not save that. Check your connection and try again.";
 
+/** What a failed save says: the server's own words for a 400 that has some (a full schedule), else the connection message. */
+const saveMessage = (failure) => (failure?.status === 400 && failure.message ? failure.message : SAVE_ERROR);
+
 /** What an entry is saved under: its crn when it has one, else its course code (as the phone keys it). */
 export const entryKey = (entry) => (entry.crn != null && entry.crn !== "" ? String(entry.crn) : entry.code);
 
@@ -82,7 +85,7 @@ export function useSchedule() {
 
       Promise.resolve()
         .then(() => (adding ? addToSchedule(upload(entry)) : removeFromSchedule(key)))
-        .catch(() => {
+        .catch((failure) => {
           if (!alive.current) return;
           const now = current.current;
           const undone = adding
@@ -91,7 +94,7 @@ export function useSchedule() {
               ? now
               : [...now.slice(0, at), entry, ...now.slice(at)];
           apply(undone);
-          setError(SAVE_ERROR);
+          setError(saveMessage(failure));
         })
         .finally(() => {
           pending.current -= 1;
@@ -125,10 +128,10 @@ export function useSchedule() {
               throw failure;
             }),
         )
-        .catch(() => {
+        .catch((failure) => {
           if (!alive.current) return;
           apply(current.current.map((e) => (entryKey(e) === toKey ? from : e)));
-          setError(SAVE_ERROR);
+          setError(saveMessage(failure));
         })
         .finally(() => {
           pending.current -= 1;
