@@ -112,8 +112,9 @@ describe("StudentDashboard", () => {
 
     // Assert
     expect(await screen.findByRole("link", { name: /Applications\s*6/ })).toHaveAttribute("href", "/student/applications");
-    expect(screen.getByRole("link", { name: /Alumni\s*2/ })).toHaveAttribute("href", "/student/alumni");
-    expect(screen.getByRole("link", { name: /Appointments\s*1/ })).toBeInTheDocument();
+    // Alumni and Appointments are no longer places in the sidebar (SCRUM-209).
+    const sidebar = within(screen.getByRole("complementary"));
+    expect(sidebar.getAllByRole("link").map((a) => a.getAttribute("href"))).not.toContain("/student/alumni");
   });
 
   test("Dawn first comes in here, after onboarding, and introduces herself before the match score", async () => {

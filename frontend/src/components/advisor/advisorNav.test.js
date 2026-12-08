@@ -1,28 +1,70 @@
 import { describe, expect, test } from "vitest";
 import { advisorSections, advisorShellUser } from "./advisorNav";
+import { Backpack, GraduationCap, MessageSquare, Sun, Users } from "@/components/icons/navIcons";
+
+const items = (sections) => sections.flatMap((section) => section.items);
 
 describe("advisorSections", () => {
-  test("every item links somewhere, and only the active one is marked", () => {
+  test("three places in order, with their icons, in one group with no label", () => {
     // Arrange
-    const active = "outcomes";
+    const active = "today";
 
     // Act
-    const all = advisorSections(active).flatMap((section) => section.items);
+    const sections = advisorSections(active);
 
     // Assert
-    expect(all.map((item) => item.to)).toEqual([
-      "/advisor",
-      "/advisor/students",
-      "/advisor/alumni",
-      "/advisor/trends",
-      "/advisor/appointments",
-      "/advisor/performance",
-      "/advisor/outcomes",
-      "/advisor/reports",
-      "/advisor/logs",
-      "/account",
+    expect(sections).toHaveLength(1);
+    expect(sections[0].label).toBeUndefined();
+    const all = items(sections);
+    expect(all.map((item) => [item.key, item.label, item.to, item.icon])).toEqual([
+      ["today", "Today", "/advisor", Sun],
+      ["students", "Students", "/advisor/students", Users],
+      ["messages", "Messages", "/messages", MessageSquare],
     ]);
-    expect(all.filter((item) => item.active).map((item) => item.label)).toEqual(["Outcomes"]);
+    expect(all.filter((item) => item.active).map((item) => item.label)).toEqual(["Today"]);
+  });
+
+  test.each([
+    ["portal", "Today"],
+    ["appointments", "Today"],
+    ["logs", "Today"],
+    ["performance", "Today"],
+    ["account", "Today"],
+    ["trends", "Students"],
+    ["outcomes", "Students"],
+    ["reports", "Students"],
+    ["students", "Students"],
+    ["alumni", "Messages"],
+  ])("the old key %s marks %s", (active, label) => {
+    // Arrange / Act
+    const all = items(advisorSections(active));
+
+    // Assert
+    expect(all.filter((item) => item.active).map((item) => item.label)).toEqual([label]);
+  });
+
+  test("Messages carries Students and Alumni, with their counts, unread and the filter marked", () => {
+    // Arrange
+    const messages = { filter: "students", studentsCount: 3, studentsUnread: 1, alumniCount: 2, alumniUnread: 1, unread: 2 };
+
+    // Act
+    const item = items(advisorSections("messages", messages)).find((i) => i.key === "messages");
+
+    // Assert
+    expect(item.active).toBe(true);
+    expect(item.count).toBe(2);
+    expect(item.children.map((c) => [c.key, c.label, c.to, c.icon, c.count, c.unread, c.active])).toEqual([
+      ["students", "Students", "/messages/students", Backpack, 3, 1, true],
+      ["alumni", "Alumni", "/messages/alumni", GraduationCap, 2, 1, false],
+    ]);
+  });
+
+  test("the Messages badge reads 99+ above 99", () => {
+    // Arrange / Act
+    const item = items(advisorSections("today", { filter: null, unread: 140 })).find((i) => i.key === "messages");
+
+    // Assert
+    expect(item.count).toBe("99+");
   });
 });
 

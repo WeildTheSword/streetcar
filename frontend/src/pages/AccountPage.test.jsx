@@ -18,6 +18,20 @@ const signedInAs = (role, displayName) =>
     logout,
   });
 
+const SARAH = {
+  id: 10,
+  name: "Sarah Kim",
+  email: "sarah.kim@tulane.edu",
+  role: "ALUMNI",
+  classYear: null,
+  alumni: { school: "Freeman", gradYear: 2016, currentRole: "Analyst, Goldman Sachs IBD", city: "New York, NY" },
+  submissionCount: 0,
+  appointments: [],
+  conversations: [
+    { id: 1, withId: 2, withName: "Morgan Thibodaux", status: "reply", statusLabel: "Replied", snippet: "Thursday works.", hasResume: true },
+  ],
+};
+
 const renderPage = () =>
   render(
     <MemoryRouter>
@@ -30,37 +44,89 @@ describe("AccountPage", () => {
     vi.resetAllMocks();
   });
 
-  test("an alum sees their alumni profile and the students they are talking to", async () => {
+  test("an alum's Me page: the hero, the Profile card and the Character card, with no conversations or appointments", async () => {
     // Arrange
     signedInAs("ALUMNI", "Sarah Kim");
-    fetchAccount.mockResolvedValue({
-      id: 10,
-      name: "Sarah Kim",
-      email: "sarah.kim@alumni.tulane.edu",
-      role: "ALUMNI",
-      classYear: null,
-      alumni: { school: "Freeman", gradYear: 2016, currentRole: "VP · Goldman Sachs", city: "New York, NY" },
-      submissionCount: 0,
-      appointments: [],
-      conversations: [
-        { id: 1, withId: 2, withName: "Morgan Thibodaux", status: "reply", statusLabel: "Replied", snippet: "Thursday works.", hasResume: true },
-        { id: 2, withId: 3, withName: "Alex Park", status: "reply", statusLabel: "Replied", snippet: "Thanks.", hasResume: false },
-      ],
-    });
+    fetchAccount.mockResolvedValue(SARAH);
 
     // Act
     renderPage();
 
     // Assert
-    expect(await screen.findByRole("heading", { name: "Sarah Kim" })).toBeInTheDocument();
-    expect(screen.getByText("sarah.kim@alumni.tulane.edu")).toBeInTheDocument();
-    expect(screen.getByText("Freeman '16")).toBeInTheDocument();
-    expect(screen.getByText("VP · Goldman Sachs")).toBeInTheDocument();
-    expect(screen.getByText("Morgan Thibodaux")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Advisor Portal/ })).not.toBeInTheDocument();
-    // Only the student with a resume gets the link
-    expect(screen.getAllByRole("link", { name: "View resume" })).toHaveLength(1);
-    expect(screen.getByRole("link", { name: "View resume" })).toHaveAttribute("href", "/resumes/2");
+    expect(await screen.findByRole("heading", { level: 1, name: "ME." })).toBeInTheDocument();
+    expect(screen.getByText("SARAH KIM. FREEMAN '16, ANALYST, GOLDMAN SACHS IBD.")).toBeInTheDocument();
+    const profile = screen.getByRole("region", { name: "Profile" });
+    expect(within(profile).getByRole("heading", { name: "Sarah Kim" })).toBeInTheDocument();
+    expect(within(profile).getByText("sarah.kim@tulane.edu")).toBeInTheDocument();
+    expect(within(profile).getByText("Alumni")).toBeInTheDocument();
+    expect(within(profile).getByText("Freeman '16")).toBeInTheDocument();
+    expect(within(profile).getByText("Analyst, Goldman Sachs IBD")).toBeInTheDocument();
+    expect(within(profile).getByText("New York, NY")).toBeInTheDocument();
+    const character = screen.getByRole("region", { name: "Character" });
+    expect(within(character).getByRole("link", { name: "Change character" })).toHaveAttribute("href", "/character");
+    expect(screen.queryByText("Conversations")).not.toBeInTheDocument();
+    expect(screen.queryByText("Appointments")).not.toBeInTheDocument();
+    expect(screen.queryByText("Morgan Thibodaux")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "View resume" })).not.toBeInTheDocument();
+  });
+
+  test("an alum's sidebar is Messages, then Me, with Me current", async () => {
+    // Arrange
+    signedInAs("ALUMNI", "Sarah Kim");
+    fetchAccount.mockResolvedValue(SARAH);
+
+    // Act
+    renderPage();
+    await screen.findByRole("heading", { level: 1, name: "ME." });
+
+    // Assert
+    const nav = within(screen.getByRole("complementary"));
+    expect(nav.getAllByRole("link").map((a) => a.textContent)).toEqual(["Messages", "Me"]);
+    expect(nav.getByRole("link", { name: "Me" })).toHaveAttribute("aria-current", "page");
+  });
+
+  test.each([
+    [{ school: "Freeman", gradYear: null, currentRole: null, city: null }, "SARAH KIM. FREEMAN."],
+    [{ school: null, gradYear: 2016, currentRole: "Analyst", city: null }, "SARAH KIM. ANALYST."],
+    [null, "SARAH KIM."],
+  ])("the hero line leaves out a missing part and its comma (%o)", async (alumni, line) => {
+    // Arrange
+    signedInAs("ALUMNI", "Sarah Kim");
+    fetchAccount.mockResolvedValue({ ...SARAH, alumni });
+
+    // Act
+    renderPage();
+
+    // Assert
+    expect(await screen.findByText(line)).toBeInTheDocument();
+  });
+
+  test("an alum sees the loading line while the account loads", () => {
+    // Arrange
+    signedInAs("ALUMNI", "Sarah Kim");
+    fetchAccount.mockReturnValue(new Promise(() => {}));
+
+    // Act
+    renderPage();
+
+    // Assert
+    expect(screen.getByText("Loading your account.")).toBeInTheDocument();
+  });
+
+  test("an alum whose account fails to load can try again", async () => {
+    // Arrange
+    signedInAs("ALUMNI", "Sarah Kim");
+    fetchAccount.mockRejectedValueOnce(new Error("Network down")).mockResolvedValueOnce(SARAH);
+    renderPage();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Unable to load your account. Please try again.");
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    // Assert
+    expect(await screen.findByRole("heading", { level: 1, name: "ME." })).toBeInTheDocument();
+    expect(fetchAccount).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   test("a student sees their account under the student sidebar", async () => {
@@ -91,7 +157,7 @@ describe("AccountPage", () => {
     expect(await screen.findByRole("link", { name: /Applications\s*4/ })).toBeInTheDocument();
   });
 
-  test("an advisor gets the advisor sidebar with My Account marked current", async () => {
+  test("an advisor's account page sits under Today in the advisor sidebar", async () => {
     // Arrange
     signedInAs("ADVISOR", "Bill Hudlow");
     fetchAccount.mockResolvedValue({
@@ -111,7 +177,7 @@ describe("AccountPage", () => {
     await screen.findByRole("heading", { name: "Bill Hudlow" });
 
     // Assert
-    expect(screen.getByRole("link", { name: /My Account/ })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Today" })).toHaveAttribute("aria-current", "page");
     expect(fetchSummary).not.toHaveBeenCalled();
     const details = screen.getByText("Role").closest("dl");
     expect(within(details).getByText("Advisor")).toBeInTheDocument();
@@ -125,7 +191,7 @@ describe("AccountPage", () => {
       submissionCount: 0, appointments: [], conversations: [],
     });
     renderPage();
-    await screen.findByRole("heading", { name: "Sarah Kim" });
+    await screen.findByRole("heading", { level: 1, name: "ME." });
 
     // Act
     fireEvent.pointerDown(screen.getByRole("button", { name: /Sarah Kim/ }), { button: 0, ctrlKey: false });

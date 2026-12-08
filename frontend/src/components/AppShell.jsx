@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { ChevronsUpDown, LogOut } from "lucide-react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useChat } from "@/chat/useChat";
 import {
   DropdownMenu,
@@ -17,10 +17,102 @@ import { cn } from "@/lib/utils";
 import { MessageSquare } from "@/components/icons/navIcons";
 import streetcarFrozen from "@/assets/streetcar-frozen.png";
 
+/** The unread badge: the total, "99+" above 99, and nothing at 0 or before the chat has loaded. */
+function unreadBadge(unread) {
+  if (!(unread > 0)) return undefined;
+  return unread > 99 ? "99+" : unread;
+}
+
+/**
+ * The Messages place every role's sidebar carries. `messages` is
+ * useMessagesNavCounts(); `subs` lists the sub-items as [key, icon, label],
+ * each linking to /messages/<key> with its conversation count and unread.
+ */
+export function messagesItem(active, messages, subs) {
+  const filter = messages?.filter ?? null;
+  return {
+    key: "messages",
+    icon: MessageSquare,
+    label: "Messages",
+    to: "/messages",
+    active,
+    count: unreadBadge(messages?.unread),
+    urgent: true,
+    children: subs?.map(([key, icon, label]) => ({
+      key,
+      icon,
+      label,
+      to: `/messages/${key}`,
+      active: active && filter === key,
+      count: messages?.[`${key}Count`],
+      unread: messages?.[`${key}Unread`],
+    })),
+  };
+}
+
+const FILTERS = ["alumni", "advisors", "students"];
+
+/**
+ * What the Messages place shows: `filter` (alumni, advisors, students or
+ * null) from /messages/<filter> or a thread's ?in=, the unread total, and per
+ * sub-item the conversations and unread with alumni, advisors and students,
+ * counted by the other person's role. The counts stay undefined until the
+ * conversations have loaded.
+ */
+export function useMessagesNavCounts() {
+  const { conversations, unread } = useChat();
+  const { pathname } = useLocation();
+  const [params] = useSearchParams();
+  const onMessages = pathname === "/messages" || pathname.startsWith("/messages/");
+  const segment = pathname.split("/")[2];
+  const inParam = params.get("in");
+  let filter = null;
+  if (onMessages && FILTERS.includes(segment)) filter = segment;
+  else if (onMessages && FILTERS.includes(inParam)) filter = inParam;
+  const tally = (role) => {
+    if (!conversations) return [undefined, undefined];
+    const theirs = conversations.filter((c) => c.other?.role === role);
+    return [theirs.length, theirs.reduce((sum, c) => sum + (c.unreadCount || 0), 0)];
+  };
+  const [alumniCount, alumniUnread] = tally("ALUMNI");
+  const [advisorsCount, advisorsUnread] = tally("ADVISOR");
+  const [studentsCount, studentsUnread] = tally("STUDENT");
+  return {
+    filter,
+    alumniCount,
+    alumniUnread,
+    advisorsCount,
+    advisorsUnread,
+    studentsCount,
+    studentsUnread,
+    unread,
+  };
+}
+
+/**
+ * Fills a nav's Messages place from the live chat: the page may not have
+ * passed the counts, and on /messages the place is open, with the filter's
+ * sub-item marked, whatever the page marked.
+ */
+function withLiveMessages(item, live, onMessages) {
+  if (item.key !== "messages") return item;
+  return {
+    ...item,
+    active: Boolean(item.active) || onMessages,
+    count: item.count ?? unreadBadge(live.unread),
+    children: item.children?.map((child) => ({
+      ...child,
+      active: onMessages ? live.filter === child.key : child.active,
+      count: child.count ?? live[`${child.key}Count`],
+      unread: child.unread ?? live[`${child.key}Unread`],
+    })),
+  };
+}
+
 // Long enough for the slowest icon motion (about a second); the active icon plays once on arrival.
 const ARRIVAL_MS = 1100;
 
-function NavItem({ icon: Icon, label, count, urgent, active, to }) {
+function NavItem({ icon: Icon, label, count, unread, urgent, active, to, sub = false }) {
   // An icon plays its motion once on hover or focus, and once when its item is the page you arrived on.
   const [touched, setTouched] = useState(false);
   const [arriving, setArriving] = useState(Boolean(active));
@@ -55,7 +147,14 @@ function NavItem({ icon: Icon, label, count, urgent, active, to }) {
         strokeWidth={active ? 2 : 1.7}
       />
       {label}
-      {count != null && (
+      {/* A sub-item shows its conversations beside its label and its unread as the badge. */}
+      {sub && count != null && <span className="text-[12.5px] font-normal text-muted-ink-2 tnum">{count}</span>}
+      {sub && unread > 0 && (
+        <span className="ml-auto rounded-full bg-burgundy px-2 py-px text-[11.5px] font-semibold text-white tnum">
+          {unreadBadge(unread)}
+        </span>
+      )}
+      {!sub && count != null && (
         <span
           className={cn(
             "ml-auto rounded-full px-2 py-px text-[11.5px] font-semibold tnum",
@@ -92,19 +191,14 @@ function NavItem({ icon: Icon, label, count, urgent, active, to }) {
  */
 export function AppShell({ sections: pageSections, user, onSignOut, fullBleed = false, children }) {
   const character = useCharacter();
-  const { unread } = useChat();
   const { pathname } = useLocation();
-  // Messages is for every role, so the shell adds it under the first group of every sidebar.
-  const messages = {
-    icon: MessageSquare,
-    label: "Messages",
-    to: "/messages",
-    active: pathname.startsWith("/messages"),
-    count: unread > 0 ? (unread > 99 ? "99+" : unread) : undefined,
-    urgent: true,
-  };
-  const [first, ...rest] = pageSections;
-  const sections = [{ ...first, items: [...first.items, messages] }, ...rest];
+  // Each role's nav carries its own Messages place; the shell keeps its badge and sub-items live.
+  const live = useMessagesNavCounts();
+  const onMessages = pathname === "/messages" || pathname.startsWith("/messages/");
+  const sections = pageSections.map((section) => ({
+    ...section,
+    items: section.items.map((item) => withLiveMessages(item, live, onMessages)),
+  }));
   return (
     <div className="relative isolate grid min-h-screen grid-cols-1 md:grid-cols-[240px_1fr]">
       <div className="pastel-backdrop" aria-hidden="true" />
@@ -125,8 +219,18 @@ export function AppShell({ sections: pageSections, user, onSignOut, fullBleed = 
               <div className="eyebrow px-3 pt-5 pb-2 max-md:hidden">{section.label}</div>
             )}
             <nav className="flex flex-col gap-1 max-md:contents">
-              {section.items.map((item) => (
-                <NavItem key={item.label} {...item} />
+              {section.items.map(({ children: subItems, ...item }) => (
+                <Fragment key={item.key ?? item.label}>
+                  <NavItem {...item} />
+                  {/* Sub-items show only while their place is open; on a narrow screen they run inline after it. */}
+                  {item.active && subItems?.length > 0 && (
+                    <div className="ml-[21px] flex flex-col gap-1 border-l border-hairline pl-2 max-md:contents">
+                      {subItems.map((subItem) => (
+                        <NavItem key={subItem.key} {...subItem} sub />
+                      ))}
+                    </div>
+                  )}
+                </Fragment>
               ))}
             </nav>
           </div>

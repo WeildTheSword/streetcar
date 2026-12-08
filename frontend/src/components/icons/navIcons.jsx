@@ -231,3 +231,114 @@ export function Target(props) {
     </AnimatedIcon>
   );
 }
+
+/** Open book: the pages close in toward the spine and open again (no phone icon; a page turn). */
+export function BookOpen(props) {
+  return (
+    <AnimatedIcon {...props}>
+      <path d="M12 5v16" />
+      <motion.path
+        d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"
+        variants={parts({ scaleX: 1 }, { scaleX: [1, 0.8, 1] }, { duration: 0.6, ease: "easeInOut" })}
+      />
+    </AnimatedIcon>
+  );
+}
+
+/** Briefcase: the handle lifts a unit and settles, as if picked up (no phone icon; a bob). */
+export function Briefcase(props) {
+  return (
+    <AnimatedIcon {...props}>
+      <motion.path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" variants={bob([-1.5, 0], 0.5, 0, [0, 0.5, 1])} />
+      <rect width="20" height="14" x="2" y="6" rx="2" />
+    </AnimatedIcon>
+  );
+}
+
+/** Graduation cap: the cap is tossed up two units and lands, the tassel drawn in after (no phone icon; a bob). */
+export function GraduationCap(props) {
+  return (
+    <AnimatedIcon {...props}>
+      <motion.path
+        d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"
+        variants={bob([-2, 0], 0.6, 0, [0, 0.5, 1])}
+      />
+      <motion.path d="M22 10v6" variants={drawIn(0.5, 1, 0.7)} />
+      <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" />
+    </AnimatedIcon>
+  );
+}
+
+/** Person with a check: the person nods while the check is written in (no phone icon; user's bob and a stroke draw). */
+export function UserCheck(props) {
+  const t = [0, 1 / 3, 2 / 3, 1];
+  return (
+    <AnimatedIcon {...props}>
+      <motion.path d="m16 11 2 2 4-4" variants={drawIn(0.2, 0.8, 0.7)} />
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <motion.circle cx="9" cy="7" r="4" variants={bob([2, -1, 0], 0.6, 0, t)} />
+    </AnimatedIcon>
+  );
+}
+
+/** Backpack: the strap loop lifts a unit and the pocket squeezes, as if shouldered (no phone icon; a bob and a pulse). */
+export function Backpack(props) {
+  return (
+    <AnimatedIcon {...props}>
+      <path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />
+      <path d="M8 10h8" />
+      <path d="M8 18h8" />
+      <motion.path d="M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6" variants={pulse(0.85, 0.5, 0.1)} />
+      <motion.path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" variants={bob([-1.5, 0], 0.5, 0, [0, 0.5, 1])} />
+    </AnimatedIcon>
+  );
+}
+
+/** Sun: the rays turn an eighth of a circle while the disc pulses (no phone icon; a spin and a pulse). */
+const RAYS = [
+  "M12 2v2",
+  "M12 20v2",
+  "m4.93 4.93 1.41 1.41",
+  "m17.66 17.66 1.41 1.41",
+  "M2 12h2",
+  "M20 12h2",
+  "m6.34 17.66-1.41 1.41",
+  "m19.07 4.93-1.41 1.41",
+];
+export function Sun(props) {
+  return (
+    <AnimatedIcon {...props}>
+      <motion.circle cx="12" cy="12" r="4" variants={pulse(0.8, 0.6, 0)} />
+      <motion.g variants={parts({ rotate: 0 }, { rotate: [0, 45] }, { duration: 0.8, ease: "easeInOut" })}>
+        {RAYS.map((d) => (
+          <path key={d} d={d} />
+        ))}
+      </motion.g>
+    </AnimatedIcon>
+  );
+}
+
+/** Ticket: the perforation is punched in one mark after another (no phone icon; file-text's motion). */
+export function Ticket(props) {
+  return (
+    <AnimatedIcon {...props}>
+      <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+      <motion.path d="M13 5v2" variants={drawIn(0.06, 0.4, 0.8)} />
+      <motion.path d="M13 11v2" variants={drawIn(0.31, 0.65, 0.8)} />
+      <motion.path d="M13 17v2" variants={drawIn(0.56, 0.9, 0.8)} />
+    </AnimatedIcon>
+  );
+}
+
+/** Panel on the left: the divider slides in toward the edge and back, as the panel opens (no phone icon; a slide). */
+export function PanelLeft(props) {
+  return (
+    <AnimatedIcon {...props}>
+      <rect width="18" height="18" x="3" y="3" rx="2" />
+      <motion.path
+        d="M9 3v18"
+        variants={parts({ x: 0 }, { x: [0, -3, 0] }, { duration: 0.6, ease: "easeInOut" })}
+      />
+    </AnimatedIcon>
+  );
+}

@@ -49,7 +49,7 @@ describe("AdvisorPerformancePage", () => {
     expect(weeks).toHaveLength(2);
     expect(weeks[0]).toHaveTextContent("Week of Jan 6, 2020");
     expect(weeks[1]).toHaveTextContent(/^This week/);
-    expect(screen.getByRole("link", { name: /Performance/ })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Today" })).toHaveAttribute("aria-current", "page");
   });
 
   test("a window with no appointments says so", async () => {

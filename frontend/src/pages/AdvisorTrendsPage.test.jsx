@@ -49,7 +49,7 @@ describe("AdvisorTrendsPage", () => {
     expect(within(screen.getByRole("list", { name: "Alumni by employer" })).getByText("Goldman Sachs")).toBeInTheDocument();
     expect(within(screen.getByRole("list", { name: "Alumni by city" })).getByText("New Orleans, LA")).toBeInTheDocument();
     expect(screen.getByText("4 applications")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Internal Hiring Trends/ })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Students" })).toHaveAttribute("aria-current", "page");
   });
 
   test("with no data each panel says so", async () => {

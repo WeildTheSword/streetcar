@@ -3,7 +3,7 @@ import { sessionRole } from "@/auth/sessionRole";
 import { useAuth } from "@/auth/useAuth";
 
 // Where a signed-in user lands when they reach a page meant for another role.
-const HOME_BY_ROLE = { ADVISOR: "/advisor", STUDENT: "/student", ALUMNI: "/account" };
+const HOME_BY_ROLE = { ADVISOR: "/advisor", STUDENT: "/student", ALUMNI: "/messages" };
 
 /**
  * Gates the app behind sign-in, and holds students at the fingerprint splash
