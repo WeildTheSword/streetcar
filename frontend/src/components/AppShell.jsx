@@ -132,14 +132,6 @@ export function AppShell({ sections: pageSections, user, onSignOut, fullBleed = 
           </div>
         ))}
 
-        {user.badge && (
-          <img
-            src={user.badge}
-            alt=""
-            className="mt-auto w-[132px] self-center opacity-95 max-md:hidden"
-          />
-        )}
-
         <DropdownMenu>
           <DropdownMenuTrigger
             data-tour="account"
@@ -147,7 +139,6 @@ export function AppShell({ sections: pageSections, user, onSignOut, fullBleed = 
               "mt-auto flex items-center gap-2.5 rounded-[10px] max-md:mt-0 max-md:ml-auto max-md:shrink-0 border border-hairline bg-surface px-2.5 py-2 text-left",
               "transition-colors hover:bg-white/80 focus-visible:ring-[3px]",
               "focus-visible:ring-burgundy/25 focus-visible:outline-none",
-              user.badge && "mt-3 max-md:mt-0",
             )}
           >
             <CharacterAvatar character={character} initials={user.initials} size={34} />

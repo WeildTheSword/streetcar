@@ -64,12 +64,6 @@ export function BankerPortrait({ className }) {
     {/* Breast pocket square (folded triangle) */}
     <path d="M 150 212 L 162 212 L 162 226"/>
     <path d="M 150 212 L 158 204"/>
-    {/* Lapel pin — Nashville Predators shield */}
-    <g transform="translate(140 196)">
-    <path d="M 0 -4 L 5 -2 L 5 3 C 5 6 2.5 8 0 9 C -2.5 8 -5 6 -5 3 L -5 -2 Z"
-    fill="#041E42" stroke="#FFB81C" strokeWidth="0.8"/>
-    <path d="M -2 -1 L 0 3 L 2 -1" fill="#FFB81C" stroke="none"/>
-    </g>
     </g>
     </svg>
   );

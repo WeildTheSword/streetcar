@@ -10,7 +10,6 @@ import {
   UserRound,
   Users,
 } from "@/components/icons/navIcons";
-import predators from "@/assets/predators.png";
 
 /**
  * The advisor console's sidebar, shared by every advisor page. `active` is the
@@ -66,6 +65,5 @@ export function advisorShellUser(session) {
     subtitle: session.subtitle,
     initials: session.initials,
     email: session.email,
-    badge: predators,
   };
 }

@@ -40,4 +40,20 @@ describe("advisorShellUser", () => {
     expect(shown.email).toBe("dana@tulane.edu");
     expect(missing.email).toBeUndefined();
   });
+
+  test("carries only the advisor's own details, with no team logo badge", () => {
+    // Arrange
+    const session = { displayName: "Bill Hudlow", subtitle: "Advisor · Freeman", initials: "BH", email: "bill@tulane.edu" };
+
+    // Act
+    const user = advisorShellUser(session);
+
+    // Assert
+    expect(user).toEqual({
+      name: "Bill Hudlow",
+      subtitle: "Advisor · Freeman",
+      initials: "BH",
+      email: "bill@tulane.edu",
+    });
+  });
 });
