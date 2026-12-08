@@ -71,6 +71,15 @@ public class AdvisingAppointment {
         return copy;
     }
 
+    /** This session moved to start at {@code at}, keeping its id, tags, notes and finish so saving it updates the row. */
+    public AdvisingAppointment startingAt(OffsetDateTime at) {
+        AdvisingAppointment copy = new AdvisingAppointment(advisor, student, at, tags);
+        copy.id = id;
+        copy.notes = notes;
+        copy.endedAt = endedAt;
+        return copy;
+    }
+
     public Long getId() { return id; }
     public User getAdvisor() { return advisor; }
     public User getStudent() { return student; }

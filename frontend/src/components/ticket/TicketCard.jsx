@@ -11,10 +11,13 @@ import { cn } from "@/lib/utils";
  * shown once the card flips, carries their strongest path and its signals.
  */
 
-/** The cohort and alumni lines the scan reads off, as the onboarding has always shown them. */
-export const COHORT_DETAIL = "Freeman '24 · 73% placed";
-export const ALUMNI_DETAIL = "1,204 alumni · 38 in IB";
-export const SIGNALS_DETAIL = "5 signals weighted";
+/**
+ * The lines the scan's middle stages read off: what each step does, with no
+ * figures or names, since none of it is the student's own data (SCRUM-225).
+ */
+export const COHORT_DETAIL = "Compared with past cohorts";
+export const ALUMNI_DETAIL = "Compared with Tulane alumni paths";
+export const SIGNALS_DETAIL = "Signals weighted";
 
 const STRIP = "linear-gradient(90deg, #bfe8cf, #bfddf3, #d9ccf2, #f7c5cc, #fad2b4, #f8e7a6)";
 const BACK = "linear-gradient(135deg, #bfddf3 0%, #d9ccf2 48%, #f7c5cc 100%)";

@@ -3,8 +3,9 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { RecordView } from "./RecordView";
 import { AuthContext } from "@/auth/authContext";
 import { fetchStudent } from "@/services/api";
-import { fetchCompletedCourses, fetchOnboarding } from "@/services/studentService";
+import { fetchCompletedCourses, fetchGoal, fetchOnboarding } from "@/services/studentService";
 import { FALLBACK_STUDENT } from "@/data/fallback";
+import { pathFor } from "@/lib/paths";
 import { MemoryRouter } from "react-router-dom";
 
 vi.mock("@/services/api");
@@ -16,6 +17,10 @@ const COURSES = [
   { code: "ACCN 2010", title: "Financial Accounting", term: "Fall 2023", grade: "A", credits: 3, status: "COMPLETED" },
   { code: "CMPS 1500", title: "Intro to Computer Science", term: "Fall 2023", grade: "A", credits: 4, status: "COMPLETED" },
 ];
+
+/* the student's own saved goal, one of the paths next to the fixture's target */
+const GOAL = "Private Equity Analyst";
+const goalCard = () => pathFor(FALLBACK_STUDENT, GOAL);
 
 const renderView = (onBack = () => {}) =>
   render(
@@ -34,9 +39,10 @@ describe("RecordView", () => {
     fetchStudent.mockResolvedValue(FALLBACK_STUDENT);
     fetchOnboarding.mockResolvedValue(ANSWERS);
     fetchCompletedCourses.mockResolvedValue(COURSES);
+    fetchGoal.mockResolvedValue({ targetRole: GOAL, targetCompany: null });
   });
 
-  test("shows the ticket card with the student's major, year, GPA and match, and no four tiles", async () => {
+  test("shows the ticket card with the student's major, graduation, GPA and their own goal's fit, and no four tiles", async () => {
     // Arrange: the student, their answers and their courses are fetched
 
     // Act
@@ -47,9 +53,10 @@ describe("RecordView", () => {
     expect(fetchStudent).toHaveBeenCalledWith("morgan-thibodaux");
     expect(screen.getByText("Your record.")).toBeInTheDocument();
     expect(within(card).getByText("Ada Test")).toBeInTheDocument();
-    expect(within(card).getByText(`Economics · ${FALLBACK_STUDENT.year} · May 2028`)).toBeInTheDocument();
+    expect(within(card).getByText("Economics · May 2028")).toBeInTheDocument();
+    expect(within(card).queryByText(new RegExp(FALLBACK_STUDENT.year))).not.toBeInTheDocument();
     expect(within(card).getByText("7 credits · GPA 4.00")).toBeInTheDocument();
-    expect(within(card).getByText(`${FALLBACK_STUDENT.targetRole} · ${FALLBACK_STUDENT.matchPercent}%`)).toBeInTheDocument();
+    expect(within(card).getByText(`${GOAL} · ${goalCard().percent}%`)).toBeInTheDocument();
     expect(screen.getByText("Your ticket")).toBeInTheDocument();
     // the four tiles are gone
     expect(screen.queryByText("Major")).not.toBeInTheDocument();
@@ -72,17 +79,46 @@ describe("RecordView", () => {
     expect(screen.queryByText(/No\. 0003/)).not.toBeInTheDocument();
   });
 
-  test("names the strongest path, its match and the basis for it", async () => {
+  test("names the student's own path, its fit as My Path shows it and that card's basis, never the sample target", async () => {
     // Arrange: as above
 
     // Act
     renderView();
 
     // Assert
-    expect(await screen.findByText(FALLBACK_STUDENT.matchBasis)).toBeInTheDocument();
-    expect(
-      screen.getByText(`Strongest path: ${FALLBACK_STUDENT.targetRole}, ${FALLBACK_STUDENT.matchPercent}%`),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(`Your path: ${GOAL}, ${goalCard().percent}%`)).toBeInTheDocument();
+    expect(screen.getByText(goalCard().body)).toBeInTheDocument();
+    expect(screen.queryByText(new RegExp(FALLBACK_STUDENT.targetRole))).not.toBeInTheDocument();
+    expect(screen.queryByText(FALLBACK_STUDENT.matchBasis)).not.toBeInTheDocument();
+  });
+
+  test("with no goal saved it says so rather than showing the sample path", async () => {
+    // Arrange
+    fetchGoal.mockResolvedValue(null);
+
+    // Act
+    renderView();
+
+    // Assert
+    const card = await screen.findByTestId("ticket-front");
+    expect(within(card).getByText("Not chosen yet")).toBeInTheDocument();
+    expect(screen.getByText("You have not chosen a path yet. Pick one on My Path.")).toBeInTheDocument();
+    expect(screen.queryByText(new RegExp(FALLBACK_STUDENT.targetRole))).not.toBeInTheDocument();
+    expect(screen.queryByText(new RegExp(`${FALLBACK_STUDENT.matchPercent}%`))).not.toBeInTheDocument();
+    expect(screen.queryByText(FALLBACK_STUDENT.matchBasis)).not.toBeInTheDocument();
+  });
+
+  test("with no graded course yet the transcript shows no GPA", async () => {
+    // Arrange
+    fetchCompletedCourses.mockResolvedValue([]);
+
+    // Act
+    renderView();
+
+    // Assert
+    const card = await screen.findByTestId("ticket-front");
+    expect(within(card).getByText("No graded courses yet")).toBeInTheDocument();
+    expect(within(card).queryByText(/GPA/)).not.toBeInTheDocument();
   });
 
   test("lists the onboarding answers, and Edit leads back to onboarding", async () => {
@@ -106,7 +142,7 @@ describe("RecordView", () => {
     );
   });
 
-  test("with no answers saved yet the card falls back to the profile's major and says so", async () => {
+  test("with no answers saved and the courses unreadable the card shows no sample major, year or GPA and says so", async () => {
     // Arrange
     fetchOnboarding.mockResolvedValue(null);
     fetchCompletedCourses.mockRejectedValue(new Error("offline"));
@@ -116,8 +152,10 @@ describe("RecordView", () => {
 
     // Assert
     const card = await screen.findByTestId("ticket-front");
-    expect(within(card).getByText(`${FALLBACK_STUDENT.major} · ${FALLBACK_STUDENT.year}`)).toBeInTheDocument();
-    expect(within(card).getByText(`GPA ${Number(FALLBACK_STUDENT.gpa).toFixed(2)}`)).toBeInTheDocument();
+    expect(within(card).getByText("Could not load your courses")).toBeInTheDocument();
+    expect(within(card).queryByText(/GPA/)).not.toBeInTheDocument();
+    expect(within(card).queryByText(new RegExp(FALLBACK_STUDENT.year))).not.toBeInTheDocument();
+    expect(screen.queryByText(FALLBACK_STUDENT.major, { exact: false })).not.toBeInTheDocument();
     expect(screen.getByText("No answers saved yet.")).toBeInTheDocument();
   });
 
@@ -126,7 +164,7 @@ describe("RecordView", () => {
 
     // Act
     renderView();
-    await screen.findByText(FALLBACK_STUDENT.matchBasis);
+    await screen.findByTestId("ticket-front");
 
     // Assert
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
@@ -139,7 +177,7 @@ describe("RecordView", () => {
 
     // Act
     renderView();
-    await screen.findByText(FALLBACK_STUDENT.matchBasis);
+    await screen.findByTestId("ticket-front");
 
     // Assert
     expect(screen.getByRole("link", { name: "Reprint your ticket" })).toHaveAttribute("href", "/onboarding");
@@ -151,7 +189,7 @@ describe("RecordView", () => {
     // Arrange
     const onBack = vi.fn();
     renderView(onBack);
-    await screen.findByText(FALLBACK_STUDENT.matchBasis);
+    await screen.findByTestId("ticket-front");
 
     // Act
     fireEvent.click(screen.getByRole("button", { name: "Your account" }));

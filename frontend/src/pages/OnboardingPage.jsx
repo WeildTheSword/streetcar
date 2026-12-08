@@ -136,7 +136,7 @@ const PROMISES = [
   {
     icon: Database,
     title: "Matched against outcomes",
-    body: "Your record is compared with 1,204 Tulane alumni records and Freeman placement data for your cohort.",
+    body: "Your record is compared with the paths Tulane alumni took and where Freeman graduates were placed.",
   },
   {
     icon: ShieldCheck,

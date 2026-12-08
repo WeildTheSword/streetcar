@@ -5,8 +5,8 @@ import { PEEP_IDS } from "@/components/character/palette";
 
 const ROWS = [
   { label: "Transcript", value: "10 credits · GPA 4.00" },
-  { label: "Cohort", value: "Freeman '24 · 73% placed" },
-  { label: "Alumni", value: "1,204 alumni · 38 in IB" },
+  { label: "Cohort", value: "Compared with past cohorts" },
+  { label: "Alumni", value: "Compared with Tulane alumni paths" },
   { label: "Path", value: "Software Engineer · 81%" },
 ];
 

@@ -229,6 +229,8 @@ describe("OnboardingPage", () => {
     expect(screen.queryByText("Reading your record…")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Issue my ticket" })).toBeEnabled();
     expect(screen.getByText("Once your ticket is issued, this stays current on its own.")).toBeInTheDocument();
+    expect(screen.getByText("Your record is compared with the paths Tulane alumni took and where Freeman graduates were placed.")).toBeInTheDocument();
+    expect(screen.queryByText(/1,204/)).not.toBeInTheDocument();
     expect(screen.queryByText(/fingerprint/i)).not.toBeInTheDocument();
   });
 
@@ -273,8 +275,9 @@ describe("OnboardingPage", () => {
     expect(lines[0]).toHaveTextContent("Reading your transcript (done)");
     expect(lines[0]).toHaveTextContent("10 credits · GPA 4.00");
     expect(lines[1]).toHaveAttribute("aria-current", "step");
-    expect(lines[1]).toHaveTextContent("Freeman '24 · 73% placed");
-    expect(lines[2]).not.toHaveTextContent("1,204 alumni");
+    expect(lines[1]).toHaveTextContent("Compared with past cohorts");
+    expect(lines[2]).not.toHaveTextContent("Compared with Tulane alumni paths");
+    expect(document.body.textContent).not.toMatch(/Freeman '24|73% placed|1,204|38 in IB/);
     expect(screen.getByText("Building your ticket")).toBeInTheDocument();
   });
 
@@ -306,7 +309,7 @@ describe("OnboardingPage", () => {
     expect(screen.getByRole("heading", { name: "Investment Banker." })).toBeInTheDocument();
     expect(screen.getByTestId("ticket-flip")).toHaveAttribute("data-flipped", "true");
     expect(walkLines().every((line) => line.textContent.includes("(done)"))).toBe(true);
-    expect(walkLines()[3]).toHaveTextContent("5 signals weighted");
+    expect(walkLines()[3]).toHaveTextContent("Signals weighted");
     expect(within(screen.getByRole("list", { name: "Steps" })).getAllByRole("listitem")[2]).toHaveTextContent(
       "Ticket (done)",
     );

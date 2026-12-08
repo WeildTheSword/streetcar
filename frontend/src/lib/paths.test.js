@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { dealPaths, firmsByLikelihood, firmWhy, retitleTarget } from "@/lib/paths";
+import { dealPaths, firmsByLikelihood, firmWhy, fitFor, pathFor, retitleTarget } from "@/lib/paths";
 
 const portal = {
   targetRole: "Investment Banker",
@@ -120,5 +120,34 @@ describe("retitleTarget", () => {
 
     // Act, Assert
     expect(retitleTarget(cards, "")).toBe(cards);
+  });
+});
+
+describe("pathFor and fitFor", () => {
+  test("a goal the deck deals gets that card, its fit and its body", () => {
+    // Arrange
+    const role = "Private Equity Analyst";
+
+    // Act
+    const card = pathFor(portal, role);
+
+    // Assert
+    expect(card.title).toBe(role);
+    expect(card.percent).toBe(79);
+    expect(card.body).toBe("8 points from your target role. The skills overlap, so the work you do for one counts toward the other.");
+    expect(fitFor(portal, role)).toBe(79);
+  });
+
+  test("a goal the deck does not deal takes the target card under its own name", () => {
+    // Arrange
+    const role = "Management Consulting";
+
+    // Act
+    const card = pathFor(portal, role);
+
+    // Assert
+    expect(card.title).toBe(role);
+    expect(card.percent).toBe(87);
+    expect(fitFor(portal, role)).toBe(87);
   });
 });

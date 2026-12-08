@@ -250,14 +250,16 @@ class HuddleServiceTest {
         return appointment;
     }
 
-    /** Saves give the appointment id 41, and the advisor is the only one in the huddle once it starts. */
+    /** Saves give a new appointment the id 41, and the advisor is the only one in the huddle once it starts. */
     private void startingWorks(User target) {
         when(users.findById(1L)).thenReturn(Optional.of(bill));
         when(users.findById(target.getId())).thenReturn(Optional.of(target));
         underWayFor(1);
         when(appointments.save(any(AdvisingAppointment.class))).thenAnswer(call -> {
             AdvisingAppointment saved = call.getArgument(0);
-            ReflectionTestUtils.setField(saved, "id", 41L);
+            if (saved.getId() == null) {
+                ReflectionTestUtils.setField(saved, "id", 41L);
+            }
             return saved;
         });
         when(presence.findByIdAppointmentId(41L)).thenReturn(List.of(in(41, 1)));
@@ -386,6 +388,103 @@ class HuddleServiceTest {
 
         // Assert
         assertEquals(41, huddle.appointmentId());
+    }
+
+    /** Sessions the advisor has booked from now until one session length from now. */
+    private void bookedSoonFor(long advisorId, AdvisingAppointment... found) {
+        when(appointments.findByAdvisorIdAndStartsAtGreaterThanEqualAndStartsAtLessThanOrderByStartsAtAsc(
+                advisorId, NOW_HERE, NOW_HERE.plusMinutes(30))).thenReturn(List.of(found));
+    }
+
+    private AdvisingAppointment booked(User with, OffsetDateTime at, long id) {
+        AdvisingAppointment appointment = new AdvisingAppointment(bill, with, at, "Check-in, Interview Thursday");
+        ReflectionTestUtils.setField(appointment, "id", id);
+        return appointment;
+    }
+
+    @Test
+    void startingEarlyForASessionBookedWithThatPersonMovesItsStartToNowInsteadOfBookingAnother() {
+        // Arrange: Morgan is booked at 10:15 and the advisor starts the huddle at 10:10
+        startingWorks(morgan);
+        bookedSoonFor(1, booked(morgan, NOW_HERE.plusMinutes(5), 43L));
+        when(presence.findByIdAppointmentId(43L)).thenReturn(List.of(in(43, 1)));
+
+        // Act
+        Huddle huddle = service.start(1, new HuddleRequest(5L));
+
+        // Assert
+        ArgumentCaptor<AdvisingAppointment> saved = ArgumentCaptor.forClass(AdvisingAppointment.class);
+        verify(appointments).save(saved.capture());
+        assertEquals(43L, saved.getValue().getId());
+        assertEquals(NOW_HERE, saved.getValue().getStartsAt());
+        assertEquals(List.of("Check-in", "Interview Thursday"), saved.getValue().getTagList());
+        assertNull(saved.getValue().getEndedAt());
+        ArgumentCaptor<HuddlePresence> joined = ArgumentCaptor.forClass(HuddlePresence.class);
+        verify(presence).save(joined.capture());
+        assertEquals(new HuddlePresence.Key(43, 1), joined.getValue().getId());
+        assertEquals(43, huddle.appointmentId());
+        assertEquals(NOW_HERE, huddle.startsAt());
+        assertTrue(huddle.you().joined());
+    }
+
+    @Test
+    void theMovedSessionIsTheOneUnderWayAtItsBookedTime() {
+        // Arrange: moved from 10:15 to 10:10, and the clock now reads 10:16
+        startingWorks(morgan);
+        bookedSoonFor(1, booked(morgan, NOW_HERE.plusMinutes(5), 43L));
+        service.start(1, new HuddleRequest(5L));
+        ArgumentCaptor<AdvisingAppointment> saved = ArgumentCaptor.forClass(AdvisingAppointment.class);
+        verify(appointments).save(saved.capture());
+        AdvisingAppointment moved = saved.getValue();
+        Clock later = Clock.offset(CLOCK, java.time.Duration.ofMinutes(6));
+        OffsetDateTime laterHere = OffsetDateTime.now(later);
+        HuddleService afterwards = new HuddleService(appointments, presence, characters, users, later);
+        when(appointments.findStartedBetween(1L, laterHere.minusMinutes(30), laterHere))
+                .thenAnswer(call -> List.of(moved).stream()
+                        .filter(a -> !a.getStartsAt().isAfter(laterHere) && a.getStartsAt().isAfter(laterHere.minusMinutes(30)))
+                        .toList());
+        when(presence.findByIdAppointmentId(43L)).thenReturn(List.of(in(43, 1)));
+
+        // Act
+        Huddle current = afterwards.current(1).orElseThrow();
+
+        // Assert
+        assertEquals(43, current.appointmentId());
+    }
+
+    @Test
+    void aSessionBookedWithSomeoneElseIsNotTakenOver() {
+        // Arrange: Sarah is booked at 10:15, and the advisor starts a huddle with Morgan
+        startingWorks(morgan);
+        bookedSoonFor(1, booked(sarah, NOW_HERE.plusMinutes(5), 43L));
+
+        // Act
+        Huddle huddle = service.start(1, new HuddleRequest(5L));
+
+        // Assert
+        ArgumentCaptor<AdvisingAppointment> saved = ArgumentCaptor.forClass(AdvisingAppointment.class);
+        verify(appointments).save(saved.capture());
+        assertEquals(41, huddle.appointmentId());
+        assertEquals(List.of("Huddle"), saved.getValue().getTagList());
+    }
+
+    @Test
+    void aSessionBookedMoreThanOneSessionLengthAwayIsNotTakenOver() {
+        // Arrange: Morgan is booked at 10:45, past the 30 minute window the service asks for
+        startingWorks(morgan);
+        bookedSoonFor(1);
+        when(appointments.findByAdvisorIdAndStartsAtGreaterThanEqualAndStartsAtLessThanOrderByStartsAtAsc(
+                1L, NOW_HERE, NOW_HERE.plusMinutes(36))).thenReturn(List.of(booked(morgan, NOW_HERE.plusMinutes(35), 43L)));
+
+        // Act
+        Huddle huddle = service.start(1, new HuddleRequest(5L));
+
+        // Assert
+        ArgumentCaptor<AdvisingAppointment> saved = ArgumentCaptor.forClass(AdvisingAppointment.class);
+        verify(appointments).save(saved.capture());
+        assertEquals(41, huddle.appointmentId());
+        assertEquals(NOW_HERE, saved.getValue().getStartsAt());
+        assertEquals(List.of("Huddle"), saved.getValue().getTagList());
     }
 
     @Test

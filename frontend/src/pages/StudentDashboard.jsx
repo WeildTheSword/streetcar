@@ -12,7 +12,7 @@ import { PeopleColumn } from "@/components/student/PeopleColumn";
 import { PlanColumn } from "@/components/student/PlanColumn";
 import { useGoal } from "@/hooks/useGoal";
 import { useStudentCounts } from "@/hooks/useStudentCounts";
-import { dealPaths, firmsByLikelihood, retitleTarget } from "@/lib/paths";
+import { dealPaths, firmsByLikelihood, fitFor } from "@/lib/paths";
 import { PLANNING_TERM } from "@/lib/terms";
 import { fetchStudent } from "@/services/api";
 import { fetchMyAppointments, fetchOnboarding } from "@/services/studentService";
@@ -51,12 +51,6 @@ const studentTour = ({ percent, role }) => [
     body: "Open your account at the bottom of the sidebar and sign out, then sign back in as your advisor to see what the advisor gets.",
   },
 ];
-
-/** The fit for the student's goal: its card's in the roles deck, or the target's for a role the deck does not deal. */
-const fitFor = (student, role) => {
-  const cards = retitleTarget(dealPaths(student), role);
-  return (cards.find((card) => card.title === role) ?? cards.find((card) => card.target))?.percent ?? student.matchPercent;
-};
 
 /** Each role's fit by name, best first, for the goal's role list. */
 const roleFits = (student) => Object.fromEntries(dealPaths(student).map((card) => [card.title, card.percent]));
