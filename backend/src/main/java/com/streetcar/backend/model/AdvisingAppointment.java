@@ -41,6 +41,14 @@ public class AdvisingAppointment {
     @Column(nullable = false)
     private String tags;
 
+    /** The advisor's private notes from the wrap-up; never shown to the student. */
+    @Column(length = 4000)
+    private String notes;
+
+    /** When the advisor finished the session; null while it has not been finished. */
+    @Column(name = "ended_at")
+    private OffsetDateTime endedAt;
+
     /** For Hibernate only. */
     protected AdvisingAppointment() {}
 
@@ -51,10 +59,24 @@ public class AdvisingAppointment {
         this.tags = tags == null ? "" : tags.strip();
     }
 
+    /**
+     * This session as finished at {@code at} with these notes, keeping its id so saving it updates the row.
+     * The tags are replaced when {@code newTags} is given and kept when it is null.
+     */
+    public AdvisingAppointment finished(OffsetDateTime at, String newNotes, String newTags) {
+        AdvisingAppointment copy = new AdvisingAppointment(advisor, student, startsAt, newTags == null ? tags : newTags);
+        copy.id = id;
+        copy.notes = newNotes;
+        copy.endedAt = at;
+        return copy;
+    }
+
     public Long getId() { return id; }
     public User getAdvisor() { return advisor; }
     public User getStudent() { return student; }
     public OffsetDateTime getStartsAt() { return startsAt; }
+    public String getNotes() { return notes; }
+    public OffsetDateTime getEndedAt() { return endedAt; }
 
     public List<String> getTagList() {
         return Arrays.stream(tags.split(",")).map(String::strip).filter(tag -> !tag.isEmpty()).toList();

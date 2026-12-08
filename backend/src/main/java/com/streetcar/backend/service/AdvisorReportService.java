@@ -119,7 +119,8 @@ public class AdvisorReportService {
                     resume.getUpdatedAt()));
         }
         for (AdvisingAppointment a : appointments.findAll()) {
-            if (a.getStartsAt().isBefore(now)) {
+            // A huddle with an alum is not something a student did.
+            if (a.getStartsAt().isBefore(now) && AppointmentService.withStudent(a)) {
                 log.add(new ActivityLogEntry("appointment", a.getStudent().getDisplayName(),
                         "Met with " + a.getAdvisor().getDisplayName(), a.getStartsAt()));
             }

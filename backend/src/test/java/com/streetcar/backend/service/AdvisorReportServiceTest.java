@@ -191,4 +191,35 @@ class AdvisorReportServiceTest {
         // Assert
         assertEquals(List.of(), log);
     }
+
+    @Test
+    void logsLeaveOutAHuddleWithAnAlum() {
+        // Arrange
+        when(users.findByRole("STUDENT", BY_NAME)).thenReturn(List.of(morgan));
+        when(appointments.findAll()).thenReturn(List.of(
+                new AdvisingAppointment(bill, sarah, at("2026-11-10T10:00:00Z"), "Huddle"),
+                new AdvisingAppointment(bill, morgan, at("2026-11-06T10:00:00Z"), "")));
+
+        // Act
+        List<ActivityLogEntry> log = service.logs();
+
+        // Assert
+        assertEquals(List.of(new ActivityLogEntry("appointment", "Morgan A. Thibodaux", "Met with Bill Hudlow",
+                at("2026-11-06T10:00:00Z"))), log);
+    }
+
+    @Test
+    void studentsNeverListAnAlumOrCountTheirHuddles() {
+        // Arrange
+        when(users.findByRole("STUDENT", BY_NAME)).thenReturn(List.of(morgan));
+        when(appointments.findAll()).thenReturn(List.of(
+                new AdvisingAppointment(bill, sarah, at("2026-11-10T10:00:00Z"), "Huddle")));
+
+        // Act
+        List<StudentReportRow> rows = service.students();
+
+        // Assert
+        assertEquals(List.of(new StudentReportRow(5, "Morgan A. Thibodaux", "morgan.a..thibodaux@tulane.edu", null,
+                0, 0, 0, 0, 0, false)), rows);
+    }
 }

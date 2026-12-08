@@ -4,8 +4,12 @@ import com.streetcar.backend.model.AlumniEntry;
 import com.streetcar.backend.model.AppointmentEntry;
 import com.streetcar.backend.model.AppointmentRequest;
 import com.streetcar.backend.model.AuthenticatedUser;
+import com.streetcar.backend.model.FinishRequest;
+import com.streetcar.backend.model.Huddle;
+import com.streetcar.backend.model.HuddleRequest;
 import com.streetcar.backend.service.AlumniService;
 import com.streetcar.backend.service.AppointmentService;
+import com.streetcar.backend.service.HuddleService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -24,16 +28,21 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 
-/** The advisor's appointments board and alumni database. Advisor-only, enforced in SecurityConfig. */
+/**
+ * The advisor's appointments board, finishing a session, a huddle started at any time, and the alumni
+ * database. Advisor-only, enforced in SecurityConfig.
+ */
 @RestController
 @RequestMapping("/advisor")
 public class AdvisorWorkspaceController {
     private final AppointmentService appointments;
     private final AlumniService alumni;
+    private final HuddleService huddles;
 
-    public AdvisorWorkspaceController(AppointmentService appointments, AlumniService alumni) {
+    public AdvisorWorkspaceController(AppointmentService appointments, AlumniService alumni, HuddleService huddles) {
         this.appointments = appointments;
         this.alumni = alumni;
+        this.huddles = huddles;
     }
 
     @GetMapping("/appointments")
@@ -54,6 +63,25 @@ public class AdvisorWorkspaceController {
         appointments.cancel(who.id(), id);
     }
 
+    /** Ends the session with the advisor's notes, and books the next one when a time is given. */
+    @PostMapping("/appointments/{id}/finish")
+    public AppointmentEntry.Finished finish(@PathVariable long id, @RequestBody(required = false) FinishRequest request,
+                                            @AuthenticationPrincipal AuthenticatedUser who) {
+        return appointments.finish(who.id(), id, request);
+    }
+
+    /** Starts a huddle now with a student or an alum; 404 when there is no such account. */
+    @PostMapping("/huddles")
+    public ResponseEntity<?> startHuddle(@RequestBody(required = false) HuddleRequest request,
+                                         @AuthenticationPrincipal AuthenticatedUser who) {
+        try {
+            Huddle huddle = huddles.start(who.id(), request);
+            return ResponseEntity.status(HttpStatus.CREATED).body(huddle);
+        } catch (NoSuchElementException missing) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "That person was not found."));
+        }
+    }
+
     @GetMapping("/alumni")
     public List<AlumniEntry> alumni() {
         return alumni.directory();
@@ -62,6 +90,12 @@ public class AdvisorWorkspaceController {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> invalid(IllegalArgumentException error) {
         return ResponseEntity.badRequest().body(Map.of("message", error.getMessage()));
+    }
+
+    /** Already finished, or a session still under way: both are the state of things, not a bad request. */
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<Map<String, String>> conflict(IllegalStateException error) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", error.getMessage()));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

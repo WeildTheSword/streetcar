@@ -6,6 +6,7 @@ import com.streetcar.backend.model.Appointment;
 import com.streetcar.backend.model.AppointmentEntry;
 import com.streetcar.backend.model.AppointmentRequest;
 import com.streetcar.backend.model.CharacterEntry;
+import com.streetcar.backend.model.FinishRequest;
 import com.streetcar.backend.model.StudentProfile;
 import com.streetcar.backend.model.Submission;
 import com.streetcar.backend.model.User;
@@ -17,6 +18,7 @@ import com.streetcar.backend.repository.UserCharacterRepository;
 import com.streetcar.backend.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.Sort;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -30,6 +32,8 @@ import java.util.NoSuchElementException;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -43,6 +47,8 @@ class AppointmentServiceTest {
     private static final OffsetDateTime START_OF_TODAY = OffsetDateTime.parse("2026-11-17T00:00-06:00");
     private static final OffsetDateTime START_OF_TOMORROW = OffsetDateTime.parse("2026-11-18T00:00-06:00");
     private static final OffsetDateTime AT_1130 = OffsetDateTime.parse("2026-11-17T11:30-06:00");
+    /** The clock's own time, 9:00 in New Orleans. */
+    private static final OffsetDateTime NOW_HERE = OffsetDateTime.now(CLOCK);
 
     private AppointmentRepository appointments;
     private UserRepository users;
@@ -53,6 +59,7 @@ class AppointmentServiceTest {
 
     private final User bill = user(1, "ADVISOR", "Bill Hudlow");
     private final User morgan = user(5, "STUDENT", "Morgan A. Thibodaux");
+    private final User sarah = user(20, "ALUMNI", "Sarah Kim");
 
     @BeforeEach
     void setUp() {
@@ -127,7 +134,7 @@ class AppointmentServiceTest {
 
         // Assert
         assertEquals(List.of(new AppointmentEntry(9, 5, "Morgan A. Thibodaux", "MT", AT_1130,
-                List.of("First session"))), board);
+                List.of("First session"), null, null)), board);
     }
 
     @Test
@@ -217,7 +224,7 @@ class AppointmentServiceTest {
 
         // Assert
         assertEquals(new AppointmentEntry(12, 5, "Morgan A. Thibodaux", "MT", AT_1130,
-                List.of("First session", "Needs fingerprint")), entry);
+                List.of("First session", "Needs fingerprint"), null, null), entry);
     }
 
     @Test
@@ -264,5 +271,200 @@ class AppointmentServiceTest {
         assertThrows(NoSuchElementException.class, () -> service.cancel(2, 9));
         assertThrows(NoSuchElementException.class, () -> service.cancel(1, 10));
         verify(appointments, never()).delete(any());
+    }
+
+    @Test
+    void todayLeavesOutAHuddleWithAnAlum() {
+        // Arrange
+        todayIs(appointment(9, bill, sarah, AT_1130, "Huddle"), appointment(10, bill, morgan, AT_1130, ""));
+        when(submissions.findByUserId(eq(5L), any(Sort.class))).thenReturn(List.of());
+        when(profiles.findById(5L)).thenReturn(Optional.empty());
+
+        // Act
+        List<Appointment> schedule = service.today(1);
+
+        // Assert
+        assertEquals(1, schedule.size());
+        assertEquals("Morgan A. Thibodaux", schedule.get(0).studentName());
+    }
+
+    @Test
+    void theBoardKeepsAHuddleWithAnAlumUnderTheAlumsName() {
+        // Arrange
+        when(appointments.findByAdvisorIdOrderByStartsAtAsc(1L)).thenReturn(List.of(
+                appointment(9, bill, sarah, AT_1130, "Huddle")));
+
+        // Act
+        List<AppointmentEntry> board = service.board(1);
+
+        // Assert
+        assertEquals(20, board.get(0).studentId());
+        assertEquals("Sarah Kim", board.get(0).studentName());
+    }
+
+    @Test
+    void theBoardCarriesAFinishedSessionsNotesAndEnd() {
+        // Arrange
+        AdvisingAppointment done = appointment(9, bill, morgan, AT_1130, "First session")
+                .finished(AT_1130.plusMinutes(40), "Walked the LBO model twice.", null);
+        when(appointments.findByAdvisorIdOrderByStartsAtAsc(1L)).thenReturn(List.of(done));
+
+        // Act
+        AppointmentEntry entry = service.board(1).get(0);
+
+        // Assert
+        assertEquals("Walked the LBO model twice.", entry.notes());
+        assertEquals(AT_1130.plusMinutes(40), entry.endedAt());
+    }
+
+    private void savesReturnTheirArgument() {
+        when(appointments.save(any(AdvisingAppointment.class))).thenAnswer(call -> {
+            AdvisingAppointment saved = call.getArgument(0);
+            if (saved.getId() == null) {
+                ReflectionTestUtils.setField(saved, "id", 30L);
+            }
+            return saved;
+        });
+    }
+
+    @Test
+    void finishingEndsTheSessionNowWithNotesAndNewTags() {
+        // Arrange
+        when(appointments.findById(9L)).thenReturn(Optional.of(appointment(9, bill, morgan, AT_1130, "First session")));
+        savesReturnTheirArgument();
+
+        // Act
+        AppointmentEntry.Finished result = service.finish(1, 9,
+                new FinishRequest(" Goldman Round 2 prep, LBO drill ", "  Walked the LBO model twice.  ", null));
+
+        // Assert
+        ArgumentCaptor<AdvisingAppointment> saved = ArgumentCaptor.forClass(AdvisingAppointment.class);
+        verify(appointments).save(saved.capture());
+        assertEquals(9L, saved.getValue().getId());
+        assertEquals(NOW_HERE, saved.getValue().getEndedAt());
+        assertEquals("Walked the LBO model twice.", saved.getValue().getNotes());
+        assertEquals(new AppointmentEntry(9, 5, "Morgan A. Thibodaux", "MT", AT_1130,
+                List.of("Goldman Round 2 prep", "LBO drill"), "Walked the LBO model twice.", NOW_HERE), result.finished());
+        assertNull(result.next());
+    }
+
+    @Test
+    void finishingWithoutTagsOrNotesKeepsTheTagsAndStoresNoNotes() {
+        // Arrange
+        when(appointments.findById(9L)).thenReturn(Optional.of(appointment(9, bill, morgan, AT_1130, "First session")));
+        savesReturnTheirArgument();
+
+        // Act
+        AppointmentEntry finished = service.finish(1, 9, new FinishRequest(null, "   ", null)).finished();
+
+        // Assert
+        assertEquals(List.of("First session"), finished.tags());
+        assertNull(finished.notes());
+        assertEquals(NOW_HERE, finished.endedAt());
+    }
+
+    @Test
+    void finishingWithANextTimeBooksTheSameStudentAgain() {
+        // Arrange
+        when(appointments.findById(9L)).thenReturn(Optional.of(appointment(9, bill, morgan, AT_1130, "")));
+        savesReturnTheirArgument();
+
+        // Act
+        AppointmentEntry next = service.finish(1, 9, new FinishRequest("", null, "2026-12-14T11:30:00-06:00")).next();
+
+        // Assert
+        ArgumentCaptor<AdvisingAppointment> saved = ArgumentCaptor.forClass(AdvisingAppointment.class);
+        verify(appointments, org.mockito.Mockito.times(2)).save(saved.capture());
+        AdvisingAppointment booked = saved.getAllValues().get(1);
+        assertEquals(1L, booked.getAdvisor().getId());
+        assertEquals(5L, booked.getStudent().getId());
+        assertNull(booked.getEndedAt());
+        assertEquals(new AppointmentEntry(30, 5, "Morgan A. Thibodaux", "MT",
+                OffsetDateTime.parse("2026-12-14T11:30:00-06:00"), List.of(), null, null), next);
+    }
+
+    @Test
+    void finishingAnotherAdvisorsOrAMissingSessionIsNotFound() {
+        // Arrange
+        when(appointments.findById(9L)).thenReturn(Optional.of(appointment(9, bill, morgan, AT_1130, "")));
+        when(appointments.findById(10L)).thenReturn(Optional.empty());
+
+        // Act and Assert
+        assertThrows(NoSuchElementException.class, () -> service.finish(2, 9, new FinishRequest(null, null, null)));
+        assertThrows(NoSuchElementException.class, () -> service.finish(1, 10, new FinishRequest(null, null, null)));
+        verify(appointments, never()).save(any());
+    }
+
+    @Test
+    void notesOverFourThousandCharactersAreRefused() {
+        // Arrange
+        when(appointments.findById(9L)).thenReturn(Optional.of(appointment(9, bill, morgan, AT_1130, "")));
+        savesReturnTheirArgument();
+
+        // Act
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                () -> service.finish(1, 9, new FinishRequest(null, "a".repeat(4001), null)));
+        AppointmentEntry atTheLimit = service.finish(1, 9, new FinishRequest(null, "a".repeat(4000), null)).finished();
+
+        // Assert
+        assertEquals("Notes are too long.", refused.getMessage());
+        assertEquals(4000, atTheLimit.notes().length());
+    }
+
+    @Test
+    void finishingTwiceIsRefused() {
+        // Arrange
+        AdvisingAppointment done = appointment(9, bill, morgan, AT_1130, "").finished(AT_1130.plusMinutes(30), null, null);
+        when(appointments.findById(9L)).thenReturn(Optional.of(done));
+
+        // Act
+        IllegalStateException refused = assertThrows(IllegalStateException.class,
+                () -> service.finish(1, 9, new FinishRequest(null, null, null)));
+
+        // Assert
+        assertEquals("That session is already finished.", refused.getMessage());
+        verify(appointments, never()).save(any());
+    }
+
+    @Test
+    void aNextTimeThatIsNotATimeOrNotInTheFutureIsRefused() {
+        // Arrange
+        when(appointments.findById(9L)).thenReturn(Optional.of(appointment(9, bill, morgan, AT_1130, "")));
+
+        // Act and Assert
+        for (String bad : List.of("next Tuesday", "2026-11-17T08:00:00-06:00", NOW_HERE.toString())) {
+            IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                    () -> service.finish(1, 9, new FinishRequest(null, null, bad)));
+            assertEquals("Pick a time in the future.", refused.getMessage());
+        }
+        verify(appointments, never()).save(any());
+    }
+
+    @Test
+    void aBlankNextTimeMeansNoNextSession() {
+        // Arrange
+        when(appointments.findById(9L)).thenReturn(Optional.of(appointment(9, bill, morgan, AT_1130, "")));
+        savesReturnTheirArgument();
+
+        // Act
+        AppointmentEntry.Finished result = service.finish(1, 9, new FinishRequest(null, null, "  "));
+
+        // Assert
+        assertNull(result.next());
+        assertFalse(result.finished().endedAt() == null);
+    }
+
+    @Test
+    void finishingWithNoBodyStillEndsTheSession() {
+        // Arrange
+        when(appointments.findById(9L)).thenReturn(Optional.of(appointment(9, bill, morgan, AT_1130, "First session")));
+        savesReturnTheirArgument();
+
+        // Act
+        AppointmentEntry finished = service.finish(1, 9, null).finished();
+
+        // Assert
+        assertEquals(NOW_HERE, finished.endedAt());
+        assertEquals(List.of("First session"), finished.tags());
     }
 }
