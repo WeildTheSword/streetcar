@@ -47,7 +47,7 @@ describe("AdvisorLogsPage", () => {
     expect(items[1]).toHaveTextContent("3 h ago");
     expect(items[2]).toHaveTextContent("2 days ago");
     expect(screen.getByText("3 events")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Logs/ })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Today" })).toHaveAttribute("aria-current", "page");
   });
 
   test("filtering by type shows only that kind", async () => {

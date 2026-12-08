@@ -4,6 +4,24 @@ import * as icons from "./navIcons";
 
 const NAMES = Object.keys(icons);
 
+// The sidebar's places and the account chip (SCRUM-209), drawn from Lucide's shapes.
+const PLACES = ["BookOpen", "Briefcase", "GraduationCap", "UserCheck", "Backpack", "Sun", "Ticket", "PanelLeft"];
+
+describe("the icons the rebuilt sidebar needs", () => {
+  test.each(PLACES)("%s is an animated nav icon that plays on cue", (name) => {
+    // Arrange
+    const Icon = icons[name];
+
+    // Act
+    const { container } = render(<Icon play />);
+
+    // Assert
+    const svg = container.querySelector("svg");
+    expect(svg).toHaveAttribute("data-animated-icon");
+    expect(svg).toHaveAttribute("data-playing", "true");
+  });
+});
+
 describe("animated nav icons", () => {
   test.each(NAMES)("%s renders a 24-unit svg that is at rest by default", (name) => {
     // Arrange

@@ -88,7 +88,7 @@ describe("AdvisorStudentsPage", () => {
     expect(await screen.findByText("Chris Boudreaux")).toBeInTheDocument();
     expect(screen.getByText("Morgan Thibodaux")).toBeInTheDocument();
     expect(screen.getByText("2 accounts")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /My Students/ })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Students" })).toHaveAttribute("aria-current", "page");
   });
 
   test("choosing a student opens their submissions, conversations and appointments", async () => {

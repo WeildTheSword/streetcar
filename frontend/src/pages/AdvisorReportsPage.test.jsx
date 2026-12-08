@@ -60,7 +60,7 @@ describe("AdvisorReportsPage", () => {
     );
     expect(screen.getByText("2 accounts")).toBeInTheDocument();
     expect(screen.getByText("On file")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Reports/ })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Students" })).toHaveAttribute("aria-current", "page");
   });
 
   test("Download CSV builds the report in the browser and downloads it", async () => {

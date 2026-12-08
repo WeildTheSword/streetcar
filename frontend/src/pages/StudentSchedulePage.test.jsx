@@ -93,7 +93,7 @@ describe("StudentSchedulePage", () => {
     expect(screen.getByRole("link", { name: /Rate My Professors: 5.0 out of 5/ })).toBeInTheDocument();
     expect(await screen.findByText("Fall 2025 · 3 credits")).toBeInTheDocument();
     expect(screen.getByText("ACCN 2010 · Financial Accounting")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Schedule/ })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Courses" })).toHaveAttribute("aria-current", "page");
   });
 
   test("a heart takes a course off the schedule through the API", async () => {

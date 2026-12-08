@@ -1,23 +1,21 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { UserRound } from "@/components/icons/navIcons";
 import { sessionRole } from "@/auth/sessionRole";
 import { useAuth } from "@/auth/useAuth";
-import { MessageButton } from "@/components/chat/MessageButton";
 import { AppShell } from "@/components/AppShell";
 import { advisorSections, advisorShellUser } from "@/components/advisor/advisorNav";
+import { alumniSections } from "@/components/alumni/alumniNav";
+import { CharacterAvatar } from "@/components/character/CharacterFigure";
 import { studentSections } from "@/components/student/studentNav";
 import { Initials, PageHeading, Panel, Pill } from "@/components/PagePanel";
 import { ShowTourAgain } from "@/components/ShowTourAgain";
+import { Button } from "@/components/ui/button";
+import { useCharacter } from "@/hooks/useCharacter";
 import { useStudentCounts } from "@/hooks/useStudentCounts";
 import { formatDateTime, initialsOf } from "@/lib/format";
 import { fetchAccount } from "@/services/advisorService";
 
 const ROLE_LABEL = { STUDENT: "Student", ADVISOR: "Advisor", ALUMNI: "Alumni" };
-
-const ALUMNI_SECTIONS = [
-  { items: [{ icon: UserRound, label: "My Account", to: "/account", active: true }] },
-];
 
 /** The sidebar and account chip for whichever role is signed in. */
 export function chromeFor(role, session, counts) {
@@ -29,7 +27,7 @@ export function chromeFor(role, session, counts) {
   };
   if (role === "ADVISOR") return { sections: advisorSections("account"), user: advisorShellUser(session) };
   if (role === "STUDENT") return { sections: studentSections("account", counts), user };
-  return { sections: ALUMNI_SECTIONS, user };
+  return { sections: alumniSections("me"), user };
 }
 
 function Detail({ label, value }) {
@@ -41,13 +39,90 @@ function Detail({ label, value }) {
   );
 }
 
-/** My Account: the signed-in user's own record, for students, advisors and alumni alike. */
+/** "Freeman '16", or just the school when the class year is missing. */
+function schoolOf(alumni) {
+  if (!alumni?.school) return null;
+  return alumni.gradYear ? `${alumni.school} '${String(alumni.gradYear).slice(-2)}` : alumni.school;
+}
+
+/** The line under ME.: "NAME. SCHOOL 'YY, CURRENT ROLE." in caps, leaving out any part that is missing. */
+function alumniHeroLine(account) {
+  const facts = [schoolOf(account.alumni), account.alumni?.currentRole].filter(Boolean).join(", ");
+  return [account.name && `${account.name}.`, facts && `${facts}.`].filter(Boolean).join(" ").toUpperCase();
+}
+
+/** Me, the alum's page (alum frame 06): the hero, what Streetcar has on file, and their character. */
+function AlumniMe({ account, error, onRetry }) {
+  const character = useCharacter();
+  return (
+    <>
+      <header className="border-b-2 border-ink pb-7">
+        <h1 className="text-[64px] leading-[0.9] font-black tracking-[-0.045em] text-ink md:text-[84px]">ME.</h1>
+        {account && (
+          <p className="mt-3 text-[22px] leading-tight font-black tracking-[-0.03em] text-ink md:text-[28px]">
+            {alumniHeroLine(account)}
+          </p>
+        )}
+      </header>
+
+      {error && (
+        <div className="mt-6 flex items-center gap-3">
+          <p role="alert" className="text-[13.5px] text-rose">Unable to load your account. Please try again.</p>
+          <Button variant="outline" size="sm" onClick={onRetry}>Try again</Button>
+        </div>
+      )}
+      {!account && !error && <p className="mt-6 text-[13.5px] text-muted-ink">Loading your account.</p>}
+
+      {account && (
+        <div className="mt-8 grid gap-4 md:grid-cols-[1.6fr_1fr]">
+          <section aria-label="Profile" className="phone-card p-5">
+            <h2 className="eyebrow">Profile</h2>
+            <div className="mt-4 flex items-center gap-3">
+              <CharacterAvatar character={character} initials={initialsOf(account.name)} size={56} />
+              <div className="leading-tight">
+                <h3 className="text-[17px] font-semibold tracking-[-0.015em] text-ink">{account.name}</h3>
+                <p className="text-[12.5px] text-muted-ink">Alum</p>
+              </div>
+            </div>
+            <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-hairline pt-4">
+              <Detail label="Email" value={account.email} />
+              <Detail label="Role" value={ROLE_LABEL[account.role] ?? account.role} />
+              {schoolOf(account.alumni) && <Detail label="School" value={schoolOf(account.alumni)} />}
+              {account.alumni?.currentRole && <Detail label="Current role" value={account.alumni.currentRole} />}
+              {account.alumni?.city && <Detail label="City" value={account.alumni.city} />}
+            </dl>
+          </section>
+
+          <section aria-label="Character" className="phone-card flex flex-col p-5">
+            <h2 className="eyebrow">Character</h2>
+            <div className="mt-4 flex items-start gap-3">
+              <CharacterAvatar character={character} initials={initialsOf(account.name)} size={64} />
+              <p className="text-[13.5px] leading-relaxed text-muted-ink">
+                This is the person other people see beside your name in Messages and on your chip.
+              </p>
+            </div>
+            <Link
+              to="/character"
+              className="mt-auto pt-6 text-[13.5px] font-semibold text-burgundy underline-offset-2 hover:underline"
+            >
+              Change character
+            </Link>
+          </section>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** My Account: the signed-in user's own record. An alum gets Me instead. */
 export function AccountPage() {
   const { session, logout } = useAuth();
   const role = sessionRole(session);
   const [account, setAccount] = useState(null);
   const [error, setError] = useState(null);
   const { counts } = useStudentCounts(role === "STUDENT");
+  // Bumped by Try again to fetch the account once more.
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -57,9 +132,22 @@ export function AccountPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
+
+  const retry = () => {
+    setError(null);
+    setAttempt((n) => n + 1);
+  };
 
   const { sections, user } = chromeFor(role, session, counts);
+
+  if (role === "ALUMNI") {
+    return (
+      <AppShell sections={sections} user={user} onSignOut={logout}>
+        <AlumniMe account={account} error={error} onRetry={retry} />
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell sections={sections} user={user} onSignOut={logout}>
@@ -87,13 +175,6 @@ export function AccountPage() {
                 <>
                   <Detail label="Class year" value={account.classYear ?? "Not set"} />
                   <Detail label="Profiles submitted" value={account.submissionCount} />
-                </>
-              )}
-              {account.alumni && (
-                <>
-                  <Detail label="School" value={`${account.alumni.school} '${String(account.alumni.gradYear).slice(-2)}`} />
-                  <Detail label="Current role" value={account.alumni.currentRole} />
-                  <Detail label="City" value={account.alumni.city} />
                 </>
               )}
             </dl>
@@ -134,19 +215,6 @@ export function AccountPage() {
                         <Pill>{convo.statusLabel}</Pill>
                       </div>
                       <p className="mt-1 line-clamp-2 text-[12px] text-ink-2">{convo.snippet}</p>
-                      {account.role === "ALUMNI" && (
-                        <div className="mt-1 flex items-center gap-3">
-                          {convo.hasResume && (
-                            <Link
-                              to={`/resumes/${convo.withId}`}
-                              className="text-[12px] font-medium text-[#2563eb] underline-offset-2 hover:underline"
-                            >
-                              View resume
-                            </Link>
-                          )}
-                          <MessageButton studentId={convo.withId} size="xs" />
-                        </div>
-                      )}
                     </li>
                   ))}
                 </ul>

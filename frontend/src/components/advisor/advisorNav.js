@@ -1,58 +1,41 @@
-import {
-  BarChart3,
-  CalendarDays,
-  Database,
-  Home,
-  LayoutGrid,
-  ScrollText,
-  Target,
-  TrendingUp,
-  UserRound,
-  Users,
-} from "@/components/icons/navIcons";
+import { Backpack, GraduationCap, Sun, Users } from "@/components/icons/navIcons";
+import { messagesItem } from "@/components/AppShell";
+
+// Pages that have not moved yet still name themselves by their old keys.
+const LEGACY = {
+  portal: "today",
+  appointments: "today",
+  logs: "today",
+  performance: "today",
+  account: "today",
+  trends: "students",
+  outcomes: "students",
+  reports: "students",
+  alumni: "messages",
+};
+
+const SUBS = [
+  ["students", Backpack, "Students"],
+  ["alumni", GraduationCap, "Alumni"],
+];
 
 /**
- * The advisor console's sidebar, shared by every advisor page. `active` is the
- * key of the page being shown: portal, students, alumni, trends, appointments,
- * performance, outcomes, reports, logs or account.
+ * The advisor console's sidebar, shared by every advisor page: three places,
+ * Today, Students and Messages, with no group labels. `active` is today,
+ * students or messages (the old page keys still work). `messages` is
+ * useMessagesNavCounts(): the unread badge and the Students and Alumni
+ * sub-items' counts.
  */
-export function advisorSections(active) {
+export function advisorSections(active, messages) {
+  const place = LEGACY[active] ?? active;
+  // The old alumni database is the Alumni sub-item's place.
+  const inbox = active === "alumni" ? { ...messages, filter: messages?.filter ?? "alumni" } : messages;
   return [
     {
-      items: [{ icon: Home, label: "Advisor Portal", to: "/advisor", active: active === "portal" }],
-    },
-    {
-      label: "Navigate",
       items: [
-        { icon: Users, label: "My Students", to: "/advisor/students", active: active === "students" },
-        { icon: Database, label: "Alumni Database", to: "/advisor/alumni", active: active === "alumni" },
-        {
-          icon: TrendingUp,
-          label: "Internal Hiring Trends",
-          to: "/advisor/trends",
-          active: active === "trends",
-        },
-        {
-          icon: CalendarDays,
-          label: "Appointments",
-          to: "/advisor/appointments",
-          active: active === "appointments",
-        },
-        {
-          icon: BarChart3,
-          label: "Performance",
-          to: "/advisor/performance",
-          active: active === "performance",
-        },
-      ],
-    },
-    {
-      label: "Manage",
-      items: [
-        { icon: Target, label: "Outcomes", to: "/advisor/outcomes", active: active === "outcomes" },
-        { icon: LayoutGrid, label: "Reports", to: "/advisor/reports", active: active === "reports" },
-        { icon: ScrollText, label: "Logs", to: "/advisor/logs", active: active === "logs" },
-        { icon: UserRound, label: "My Account", to: "/account", active: active === "account" },
+        { key: "today", icon: Sun, label: "Today", to: "/advisor", active: place === "today" },
+        { key: "students", icon: Users, label: "Students", to: "/advisor/students", active: place === "students" },
+        messagesItem(place === "messages", inbox, SUBS),
       ],
     },
   ];

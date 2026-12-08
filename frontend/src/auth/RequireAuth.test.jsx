@@ -15,6 +15,7 @@ const renderAt = (path, session) =>
           <Route path="/sign-in" element={<p>Sign-in page</p>} />
           <Route path="/onboarding" element={<p>Onboarding page</p>} />
           <Route path="/account" element={<p>Account page</p>} />
+          <Route path="/messages" element={<p>Messages page</p>} />
           <Route element={<RequireAuth />}>
             <Route path="/profiles" element={<p>Profiles page</p>} />
           </Route>
@@ -73,11 +74,11 @@ describe("RequireAuth", () => {
     expect(screen.getByText("Onboarding page")).toBeInTheDocument();
   });
 
-  test("sends an alum who reaches the advisor page to their account page", () => {
+  test.each(["/advisor", "/student"])("sends an alum who reaches %s to Messages, their home", (path) => {
     // Arrange + Act
-    renderAt("/advisor", { token: TOKEN, role: "ALUMNI", onboarded: true });
+    renderAt(path, { token: TOKEN, role: "ALUMNI", onboarded: true });
 
     // Assert
-    expect(screen.getByText("Account page")).toBeInTheDocument();
+    expect(screen.getByText("Messages page")).toBeInTheDocument();
   });
 });
