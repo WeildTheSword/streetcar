@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { ChatProvider } from "@/chat/ChatProvider";
 import { MessagesPage } from "./MessagesPage";
 import { useAuth } from "@/auth/useAuth";
@@ -80,6 +80,10 @@ const ANNA_ROW = {
 
 describe("MessagesPage", () => {
   beforeEach(() => {
+    // Fake only Date (timers stay real so findBy* waits work): noon local, so
+    // "now + 1 hour" is always later today and never crosses midnight.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 7, 12, 0, 0));
     vi.resetAllMocks();
     Element.prototype.scrollIntoView = vi.fn();
     push = undefined;
@@ -96,6 +100,10 @@ describe("MessagesPage", () => {
     fetchMyAppointments.mockResolvedValue([]);
     fetchAlumni.mockResolvedValue([]);
     fetchAdvisorDashboard.mockResolvedValue({ alumniRadar: [] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   test("lists the conversations and shows the open thread's messages", async () => {
