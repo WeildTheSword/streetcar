@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { FACE } from "@/components/character/faceCrop";
+import { faceCrop } from "@/components/character/faceCrop";
 import { describe, expect, test } from "vitest";
 import { CharacterAvatar, CharacterFigure } from "@/components/character/CharacterFigure";
 
@@ -40,20 +40,38 @@ describe("CharacterFigure", () => {
     expect(screen.queryByTestId("character-figure")).not.toBeInTheDocument();
   });
 
-  test("the avatar cuts a known character to the face, centred in the circle", () => {
+  test("the avatar cuts a known character to its own face, centred in the circle", () => {
     // Arrange
     const character = { peepId: 26, skin: null, clothes: null };
     const size = 52;
+    const crop = faceCrop(26);
 
     // Act
     render(<CharacterAvatar character={character} initials="MT" size={size} />);
 
     // Assert
-    const k = size / FACE.size;
-    expect(screen.getByTestId("face-figure")).toHaveStyle({ left: `${-FACE.x * k}px`, top: `${-FACE.y * k}px` });
+    const k = size / crop.size;
+    expect(crop).toEqual({ x: 36, y: 0, size: 172 });
+    expect(screen.getByTestId("face-figure")).toHaveStyle({ left: `${-crop.x * k}px`, top: `${-crop.y * k}px` });
     expect(screen.getByTestId("character-figure")).toHaveStyle({ height: `${324 * k}px` });
     expect(screen.queryByText("MT")).not.toBeInTheDocument();
-    // the face centre of the drawing lands at the middle of the circle
-    expect((FACE.x + FACE.size / 2) * k - FACE.x * k).toBeCloseTo(size / 2);
+    // the middle of that drawing's head lands at the middle of the circle
+    expect((crop.x + crop.size / 2) * k - crop.x * k).toBeCloseTo(size / 2);
+  });
+
+  test("two drawings are cut differently, each around where its head is", () => {
+    // Arrange
+    const size = 86;
+
+    // Act
+    const { unmount } = render(<CharacterAvatar character={{ peepId: 13 }} initials="A" size={size} />);
+    const first = screen.getByTestId("face-figure").style.cssText;
+    unmount();
+    render(<CharacterAvatar character={{ peepId: 105 }} initials="B" size={size} />);
+    const second = screen.getByTestId("face-figure").style.cssText;
+
+    // Assert
+    expect(first).toContain("left: -21px; top: -6px");
+    expect(second).toContain("left: -20px; top: -2px");
   });
 });

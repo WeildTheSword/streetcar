@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { FACE } from "./faceCrop";
+import { faceCrop } from "./faceCrop";
 import { MASKS, PICTURES } from "./peeps";
 
 /*
@@ -55,14 +55,15 @@ export function CharacterFigure({ character, size = 44, className }) {
   );
 }
 
-/** Someone's character cut to the face and drawn to fill a `size` px square, to sit inside a round, clipping frame. */
+/** Someone's character cut to their drawing's face and drawn to fill a `size` px square, to sit inside a round, clipping frame. */
 export function FaceFigure({ character, size }) {
-  const k = size / FACE.size;
+  const face = faceCrop(character?.peepId);
+  const k = size / face.size;
   return (
     <span
       data-testid="face-figure"
       className="absolute block"
-      style={{ left: -FACE.x * k, top: -FACE.y * k }}
+      style={{ left: -face.x * k, top: -face.y * k }}
     >
       <CharacterFigure character={character} size={PICTURE_H * k} />
     </span>
