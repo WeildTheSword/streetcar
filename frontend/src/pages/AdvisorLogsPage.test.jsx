@@ -46,8 +46,15 @@ describe("AdvisorLogsPage", () => {
     expect(items[0]).toHaveTextContent("5 min ago");
     expect(items[1]).toHaveTextContent("3 h ago");
     expect(items[2]).toHaveTextContent("2 days ago");
+    expect(items[0]).toHaveTextContent(/[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2} [AP]M/);
     expect(screen.getByText("3 events")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Today" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("heading", { level: 1, name: "ACTIVITY." })).toBeInTheDocument();
+    expect(screen.getByText("THE LAST 50 THINGS THAT HAPPENED.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Activity" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("button", { name: "All activity" })).toHaveAttribute("aria-pressed", "true");
+    for (const kind of ["Sign-up", "Submission", "Application", "Conversation", "Resume", "Appointment"]) {
+      expect(screen.getByRole("button", { name: kind })).toHaveAttribute("aria-pressed", "false");
+    }
   });
 
   test("filtering by type shows only that kind", async () => {
@@ -57,12 +64,13 @@ describe("AdvisorLogsPage", () => {
     await screen.findByRole("list", { name: "Activity" });
 
     // Act
-    fireEvent.change(screen.getByLabelText("Show"), { target: { value: "signup" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign-up" }));
 
     // Assert
     expect(screen.getByText("Created a student account")).toBeInTheDocument();
     expect(screen.queryByText("Updated their resume")).not.toBeInTheDocument();
     expect(screen.getByText("1 of 3 events")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign-up" })).toHaveAttribute("aria-pressed", "true");
   });
 
   test("a filter that matches nothing says so", async () => {
@@ -72,7 +80,7 @@ describe("AdvisorLogsPage", () => {
     await screen.findByRole("list", { name: "Activity" });
 
     // Act
-    fireEvent.change(screen.getByLabelText("Show"), { target: { value: "appointment" } });
+    fireEvent.click(screen.getByRole("button", { name: "Appointment" }));
 
     // Assert
     expect(screen.getByText("No activity of that kind.")).toBeInTheDocument();

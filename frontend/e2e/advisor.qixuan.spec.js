@@ -94,8 +94,9 @@ test.describe("advisor flows", () => {
 
     // Assert
     await expect(page).toHaveURL(/\/advisor$/);
-    await expect(page.getByRole("heading", { name: "Advisor Portal" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Your next upcoming appointment" })).toBeVisible();
+    // Today greets the advisor by the time of day and their first name (SCRUM-216).
+    await expect(page.getByRole("heading", { level: 1, name: /^(MORNING|AFTERNOON|EVENING), E2E\.$/ })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Alumni radar" })).toBeVisible();
   });
 
   test("an advisor deletes a submission and it disappears from the list", async ({ page, request }) => {
@@ -159,6 +160,8 @@ test.describe("advisor flows", () => {
     expect(deleteButtons).toBe(0);
     await expect(page).toHaveURL(/\/student$/);
     await expect(page.getByRole("heading", { level: 1, name: MY_PATH_GREETING })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Advisor Portal" })).toHaveCount(0);
+    // The Alumni radar region is drawn by the advisor's Today alone (the first test sees it there), so it is
+    // the proof the student never reached Today: the greeting above reads the same on My Path.
+    await expect(page.getByRole("region", { name: "Alumni radar" })).toHaveCount(0);
   });
 });

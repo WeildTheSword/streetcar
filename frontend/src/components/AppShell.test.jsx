@@ -300,7 +300,7 @@ describe("AppShell huddle and connection notice", () => {
 
     // Act
     renderShell(sections, { path: "/messages", session: { role, token: `${role}-token` } });
-    if (role === "STUDENT") await waitFor(() => expect(fetchHuddle).toHaveBeenCalled());
+    await waitFor(() => expect(fetchHuddle).toHaveBeenCalled());
 
     // Assert
     expect(screen.queryByRole("region", { name: "Huddle" })).not.toBeInTheDocument();

@@ -141,7 +141,8 @@ public class AppointmentService {
 
     /**
      * Finishes one of this advisor's sessions now (SCRUM-215): saves the private notes, replaces the tags when
-     * given, and books the next session with the same person when a time is given. Ending it ends its huddle
+     * given, and books the next session with the same person when a time is given, tagged with the next tags
+     * when there are any. Ending it ends its huddle
      * for both people. Anyone else's session looks missing.
      */
     @Transactional
@@ -152,7 +153,7 @@ public class AppointmentService {
         if (appointment.getEndedAt() != null) {
             throw new IllegalStateException("That session is already finished.");
         }
-        FinishRequest wrapUp = request == null ? new FinishRequest(null, null, null) : request;
+        FinishRequest wrapUp = request == null ? new FinishRequest(null, null, null, null) : request;
         String notes = wrapUp.notes() == null || wrapUp.notes().isBlank() ? null : wrapUp.notes().strip();
         if (notes != null && notes.length() > NOTES_LIMIT) {
             throw new IllegalArgumentException("Notes are too long.");
@@ -162,7 +163,7 @@ public class AppointmentService {
         AdvisingAppointment finished = appointments.save(
                 appointment.finished(now.truncatedTo(ChronoUnit.MICROS), notes, wrapUp.tags()));
         AppointmentEntry next = nextStartsAt == null ? null : entry(appointments.save(
-                new AdvisingAppointment(finished.getAdvisor(), finished.getStudent(), nextStartsAt, "")));
+                new AdvisingAppointment(finished.getAdvisor(), finished.getStudent(), nextStartsAt, wrapUp.nextTags())));
         return new AppointmentEntry.Finished(entry(finished), next);
     }
 
