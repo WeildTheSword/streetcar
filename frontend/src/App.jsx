@@ -11,6 +11,7 @@ import { AuthCallbackPage } from "@/pages/AuthCallbackPage";
 import { CharacterPage } from "@/pages/CharacterPage";
 import { CreateAccountPage } from "@/pages/CreateAccountPage";
 import { LoginPage } from "@/pages/LoginPage";
+import { MobileInstallPage } from "@/pages/MobileInstallPage";
 import { OnboardingPage } from "@/pages/OnboardingPage";
 import { StartPage } from "@/pages/StartPage";
 import { StudentApplicationsPage } from "@/pages/StudentApplicationsPage";
@@ -63,6 +64,8 @@ function App() {
           <Route path="/sign-in" element={<LoginPage />} />
           <Route path="/create-account" element={<CreateAccountPage />} />
           <Route path="/auth/callback" element={<AuthCallbackPage />} />
+          {/* the page the welcome's QR code opens: public, signed in or not (SCRUM-235) */}
+          <Route path="/mobile" element={<MobileInstallPage />} />
 
           <Route element={<RequireAuth />}>
             <Route path="/character" element={<CharacterPage />} />
