@@ -13,20 +13,15 @@ import { WrapUpDialog } from "@/components/advisor/WrapUpDialog";
 import { MessageButton } from "@/components/chat/MessageButton";
 import { ActivityList } from "@/pages/AdvisorLogsPage";
 import { useNow } from "@/hooks/useNow";
-import { firstNameOf } from "@/lib/advisingMeeting";
+import { clockTime, firstNameOf } from "@/lib/advisingMeeting";
 import { isOver } from "@/lib/countdown";
 import { fetchAdvisorDashboard } from "@/services/api";
 import { fetchAppointments, fetchLogs, fetchStudentAccount } from "@/services/advisorService";
 
 const SECTIONS = advisorSections("today");
 
-/* Dawn's walkthrough of Today (frame 07): her introduction, then three steps. */
-const TODAY_STEPS = [
-  {
-    title: "Whoever is next, already briefed",
-    target: "next-up",
-    body: "Bill opens Today and the card for his 11:30 is ready: Michael's goal, fit and agenda. When the meeting ends, it moves on to the next student by itself.",
-  },
+/* Steps 2 and 3 of Dawn's walkthrough of Today. */
+const LATER_STEPS = [
   {
     title: "What the student is actually worried about",
     target: "concerns",
@@ -38,6 +33,25 @@ const TODAY_STEPS = [
     body: "Recent alumni role changes matched against open student tracks, with an intro ready to draft. This is the network working without anyone remembering to check it.",
   },
 ];
+
+/**
+ * Dawn's walkthrough of Today (frame 07): her introduction, then three steps.
+ * Step 1 names the signed-in advisor and the real next meeting (its time and
+ * the student's first name), or speaks generally when no meeting is still to come.
+ */
+function todaySteps(advisorFirst, next) {
+  const card = next
+    ? `the card for the ${clockTime(new Date(next.startsAt))} is ready: ${firstNameOf(next.studentName)}'s goal, fit and agenda`
+    : "the card for the next meeting is ready: the student's goal, fit and agenda";
+  return [
+    {
+      title: "Whoever is next, already briefed",
+      target: "next-up",
+      body: `${advisorFirst} opens Today and ${card}. When the meeting ends, it moves on to the next student by itself.`,
+    },
+    ...LATER_STEPS,
+  ];
+}
 
 const WORDS = ["NO", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN"];
 const countWord = (n) => WORDS[n] ?? String(n);
@@ -100,7 +114,8 @@ export function AdvisorDashboard() {
     .filter((a) => scheduled.has(String(a.id)))
     .sort(byStart)
     .map((a) => ({ ...a, done: Boolean(a.endedAt) || (a.id !== liveId && isOver(new Date(a.startsAt), now)) }));
-  const focus = todays.find((a) => a.id === liveId) ?? todays.find((a) => !a.done) ?? null;
+  // A huddle read can lag the board: one whose meeting has ended never takes the focus back.
+  const focus = todays.find((a) => a.id === liveId && !a.endedAt) ?? todays.find((a) => !a.done) ?? null;
   const underWay = Boolean(focus && focus.id === liveId);
   const focusStudentId = focus?.studentId ?? null;
 
@@ -260,7 +275,7 @@ export function AdvisorDashboard() {
         onFinished={finished}
       />
 
-      <DemoGuide key="advisor-today" steps={TODAY_STEPS} intro />
+      <DemoGuide key="advisor-today" steps={todaySteps(firstNameOf(session.displayName), focus)} intro />
     </AppShell>
   );
 }

@@ -259,6 +259,27 @@ describe("AdvisorDashboard (Today)", () => {
     expect(screen.getByRole("heading", { level: 2, name: "NOW: MICHAEL WEILD, 11:30 AM" })).toBeInTheDocument();
   });
 
+  test("a huddle whose meeting has already ended never takes the focus back", async () => {
+    // Arrange
+    // The board already has Michael's 11:30 finished, but the huddle read still reports it (as a stale poll would).
+    const finishedMichael = { ...MICHAEL, endedAt: at(11, 7, 10, 45) };
+    fetchAppointments.mockResolvedValue([ALEX, finishedMichael, JASMINE, ALUM_HUDDLE]);
+    fetchHuddle.mockResolvedValue(huddleFor(MICHAEL));
+
+    // Act
+    await renderLoaded();
+    await waitFor(() => expect(fetchHuddle).toHaveBeenCalled());
+    await screen.findByRole("region", { name: "Huddle" });
+
+    // Assert
+    expect(screen.getByRole("heading", { level: 2, name: "UP NEXT: JASMINE L. OKOYE, 2:00 PM" })).toBeInTheDocument();
+    expect(screen.getByText("ONE SESSION LEFT. JASMINE IS NEXT.")).toBeInTheDocument();
+    expect(screen.queryByText("MICHAEL IS WITH YOU RIGHT NOW.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 2, name: /^NOW: MICHAEL/ })).not.toBeInTheDocument();
+    const rows = within(screen.getByRole("list", { name: "Today's sessions" })).getAllByRole("listitem");
+    expect(rows.map((row) => row.getAttribute("data-state"))).toEqual(["done", "done", "next"]);
+  });
+
   test("Finish meeting opens the wrap-up; saving finishes the session and Today moves on to Jasmine", async () => {
     // Arrange
     fetchHuddle.mockResolvedValue(huddleFor(MICHAEL));
@@ -332,7 +353,7 @@ describe("Dawn's walkthrough on Today", () => {
     expect(screen.getByText("Whoever is next, already briefed")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Bill opens Today and the card for his 11:30 is ready: Michael's goal, fit and agenda. When the meeting ends, it moves on to the next student by itself.",
+        "Bill opens Today and the card for the 11:30 AM is ready: Michael's goal, fit and agenda. When the meeting ends, it moves on to the next student by itself.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("1 of 3")).toBeInTheDocument();
@@ -346,5 +367,38 @@ describe("Dawn's walkthrough on Today", () => {
     // Assert
     expect(screen.getByText("What the student is actually worried about")).toBeInTheDocument();
     expect(screen.getByText("2 of 3")).toBeInTheDocument();
+  });
+
+  test("step 1 names whoever is really next: Jasmine at 2:00 PM once Michael's session is done", async () => {
+    // Arrange
+    fetchAppointments.mockResolvedValue([ALEX, { ...MICHAEL, endedAt: at(11, 7, 10, 45) }, JASMINE]);
+
+    // Act
+    await renderLoaded();
+
+    // Assert
+    expect(
+      await screen.findByText(
+        "Bill opens Today and the card for the 2:00 PM is ready: Jasmine's goal, fit and agenda. When the meeting ends, it moves on to the next student by itself.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Michael's goal/)).not.toBeInTheDocument();
+  });
+
+  test("with no meeting still to come, step 1 says so without naming a student or a time", async () => {
+    // Arrange
+    fetchAppointments.mockResolvedValue([ALEX]);
+
+    // Act
+    await renderLoaded();
+
+    // Assert
+    expect(screen.getByText("Whoever is next, already briefed")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Bill opens Today and the card for the next meeting is ready: the student's goal, fit and agenda. When the meeting ends, it moves on to the next student by itself.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Michael|11:30/)).not.toBeInTheDocument();
   });
 });
