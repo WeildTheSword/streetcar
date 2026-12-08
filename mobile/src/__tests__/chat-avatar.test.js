@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react-native";
 import { ChatAvatar } from "../components/chat/ChatAvatar";
-import { FACE } from "../components/character/FaceFigure";
+import { FACE_SIDE } from "../components/character/FaceFigure";
 
 describe("ChatAvatar", () => {
   test("cuts a person's character to the face inside the round frame", async () => {
@@ -11,9 +11,10 @@ describe("ChatAvatar", () => {
     await render(<ChatAvatar person={person} size={40} />);
 
     // Assert
-    const k = 40 / FACE.size;
+    // drawing 20 is cut at its own face square, (38, 28)
+    const k = 40 / FACE_SIDE;
     expect(screen.getByLabelText("Ana Perez")).toHaveStyle({ width: 40, height: 40, borderRadius: 20, overflow: "hidden" });
-    expect(screen.getByTestId("alumni-icon-figure")).toHaveStyle({ left: -FACE.x * k, top: -FACE.y * k });
+    expect(screen.getByTestId("alumni-icon-figure")).toHaveStyle({ left: -38 * k, top: -28 * k });
   });
 
   test("a student with no character still shows their initials", async () => {

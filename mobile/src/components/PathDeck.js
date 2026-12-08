@@ -1,4 +1,4 @@
-import { FACE } from "./character/FaceFigure";
+import { faceCrop } from "./character/FaceFigure";
 import { useMemo, useState } from "react";
 import { Animated, Image, PanResponder, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { colors } from "../theme";
@@ -171,8 +171,9 @@ const BADGE = 52;
 
 /** Someone who looks the part, cut to the face, their skin the card's pastel. */
 function Person({ id, tint }) {
-  const k = BADGE / FACE.size;
-  const place = { position: "absolute", left: -FACE.x * k, top: -FACE.y * k, width: 240 * k, height: 324 * k };
+  const face = faceCrop(id);
+  const k = BADGE / face.size;
+  const place = { position: "absolute", left: -face.x * k, top: -face.y * k, width: 240 * k, height: 324 * k };
   const person = PEOPLE.find((p) => p.id === id);
   return (
     <View testID="path-person" nativeID={String(id)} style={[styles.badge, { backgroundColor: tint }]}>
