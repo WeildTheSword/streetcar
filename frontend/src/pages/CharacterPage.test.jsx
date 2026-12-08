@@ -65,6 +65,34 @@ describe("CharacterPage", () => {
     expect(saveCharacter).toHaveBeenCalledWith({ peepId: PEEP_IDS[2], skin: "#e3b394", clothes: "#bfe8cf" });
   });
 
+  test("a student reads the student copy: Before you board, and the street line", () => {
+    // Arrange: a signed-in student
+
+    // Act
+    renderPage();
+
+    // Assert
+    expect(screen.getByText("Before you board")).toBeInTheDocument();
+    expect(screen.getByText("Pick someone from the street and colour them in. This is you in Streetcar.")).toBeInTheDocument();
+    expect(screen.queryByText("Before your first student")).not.toBeInTheDocument();
+  });
+
+  test("an advisor reads the advisor copy from advisor frame 02", () => {
+    // Arrange
+    useAuth.mockReturnValue({ session: { token: "header.payload.signature", role: "ADVISOR" } });
+
+    // Act
+    renderPage();
+
+    // Assert
+    expect(screen.getByRole("heading", { name: "Make your character." })).toBeInTheDocument();
+    expect(screen.getByText("Before your first student")).toBeInTheDocument();
+    expect(
+      screen.getByText("Students see this face when you message them and in their sessions."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Before you board")).not.toBeInTheDocument();
+  });
+
   test("an advisor's This is me goes to their own side, not onboarding", async () => {
     // Arrange
     useAuth.mockReturnValue({ session: { token: "header.payload.signature", role: "ADVISOR" } });
