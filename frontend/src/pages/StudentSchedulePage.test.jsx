@@ -192,4 +192,19 @@ describe("StudentSchedulePage", () => {
     await waitFor(() => expect(fetchCatalog).toHaveBeenCalledWith("EBIO 1010", 10));
     expect(screen.queryByRole("button", { name: "Choose your section" })).not.toBeInTheDocument();
   });
+
+  test("two saved entries with the same code and no crn render without a duplicate key warning", async () => {
+    // Arrange
+    const twin = { code: "1LAW 1110", title: "Law and Society", credits: 3, instructor: null, meeting: "MW 9:00-9:50 am", section: null, crn: null, rating: null };
+    fetchSchedule.mockResolvedValue([twin, { ...twin }]);
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    // Act
+    renderPage();
+
+    // Assert
+    expect(await screen.findAllByTestId("schedule-item")).toHaveLength(2);
+    expect(errors.mock.calls.flat().join(" ")).not.toMatch(/same key/);
+    errors.mockRestore();
+  });
 });

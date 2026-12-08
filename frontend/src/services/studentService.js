@@ -13,7 +13,7 @@ async function call(path, options, fallbackMessage) {
     }
     if (error instanceof HttpError) {
       const fallback = typeof fallbackMessage === "function" ? fallbackMessage(error.status) : fallbackMessage;
-      throw new Error(error.body.message || fallback);
+      throw Object.assign(new Error(error.body.message || fallback), { status: error.status });
     }
     throw error;
   }

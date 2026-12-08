@@ -17,7 +17,7 @@ const DAYS = ["M", "T", "W", "R", "F"];
 /** Monday to Friday, each day's saved courses in time order; a course whose meeting cannot be read is left off. */
 function WeekView({ courses }) {
   const timed = courses
-    .map((course) => ({ code: course.code, key: entryKey(course), slot: parseMeeting(course.meeting) }))
+    .map((course, at) => ({ code: course.code, key: `${entryKey(course)}#${at}`, slot: parseMeeting(course.meeting) }))
     .filter((course) => course.slot);
   return (
     <div className="grid grid-cols-5 gap-3">
@@ -209,8 +209,8 @@ export function StudentSchedulePage() {
             </Panel>
             <Panel title="Saved courses" meta={`${saved.length} saved`}>
               <ul className="flex flex-col divide-y divide-hairline">
-                {saved.map((course) => (
-                  <li key={entryKey(course)} data-testid="schedule-item" className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+                {saved.map((course, at) => (
+                  <li key={`${entryKey(course)}#${at}`} data-testid="schedule-item" className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
                     <div className="min-w-0 flex-1 leading-tight">
                       <div className="text-[13.5px] font-semibold text-ink">
                         {course.code} · {course.title}

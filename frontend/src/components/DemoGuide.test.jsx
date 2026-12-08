@@ -77,6 +77,31 @@ describe("DemoGuide, led by Dawn", () => {
     expect(eye("right")).toMatchObject({ width: eye("left").width, height: eye("left").height });
   });
 
+  test("an introduction with no target parks clear of the sidebar, so the account menu stays reachable", () => {
+    // Arrange
+    reducedMotion();
+    window.innerWidth = 1280;
+
+    // Act
+    render(<DemoGuide steps={STEPS} intro />);
+
+    // Assert
+    expect(parseInt(screen.getByTestId("dawn-guide").style.left, 10)).toBeGreaterThanOrEqual(240);
+  });
+
+  test("on a narrow screen, where the sidebar is a top bar, the parked card keeps the edge margin", () => {
+    // Arrange
+    reducedMotion();
+    window.innerWidth = 500;
+
+    // Act
+    render(<DemoGuide steps={STEPS} intro />);
+
+    // Assert
+    expect(screen.getByTestId("dawn-guide").style.left).toBe("24px");
+    window.innerWidth = 1024;
+  });
+
   test("Dawn stands outside her speech bubble, which holds only her words", () => {
     // Arrange
     reducedMotion();

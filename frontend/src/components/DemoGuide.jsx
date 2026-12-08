@@ -47,6 +47,9 @@ function useTyping(text) {
 
 const GAP = 18;
 const EDGE = 24;
+/* The sidebar is 240px from the md breakpoint up, with the account menu at its foot. */
+const SIDEBAR = 240;
+const MD = 768;
 
 /**
  * Guided walkthrough, led by Dawn (SCRUM-162).
@@ -122,10 +125,11 @@ export function DemoGuide({ steps: rawSteps, tone = "light", intro = false }) {
   const isLast = index >= steps.length - 1;
   const dark = tone === "dark";
 
-  // Park bottom-left when nothing is targeted; otherwise sit beside the target:
+  // Park bottom-left (beside the sidebar, never over its account menu) when nothing is targeted; otherwise sit beside the target:
   // to its right when the window has room, so it never covers what it points
   // at or the controls under it, else below it or above it.
-  let placement = { left: EDGE, top: window.innerHeight - cardHeight - EDGE };
+  const parkedLeft = window.innerWidth >= MD ? SIDEBAR + EDGE : EDGE;
+  let placement = { left: parkedLeft, top: window.innerHeight - cardHeight - EDGE };
   const beside = rect && rect.right + GAP + CARD_WIDTH + EDGE <= window.innerWidth;
   if (beside) {
     placement = {
