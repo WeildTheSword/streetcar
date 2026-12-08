@@ -25,7 +25,7 @@ describe("useTranscriptReveal", () => {
   test("an empty transcript is never reported as done", async () => {
     // Arrange
     const { result } = renderHook(() =>
-      useTranscriptReveal({ transcript: [], streaming: true, scanning: false, stageCount: 4 }),
+      useTranscriptReveal({ transcript: [], streaming: true }),
     );
 
     // Act
@@ -40,7 +40,7 @@ describe("useTranscriptReveal", () => {
     // Arrange
     const { result, rerender } = renderHook(
       ({ streaming }) =>
-        useTranscriptReveal({ transcript: TRANSCRIPT, streaming, scanning: false, stageCount: 4 }),
+        useTranscriptReveal({ transcript: TRANSCRIPT, streaming }),
       { initialProps: { streaming: true } },
     );
     await advance(ROW_MS);
@@ -53,6 +53,5 @@ describe("useTranscriptReveal", () => {
     expect(result.current.shown).toEqual([TRANSCRIPT[0]]);
     expect(result.current.credits).toBe(3);
     expect(result.current.transcriptDone).toBe(false);
-    expect(result.current.stage).toBe(0);
   });
 });

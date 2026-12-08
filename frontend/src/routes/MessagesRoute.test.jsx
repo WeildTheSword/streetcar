@@ -14,8 +14,6 @@ vi.mock("@/pages/MessagesPage", async () => {
     },
   };
 });
-vi.mock("@/pages/StudentAlumniPage", () => ({ StudentAlumniPage: () => "Student alumni page" }));
-vi.mock("@/pages/AlumniDirectoryPage", () => ({ AlumniDirectoryPage: () => "Advisor alumni page" }));
 
 const signedInAs = (role) => useAuth.mockReturnValue({ session: { role }, logout: vi.fn() });
 
@@ -62,18 +60,6 @@ describe("MessagesRoute", () => {
 
     // Assert
     expect(screen.getByText(page)).toBeInTheDocument();
-  });
-
-  test("the Alumni filter no longer renders the old alumni pages", () => {
-    // Arrange
-    signedInAs("STUDENT");
-
-    // Act
-    renderAt("/messages/alumni");
-
-    // Assert
-    expect(screen.queryByText("Student alumni page")).not.toBeInTheDocument();
-    expect(screen.queryByText("Advisor alumni page")).not.toBeInTheDocument();
   });
 
   test("choosing the Alumni filter hands the inbox the alumni filter", () => {

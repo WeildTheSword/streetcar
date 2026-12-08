@@ -180,6 +180,37 @@ describe("SubmissionsPage: the submitted list", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  test("a fast double click on Delete profile deletes once and throws nothing", async () => {
+    // Arrange: as in a browser, the closing dialog plays its exit animation, so
+    // its buttons stay on screen for a moment after the first click.
+    const realStyle = window.getComputedStyle;
+    vi.spyOn(window, "getComputedStyle").mockImplementation((node, pseudo) => {
+      const style = realStyle(node, pseudo);
+      if (!node.getAttribute?.("data-state")) return style;
+      return new Proxy(style, {
+        get: (target, key) =>
+          key === "animationName" ? (node.getAttribute("data-state") === "open" ? "enter" : "exit") : Reflect.get(target, key),
+      });
+    });
+    const errors = [];
+    const onError = (event) => { errors.push(event.error); event.preventDefault(); };
+    window.addEventListener("error", onError);
+    await renderWithRecord();
+    deleteSubmission.mockResolvedValue(null);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    const confirm = await screen.findByRole("button", { name: "Delete profile" });
+
+    // Act
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+
+    // Assert
+    window.removeEventListener("error", onError);
+    expect(errors).toEqual([]);
+    await waitFor(() => expect(deleteSubmission).toHaveBeenCalledTimes(1));
+    expect(deleteSubmission).toHaveBeenCalledWith(7);
+  });
+
   test("Keep it closes the dialog and deletes nothing", async () => {
     // Arrange
     await renderWithRecord();

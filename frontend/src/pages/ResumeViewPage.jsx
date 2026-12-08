@@ -37,7 +37,7 @@ function StateCard({ label, children }) {
 }
 
 /**
- * One student's resume, read-only, for an advisor, an alum who talks to them, or the student. Others get a
+ * One student's resume, read-only, for an advisor, any alum (no conversation needed), or the student. Others get a
  * Message button; opened from a thread (?from=<conversationId>), it links back to that thread.
  */
 export function ResumeViewPage() {

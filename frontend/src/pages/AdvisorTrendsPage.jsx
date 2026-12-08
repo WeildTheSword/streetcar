@@ -3,7 +3,7 @@ import { useAuth } from "@/auth/useAuth";
 import { AppShell } from "@/components/AppShell";
 import { advisorSections, advisorShellUser } from "@/components/advisor/advisorNav";
 import { InsightsView } from "@/components/advisor/InsightsView";
-import { StudentsHeader } from "@/components/advisor/RosterTable";
+import { StudentsHeader } from "@/components/advisor/StudentsHeader";
 import { cn } from "@/lib/utils";
 
 const SECTIONS = advisorSections("students");

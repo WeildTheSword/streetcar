@@ -95,7 +95,7 @@ function App() {
             <Route path="/advisor/performance" element={<Navigate to="/advisor?view=sessions" replace />} />
             <Route path="/advisor/logs" element={<Navigate to="/advisor?view=activity" replace />} />
             <Route path="/advisor/trends" element={<Navigate to="/advisor/students?tab=insights" replace />} />
-            <Route path="/advisor/outcomes" element={<Navigate to="/advisor/students?tab=insights" replace />} />
+            <Route path="/advisor/outcomes" element={<Navigate to="/advisor/students?tab=insights&view=outcomes" replace />} />
             <Route path="/advisor/reports" element={<Navigate to="/advisor/students?tab=roster" replace />} />
             <Route path="/advisor/alumni" element={<Navigate to="/messages/alumni" replace />} />
           </Route>
