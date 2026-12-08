@@ -1,5 +1,6 @@
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { useEffect } from "react";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { AppShell, useMessagesNavCounts } from "./AppShell";
 import { advisorSections } from "@/components/advisor/advisorNav";
@@ -180,7 +181,7 @@ describe("AppShell alum sidebar and account chip", () => {
 
   test("the chip opens the dropdown with the email and Sign out", async () => {
     // Arrange
-    renderShell(alumniSections("me"), { path: "/account" });
+    renderShell(alumniSections("me"), { path: "/account", session: { role: "ALUMNI" } });
 
     // Act
     fireEvent.pointerDown(sidebar().getByRole("button", { name: /Ada Test/ }), { button: 0, ctrlKey: false });
@@ -188,6 +189,101 @@ describe("AppShell alum sidebar and account chip", () => {
     // Assert
     expect(await screen.findByText("a@tulane.edu")).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Sign out" })).toBeInTheDocument();
+  });
+});
+
+describe("AppShell account panel", () => {
+  const STUDENT = { role: "STUDENT", displayName: "Ada Test", initials: "AT" };
+  const ADVISOR = { role: "ADVISOR", displayName: "Ada Test", initials: "AT" };
+
+  function Where() {
+    const { pathname, search } = useLocation();
+    return <output data-testid="url">{`${pathname}${search}`}</output>;
+  }
+
+  const renderWith = (sections, path, session, children = <Where />) =>
+    render(
+      <AuthContext.Provider value={{ session }}>
+        <MemoryRouter initialEntries={[path]}>
+          <ChatContext.Provider value={IDLE_CHAT}>
+            <AppShell sections={sections} user={user} onSignOut={() => {}}>
+              {children}
+            </AppShell>
+          </ChatContext.Provider>
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    );
+
+  test.each([
+    ["student", studentSections("path"), "/student", STUDENT],
+    ["advisor", advisorSections("today"), "/advisor", ADVISOR],
+  ])("the %s chip opens the account panel at ?panel=account, with no dropdown", (_role, sections, path, session) => {
+    // Arrange
+    renderWith(sections, path, session);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    // Act
+    fireEvent.click(sidebar().getByRole("button", { name: /Ada Test/ }));
+
+    // Assert
+    expect(screen.getByRole("dialog")).toHaveTextContent("YOUR ACCOUNT");
+    expect(screen.getByTestId("url")).toHaveTextContent(`${path}?panel=account`);
+    expect(screen.queryByRole("menuitem", { name: "Sign out" })).not.toBeInTheDocument();
+  });
+
+  test.each([
+    ["Esc", () => fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" })],
+    ["the X", () => fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }))],
+    ["the backdrop", () => fireEvent.click(screen.getByTestId("account-backdrop"))],
+  ])("closing with %s puts focus back on the chip", async (_how, closeIt) => {
+    // Arrange
+    renderWith(studentSections("path"), "/student", STUDENT);
+    const chip = sidebar().getByRole("button", { name: /Ada Test/ });
+    chip.focus();
+    fireEvent.click(chip);
+    await waitFor(() => expect(screen.getByRole("dialog")).toContainElement(document.activeElement));
+
+    // Act
+    closeIt();
+
+    // Assert
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(chip).toHaveFocus());
+  });
+
+  test("?panel= on any shell page opens the panel on that view", () => {
+    // Arrange / Act
+    renderWith(studentSections("courses"), "/student/courses?panel=account", STUDENT);
+
+    // Assert
+    expect(screen.getByRole("dialog")).toHaveTextContent("Academic profile");
+  });
+
+  test("an alum never gets the panel, even at ?panel=account", () => {
+    // Arrange / Act
+    renderWith(alumniSections("messages"), "/messages?panel=account", { role: "ALUMNI" });
+
+    // Assert
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  test("Show the tour again remounts the page, so its walkthrough starts over", () => {
+    // Arrange
+    const mounted = vi.fn();
+    function Page() {
+      useEffect(() => mounted(), []);
+      return <Where />;
+    }
+    renderWith(studentSections("path"), "/student?panel=account", STUDENT, <Page />);
+    expect(mounted).toHaveBeenCalledTimes(1);
+
+    // Act
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Show the tour again" }));
+
+    // Assert
+    expect(mounted).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId("url")).toHaveTextContent(/^\/student$/);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
 
