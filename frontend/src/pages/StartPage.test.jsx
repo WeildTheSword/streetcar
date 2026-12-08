@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { StartPage } from "./StartPage";
 import { useAuth } from "@/auth/useAuth";
+import { forgetOpeningPlayed } from "@/components/entry/openingTimeline";
 
 vi.mock("@/auth/useAuth");
 
@@ -18,10 +19,78 @@ const renderAt = (path = "/start") =>
     </MemoryRouter>,
   );
 
+/* A window `px` wide: matchMedia answers min-width queries against it, and
+   `resize` changes it and tells whoever is listening. */
+function windowWidth(px) {
+  let width = px;
+  const listeners = new Set();
+  window.matchMedia = vi.fn((query) => {
+    const min = Number(query.match(/min-width:\s*(\d+)px/)?.[1] ?? Infinity);
+    return {
+      media: query,
+      get matches() {
+        return width >= min;
+      },
+      addEventListener: (_, fn) => listeners.add(fn),
+      removeEventListener: (_, fn) => listeners.delete(fn),
+    };
+  });
+  return {
+    resize(next) {
+      width = next;
+      listeners.forEach((fn) => fn());
+    },
+  };
+}
+
 describe("StartPage", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    forgetOpeningPlayed();
     useAuth.mockReturnValue({ session: null, login: vi.fn(), register: vi.fn() });
+  });
+
+  afterEach(() => {
+    delete window.matchMedia;
+  });
+
+  test("on a phone-width screen it opens as the phone app does, not on the website's welcome", () => {
+    // Arrange
+    windowWidth(390);
+
+    // Act
+    renderAt();
+
+    // Assert
+    expect(screen.getByTestId("phone-opening")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Your career starts today" })).toBeInTheDocument();
+    expect(screen.queryByTestId("entry-page")).not.toBeInTheDocument();
+  });
+
+  test("on a desktop-width screen it shows the website's welcome as before", () => {
+    // Arrange
+    windowWidth(1440);
+
+    // Act
+    renderAt();
+
+    // Assert
+    expect(screen.getByTestId("entry-page")).toBeInTheDocument();
+    expect(screen.getByTestId("entry-card")).toBeInTheDocument();
+    expect(screen.queryByTestId("phone-opening")).not.toBeInTheDocument();
+  });
+
+  test("a window widened from phone width to desktop width turns to the website's welcome", () => {
+    // Arrange
+    const screenSize = windowWidth(390);
+    renderAt();
+
+    // Act
+    act(() => screenSize.resize(1024));
+
+    // Assert
+    expect(screen.getByTestId("entry-page")).toBeInTheDocument();
+    expect(screen.queryByTestId("phone-opening")).not.toBeInTheDocument();
   });
 
   test("renders the welcome: the headline, the streetcar and its six, the walkers and the card on signing in", () => {

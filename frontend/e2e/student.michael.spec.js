@@ -121,8 +121,9 @@ test.describe("student flows", () => {
   ]) {
     test(`the welcome's six stand inside the sign-in card's sides on ${label}`, async ({ page }) => {
       // Arrange: signed out the page stands still, so the six are where they stay
+      // (at /sign-in: on a phone /start opens as the phone app does, SCRUM-234)
       await page.setViewportSize(viewport);
-      await page.goto("/start");
+      await page.goto("/sign-in");
       const card = await page.getByTestId("entry-card").boundingBox();
       // the card's corner radius as drawn: nobody may stand over a rounded corner
       // (wider than a phone the page is drawn at 90%, and the boxes are measured as drawn)
