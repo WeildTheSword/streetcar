@@ -19,6 +19,8 @@ import { fetchMyAppointments, fetchOnboarding } from "@/services/studentService"
 
 /* how many steps Dawn's student tour has, past her introduction */
 const TOUR_STEPS = 4;
+/* the step Courses shows (`/student/courses?tour=2`), so My Path never opens at it */
+const COURSES_STEP = 2;
 
 /**
  * Dawn's student tour (frame 23, checklist rows 53 and 54). Steps 1, 3 and 4
@@ -59,10 +61,10 @@ const fitFor = (student, role) => {
 /** Each role's fit by name, best first, for the goal's role list. */
 const roleFits = (student) => Object.fromEntries(dealPaths(student).map((card) => [card.title, card.percent]));
 
-/** A tour step asked for by the address (`?tour=3`), or undefined. */
+/** A My Path tour step asked for by the address (`?tour=3`), or undefined. Step 2 is Courses', so it is ignored here. */
 const tourStep = (search) => {
   const step = Number(new URLSearchParams(search).get("tour"));
-  return Number.isInteger(step) && step >= 1 && step <= TOUR_STEPS ? step : undefined;
+  return Number.isInteger(step) && step >= 1 && step <= TOUR_STEPS && step !== COURSES_STEP ? step : undefined;
 };
 
 /**

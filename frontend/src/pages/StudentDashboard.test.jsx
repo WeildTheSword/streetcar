@@ -5,6 +5,7 @@ import { StudentDashboard } from "./StudentDashboard";
 import { ChatContext, IDLE_CHAT } from "@/chat/chatContext";
 import { fetchStudent } from "@/services/api";
 import { FALLBACK_STUDENT } from "@/data/fallback";
+import { hasSeenTour } from "@/lib/dawnTour";
 import {
   fetchGoal,
   fetchMyAlumni,
@@ -17,16 +18,14 @@ import {
 vi.mock("@/services/api");
 vi.mock("@/services/studentService");
 vi.mock("@/services/chatService");
+const SESSION = {
+  profileId: "morgan-thibodaux",
+  displayName: "Morgan A. Thibodaux",
+  subtitle: "Finance + CS · Junior",
+  initials: "MT",
+};
 vi.mock("@/auth/useAuth", () => ({
-  useAuth: () => ({
-    session: {
-      profileId: "morgan-thibodaux",
-      displayName: "Morgan A. Thibodaux",
-      subtitle: "Finance + CS · Junior",
-      initials: "MT",
-    },
-    logout: vi.fn(),
-  }),
+  useAuth: () => ({ session: SESSION, logout: vi.fn() }),
 }));
 
 // The walkthrough scrolls its target into view; jsdom has no layout to scroll.
@@ -239,13 +238,25 @@ describe("StudentDashboard (My Path)", () => {
     expect(screen.getByText("Hi, I'm Dawn.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByText("The match score, and its alternatives")).toBeInTheDocument();
-    expect(screen.getByText("2 of 5")).toBeInTheDocument();
+    expect(screen.getByText("1 of 4")).toBeInTheDocument();
 
     // Act
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
 
     // Assert
     expect(where()).toBe("/student/courses?tour=2");
+    // Leaving for Courses marks her introduction seen, so My Path does not replay it after.
+    expect(hasSeenTour(SESSION, "intro")).toBe(true);
+  });
+
+  test("My Path ignores ?tour=2, which is a Courses step, and drops it from the address", async () => {
+    // Arrange, Act
+    await renderDashboard({ entry: "/student?tour=2" });
+
+    // Assert
+    expect(screen.queryByText("Courses ranked by fit")).not.toBeInTheDocument();
+    expect(screen.getByText("Hi, I'm Dawn.")).toBeInTheDocument();
+    await waitFor(() => expect(where()).toBe("/student"));
   });
 
   test("My Path opened with ?tour=3 resumes the tour at step 3, then step 4 ends it", async () => {
@@ -254,13 +265,13 @@ describe("StudentDashboard (My Path)", () => {
 
     // Assert
     expect(screen.getByText("The advisor is already in the loop")).toBeInTheDocument();
-    expect(screen.getByText("4 of 5")).toBeInTheDocument();
+    expect(screen.getByText("3 of 4")).toBeInTheDocument();
     expect(screen.queryByText("Hi, I'm Dawn.")).not.toBeInTheDocument();
     // The address forgets the step, so a reload does not reopen the tour.
     await waitFor(() => expect(where()).toBe("/student"));
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByText("Now switch sides")).toBeInTheDocument();
-    expect(screen.getByText("5 of 5")).toBeInTheDocument();
+    expect(screen.getByText("4 of 4")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Got it" })).toBeInTheDocument();
   });
 
