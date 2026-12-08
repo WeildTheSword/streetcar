@@ -4,7 +4,7 @@ import { Ticket } from "lucide-react";
 import { ViewHeader } from "./AccountPanelContext";
 import { AuthContext } from "@/auth/authContext";
 import { LoadError } from "@/components/PagePanel";
-import { ALUMNI_DETAIL, COHORT_DETAIL, TicketFront } from "@/components/ticket/TicketCard";
+import { TicketFront } from "@/components/ticket/TicketCard";
 import { useCharacter } from "@/hooks/useCharacter";
 import { useLoad } from "@/hooks/useLoad";
 import { creditsLabel, earnedCredits } from "@/lib/pastCourses";
@@ -43,7 +43,8 @@ const loadRecord = (profileId) =>
 
 /**
  * Your record (frame 46): the student's ticket itself, the card the
- * onboarding scan printed, with their major, year, GPA and match; the
+ * onboarding scan printed, with their major, year, GPA and match (only their
+ * own figures, no sample cohort or alumni lines); the
  * strongest path and why; Reprint your ticket, which runs onboarding again;
  * and the answers they gave it. The transcript table is not here.
  */
@@ -63,10 +64,7 @@ export function RecordView({ onBack }) {
         {student && (
           <div className="flex flex-col gap-5">
             <section aria-label="Your ticket">
-              <div className="mb-2.5 flex items-baseline justify-between">
-                <p className="eyebrow">Your ticket</p>
-                <p className="text-[12px] text-muted-ink">No. 0003</p>
-              </div>
+              <p className="eyebrow mb-2.5">Your ticket</p>
               <TicketFront
                 name={session?.displayName ?? student.name}
                 program={[answers?.major ?? student.major, student.year, answers?.expectedGraduation]
@@ -75,8 +73,6 @@ export function RecordView({ onBack }) {
                 character={character}
                 rows={[
                   { label: "Transcript", value: transcriptLine(data.courses, student) },
-                  { label: "Cohort", value: COHORT_DETAIL },
-                  { label: "Alumni", value: ALUMNI_DETAIL },
                   { label: "Path", value: `${student.targetRole} · ${student.matchPercent}%` },
                 ]}
               />

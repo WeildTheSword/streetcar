@@ -31,15 +31,20 @@ function recordDetail(record) {
     .join(" · ");
 }
 
+/** A path on this site: one leading `/`, never `//` or `/\\`, which a browser reads as another host. */
+const isLocalPath = (path) => path.startsWith("/") && !path.startsWith("//") && !path.startsWith("/\\");
+
 /**
  * Where the transcript only mode goes back to: `raw` when it is a path on this
- * site (starting with a single `/`), otherwise /student.
+ * site, otherwise /student. The path is checked again once normalised, since
+ * dot segments (`/.//host`) can leave a leading `//` behind.
  */
 function safeReturn(raw) {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return "/student";
+  if (!raw || !isLocalPath(raw)) return "/student";
   try {
     const url = new URL(raw, window.location.origin);
-    return url.origin === window.location.origin ? `${url.pathname}${url.search}${url.hash}` : "/student";
+    const path = `${url.pathname}${url.search}${url.hash}`;
+    return url.origin === window.location.origin && isLocalPath(path) ? path : "/student";
   } catch {
     return "/student";
   }

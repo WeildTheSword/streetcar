@@ -56,6 +56,22 @@ describe("RecordView", () => {
     expect(screen.queryByText("Match")).not.toBeInTheDocument();
   });
 
+  test("keeps sample figures off the student's ticket: no cohort, alumni or ticket number", async () => {
+    // Arrange: as above
+
+    // Act
+    renderView();
+
+    // Assert
+    const card = await screen.findByTestId("ticket-front");
+    expect(within(card).getAllByRole("term").map((row) => row.textContent)).toEqual(["Transcript", "Path"]);
+    expect(screen.queryByText("Cohort")).not.toBeInTheDocument();
+    expect(screen.queryByText("Alumni")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Freeman '24/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/1,204 alumni/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/No\. 0003/)).not.toBeInTheDocument();
+  });
+
   test("names the strongest path, its match and the basis for it", async () => {
     // Arrange: as above
 

@@ -111,7 +111,8 @@ export function TicketFront({ name, program, character, rows, printing = false, 
 
 /**
  * The back of the ticket: STRONGEST PATH, the path, who it is for, the ticket
- * mark in its ring, and `pills`, the signals behind it, the last one dark.
+ * mark in its ring, and `pills`, the signals behind it (the student's own
+ * figures), the last one dark; none when there are none.
  * `children` lie over the face, for the scan's gloss.
  */
 export function TicketBack({ path, who, pills, className, children }) {
@@ -137,19 +138,21 @@ export function TicketBack({ path, who, pills, className, children }) {
           <Ticket className="size-[46px] sm:size-[70px]" strokeWidth={1.5} />
         </span>
       </div>
-      <ul aria-label="Signals" className="mt-auto flex flex-wrap gap-2 pt-4">
-        {pills.map((pill, i) => (
-          <li
-            key={pill}
-            className={cn(
-              "rounded-full border-2 border-ink px-[11px] py-[5px] text-[12.5px] font-bold whitespace-nowrap",
-              i === pills.length - 1 ? "bg-ink text-white" : "bg-white text-ink",
-            )}
-          >
-            {pill}
-          </li>
-        ))}
-      </ul>
+      {pills.length > 0 && (
+        <ul aria-label="Signals" className="mt-auto flex flex-wrap gap-2 pt-4">
+          {pills.map((pill, i) => (
+            <li
+              key={pill}
+              className={cn(
+                "rounded-full border-2 border-ink px-[11px] py-[5px] text-[12.5px] font-bold whitespace-nowrap",
+                i === pills.length - 1 ? "bg-ink text-white" : "bg-white text-ink",
+              )}
+            >
+              {pill}
+            </li>
+          ))}
+        </ul>
+      )}
       {children}
     </div>
   );

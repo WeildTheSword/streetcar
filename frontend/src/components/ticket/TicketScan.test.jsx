@@ -135,17 +135,21 @@ describe("TicketScan", () => {
     const back = screen.getByTestId("ticket-back");
     expect(within(back).getByText("Ada Test · Economics")).toBeInTheDocument();
     const pills = within(within(back).getByRole("list", { name: "Signals" })).getAllByRole("listitem");
-    expect(pills.map((pill) => pill.textContent)).toEqual([
-      "10 credits",
-      "GPA 4.00",
-      "Freeman '24",
-      "73% placed",
-      "1,204 alumni",
-      "38 in IB",
-      "5 signals weighted",
-    ]);
+    // only signals built from the student's own record: no sample cohort or alumni figures
+    expect(pills.map((pill) => pill.textContent)).toEqual(["10 credits", "GPA 4.00"]);
+    expect(within(back).queryByText(/Freeman|alumni|38 in IB|signals weighted/)).not.toBeInTheDocument();
     expect(screen.getByTestId("ticket-flip")).toHaveAttribute("data-flipped", "true");
     expect(onContinue).toHaveBeenCalledTimes(1);
+  });
+
+  test("with no transcript read the ticket back carries no signals at all", () => {
+    // Arrange + Act
+    render(<TicketScan {...PROPS} transcript="" stage={4} />);
+
+    // Assert
+    const back = screen.getByTestId("ticket-back");
+    expect(within(back).getByText("Software Engineer")).toBeInTheDocument();
+    expect(within(back).queryByRole("list", { name: "Signals" })).not.toBeInTheDocument();
   });
 
   test("under Reduce Motion the finished ticket stands still: no sheen passes", () => {

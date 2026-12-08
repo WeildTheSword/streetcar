@@ -171,7 +171,8 @@ export function TicketScan({
     label,
     value: <Field index={i} stage={stage} value={i === 3 ? path : details[i]} still={still} />,
   }));
-  const pills = [...(transcript ? transcript.split(" · ") : []), "Freeman '24", "73% placed", "1,204 alumni", "38 in IB", SIGNALS_DETAIL];
+  /* the back's signals are the student's own figures only: their credits and GPA */
+  const pills = transcript ? transcript.split(" · ") : [];
   const swap = (enter) => ({
     initial: still ? false : { opacity: 0, y: enter },
     animate: { opacity: 1, y: 0 },

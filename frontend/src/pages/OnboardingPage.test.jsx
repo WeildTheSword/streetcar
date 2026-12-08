@@ -458,6 +458,10 @@ describe("OnboardingPage", () => {
     ["a backslash trick", "/\\evil.example"],
     ["a path that does not start with /", "student/courses"],
     ["nothing", ""],
+    ["a dot segment before //", "/.//evil.example"],
+    ["a dot dot segment before //", "/..//evil.example"],
+    ["a folder undone before //", "/a/..//evil.example"],
+    ["a dot segment before a backslash", "/./\\evil.example"],
   ])("transcript only: a return that is %s goes to /student instead", async (_, back) => {
     // Arrange
     route.onboarded = true;
