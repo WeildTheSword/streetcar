@@ -41,6 +41,7 @@ class AdvisorInsightsServiceTest {
     private final User morgan = user(5, "STUDENT", "Morgan A. Thibodaux");
     private final User jasmine = user(6, "STUDENT", "Jasmine L. Okoye");
     private final User alex = user(7, "STUDENT", "Alex Park");
+    private final User sarah = user(20, "ALUMNI", "Sarah Kim");
 
     @BeforeEach
     void setUp() {
@@ -192,6 +193,28 @@ class AdvisorInsightsServiceTest {
         assertEquals(8, performance.weeks().size());
         assertEquals(LocalDate.parse("2026-11-16"), performance.weeks().get(5).weekStart());
         assertEquals(0, performance.weeks().stream().mapToInt(PerformanceInsights.Week::appointments).sum());
+    }
+
+    @Test
+    void performanceLeavesOutHuddlesWithAlumni() {
+        // Arrange
+        when(users.countByRole("STUDENT")).thenReturn(2L);
+        when(appointments.findByAdvisorIdOrderByStartsAtAsc(1L)).thenReturn(List.of(
+                session(sarah, "2026-11-16T10:00-06:00"),
+                session(sarah, "2026-11-18T10:00-06:00"),
+                session(morgan, "2026-11-17T08:00-06:00")));
+
+        // Act
+        PerformanceInsights performance = service.performance(1);
+
+        // Assert
+        assertEquals(1, performance.appointmentsTotal());
+        assertEquals(0, performance.upcoming());
+        assertEquals(1, performance.completed());
+        assertEquals(1, performance.thisWeek());
+        assertEquals(1, performance.studentsSeen());
+        assertEquals(50, performance.coveragePercent());
+        assertEquals(1, performance.weeks().stream().mapToInt(PerformanceInsights.Week::appointments).sum());
     }
 
     @Test

@@ -97,7 +97,7 @@ class StudentDirectoryServiceTest {
         AlumniConversation thread = new AlumniConversation("AC", "Anna Chen", "Freeman '22 · VP", "Hi", null,
                 "reply", "Replied", "New York, NY", "1h", false, null);
         AppointmentEntry session = new AppointmentEntry(10, 4, "Chris Boudreaux", "CB",
-                OffsetDateTime.parse("2026-11-17T17:30:00Z"), List.of("First session"));
+                OffsetDateTime.parse("2026-11-17T17:30:00Z"), List.of("First session"), null, null);
         when(alumni.conversationsFor(4)).thenReturn(List.of(thread));
         when(appointments.forStudent(4)).thenReturn(List.of(session));
         ApplicationEntry goldman = new ApplicationEntry(7, "Goldman Sachs", "IB Summer Analyst", "interview",

@@ -79,7 +79,10 @@ public class AdvisorInsightsService {
     @Transactional(readOnly = true)
     public PerformanceInsights performance(long advisorId) {
         int students = (int) users.countByRole(AccountRole.STUDENT.name());
-        List<AdvisingAppointment> mine = appointments.findByAdvisorIdOrderByStartsAtAsc(advisorId);
+        // Sessions with students only: a huddle with an alum is not advising and would inflate coverage.
+        List<AdvisingAppointment> mine = appointments.findByAdvisorIdOrderByStartsAtAsc(advisorId).stream()
+                .filter(AppointmentService::withStudent)
+                .toList();
         OffsetDateTime now = OffsetDateTime.now(clock);
         int upcoming = (int) mine.stream().filter(a -> !a.getStartsAt().isBefore(now)).count();
         LocalDate monday = LocalDate.now(clock).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));

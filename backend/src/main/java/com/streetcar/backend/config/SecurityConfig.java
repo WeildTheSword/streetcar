@@ -59,8 +59,9 @@ public class SecurityConfig {
                         .requestMatchers("/advisor/**", "/advisors/**").hasRole("ADVISOR")
                         // Every signed-in role makes a character, so this comes before the student-only rule.
                         .requestMatchers("/me/character").authenticated()
-                        // An appointment's huddle is for both its people, the advisor and the student.
-                        .requestMatchers("/me/huddle", "/me/huddle/**").hasAnyRole("STUDENT", "ADVISOR")
+                        // An appointment's huddle is for both its people: the advisor and the student, or the alum
+                        // an advisor started one with. The service shows each person only a huddle they are in.
+                        .requestMatchers("/me/huddle", "/me/huddle/**").hasAnyRole("STUDENT", "ADVISOR", "ALUMNI")
                         // A resume read from a PDF: the student, an advisor or an alum, narrowed per student by the service.
                         .requestMatchers("/resumes/**").hasAnyRole("STUDENT", "ADVISOR", "ALUMNI")
                         // Live chat is for every role; the service lets each person into their own conversations only.

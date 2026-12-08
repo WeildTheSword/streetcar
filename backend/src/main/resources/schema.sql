@@ -102,6 +102,9 @@ CREATE TABLE IF NOT EXISTS appointments (
 );
 CREATE INDEX IF NOT EXISTS appointments_advisor_idx ON appointments (advisor_id, starts_at);
 CREATE INDEX IF NOT EXISTS appointments_student_idx ON appointments (student_id);
+-- The advisor's private wrap-up notes, and when they finished the session (SCRUM-215).
+ALTER TABLE appointments ADD COLUMN IF NOT EXISTS notes VARCHAR(4000);
+ALTER TABLE appointments ADD COLUMN IF NOT EXISTS ended_at TIMESTAMP WITH TIME ZONE;
 
 -- A thread between a student account and an alumni account.
 CREATE TABLE IF NOT EXISTS conversations (

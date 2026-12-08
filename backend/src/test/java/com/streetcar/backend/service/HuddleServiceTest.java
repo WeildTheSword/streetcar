@@ -3,11 +3,13 @@ package com.streetcar.backend.service;
 import com.streetcar.backend.model.AdvisingAppointment;
 import com.streetcar.backend.model.Huddle;
 import com.streetcar.backend.model.HuddlePresence;
+import com.streetcar.backend.model.HuddleRequest;
 import com.streetcar.backend.model.User;
 import com.streetcar.backend.model.UserCharacter;
 import com.streetcar.backend.repository.AppointmentRepository;
 import com.streetcar.backend.repository.HuddlePresenceRepository;
 import com.streetcar.backend.repository.UserCharacterRepository;
+import com.streetcar.backend.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -18,11 +20,13 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -40,17 +44,21 @@ class HuddleServiceTest {
     private AppointmentRepository appointments;
     private HuddlePresenceRepository presence;
     private UserCharacterRepository characters;
+    private UserRepository users;
     private HuddleService service;
 
     private final User bill = user(1, "ADVISOR", "Bill Hudlow");
     private final User morgan = user(5, "STUDENT", "Morgan A. Thibodaux");
+    private final User sarah = user(20, "ALUMNI", "Sarah Kim");
+    private final User kim = user(2, "ADVISOR", "Kim Lee");
 
     @BeforeEach
     void setUp() {
         appointments = mock(AppointmentRepository.class);
         presence = mock(HuddlePresenceRepository.class);
         characters = mock(UserCharacterRepository.class);
-        service = new HuddleService(appointments, presence, characters, CLOCK);
+        users = mock(UserRepository.class);
+        service = new HuddleService(appointments, presence, characters, users, CLOCK);
     }
 
     private static User user(long id, String role, String name) {
@@ -234,5 +242,167 @@ class HuddleServiceTest {
         assertFalse(a.equals(c));
         assertEquals(40L, a.getAppointmentId());
         assertEquals(5L, a.getUserId());
+    }
+
+    private AdvisingAppointment endedSessionAt10() {
+        AdvisingAppointment appointment = sessionAt10().finished(AT_10.plusMinutes(5), "Went well", null);
+        ReflectionTestUtils.setField(appointment, "id", 40L);
+        return appointment;
+    }
+
+    /** Saves give the appointment id 41, and the advisor is the only one in the huddle once it starts. */
+    private void startingWorks(User target) {
+        when(users.findById(1L)).thenReturn(Optional.of(bill));
+        when(users.findById(target.getId())).thenReturn(Optional.of(target));
+        underWayFor(1);
+        when(appointments.save(any(AdvisingAppointment.class))).thenAnswer(call -> {
+            AdvisingAppointment saved = call.getArgument(0);
+            ReflectionTestUtils.setField(saved, "id", 41L);
+            return saved;
+        });
+        when(presence.findByIdAppointmentId(41L)).thenReturn(List.of(in(41, 1)));
+        when(characters.findById(any())).thenReturn(Optional.empty());
+    }
+
+    @Test
+    void anAdvisorStartsAHuddleWithAStudentNowAndIsInItAtOnce() {
+        // Arrange
+        startingWorks(morgan);
+
+        // Act
+        Huddle huddle = service.start(1, new HuddleRequest(5L));
+
+        // Assert
+        ArgumentCaptor<AdvisingAppointment> saved = ArgumentCaptor.forClass(AdvisingAppointment.class);
+        verify(appointments).save(saved.capture());
+        assertEquals(1L, saved.getValue().getAdvisor().getId());
+        assertEquals(5L, saved.getValue().getStudent().getId());
+        assertEquals(NOW_HERE, saved.getValue().getStartsAt());
+        assertEquals(List.of("Huddle"), saved.getValue().getTagList());
+        ArgumentCaptor<HuddlePresence> joined = ArgumentCaptor.forClass(HuddlePresence.class);
+        verify(presence).save(joined.capture());
+        assertEquals(new HuddlePresence.Key(41, 1), joined.getValue().getId());
+        assertEquals(41, huddle.appointmentId());
+        assertEquals("Bill Hudlow", huddle.you().name());
+        assertTrue(huddle.you().joined());
+        assertEquals("Morgan A. Thibodaux", huddle.with().name());
+        assertFalse(huddle.with().joined());
+    }
+
+    @Test
+    void anAdvisorStartsAHuddleWithAnAlum() {
+        // Arrange
+        startingWorks(sarah);
+
+        // Act
+        Huddle huddle = service.start(1, new HuddleRequest(20L));
+
+        // Assert
+        assertEquals("Sarah Kim", huddle.with().name());
+        assertEquals("ALUMNI", huddle.with().role());
+    }
+
+    @Test
+    void aHuddleStartsAtTheClocksTimeToTheMicrosecond() {
+        // Arrange
+        Clock fine = Clock.fixed(Instant.parse("2026-11-17T16:10:00.123456789Z"), ZoneId.of("America/Chicago"));
+        service = new HuddleService(appointments, presence, characters, users, fine);
+        startingWorks(morgan);
+        when(appointments.findStartedBetween(any(), any(), any())).thenReturn(List.of());
+
+        // Act
+        service.start(1, new HuddleRequest(5L));
+
+        // Assert
+        ArgumentCaptor<AdvisingAppointment> saved = ArgumentCaptor.forClass(AdvisingAppointment.class);
+        verify(appointments).save(saved.capture());
+        assertEquals(Instant.parse("2026-11-17T16:10:00.123456Z"), saved.getValue().getStartsAt().toInstant());
+    }
+
+    @Test
+    void startingAHuddleWithSomeoneWhoDoesNotExistIsNotFound() {
+        // Arrange
+        when(users.findById(99L)).thenReturn(Optional.empty());
+        underWayFor(1);
+
+        // Act and Assert
+        assertThrows(NoSuchElementException.class, () -> service.start(1, new HuddleRequest(99L)));
+        verify(appointments, never()).save(any());
+    }
+
+    @Test
+    void anAdvisorCannotHuddleWithThemselvesAnotherAdvisorOrNobody() {
+        // Arrange
+        when(users.findById(1L)).thenReturn(Optional.of(bill));
+        when(users.findById(2L)).thenReturn(Optional.of(kim));
+        underWayFor(1);
+
+        // Act and Assert
+        assertThrows(IllegalArgumentException.class, () -> service.start(1, new HuddleRequest(1L)));
+        assertThrows(IllegalArgumentException.class, () -> service.start(1, new HuddleRequest(2L)));
+        assertThrows(IllegalArgumentException.class, () -> service.start(1, new HuddleRequest(null)));
+        assertThrows(IllegalArgumentException.class, () -> service.start(1, null));
+        verify(appointments, never()).save(any());
+    }
+
+    @Test
+    void anAdvisorAlreadyInASessionMustFinishItFirst() {
+        // Arrange
+        when(users.findById(5L)).thenReturn(Optional.of(morgan));
+        underWayFor(1, sessionAt10());
+
+        // Act
+        IllegalStateException refused = assertThrows(IllegalStateException.class,
+                () -> service.start(1, new HuddleRequest(5L)));
+
+        // Assert
+        assertEquals("Finish the session under way first.", refused.getMessage());
+        verify(appointments, never()).save(any());
+    }
+
+    @Test
+    void aFinishedSessionIsNoLongerUnderWayForEitherPerson() {
+        // Arrange
+        underWayFor(5, endedSessionAt10());
+        underWayFor(1, endedSessionAt10());
+
+        // Act
+        Optional<Huddle> student = service.current(5);
+        Optional<Huddle> advisor = service.current(1);
+
+        // Assert
+        assertTrue(student.isEmpty());
+        assertTrue(advisor.isEmpty());
+    }
+
+    @Test
+    void anAdvisorWhoseLastSessionFinishedCanStartAnother() {
+        // Arrange
+        startingWorks(morgan);
+        underWayFor(1, endedSessionAt10());
+
+        // Act
+        Huddle huddle = service.start(1, new HuddleRequest(5L));
+
+        // Assert
+        assertEquals(41, huddle.appointmentId());
+    }
+
+    @Test
+    void anAlumSeesTheHuddleTheyArePartOf() {
+        // Arrange
+        AdvisingAppointment huddle = new AdvisingAppointment(bill, sarah, NOW_HERE.minusMinutes(2), "Huddle");
+        ReflectionTestUtils.setField(huddle, "id", 42L);
+        underWayFor(20, huddle);
+        when(presence.findByIdAppointmentId(42L)).thenReturn(List.of(in(42, 1)));
+        when(characters.findById(any())).thenReturn(Optional.empty());
+
+        // Act
+        Huddle seen = service.current(20).orElseThrow();
+
+        // Assert
+        assertEquals("Sarah Kim", seen.you().name());
+        assertEquals("Bill Hudlow", seen.with().name());
+        assertTrue(seen.with().joined());
     }
 }

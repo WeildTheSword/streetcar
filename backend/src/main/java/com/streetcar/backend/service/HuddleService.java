@@ -4,10 +4,12 @@ import com.streetcar.backend.model.AdvisingAppointment;
 import com.streetcar.backend.model.CharacterEntry;
 import com.streetcar.backend.model.Huddle;
 import com.streetcar.backend.model.HuddlePresence;
+import com.streetcar.backend.model.HuddleRequest;
 import com.streetcar.backend.model.User;
 import com.streetcar.backend.repository.AppointmentRepository;
 import com.streetcar.backend.repository.HuddlePresenceRepository;
 import com.streetcar.backend.repository.UserCharacterRepository;
+import com.streetcar.backend.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,15 +17,17 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
  * The huddle of an appointment under way (SCRUM-163): who it is between and
- * which of the two have joined. Only the appointment's advisor and student
- * ever see it or join it, because every call starts from the caller's own
- * appointments.
+ * which of the two have joined. Only the appointment's two people ever see it
+ * or join it, because every call starts from the caller's own appointments.
+ * An advisor can also start one on the spot with a student or an alum
+ * (SCRUM-215); the alum then sits on the appointment's student side.
  */
 @Service
 public class HuddleService {
@@ -32,18 +36,49 @@ public class HuddleService {
      * no end or duration, so every session is taken to run this long.
      */
     static final Duration SESSION_LENGTH = Duration.ofMinutes(30);
+    /** The tag on a huddle an advisor starts on the spot rather than books. */
+    static final String HUDDLE_TAG = "Huddle";
+    private static final String PICK_SOMEONE = "Pick a student or an alum to huddle with.";
 
     private final AppointmentRepository appointments;
     private final HuddlePresenceRepository presence;
     private final UserCharacterRepository characters;
+    private final UserRepository users;
     private final Clock clock;
 
     public HuddleService(AppointmentRepository appointments, HuddlePresenceRepository presence,
-                         UserCharacterRepository characters, Clock clock) {
+                         UserCharacterRepository characters, UserRepository users, Clock clock) {
         this.appointments = appointments;
         this.presence = presence;
         this.characters = characters;
+        this.users = users;
         this.clock = clock;
+    }
+
+    /**
+     * Starts a huddle now between the advisor and a student or an alum (SCRUM-215): an appointment starting
+     * this moment, tagged "Huddle", with the advisor already in it. The other person sees it as any huddle
+     * and joins only if they choose to.
+     */
+    @Transactional
+    public Huddle start(long advisorId, HuddleRequest request) {
+        if (request == null || request.userId() == null) {
+            throw new IllegalArgumentException(PICK_SOMEONE);
+        }
+        User other = users.findById(request.userId())
+                .orElseThrow(() -> new NoSuchElementException("User " + request.userId() + " not found"));
+        if (other.getId() == advisorId || AccountRole.ADVISOR.name().equals(other.getRole())) {
+            throw new IllegalArgumentException(PICK_SOMEONE);
+        }
+        if (underWay(advisorId).isPresent()) {
+            throw new IllegalStateException("Finish the session under way first.");
+        }
+        User advisor = users.findById(advisorId)
+                .orElseThrow(() -> new NoSuchElementException("User " + advisorId + " not found"));
+        OffsetDateTime now = OffsetDateTime.now(clock).truncatedTo(ChronoUnit.MICROS);
+        AdvisingAppointment huddle = appointments.save(new AdvisingAppointment(advisor, other, now, HUDDLE_TAG));
+        presence.save(new HuddlePresence(new HuddlePresence.Key(huddle.getId(), advisorId), now));
+        return view(huddle, advisorId);
     }
 
     /** The huddle under way that the user is part of, if there is one. */
@@ -76,10 +111,15 @@ public class HuddleService {
         });
     }
 
-    /** Started no later than now and less than a session ago; the latest start if two overlap. */
+    /**
+     * Started no later than now and less than a session ago, and not yet finished by the advisor; the latest
+     * start if two overlap.
+     */
     private Optional<AdvisingAppointment> underWay(long userId) {
         OffsetDateTime now = OffsetDateTime.now(clock);
-        return appointments.findStartedBetween(userId, now.minus(SESSION_LENGTH), now).stream().findFirst();
+        return appointments.findStartedBetween(userId, now.minus(SESSION_LENGTH), now).stream()
+                .filter(appointment -> appointment.getEndedAt() == null)
+                .findFirst();
     }
 
     private Huddle view(AdvisingAppointment appointment, long userId) {
