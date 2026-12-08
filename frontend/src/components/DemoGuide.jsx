@@ -49,12 +49,19 @@ function useTyping(text) {
 const NEXT =
   "flex items-center gap-1 rounded-md bg-[#4A9FE0] px-2.5 py-1 text-[12px] font-medium text-white transition-colors hover:bg-[#3B8FD0]";
 
-/** Next on a step whose tour goes on on another page: it goes there. Apart,
- *  so only a tour that crosses pages needs a router around it. */
-function NextPage({ href }) {
+/** Next on a step whose tour goes on on another page: it goes there, after
+ *  `onLeave`. Apart, so only a tour that crosses pages needs a router around it. */
+function NextPage({ href, onLeave }) {
   const navigate = useNavigate();
   return (
-    <button type="button" onClick={() => navigate(href)} className={NEXT}>
+    <button
+      type="button"
+      onClick={() => {
+        onLeave();
+        navigate(href);
+      }}
+      className={NEXT}
+    >
       Next
       <ArrowRight className="size-3" />
     </button>
@@ -82,13 +89,19 @@ const MD = 768;
  * that address, where the next page picks the tour up; `startAt` (counting
  * the tour's own steps from 1) opens it at that step, as a page reached that
  * way does. A tour opened at a step shows even if it was seen before, since
- * the address asked for it, and keeps the introduction's place in the count
- * without showing it again, so the numbers match the page before.
+ * the address asked for it. Leaving for the next page marks the introduction
+ * seen, so that page does not replay it.
+ *
+ * The count ("2 of 4") numbers the tour's own steps; Dawn's introduction is
+ * not one of them. A page that shows only part of a tour says where its
+ * steps sit in the whole: `first` is the number of its first step and
+ * `total` the whole tour's length, and `name` is the tour's name (its first
+ * step's target), so closing it there marks the whole tour seen.
  */
-export function DemoGuide({ steps: rawSteps, tone = "light", intro = false, startAt }) {
+export function DemoGuide({ steps: rawSteps, tone = "light", intro = false, startAt, first = 1, total, name: tourName }) {
   const { session } = useAuth();
   // A walkthrough is known by its first step, so each screen's is remembered apart.
-  const name = rawSteps?.[0]?.target ?? rawSteps?.[0]?.title ?? "tour";
+  const name = tourName ?? rawSteps?.[0]?.target ?? rawSteps?.[0]?.title ?? "tour";
   const resuming = Number.isInteger(startAt) && startAt >= 1 && startAt <= (rawSteps?.length ?? 0);
   // Dawn introduces herself once per account, on the first screen that asks.
   const [withIntro] = useState(() => intro && (resuming || !hasSeenTour(session, "intro")));
@@ -105,8 +118,12 @@ export function DemoGuide({ steps: rawSteps, tone = "light", intro = false, star
   const target = step?.target;
   const typed = useTyping(step?.body);
 
-  const close = () => {
+  const leaveIntro = () => {
     if (withIntro) markTourSeen(session, "intro");
+  };
+
+  const close = () => {
+    leaveIntro();
     if (!tourSeen && rawSteps?.length) markTourSeen(session, name);
     setDismissed(true);
   };
@@ -312,14 +329,16 @@ export function DemoGuide({ steps: rawSteps, tone = "light", intro = false, star
                 ))}
               </div>
 
-              <span
-                className={cn(
-                  "ml-1 text-[11px] tnum",
-                  dark ? "text-white/35" : "text-muted-ink-2",
-                )}
-              >
-                {index + 1} of {steps.length}
-              </span>
+              {!step.intro && (
+                <span
+                  className={cn(
+                    "ml-1 text-[11px] tnum",
+                    dark ? "text-white/35" : "text-muted-ink-2",
+                  )}
+                >
+                  {first + index - (withIntro ? 1 : 0)} of {total ?? rawSteps.length}
+                </span>
+              )}
 
               <div className="ml-auto flex items-center gap-1.5">
                 {index > 0 && (
@@ -338,7 +357,7 @@ export function DemoGuide({ steps: rawSteps, tone = "light", intro = false, star
                   </button>
                 )}
                 {step.href ? (
-                  <NextPage href={step.href} />
+                  <NextPage href={step.href} onLeave={leaveIntro} />
                 ) : (
                   <button
                     type="button"

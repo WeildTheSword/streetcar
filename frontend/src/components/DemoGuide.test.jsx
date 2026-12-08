@@ -5,6 +5,7 @@ import { DemoGuide } from "./DemoGuide";
 import { Dawn } from "./Dawn";
 import { useAuth } from "@/auth/useAuth";
 import { eyePair } from "@/lib/dawnEyes";
+import { hasSeenTour } from "@/lib/dawnTour";
 
 vi.mock("@/auth/useAuth");
 
@@ -80,7 +81,8 @@ describe("DemoGuide, led by Dawn", () => {
     // Assert
     expect(screen.getByRole("img", { name: "Dawn, your guide" })).toBeInTheDocument();
     expect(screen.getByText("Hi, I'm Dawn.")).toBeInTheDocument();
-    expect(screen.getByText("1 of 3")).toBeInTheDocument();
+    // Her introduction is not one of the tour's steps, so it is not counted.
+    expect(screen.queryByText(/\d of \d/)).not.toBeInTheDocument();
     expect(eye("left")).toMatchObject({ width: FORWARD[0].w, height: FORWARD[0].h });
     expect(eye("right")).toMatchObject({ width: eye("left").width, height: eye("left").height });
   });
@@ -135,7 +137,7 @@ describe("DemoGuide, led by Dawn", () => {
     // Assert
     expect(screen.getByText("Your match")).toBeInTheDocument();
     expect(screen.queryByText("Hi, I'm Dawn.")).not.toBeInTheDocument();
-    expect(screen.getByText("2 of 3")).toBeInTheDocument();
+    expect(screen.getByText("1 of 2")).toBeInTheDocument();
   });
 
   test("once skipped, a walkthrough does not come back for that account, but does for another", () => {
@@ -210,10 +212,79 @@ describe("DemoGuide, led by Dawn", () => {
     // Assert
     expect(screen.getByText("Step three")).toBeInTheDocument();
     expect(screen.queryByText("Hi, I'm Dawn.")).not.toBeInTheDocument();
-    expect(screen.getByText("4 of 5")).toBeInTheDocument();
+    expect(screen.getByText("3 of 4")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByText("Step four")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Got it" })).toBeInTheDocument();
+  });
+
+  test("a page-changing Next after her introduction marks the introduction seen, so the next page does not replay it", () => {
+    // Arrange
+    reducedMotion();
+    const steps = [
+      { title: "Your match", target: "hero", body: "Your best match.", href: "/student/courses?tour=2" },
+      { title: "Your courses", target: "courses", body: "Each course says why." },
+    ];
+    render(
+      <MemoryRouter initialEntries={["/student"]}>
+        <Routes>
+          <Route path="/student" element={<DemoGuide steps={steps} intro />} />
+          <Route path="/student/courses" element={<WhereAmI />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("1 of 2")).toBeInTheDocument();
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    // Assert
+    expect(screen.getByTestId("where")).toHaveTextContent("/student/courses?tour=2");
+    expect(hasSeenTour(SAM, "intro")).toBe(true);
+  });
+
+  test("a page-changing Next with no introduction shown leaves the introduction unseen", () => {
+    // Arrange
+    reducedMotion();
+    const steps = [{ title: "Your match", target: "hero", body: "Your best match.", href: "/student/courses?tour=2" }];
+    render(
+      <MemoryRouter initialEntries={["/student"]}>
+        <Routes>
+          <Route path="/student" element={<DemoGuide steps={steps} />} />
+          <Route path="/student/courses" element={<WhereAmI />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    // Assert
+    expect(screen.getByTestId("where")).toHaveTextContent("/student/courses?tour=2");
+    expect(hasSeenTour(SAM, "intro")).toBe(false);
+  });
+
+  test("a page given one step of a longer tour counts it in the whole tour, under the tour's name", () => {
+    // Arrange
+    reducedMotion();
+    const step = [{ title: "Courses ranked by fit", target: "recommended", body: "Best fit first.", href: "/student?tour=3" }];
+    render(
+      <MemoryRouter initialEntries={["/student/courses"]}>
+        <Routes>
+          <Route path="/student/courses" element={<DemoGuide steps={step} first={2} total={4} name="hero" startAt={1} />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("2 of 4")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Skip walkthrough" }));
+
+    // Assert
+    expect(hasSeenTour(SAM, "hero")).toBe(true);
+    expect(hasSeenTour(SAM, "recommended")).toBe(false);
   });
 
   test("her line types itself out one letter at a time", () => {
