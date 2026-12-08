@@ -47,20 +47,45 @@ describe("displayDates", () => {
 });
 
 describe("ResumeView", () => {
-  test("shows the header, a pill per section and a card per entry", () => {
+  test("shows the header card, a black label per section and a card per entry, under the page's own heading", () => {
     // Act
     render(<ResumeView resume={RESUME} />);
 
     // Assert
-    expect(screen.getByRole("heading", { level: 1, name: "Morgan Thibodaux" })).toBeInTheDocument();
-    expect(screen.getByText(/morgan@example.edu/)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Morgan Thibodaux" })).toBeInTheDocument();
+    expect(screen.getByText("555.010.0100 · morgan@example.edu · New Orleans, LA")).toBeInTheDocument();
     expect(screen.getByText("MT")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 2, name: "Education" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 2, name: "Experience" })).toBeInTheDocument();
-    const card = screen.getByRole("heading", { level: 3, name: "Freeman Finance" }).closest("article");
+    expect(screen.getByRole("heading", { level: 3, name: "Education" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 3, name: "Experience" })).toBeInTheDocument();
+    const school = screen.getByRole("heading", { level: 4, name: "Tulane University" }).closest("article");
+    expect(within(school).getByText("New Orleans, LA")).toBeInTheDocument();
+    expect(within(school).getByText("Expected May 2027")).toBeInTheDocument();
+    const card = screen.getByRole("heading", { level: 4, name: "Freeman Finance" }).closest("article");
     expect(within(card).getByText("FF")).toBeInTheDocument();
     expect(within(card).getByText("Analyst Intern")).toBeInTheDocument();
     expect(within(card).getByText("Jun 2026 to Aug 2026")).toBeInTheDocument();
+  });
+
+  test("compact, as the Resume place's preview, draws the same resume smaller", () => {
+    // Act
+    render(<ResumeView resume={RESUME} compact />);
+
+    // Assert
+    const name = screen.getByRole("heading", { level: 2, name: "Morgan Thibodaux" });
+    expect(name).toHaveClass("text-[26px]");
+    expect(name).not.toHaveClass("text-[38px]");
+    expect(screen.getByRole("heading", { level: 4, name: "Freeman Finance" })).toHaveClass("text-[14px]");
+    expect(screen.getByText("Built a model").parentElement).toHaveTextContent("Built a model that cut review time.");
+  });
+
+  test("full size by default", () => {
+    // Act
+    render(<ResumeView resume={RESUME} />);
+
+    // Assert
+    expect(screen.getByRole("heading", { level: 2, name: "Morgan Thibodaux" })).toHaveClass("text-[38px]");
+    expect(screen.getByRole("heading", { level: 4, name: "Freeman Finance" })).toHaveClass("text-[18px]");
   });
 
   test("bolds each bullet's lead and keeps the rest as written", () => {
@@ -88,6 +113,6 @@ describe("ResumeView", () => {
     render(<ResumeView resume={{ header: { name: "Alex Rivera", contactLine: "" }, sections: [] }} />);
 
     // Assert
-    expect(screen.getByRole("heading", { level: 1, name: "Alex Rivera" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Alex Rivera" })).toBeInTheDocument();
   });
 });
