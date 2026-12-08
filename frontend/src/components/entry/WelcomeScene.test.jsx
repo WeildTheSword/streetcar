@@ -62,9 +62,9 @@ describe("WelcomeScene's Try us on mobile burst", () => {
     delete window.matchMedia;
   });
 
-  test.each(["/start", "/sign-in"])("shows beside the card on %s at 1024 px wide", (path) => {
+  test.each(["/start", "/sign-in"])("shows beside the card on %s at 1440 px wide", (path) => {
     // Arrange
-    windowWidth(1024);
+    windowWidth(1440);
 
     // Act
     sceneAt(path);
@@ -75,6 +75,34 @@ describe("WelcomeScene's Try us on mobile burst", () => {
     expect(screen.getByText("Try us on mobile.")).toHaveTextContent(/^Try us on mobile\.$/);
     expect(screen.getByRole("img", { name: /QR code/ }).getAttribute("src")).toMatch(QR_FILE);
   });
+
+  test.each(["/start", "/sign-in"])("shows beside the headline on %s on the stacked page, 800 px wide", (path) => {
+    // Arrange
+    windowWidth(800);
+
+    // Act
+    sceneAt(path);
+
+    // Assert
+    expect(screen.getByTestId("mobile-qr")).toBeInTheDocument();
+    expect(screen.getByText("Try us on mobile.")).toHaveTextContent(/^Try us on mobile\.$/);
+    expect(screen.getByRole("img", { name: /QR code/ }).getAttribute("src")).toMatch(QR_FILE);
+  });
+
+  test.each(["/start", "/sign-in"])(
+    "is absent on %s at 1024 px wide, where it could only stand under 150 px or over the headline",
+    (path) => {
+      // Arrange
+      windowWidth(1024);
+
+      // Act
+      sceneAt(path);
+
+      // Assert
+      expect(screen.queryByTestId("mobile-qr")).not.toBeInTheDocument();
+      expect(screen.getByRole("img", { name: "Streetcar" })).toBeInTheDocument();
+    },
+  );
 
   test.each(["/start", "/sign-in"])("is absent on %s at 600 px wide", (path) => {
     // Arrange
@@ -90,7 +118,7 @@ describe("WelcomeScene's Try us on mobile burst", () => {
 
   test.each(["/create-account", "/student", "/advisor"])("is absent on %s", (path) => {
     // Arrange
-    windowWidth(1024);
+    windowWidth(1440);
 
     // Act
     sceneAt(path);

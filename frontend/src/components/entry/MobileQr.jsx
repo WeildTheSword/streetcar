@@ -12,8 +12,16 @@ export const MOBILE_APP_URL = "https://streetcar-nola.vercel.app/mobile";
 
 /* the welcome page, and only it (SCRUM-218) */
 const PAGES = new Set(["/start", "/sign-in"]);
-/* under this the visitor is already on a phone */
-const WIDE = "(min-width: 768px)";
+/* Which windows it shows in. Under 768px the visitor is already on a phone.
+   The burst is never drawn under 150px wide (its QR about 73px, 2px a module,
+   so a phone can read it), and never over the headline, lede or card. From
+   922px EntryPage sets the headline beside the card, and until 1360px the
+   headline reaches so near the card that 150px fits nowhere: there it is
+   hidden rather than shrunk. WelcomeScene's BURST_AT places it in the rest. */
+const PHONE_UP = "(min-width: 768px)";
+const TWO_COLUMNS = "(min-width: 922px)";
+const ROOM_BESIDE_CARD = "(min-width: 1360px)";
+const QUERIES = [PHONE_UP, TWO_COLUMNS, ROOM_BESIDE_CARD];
 
 const PURPLE = "#7b2cf0";
 const PURPLE_LT = "#9450ff";
@@ -88,17 +96,19 @@ const RAYS = rays(26);
 const DOTS = halftone(8, PANEL.x + PANEL.w, PANEL.y + PANEL.h, 190);
 
 function subscribe(onChange) {
-  const query = window.matchMedia?.(WIDE);
-  query?.addEventListener?.("change", onChange);
-  return () => query?.removeEventListener?.("change", onChange);
+  const queries = QUERIES.map((q) => window.matchMedia?.(q));
+  queries.forEach((query) => query?.addEventListener?.("change", onChange));
+  return () => queries.forEach((query) => query?.removeEventListener?.("change", onChange));
 }
-const wideNow = () => Boolean(window.matchMedia?.(WIDE).matches);
+const matches = (q) => Boolean(window.matchMedia?.(q).matches);
+/* the stacked page from 768px, or the two column page once there is room beside the card */
+const roomNow = () => matches(PHONE_UP) && (!matches(TWO_COLUMNS) || matches(ROOM_BESIDE_CARD));
 
 /**
  * The Try us on mobile burst (SCRUM-218, the product owner's placement B):
  * a comic starburst on a purple halftone panel holding a QR that opens the
- * phone app. It shows on the welcome page (/start and /sign-in) when the
- * window is at least 768 px wide, and closes for the visit with its X. It
+ * phone app. It shows on the welcome page (/start and /sign-in) in windows
+ * with room for it (see PHONE_UP above), and closes for the visit with its X. It
  * stands still, so reduced motion needs nothing of it.
  */
 export function MobileQr({ className }) {
@@ -107,9 +117,9 @@ export function MobileQr({ className }) {
 
 function WelcomeBurst({ className }) {
   const { pathname } = useLocation();
-  const wide = useSyncExternalStore(subscribe, wideNow, () => false);
+  const room = useSyncExternalStore(subscribe, roomNow, () => false);
   const [closed, setClosed] = useState(false);
-  if (closed || !wide || !PAGES.has(pathname)) return null;
+  if (closed || !room || !PAGES.has(pathname)) return null;
 
   return (
     <aside

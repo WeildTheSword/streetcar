@@ -53,7 +53,7 @@ describe("MobileQr", () => {
 
   test("renders the burst with its line and the QR on the welcome page", () => {
     // Arrange
-    windowWidth(1024);
+    windowWidth(1440);
 
     // Act
     renderAt("/start");
@@ -69,7 +69,7 @@ describe("MobileQr", () => {
 
   test("closing it takes it off the page", () => {
     // Arrange
-    windowWidth(1024);
+    windowWidth(1440);
     renderAt("/sign-in");
 
     // Act
@@ -81,7 +81,7 @@ describe("MobileQr", () => {
 
   test("goes when the window narrows under 768 px and comes back when it widens", () => {
     // Arrange
-    const screenSize = windowWidth(1024);
+    const screenSize = windowWidth(800);
     renderAt("/start");
 
     // Act
@@ -97,9 +97,47 @@ describe("MobileQr", () => {
     expect(screen.getByTestId("mobile-qr")).toBeInTheDocument();
   });
 
+  test.each([
+    [767, false],
+    [768, true],
+    [921, true],
+    [922, false],
+    [1024, false],
+    [1359, false],
+    [1360, true],
+    [1920, true],
+  ])("at %i px wide it shows: %s (never smaller than 150 px, never over the headline or card)", (px, shown) => {
+    // Arrange
+    windowWidth(px);
+
+    // Act
+    renderAt("/start");
+
+    // Assert
+    expect(Boolean(screen.queryByTestId("mobile-qr"))).toBe(shown);
+  });
+
+  test("hides when the window widens into the two column page before 1360 px, and returns at 1360", () => {
+    // Arrange
+    const screenSize = windowWidth(900);
+    renderAt("/sign-in");
+
+    // Act
+    act(() => screenSize.resize(1280));
+
+    // Assert
+    expect(screen.queryByTestId("mobile-qr")).not.toBeInTheDocument();
+
+    // Act
+    act(() => screenSize.resize(1360));
+
+    // Assert
+    expect(screen.getByTestId("mobile-qr")).toBeInTheDocument();
+  });
+
   test.each(["/create-account", "/student", "/messages"])("is not shown on %s", (path) => {
     // Arrange
-    windowWidth(1024);
+    windowWidth(1440);
 
     // Act
     renderAt(path);
@@ -110,7 +148,7 @@ describe("MobileQr", () => {
 
   test("outside a router it shows nothing", () => {
     // Arrange
-    windowWidth(1024);
+    windowWidth(1440);
 
     // Act
     render(<MobileQr />);
