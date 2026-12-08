@@ -9,7 +9,6 @@ import com.streetcar.backend.model.ResumeSection;
 import com.streetcar.backend.model.StructuredResume;
 import com.streetcar.backend.model.StudentResume;
 import com.streetcar.backend.model.User;
-import com.streetcar.backend.repository.ConversationRepository;
 import com.streetcar.backend.repository.StudentResumeRepository;
 import com.streetcar.backend.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,7 +43,6 @@ class StructuredResumeServiceTest {
     private ResumeReader reader;
     private StudentResumeRepository stored;
     private UserRepository users;
-    private ConversationRepository conversations;
     private StructuredResumeService service;
     private User morgan;
 
@@ -53,8 +51,7 @@ class StructuredResumeServiceTest {
         reader = mock(ResumeReader.class);
         stored = mock(StudentResumeRepository.class);
         users = mock(UserRepository.class);
-        conversations = mock(ConversationRepository.class);
-        service = new StructuredResumeService(reader, stored, users, conversations, CLOCK);
+        service = new StructuredResumeService(reader, stored, users, CLOCK);
         morgan = new User("morgan@tulane.edu", "x", "STUDENT", "Morgan Thibodaux");
         ReflectionTestUtils.setField(morgan, "id", 5L);
     }
@@ -208,15 +205,34 @@ class StructuredResumeServiceTest {
     }
 
     @Test
-    void anAlumnusMayOpenOnlyAStudentWhoHasAConversationWithThem() {
+    void anAlumnusMayOpenAnyStudentsResumeWithNoConversation() {
         // Arrange
-        when(conversations.existsByStudentIdAndAlumnusId(5L, 20L)).thenReturn(true);
-        when(conversations.existsByStudentIdAndAlumnusId(5L, 21L)).thenReturn(false);
+        when(users.findById(5L)).thenReturn(Optional.of(morgan));
         when(stored.findById(5L)).thenReturn(Optional.empty());
 
+        // Act
+        Optional<StructuredResume> resume = service.forViewer(new AuthenticatedUser(20, "ALUMNI"), 5);
+
+        // Assert
+        assertTrue(resume.isEmpty());
+    }
+
+    @Test
+    void anAlumnusIsRefusedAnIdThatIsNotAStudent() {
+        // Arrange
+        when(users.findById(7L)).thenReturn(Optional.of(new User("a@x.edu", "x", "ADVISOR", "Bill")));
+
         // Act and Assert
-        assertTrue(service.forViewer(new AuthenticatedUser(20, "ALUMNI"), 5).isEmpty());
-        assertThrows(AccessDeniedException.class, () -> service.forViewer(new AuthenticatedUser(21, "ALUMNI"), 5));
+        assertThrows(AccessDeniedException.class, () -> service.forViewer(new AuthenticatedUser(20, "ALUMNI"), 7));
+    }
+
+    @Test
+    void anAlumnusIsRefusedAnUnknownId() {
+        // Arrange
+        when(users.findById(8L)).thenReturn(Optional.empty());
+
+        // Act and Assert
+        assertThrows(AccessDeniedException.class, () -> service.forViewer(new AuthenticatedUser(20, "ALUMNI"), 8));
     }
 
     @Test

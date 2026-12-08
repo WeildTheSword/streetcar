@@ -9,6 +9,7 @@ import com.streetcar.backend.model.CharacterEntry;
 import com.streetcar.backend.model.Conversation;
 import com.streetcar.backend.model.User;
 import com.streetcar.backend.repository.AlumniProfileRepository;
+import com.streetcar.backend.repository.ChatParticipantRepository;
 import com.streetcar.backend.repository.ConversationRepository;
 import com.streetcar.backend.repository.StudentResumeRepository;
 import org.springframework.stereotype.Service;
@@ -20,10 +21,12 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * Alumni accounts and their conversations with students, read from the
- * alumni_profiles and conversations tables. Each read runs in a transaction
+ * alumni_profiles and conversations tables; how many students an alum is
+ * talking to also counts live chat. Each read runs in a transaction
  * because the users on either side of a conversation load lazily.
  */
 @Service
@@ -32,14 +35,17 @@ public class AlumniService {
     private final ConversationRepository conversations;
     private final CharacterService characters;
     private final StudentResumeRepository resumes;
+    private final ChatParticipantRepository chatParticipants;
     private final Clock clock;
 
     public AlumniService(AlumniProfileRepository profiles, ConversationRepository conversations,
-                         CharacterService characters, StudentResumeRepository resumes, Clock clock) {
+                         CharacterService characters, StudentResumeRepository resumes,
+                         ChatParticipantRepository chatParticipants, Clock clock) {
         this.profiles = profiles;
         this.conversations = conversations;
         this.characters = characters;
         this.resumes = resumes;
+        this.chatParticipants = chatParticipants;
         this.clock = clock;
     }
 
@@ -125,9 +131,16 @@ public class AlumniService {
         return characters.find(alumnusId).orElse(null);
     }
 
+    /**
+     * The students talking to this alum, each once: those with an older conversation and those who share a
+     * live chat with them, whoever opened it and even before anyone writes (SCRUM-224). Both are users ids,
+     * so one student in both counts once.
+     */
     private int studentCount(long alumnusId) {
-        return (int) conversations.findByAlumnusIdOrderByUpdatedAtDesc(alumnusId).stream()
-                .map(c -> c.getStudent().getId())
+        return (int) Stream.concat(
+                        conversations.findByAlumnusIdOrderByUpdatedAtDesc(alumnusId).stream()
+                                .map(c -> c.getStudent().getId()),
+                        chatParticipants.studentsInChatWith(alumnusId).stream())
                 .distinct()
                 .count();
     }
@@ -143,6 +156,7 @@ public class AlumniService {
             case "sent" -> "Sent";
             case "draft" -> "Draft ready";
             case "warm" -> "Reply owed";
+            case StudentWorkspaceService.CHAT_OPEN -> "Chat open";
             default -> status;
         };
     }

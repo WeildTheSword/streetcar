@@ -1,12 +1,15 @@
 package com.streetcar.backend.controller;
 
 import com.streetcar.backend.TestTokens;
+import com.streetcar.backend.model.ChatOpenRequest;
 import com.streetcar.backend.model.Conversation;
 import com.streetcar.backend.model.ResumeReading;
 import com.streetcar.backend.model.User;
+import com.streetcar.backend.repository.ChatConversationRepository;
 import com.streetcar.backend.repository.ConversationRepository;
 import com.streetcar.backend.repository.StudentResumeRepository;
 import com.streetcar.backend.repository.UserRepository;
+import com.streetcar.backend.service.ChatService;
 import com.streetcar.backend.service.ClaudeResumeReaderFixtures;
 import com.streetcar.backend.service.DegreeAuditException;
 import com.streetcar.backend.service.ResumeReader;
@@ -47,11 +50,17 @@ class StructuredResumeApiTest {
     private StudentResumeRepository stored;
     @Autowired
     private ConversationRepository conversations;
+    @Autowired
+    private ChatConversationRepository chats;
+    @Autowired
+    private ChatService chat;
     @MockitoBean
     private ResumeReader reader;
 
     private long alexId;
     private long chrisId;
+    private long danaId;
+    private long billId;
     private String alex;
     private String chris;
     private String advisor;
@@ -61,6 +70,7 @@ class StructuredResumeApiTest {
     @BeforeEach
     void seed() {
         conversations.deleteAll();
+        chats.deleteAll();
         stored.deleteAll();
         users.deleteAll();
         User alexUser = users.save(new User("alex@tulane.edu", "x", "STUDENT", "Alex Rivera"));
@@ -71,6 +81,8 @@ class StructuredResumeApiTest {
         conversations.save(new Conversation(alexUser, sarah, "reply", "Happy to chat", OffsetDateTime.now(), true));
         alexId = alexUser.getId();
         chrisId = chrisUser.getId();
+        danaId = dana.getId();
+        billId = bill.getId();
         alex = TestTokens.bearer(alexUser.getId(), "STUDENT");
         chris = TestTokens.bearer(chrisUser.getId(), "STUDENT");
         advisor = TestTokens.bearer(bill.getId(), "ADVISOR");
@@ -212,17 +224,81 @@ class StructuredResumeApiTest {
     }
 
     @Test
-    void anAlumnusSeesOnlyTheResumeOfAStudentWhoReachedOutToThem() throws Exception {
+    void anAlumnusWithAnOlderConversationSeesTheStudentsResume() throws Exception {
         // Arrange
         upload();
 
         // Act and Assert
         mvc.perform(get("/resumes/" + alexId).header(HttpHeaders.AUTHORIZATION, friend))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void anAlumnusWithNoConversationAtAllSeesAnyStudentsResume() throws Exception {
+        // Arrange
+        upload();
+
+        // Act and Assert
         mvc.perform(get("/resumes/" + alexId).header(HttpHeaders.AUTHORIZATION, stranger))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.header.name").value("Sample Student"));
+    }
+
+    @Test
+    void anAlumnusGetsNothingForAStudentWhoHasNoResume() throws Exception {
+        // Act and Assert
+        mvc.perform(get("/resumes/" + chrisId).header(HttpHeaders.AUTHORIZATION, stranger))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void anAlumnusIsRefusedAnIdThatIsNotAStudent() throws Exception {
+        // Act and Assert
+        mvc.perform(get("/resumes/" + billId).header(HttpHeaders.AUTHORIZATION, stranger))
                 .andExpect(status().isForbidden());
-        mvc.perform(get("/resumes/" + chrisId).header(HttpHeaders.AUTHORIZATION, friend))
+    }
+
+    @Test
+    void anAlumnusIsRefusedAnUnknownId() throws Exception {
+        // Act and Assert
+        mvc.perform(get("/resumes/999999").header(HttpHeaders.AUTHORIZATION, stranger))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void anAlumnusSeesTheResumeOfAStudentWhoWroteToThemOnlyInChat() throws Exception {
+        // Arrange
+        upload();
+        long id = chat.open(alexId, new ChatOpenRequest(null, danaId, null)).id();
+        chat.send(alexId, id, "Could I ask about your team?");
+
+        // Act and Assert
+        mvc.perform(get("/resumes/" + alexId).header(HttpHeaders.AUTHORIZATION, stranger))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.header.name").value("Sample Student"));
+    }
+
+    @Test
+    void anAlumnusWhoOpenedAnEmptyChatSeesTheResume() throws Exception {
+        // Arrange
+        upload();
+        chat.open(danaId, new ChatOpenRequest(null, null, alexId));
+
+        // Act and Assert
+        mvc.perform(get("/resumes/" + alexId).header(HttpHeaders.AUTHORIZATION, stranger))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void anAlumnusWhoStartedTheChatAndOnlyWroteInItSeesTheResume() throws Exception {
+        // Arrange
+        upload();
+        long id = chat.open(danaId, new ChatOpenRequest(null, null, alexId)).id();
+        chat.send(danaId, id, "Hello Alex, send me your resume.");
+
+        // Act and Assert
+        mvc.perform(get("/resumes/" + alexId).header(HttpHeaders.AUTHORIZATION, stranger))
+                .andExpect(status().isOk());
     }
 
     @Test
