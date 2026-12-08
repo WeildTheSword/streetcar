@@ -18,7 +18,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/** Searches the full Fall 2026 schedule by course code or title. */
+/** Searches a term's full schedule (Fall 2026 unless another term is asked for) by course code or title. */
 @Service
 public class CatalogService {
     public static final String TERM = "202630";
@@ -40,12 +40,30 @@ public class CatalogService {
                 && Set.of(printed.strip().toLowerCase(Locale.ROOT).split("\\s+")).equals(TERM_WORDS);
     }
 
-    /** Up to {@code limit} courses (50 when null, at most 200, at least 1) matching q, by code. */
+    /** A term code's printed name: 202630 is 'Fall 2026', 202710 'Spring 2027'; an unknown code is kept as is. */
+    public static String termName(String code) {
+        if (code == null || !code.matches("\\d{4}[123]0")) {
+            return code;
+        }
+        String season = switch (code.charAt(4)) {
+            case '1' -> "Spring";
+            case '2' -> "Summer";
+            default -> "Fall";
+        };
+        return season + " " + code.substring(0, 4);
+    }
+
+    /** Up to {@code limit} Fall 2026 courses matching q; see {@link #search(String, String, Integer)}. */
     public List<CatalogCourseView> search(String q, Integer limit) {
+        return search(TERM, q, limit);
+    }
+
+    /** Up to {@code limit} courses of the term (50 when null, at most 200, at least 1) matching q, by code. */
+    public List<CatalogCourseView> search(String term, String q, Integer limit) {
         int size = limit == null ? DEFAULT_LIMIT : Math.max(1, Math.min(limit, MAX_LIMIT));
         String text = q == null ? "" : q.trim().toLowerCase(Locale.ROOT)
                 .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-        List<CatalogCourse> courses = catalog.search(TERM, "%" + text + "%", PageRequest.of(0, size));
+        List<CatalogCourse> courses = catalog.search(term, "%" + text + "%", PageRequest.of(0, size));
         if (courses.isEmpty()) {
             return List.of();
         }
@@ -54,10 +72,11 @@ public class CatalogService {
             sections.computeIfAbsent(s.getCourseId(), id -> new ArrayList<>()).add(
                     new SectionView(s.getCrn(), s.getSection(), s.getInstructor(), s.getMeeting(), s.getLocation(), s.getRating()));
         }
+        String name = termName(term);
         return courses.stream().map(c -> {
             List<SectionView> own = sections.getOrDefault(c.getId(), List.of());
             return new CatalogCourseView(c.getCode(), c.getTitle(), c.getCredits(), c.getCreditsText(),
-                    c.getDescription(), TERM_NAME, best(own), own);
+                    c.getDescription(), name, best(own), own);
         }).toList();
     }
 

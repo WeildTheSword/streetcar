@@ -59,6 +59,46 @@ class CatalogServiceTest {
     }
 
     @Test
+    void searchOfAnotherTermAsksForThatTermAndNamesIt() {
+        // Arrange
+        when(repository.search(eq("202710"), any(), any())).thenReturn(List.of(
+                new CatalogCourse(5, "202710", "TEST 4000", "Spring Only", 3.0, "3", null)));
+        when(repository.findSections(List.of(5L))).thenReturn(List.of());
+
+        // Act
+        List<CatalogCourseView> result = service.search("202710", "", null);
+
+        // Assert
+        verify(repository).search(eq("202710"), eq("%%"), any());
+        assertEquals(1, result.size());
+        assertEquals("Spring 2027", result.get(0).term());
+    }
+
+    @Test
+    void searchOfATermWithNoRowsIsEmpty() {
+        // Arrange
+        when(repository.search(eq("209910"), any(), any())).thenReturn(List.of());
+
+        // Act
+        List<CatalogCourseView> result = service.search("209910", null, null);
+
+        // Assert
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void termNameReadsTheSeasonFromTheCodeAndKeepsAnUnknownCode() {
+        // Arrange
+        List<String> codes = List.of("202630", "202710", "202620", "202799", "spring", "");
+
+        // Act
+        List<String> names = codes.stream().map(CatalogService::termName).toList();
+
+        // Assert
+        assertEquals(List.of("Fall 2026", "Spring 2027", "Summer 2026", "202799", "spring", ""), names);
+    }
+
+    @Test
     void searchLowerCasesTrimsAndEscapesTheQueryIntoALikePattern() {
         // Arrange
         when(repository.search(any(), any(), any())).thenReturn(List.of());

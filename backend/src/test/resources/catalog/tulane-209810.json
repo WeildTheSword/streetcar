@@ -1,0 +1,4 @@
+{"term":"209810","termName":"Spring 2098","source":"test fixture","fetchedAt":"2026-12-07T00:00:00+00:00","courses":[
+{"code":"TEST 5000","title":"Fixture Spring Course","credits":3,"creditsText":"3","description":"Only in the multi-file test.","sections":[
+{"crn":"98001","section":"01","instructor":"Katherine Johnson","meeting":"MW 9:00-10:15 am","location":"Hall 5","rating":null},
+{"crn":"98002","section":"02","instructor":null,"meeting":null,"location":null,"rating":null}]}]}

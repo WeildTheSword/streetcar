@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.hasSize;
@@ -19,6 +20,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class CatalogApiTest {
     @Autowired
     private MockMvc mvc;
+    @Autowired
+    private JdbcTemplate jdbc;
 
     @Test
     void withoutATokenTheCatalogIsRefused() throws Exception {
@@ -63,6 +66,49 @@ class CatalogApiTest {
         mvc.perform(get("/catalog").param("limit", "2").header(HttpHeaders.AUTHORIZATION, student))
                 .andExpect(jsonPath("$", hasSize(2)));
         mvc.perform(get("/catalog").param("q", "%").header(HttpHeaders.AUTHORIZATION, student))
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void theTermParameterPicksTheTermAndFallIsTheDefault() throws Exception {
+        // Arrange
+        String student = TestTokens.bearer(1L, "STUDENT");
+        jdbc.update("INSERT INTO catalog_courses (term, code, title) VALUES ('202810', 'TEST 4000', 'Spring Only')");
+        try {
+            // Act + Assert
+            mvc.perform(get("/catalog").param("term", "202810").header(HttpHeaders.AUTHORIZATION, student))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$", hasSize(1)))
+                    .andExpect(jsonPath("$[0].code").value("TEST 4000"))
+                    .andExpect(jsonPath("$[0].term").value("Spring 2028"))
+                    .andExpect(jsonPath("$[0].sections", hasSize(0)));
+            mvc.perform(get("/catalog").param("term", "202630").header(HttpHeaders.AUTHORIZATION, student))
+                    .andExpect(jsonPath("$", hasSize(3)))
+                    .andExpect(jsonPath("$[0].term").value("Fall 2026"));
+            mvc.perform(get("/catalog").header(HttpHeaders.AUTHORIZATION, student))
+                    .andExpect(jsonPath("$", hasSize(3)));
+        } finally {
+            jdbc.update("DELETE FROM catalog_courses WHERE term = '202810'");
+        }
+    }
+
+    @Test
+    void anUnknownTermIsAnEmptyList() throws Exception {
+        String student = TestTokens.bearer(1L, "STUDENT");
+
+        mvc.perform(get("/catalog").param("term", "209910").header(HttpHeaders.AUTHORIZATION, student))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void springTwentySevenIsNotInYetSoItIsAnEmptyList() throws Exception {
+        // Arrange
+        String student = TestTokens.bearer(1L, "STUDENT");
+
+        // Act + Assert
+        mvc.perform(get("/catalog").param("term", "202710").header(HttpHeaders.AUTHORIZATION, student))
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
     }
 }

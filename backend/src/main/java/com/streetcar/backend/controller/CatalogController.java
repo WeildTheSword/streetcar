@@ -16,9 +16,11 @@ public class CatalogController {
         this.catalog = catalog;
     }
 
+    /** One term's courses, Fall 2026 (202630) when no term is given; an unknown term is an empty list. */
     @GetMapping("/catalog")
-    public List<CatalogCourseView> search(@RequestParam(required = false) String q,
+    public List<CatalogCourseView> search(@RequestParam(defaultValue = CatalogService.TERM) String term,
+                                          @RequestParam(required = false) String q,
                                           @RequestParam(required = false) Integer limit) {
-        return catalog.search(q, limit);
+        return catalog.search(term, q, limit);
     }
 }
