@@ -1,3 +1,4 @@
+import { faceCrop } from "@/components/character/faceCrop";
 import { useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { GradientAvatar } from "@outpacelabs/avatars";
 import { Check, DotsThree, Microphone, MicrophoneSlash } from "@phosphor-icons/react";
@@ -67,13 +68,20 @@ function hsl(h, s, l) {
    no colour stays white and gets no mask. Head and shoulders show
    through the orb. Without a character, a peach orb seeded by their
    name, as the source draws you (2026-11-21). */
+/* Cut to that drawing's own face square (faceCrop), as a share of the orb. */
+function orbSpot(peepId) {
+  const face = faceCrop(peepId);
+  const pct = (n) => `${(n / face.size) * 100}%`;
+  return { left: pct(-face.x), top: pct(-face.y), width: pct(240) };
+}
+
 function Face({ person }) {
   const c = person.character;
   if (!c) {
     return <GradientAvatar seed={person.name} size={52} radius={0} colors={family(22)} />;
   }
   return (
-    <span className="hdl-figure" data-testid="huddle-character" data-peep={c.peepId}>
+    <span className="hdl-figure" data-testid="huddle-character" data-peep={c.peepId} style={orbSpot(c.peepId)}>
       <img src={PICTURES[c.peepId]} alt="" draggable={false} />
       {["skin", "clothes"].map((part) =>
         c[part] ? (

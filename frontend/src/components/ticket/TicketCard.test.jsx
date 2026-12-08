@@ -66,4 +66,23 @@ describe("TicketBack", () => {
     expect(shown[2]).toHaveClass("bg-ink");
     expect(shown[0]).not.toHaveClass("bg-ink");
   });
+
+  test("the ticket photo is placed by each drawing's own face crop, so the face sits across the middle", () => {
+    // Arrange
+    const place = (peepId) => {
+      const { unmount } = render(<TicketFront name="Ada Test" program="Economics" character={{ peepId }} rows={ROWS} />);
+      const spot = screen.getByTestId("ticket-photo-figure").getAttribute("style");
+      unmount();
+      return spot;
+    };
+
+    // Act
+    const a = place("026");
+    const b = place("020");
+
+    // Assert
+    expect(a).toContain("left: -39.66");
+    expect(b).toContain("left: -41.33");
+    expect(a).not.toEqual(b);
+  });
 });
