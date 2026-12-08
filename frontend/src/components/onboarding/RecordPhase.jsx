@@ -171,10 +171,10 @@ export function RecordPhase({ onSaved, onStage }) {
   return (
     <div className="w-full">
       <Eyebrow>Step two</Eyebrow>
-      <h1 className="mt-2 text-[30px] leading-none font-black tracking-[-0.035em] text-ink sm:text-[38px]">Show us your ticket.</h1>
+      <h1 className="mt-2 text-[30px] leading-none font-black tracking-[-0.035em] text-ink sm:text-[38px]">Show us your transcript.</h1>
       <p className="mt-3 text-[14.5px] leading-relaxed text-muted-ink">
-        Your ticket is your unofficial transcript, as a PDF. Streetcar reads the courses on it, and you
-        check every one before anything is saved.
+        We need your unofficial transcript, as a PDF. Streetcar reads the courses on it, and you check
+        every one before anything is saved.
       </p>
 
       <ol data-tour="upload" className="mt-5 flex flex-col gap-3">

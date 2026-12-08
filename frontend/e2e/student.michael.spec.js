@@ -105,7 +105,7 @@ async function completeOnboarding(page) {
 
   await expect(page.getByText("What happens next")).toBeVisible();
   await expect(page.getByText("FINE 3010")).toBeVisible();
-  const build = page.getByRole("button", { name: "Build my fingerprint" });
+  const build = page.getByRole("button", { name: "Issue my ticket" });
   await expect(build).toBeEnabled({ timeout: 15_000 });
   await build.click();
 

@@ -1,23 +1,24 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
-  Check,
   Database,
   Loader2,
   ShieldCheck,
   UserCheck,
   Waypoints,
 } from "lucide-react";
-import fingerprint from "@/assets/fingerprint.png";
 import { useAuth } from "@/auth/useAuth";
 import { Button } from "@/components/ui/button";
 import { BoardingFrame } from "@/components/onboarding/BoardingFrame";
 import { RecordPhase } from "@/components/onboarding/RecordPhase";
 import { TermSection } from "@/components/onboarding/TermSection";
+import { SCAN_LABELS, TicketScan, scanDetails, useScanClock } from "@/components/ticket/TicketScan";
+import { useCharacter } from "@/hooks/useCharacter";
 import { fetchStudent } from "@/services/api";
 import { fetchGoal, fetchOnboarding, saveOnboarding } from "@/services/studentService";
-import { STAGE_MS, useTranscriptReveal } from "@/hooks/useTranscriptReveal";
+import { useTranscriptReveal } from "@/hooks/useTranscriptReveal";
 import { creditsLabel, earnedCredits } from "@/lib/pastCourses";
 import { inTermOrder, termGpa, termGroups } from "@/lib/termGroups";
 import { cn } from "@/lib/utils";
@@ -30,12 +31,19 @@ function recordDetail(record) {
     .join(" · ");
 }
 
-/** The scan's stages after the first, which reads the student's saved transcript. */
-const LATER_STAGES = [
-  { label: "Matching cohort outcomes", detail: "Freeman '24 · 73% placed" },
-  { label: "Scanning alumni graph", detail: "1,204 alumni · 38 in IB" },
-  { label: "Assembling career fingerprint", detail: "5 signals weighted" },
-];
+/**
+ * Where the transcript only mode goes back to: `raw` when it is a path on this
+ * site (starting with a single `/`), otherwise /student.
+ */
+function safeReturn(raw) {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return "/student";
+  try {
+    const url = new URL(raw, window.location.origin);
+    return url.origin === window.location.origin ? `${url.pathname}${url.search}${url.hash}` : "/student";
+  } catch {
+    return "/student";
+  }
+}
 
 const CAREER_GOALS = [
   "Investment Banking",
@@ -77,14 +85,13 @@ const EMPTY = [];
 const PROFILE_WALK = [
   "Choose your major and when you graduate.",
   "Pick where you want to end up.",
-  "Add anything Streetcar should weigh, if you like.",
-  "Press Next to bring your ticket: your unofficial transcript.",
+  "Press Next to upload your unofficial transcript.",
 ];
 const RECORD_WALK = [
   "Sign in to Tulane's student records.",
   "Download your unofficial transcript as a PDF.",
   "Tick the box so Streetcar may read it.",
-  "Choose the PDF on your ticket.",
+  "Choose the PDF below.",
   "Check each course, then save.",
 ];
 /* where the record step's walk stands at each of RecordPhase's stages */
@@ -114,7 +121,7 @@ const PROMISES = [
   {
     icon: Waypoints,
     title: "Tracked live",
-    body: "Every course you add or finish updates your fingerprint automatically. You never re-enter anything.",
+    body: "Every course you add or finish updates your ticket automatically. You never re-enter anything.",
   },
   {
     icon: UserCheck,
@@ -153,8 +160,15 @@ const controlClass =
 export function OnboardingPage() {
   const { session, finishOnboarding } = useAuth();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const still = useReducedMotion();
+  const character = useCharacter();
+  /* transcript only (Courses' Update past courses): an onboarded student reads, checks and saves
+     their transcript, then goes back where they came from; no profile, no ticket scan */
+  const transcriptOnly = Boolean(session?.onboarded) && params.get("step") === "transcript";
+  const returnTo = safeReturn(params.get("return"));
 
-  const [phase, setPhase] = useState("profile");
+  const [phase, setPhase] = useState(transcriptOnly ? "record" : "profile");
   /* the walk through: the profile line the student is on, and the record step's stage and first lines */
   const [profileAt, setProfileAt] = useState(0);
   const [recordStage, setRecordStage] = useState("consent");
@@ -172,7 +186,6 @@ export function OnboardingPage() {
   const major = edits.major ?? saved?.major ?? MAJORS[0];
   const gradTerm = edits.expectedGraduation ?? saved?.expectedGraduation ?? GRAD_TERMS[0];
   const goal = edits.careerGoal ?? saved?.careerGoal ?? CAREER_GOALS[0];
-  const focus = edits.focus ?? saved?.focus ?? "";
   const [pending, setPending] = useState(false);
   // The career goal is the goal on My Path (SCRUM-173): once the answers are saved, the goal's
   // role is read back from GET /me/goal, and the scan names it.
@@ -198,10 +211,7 @@ export function OnboardingPage() {
     };
   }, []);
 
-  const stages = useMemo(
-    () => [{ label: "Reading your transcript", detail: recordDetail(record) }, ...LATER_STAGES],
-    [record],
-  );
+  const transcriptDetail = useMemo(() => recordDetail(record), [record]);
 
   /* the record step's walk dwells on its first two lines, done away from Streetcar, before the tick box */
   useEffect(() => {
@@ -210,12 +220,13 @@ export function OnboardingPage() {
     return () => timers.forEach(clearTimeout);
   }, [phase]);
 
-  const { shown, credits, transcriptDone, stage, scanComplete } = useTranscriptReveal({
+  const { shown, credits, transcriptDone } = useTranscriptReveal({
     transcript: record,
     streaming: phase === "transcript",
-    scanning: phase === "scan",
-    stageCount: stages.length,
+    scanning: false,
+    stageCount: 0,
   });
+  const stage = useScanClock(phase === "scan", still);
 
   async function handleContinue() {
     setPending(true);
@@ -235,9 +246,9 @@ export function OnboardingPage() {
               Load your student profile
             </h1>
             <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted-ink">
-              Streetcar will read your unofficial transcript and assemble your career
-              fingerprint: your match scores, the courses that actually move you toward your
-              goal, and the alumni already doing that work.
+              Streetcar will read your unofficial transcript and issue your Streetcar ticket:
+              your match scores, the courses that actually move you toward your goal, and the
+              alumni already doing that work.
             </p>
           </div>
 
@@ -249,7 +260,6 @@ export function OnboardingPage() {
                 major,
                 expectedGraduation: gradTerm,
                 careerGoal: goal,
-                focus: focus.trim() || null,
               })
                 .then((saved) => (saved ? fetchGoal() : null))
                 .then((read) => read?.targetRole && setGoalRole(read.targetRole))
@@ -302,26 +312,6 @@ export function OnboardingPage() {
               </Field>
             </div>
 
-            <div className="col-span-2">
-              <Field
-                label={
-                  <>
-                    Anything Streetcar should weigh{" "}
-                    <span className="font-normal text-muted-ink-2">(optional)</span>
-                  </>
-                }
-              >
-                <input
-                  type="text"
-                  value={focus}
-                  data-walk="2"
-                  onChange={edit("focus")}
-                  placeholder="e.g. NYC only, and I need to understand the cost of living math"
-                  className={controlClass}
-                />
-              </Field>
-            </div>
-
             <div className="col-span-2 flex items-center justify-between gap-4 border-t border-hairline pt-5">
               <span className="flex items-center gap-1.5 text-[12px] text-muted-ink">
                 <ShieldCheck className="size-4 text-mint" />
@@ -329,7 +319,7 @@ export function OnboardingPage() {
               </span>
               <Button
                 type="submit"
-                data-walk="3"
+                data-walk="2"
                 className="h-9 rounded-lg bg-ink text-[13px] font-medium hover:bg-ink-2"
               >
                 Next: upload your transcript
@@ -353,6 +343,10 @@ export function OnboardingPage() {
         <RecordPhase
           onStage={setRecordStage}
           onSaved={(saved, printed) => {
+            if (transcriptOnly) {
+              navigate(returnTo, { replace: true });
+              return;
+            }
             // In term order, so each term's rows stream in together under its heading.
             setRecord(inTermOrder(saved));
             setTerms(printed ?? EMPTY);
@@ -421,13 +415,13 @@ export function OnboardingPage() {
             </div>
           </div>
 
-          {/* What happens once you sign in with the fingerprint */}
+          {/* What happens once the ticket is issued */}
           <div data-tour="promises" className="rounded-[10px] border border-hairline bg-surface p-6">
             <div className="text-[10.5px] font-medium tracking-[0.1em] text-muted-ink-2 uppercase">
               What happens next
             </div>
             <h2 className="mt-1.5 text-[18px] leading-snug font-semibold tracking-[-0.015em] text-ink">
-              Once your fingerprint is live, this stays current on its own.
+              Once your ticket is issued, this stays current on its own.
             </h2>
 
             <ul className="mt-5 flex flex-col gap-4">
@@ -454,7 +448,7 @@ export function OnboardingPage() {
               >
                 {transcriptDone ? (
                   <>
-                    Build my fingerprint
+                    Issue my ticket
                     <ArrowRight className="size-4" />
                   </>
                 ) : (
@@ -474,118 +468,31 @@ export function OnboardingPage() {
     );
   }
 
-  /* ---------------- Phase 4 & 5: fingerprint scan and reveal ---------------- */
+  /* ---------------- Phase 4: the ticket scan, then the ticket (frames 13 and 14) ---------------- */
+  const firstName = session?.displayName?.split(" ")[0] || "there";
+  const done = stage >= SCAN_LABELS.length;
+  const details = scanDetails(transcriptDetail);
   return (
-    <div className="flex min-h-screen items-center justify-center bg-ink px-6 py-12">
-      <div className="w-full max-w-[860px]">
-        <div className="text-[15px] font-semibold tracking-[-0.01em] text-white">
-          Streetcar
-        </div>
-
-        <div className="mt-10 grid items-center gap-12 md:grid-cols-[300px_1fr]">
-          <div data-tour="fingerprint" className="relative mx-auto size-[300px]">
-            <img
-              src={fingerprint}
-              alt="Career fingerprint"
-              className={cn(
-                "size-full rounded-full object-cover transition-all duration-[1200ms]",
-                scanComplete ? "opacity-100 saturate-100" : "opacity-70 saturate-50",
-              )}
-              style={{ transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)" }}
-            />
-            {!scanComplete && (
-              <div
-                className="absolute inset-x-0 h-px bg-brass shadow-[0_0_18px_4px_rgba(184,147,90,0.55)]"
-                style={{
-                  top: `${(stage / stages.length) * 100}%`,
-                  transition: `top ${STAGE_MS}ms cubic-bezier(0.16, 1, 0.3, 1)`,
-                }}
-              />
-            )}
-          </div>
-
-          <div>
-            <div className="text-[11px] font-medium tracking-[0.14em] text-brass uppercase">
-              {scanComplete ? "Fingerprint complete" : "Building your fingerprint"}
-            </div>
-            <h1 className="mt-3.5 text-[34px] leading-[1.12] font-semibold tracking-[-0.02em] text-white">
-              {scanComplete ? (
-                <>
-                  {session?.displayName?.split(" ")[0] ?? "Morgan"}, your strongest path
-                  <br />
-                  is <span className="text-brass">{goalRole ?? student?.targetRole ?? "Investment Banker"}</span>.
-                </>
-              ) : (
-                <>
-                  Hold still, {session?.displayName?.split(" ")[0] ?? "there"}.
-                  <br />
-                  This takes a moment.
-                </>
-              )}
-            </h1>
-
-            <ul className="mt-8 flex flex-col gap-3">
-              {stages.map((item, index) => {
-                const done = index < stage;
-                const active = index === stage;
-                return (
-                  <li
-                    key={item.label}
-                    className={cn(
-                      "flex items-center gap-3 text-[13.5px] transition-opacity duration-500",
-                      done || active ? "opacity-100" : "opacity-30",
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "flex size-5 shrink-0 items-center justify-center rounded-full border",
-                        done ? "border-mint bg-mint text-ink" : "border-white/25 text-white/40",
-                      )}
-                    >
-                      {done ? (
-                        <Check className="size-3" strokeWidth={3} />
-                      ) : active ? (
-                        <Loader2 className="size-3 animate-spin" />
-                      ) : null}
-                    </span>
-                    <span className="text-white/85">{item.label}</span>
-                    <span className="ml-auto text-[12px] text-white/35 tnum">
-                      {done || active ? item.detail : ""}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-
-            <div className="mt-9 h-9">
-              {scanComplete && (
-                <Button
-                  onClick={handleContinue}
-                  disabled={pending}
-                  className="h-9 rounded-lg bg-white text-[13.5px] font-medium text-ink hover:bg-white/90"
-                >
-                  {pending ? (
-                    <>
-                      <Loader2 className="size-4 animate-spin" />
-                      Opening your path
-                    </>
-                  ) : (
-                    <>
-                      Continue to my path
-                      <ArrowRight className="size-4" />
-                    </>
-                  )}
-                </Button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <p className="mt-12 text-[11.5px] text-white/30">
-          Streetcar reads only what you opted in to share under the FERPA School-Official
-          Authorization. Every view is attributable.
-        </p>
-      </div>
-    </div>
+    <BoardingFrame
+      step={2}
+      complete={done}
+      settled
+      at={Math.max(stage, 0)}
+      steps={SCAN_LABELS.map((text, i) => ({ text, value: stage >= i ? details[i] : null }))}
+    >
+      <TicketScan
+        stage={stage}
+        still={Boolean(still)}
+        firstName={firstName}
+        name={session?.displayName ?? student?.name}
+        program={[major, gradTerm].filter(Boolean).join(" · ")}
+        major={major}
+        character={character}
+        path={goalRole ?? student?.targetRole ?? goal}
+        transcript={transcriptDetail}
+        pending={pending}
+        onContinue={handleContinue}
+      />
+    </BoardingFrame>
   );
 }

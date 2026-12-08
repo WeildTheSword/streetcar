@@ -9,7 +9,7 @@ import { ShotgunStreet } from "./ShotgunStreet";
 const TABS = [
   ["Profile", "#bfe8cf"],
   ["Transcript", "#f7c5cc"],
-  ["Fingerprint", "#bfddf3"],
+  ["Ticket", "#bfddf3"],
 ];
 
 const EASE = [0.16, 1, 0.3, 1];
@@ -18,9 +18,10 @@ const EASE = [0.16, 1, 0.3, 1];
  * The streetcar transfer that holds an onboarding step (SCRUM-179): a column
  * of tear-off tabs down its left side, one a step, the steps before `step`
  * ticked off and `step` (from 0) in its colour, then a perforation, and the
- * step's own content under a TRANSFER header.
+ * step's own content under a TRANSFER header. `complete` ticks `step` off
+ * too, as the ticket does once it is issued; the slip keeps its number.
  */
-export function TransferSlip({ step, children }) {
+export function TransferSlip({ step, complete = false, children }) {
   return (
     <div
       data-testid="transfer-slip"
@@ -28,8 +29,8 @@ export function TransferSlip({ step, children }) {
     >
       <ol aria-label="Steps" className="grid grid-rows-3 border-r-[3px] border-dashed border-ink">
         {TABS.map(([name, colour], i) => {
-          const done = i < step;
-          const current = i === step;
+          const done = i < step || (complete && i === step);
+          const current = i === step && !complete;
           return (
             <li
               key={name}
@@ -138,19 +139,23 @@ function StreetcarWithSix({ still }) {
 /**
  * The walk through on the left: what to do, one line at a time, the lines
  * before `at` ticked off and `at` itself standing out, so the student always
- * sees the next thing to do.
+ * sees the next thing to do. A line is its text, or `{ text, value }` with a
+ * value shown on its right once it has one, as the ticket scan's stages are.
+ * `settled` skips the lines' arrival, for a frame already on screen.
  */
-function Walkthrough({ steps, at, still }) {
+function Walkthrough({ steps, at, still, settled }) {
+  const lines = steps.map((step) => (typeof step === "string" ? { text: step, value: null } : step));
+  const valued = steps.some((step) => typeof step !== "string");
   return (
-    <ol aria-label="What to do" className="mt-6 grid max-w-[460px] gap-2.5 lg:mt-8">
-      {steps.map((text, i) => {
+    <ol aria-label="What to do" className={cn("mt-6 grid gap-2.5 lg:mt-8", valued ? "max-w-[500px]" : "max-w-[460px]")}>
+      {lines.map(({ text, value }, i) => {
         const done = i < at;
         const current = i === at;
         return (
           <motion.li
             key={text}
             aria-current={current ? "step" : undefined}
-            initial={still ? false : { opacity: 0, x: -16 }}
+            initial={still || settled ? false : { opacity: 0, x: -16 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.5, delay: 1.3 + i * 0.12, ease: EASE }}
             className={cn(
@@ -179,6 +184,19 @@ function Walkthrough({ steps, at, still }) {
               {text}
               {done && <span className="sr-only"> (done)</span>}
             </span>
+            {value && (
+              <motion.span
+                className={cn(
+                  "relative ml-auto self-center pl-3 text-[13px] font-medium whitespace-nowrap tabular-nums lg:text-[13.5px]",
+                  current ? "text-ink-2" : "text-muted-ink",
+                )}
+                initial={still ? false : { opacity: 0 }}
+                animate={{ opacity: current ? 0.75 : 1 }}
+                transition={{ duration: 0.45, delay: current ? 0.15 : 0, ease: EASE }}
+              >
+                {value}
+              </motion.span>
+            )}
           </motion.li>
         );
       })}
@@ -192,10 +210,14 @@ function Walkthrough({ steps, at, still }) {
  * with its six, "ALL ABOARD." and a walk through of what to do (`steps`, the
  * one at `at` standing out), all arriving in turn; the step itself on a
  * TransferSlip on the right; and a street of shotgun houses along the bottom.
- * A narrow window stacks them. Still under Reduce Motion.
+ * A narrow window stacks them. Still under Reduce Motion. `settled` is for a
+ * step that opens with the frame already on screen (the ticket scan): the
+ * logo, ALL ABOARD. and the walk are simply there. `complete` is the slip's.
  */
-export function BoardingFrame({ step, steps, at = 0, children }) {
-  const still = useReducedMotion();
+export function BoardingFrame({ step, steps, at = 0, complete = false, settled = false, children }) {
+  const reduced = useReducedMotion();
+  /* nothing arrives: under Reduce Motion, or when the frame was already on screen */
+  const still = reduced || settled;
   const line = (delay) => ({
     initial: still ? false : { y: "105%" },
     animate: { y: "0%" },
@@ -223,9 +245,11 @@ export function BoardingFrame({ step, steps, at = 0, children }) {
               </motion.span>
             </span>
           </p>
-          <Walkthrough steps={steps} at={at} still={still} />
+          <Walkthrough steps={steps} at={at} still={reduced} settled={settled} />
         </div>
-        <TransferSlip step={step}>{children}</TransferSlip>
+        <TransferSlip step={step} complete={complete}>
+          {children}
+        </TransferSlip>
       </div>
     </div>
   );

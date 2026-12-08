@@ -37,9 +37,56 @@ describe("BoardingFrame", () => {
     expect(walk[0]).toHaveTextContent("(done)");
     expect(walk[1]).toHaveAttribute("aria-current", "step");
   });
+
+  test("a walk line can carry a value on its right, as the scan's stages do", () => {
+    // Arrange
+    const steps = [
+      { text: "Reading your transcript", value: "10 credits · GPA 4.00" },
+      { text: "Matching cohort outcomes", value: null },
+    ];
+
+    // Act
+    render(<BoardingFrame step={2} steps={steps} at={1} settled>slip</BoardingFrame>);
+
+    // Assert
+    const walk = within(screen.getByRole("list", { name: "What to do" })).getAllByRole("listitem");
+    expect(walk[0]).toHaveTextContent("Reading your transcript");
+    expect(walk[0]).toHaveTextContent("10 credits · GPA 4.00");
+    expect(walk[1]).toHaveAttribute("aria-current", "step");
+    expect(walk[1]).toHaveTextContent(/^2Matching cohort outcomes$/);
+  });
 });
 
 describe("TransferSlip", () => {
+  test("the rail reads Profile, Transcript, Ticket", () => {
+    // Arrange + Act
+    render(<TransferSlip step={0}>content</TransferSlip>);
+
+    // Assert
+    const tabs = within(screen.getByRole("list", { name: "Steps" })).getAllByRole("listitem");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["1Profile", "2Transcript", "3Ticket"]);
+    expect(screen.queryByText(/Fingerprint/i)).not.toBeInTheDocument();
+  });
+
+  test("a complete slip ticks off the Ticket tab too and keeps its number", () => {
+    // Arrange
+    const { rerender } = render(<TransferSlip step={2}>content</TransferSlip>);
+    const tabs = () => within(screen.getByRole("list", { name: "Steps" })).getAllByRole("listitem");
+    expect(tabs()[2]).toHaveAttribute("aria-current", "step");
+
+    // Act
+    rerender(
+      <TransferSlip step={2} complete>
+        content
+      </TransferSlip>,
+    );
+
+    // Assert
+    expect(tabs()[2]).toHaveTextContent("Ticket (done)");
+    expect(tabs()[2]).not.toHaveAttribute("aria-current");
+    expect(screen.getByText("NO. 0003")).toBeInTheDocument();
+  });
+
   test("on the transcript step Profile is ticked off and Transcript is the current tab", () => {
     // Arrange + Act
     render(<TransferSlip step={1}>content</TransferSlip>);

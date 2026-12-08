@@ -18,6 +18,18 @@ import { saveCharacter } from "@/services/characterService";
 
 const EASE = [0.16, 1, 0.3, 1];
 
+/* the words above the maker, by role: an advisor's from advisor frame 02 */
+const COPY = {
+  STUDENT: {
+    eyebrow: "Before you board",
+    lead: "Pick someone from the street and colour them in. This is you in Streetcar.",
+  },
+  ADVISOR: {
+    eyebrow: "Before your first student",
+    lead: "Students see this face when you message them and in their sessions.",
+  },
+};
+
 /** A row of colour circles to choose one from, the first leaving the part white. */
 function Swatches({ label, swatches, value, onPick }) {
   const chosen = value ? value.toLowerCase() : null;
@@ -69,6 +81,7 @@ export function CharacterPage() {
   const navigate = useNavigate();
   const still = useReducedMotion();
   const saved = useCharacter();
+  const copy = COPY[sessionRole(session)] ?? COPY.STUDENT;
   /* where a first visit starts, chosen once */
   const [start] = useState(() => randomCharacter());
   /* what has been picked here; until then the saved character, or the start */
@@ -111,7 +124,7 @@ export function CharacterPage() {
       <main className="relative mx-auto flex min-h-screen max-w-[1200px] flex-col gap-8 px-5 pt-10 pb-[180px] sm:px-10 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)] lg:items-center lg:gap-14 lg:pt-8 lg:pb-[120px]">
         <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
           <motion.p {...rise(0)} className="eyebrow">
-            Before you board
+            {copy.eyebrow}
           </motion.p>
           <motion.h1
             {...rise(0.08)}
@@ -120,7 +133,7 @@ export function CharacterPage() {
             Make your character.
           </motion.h1>
           <motion.p {...rise(0.16)} className="mt-3 max-w-[420px] text-[16px] leading-snug text-muted-ink">
-            Pick someone from the street and colour them in. This is you in Streetcar.
+            {copy.lead}
           </motion.p>
           <motion.div
             {...rise(0.24)}

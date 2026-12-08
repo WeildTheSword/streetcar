@@ -56,7 +56,9 @@ describe("RecordPhase", () => {
     // Act: nothing to act on; this checks what rendered
 
     // Assert
-    expect(screen.getByRole("heading", { name: "Show us your ticket." })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Show us your transcript." })).toBeInTheDocument();
+    expect(screen.getByText(/We need your unofficial transcript, as a PDF\./)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "What is FERPA?" })).toBeInTheDocument();
     expect(screen.getByText("Download your unofficial transcript as a PDF.")).toBeInTheDocument();
     expect(screen.getByText(/sent to Anthropic's Claude to read the courses on it/)).toBeInTheDocument();
     expect(consentBox()).not.toBeChecked();
@@ -186,6 +188,6 @@ describe("RecordPhase", () => {
     expect(screen.getByText("Nothing is left to save. Upload a different PDF to start again.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save 0 courses" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Upload a different PDF" }));
-    expect(screen.getByRole("heading", { name: "Show us your ticket." })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Show us your transcript." })).toBeInTheDocument();
   });
 });
