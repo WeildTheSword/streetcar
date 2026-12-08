@@ -250,6 +250,50 @@ class HuddleApiTest {
     }
 
     @Test
+    void startingEarlyForABookedSessionUsesThatSessionAndOneWrapUpEndsIt() throws Exception {
+        // Arrange: Chris is booked to start in five minutes
+        AdvisingAppointment booked = appointments.save(new AdvisingAppointment(bill, chris,
+                OffsetDateTime.now().plusMinutes(5).truncatedTo(ChronoUnit.SECONDS), "Check-in"));
+        String advisor = TestTokens.bearer(bill.getId(), "ADVISOR");
+        String student = TestTokens.bearer(chris.getId(), "STUDENT");
+
+        // Act
+        startHuddle(bill, chris.getId()).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.appointmentId").value(booked.getId()));
+
+        // Assert: one session, under way now, for both people
+        assertEquals(1, appointments.count());
+        AdvisingAppointment moved = appointments.findById(booked.getId()).orElseThrow();
+        org.junit.jupiter.api.Assertions.assertFalse(moved.getStartsAt().isAfter(OffsetDateTime.now()));
+        assertEquals(java.util.List.of("Check-in"), moved.getTagList());
+        mvc.perform(get("/me/huddle").header(HttpHeaders.AUTHORIZATION, student))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.appointmentId").value(booked.getId()))
+                .andExpect(jsonPath("$.with.joined").value(true));
+        mvc.perform(post("/advisor/appointments/" + booked.getId() + "/finish").header(HttpHeaders.AUTHORIZATION, advisor)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"notes\":\"Early start\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/me/huddle").header(HttpHeaders.AUTHORIZATION, advisor)).andExpect(status().isNoContent());
+        mvc.perform(get("/me/huddle").header(HttpHeaders.AUTHORIZATION, student)).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void aSessionBookedLaterThanOneSessionAwayIsLeftWhereItIs() throws Exception {
+        // Arrange: Chris is booked to start in 35 minutes
+        OffsetDateTime later = OffsetDateTime.now().plusMinutes(35).truncatedTo(ChronoUnit.SECONDS);
+        AdvisingAppointment booked = appointments.save(new AdvisingAppointment(bill, chris, later, "Check-in"));
+
+        // Act
+        long id = ((Number) com.jayway.jsonpath.JsonPath.read(startHuddle(bill, chris.getId()).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString(), "$.appointmentId")).longValue();
+
+        // Assert
+        org.junit.jupiter.api.Assertions.assertNotEquals(booked.getId().longValue(), id);
+        assertEquals(2, appointments.count());
+        assertEquals(later.toInstant(), appointments.findById(booked.getId()).orElseThrow().getStartsAt().toInstant());
+    }
+
+    @Test
     void onlyAnAdvisorCanStartAHuddle() throws Exception {
         // Act and Assert
         for (String caller : java.util.List.of(TestTokens.bearer(chris.getId(), "STUDENT"),

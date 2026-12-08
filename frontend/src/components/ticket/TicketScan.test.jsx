@@ -108,14 +108,16 @@ describe("TicketScan", () => {
     const { rerender } = render(<TicketScan {...PROPS} stage={0} />);
     const card = () => screen.getByTestId("ticket-front");
     expect(within(card()).getByText("10 credits · GPA 4.00")).toBeInTheDocument();
-    expect(within(card()).queryByText("Freeman '24 · 73% placed")).not.toBeInTheDocument();
+    expect(within(card()).queryByText("Compared with past cohorts")).not.toBeInTheDocument();
 
     // Act
     rerender(<TicketScan {...PROPS} stage={2} />);
 
     // Assert
-    expect(within(card()).getByText("Freeman '24 · 73% placed")).toBeInTheDocument();
-    expect(within(card()).getByText("1,204 alumni · 38 in IB")).toBeInTheDocument();
+    expect(within(card()).getByText("Compared with past cohorts")).toBeInTheDocument();
+    expect(within(card()).getByText("Compared with Tulane alumni paths")).toBeInTheDocument();
+    // stage lines say what the step does, never sample figures shown as the student's own
+    expect(card().textContent).not.toMatch(/Freeman '24|73% placed|1,204|38 in IB/);
     expect(within(card()).queryByText("Software Engineer")).not.toBeInTheDocument();
   });
 

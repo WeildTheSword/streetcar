@@ -40,3 +40,16 @@ export function retitleTarget(cards, goalRole) {
   if (!goalRole || cards.some((card) => card.title === goalRole)) return cards;
   return cards.map((card) => (card.target ? { ...card, title: goalRole } : card));
 }
+
+/**
+ * The card for the role the student chose: its own card when the deck deals
+ * that role, otherwise the target card under the chosen role's name, as the
+ * My Path deck shows it. My Path's hero and Your record both read it.
+ */
+export function pathFor(student, role) {
+  const cards = retitleTarget(dealPaths(student), role);
+  return cards.find((card) => card.title === role) ?? cards.find((card) => card.target) ?? null;
+}
+
+/** The fit for the student's goal: its card's in the roles deck, or the target's for a role the deck does not deal. */
+export const fitFor = (student, role) => pathFor(student, role)?.percent ?? student.matchPercent;

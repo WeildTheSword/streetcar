@@ -58,7 +58,8 @@ public class HuddleService {
     /**
      * Starts a huddle now between the advisor and a student or an alum (SCRUM-215): an appointment starting
      * this moment, tagged "Huddle", with the advisor already in it. The other person sees it as any huddle
-     * and joins only if they choose to.
+     * and joins only if they choose to. When the two are booked to meet within one session length, that
+     * session is moved to start now instead, keeping its own tags, so there is never a second one (SCRUM-225).
      */
     @Transactional
     public Huddle start(long advisorId, HuddleRequest request) {
@@ -76,7 +77,9 @@ public class HuddleService {
         User advisor = users.findById(advisorId)
                 .orElseThrow(() -> new NoSuchElementException("User " + advisorId + " not found"));
         OffsetDateTime now = OffsetDateTime.now(clock).truncatedTo(ChronoUnit.MICROS);
-        AdvisingAppointment huddle = appointments.save(new AdvisingAppointment(advisor, other, now, HUDDLE_TAG));
+        AdvisingAppointment huddle = appointments.save(bookedSoon(advisorId, other.getId(), now)
+                .map(booked -> booked.startingAt(now))
+                .orElseGet(() -> new AdvisingAppointment(advisor, other, now, HUDDLE_TAG)));
         presence.save(new HuddlePresence(new HuddlePresence.Key(huddle.getId(), advisorId), now));
         return view(huddle, advisorId);
     }
@@ -109,6 +112,19 @@ public class HuddleService {
             }
             return view(appointment, userId);
         });
+    }
+
+    /**
+     * The advisor's unfinished session with this person booked to start within one session length from now, the
+     * earliest if two are. A huddle started early takes it over (its start moves to now) rather than booking a
+     * second one that would take over at the booked time. One already started is not looked for here: any
+     * unfinished session that started less than a session ago is under way, and start refuses while one is.
+     */
+    private Optional<AdvisingAppointment> bookedSoon(long advisorId, long otherId, OffsetDateTime now) {
+        return appointments.findByAdvisorIdAndStartsAtGreaterThanEqualAndStartsAtLessThanOrderByStartsAtAsc(
+                        advisorId, now, now.plus(SESSION_LENGTH)).stream()
+                .filter(appointment -> appointment.getEndedAt() == null && appointment.getStudent().getId() == otherId)
+                .findFirst();
     }
 
     /**

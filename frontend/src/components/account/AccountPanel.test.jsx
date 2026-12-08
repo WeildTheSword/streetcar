@@ -197,8 +197,9 @@ describe("AccountPanel views", () => {
     renderPanel("/student?panel=record");
 
     // Assert
-    expect(await within(panel()).findByText(FALLBACK_STUDENT.matchBasis)).toBeInTheDocument();
+    expect(await within(panel()).findByTestId("ticket-front")).toBeInTheDocument();
     expect(within(panel()).getByText("Your record.")).toBeInTheDocument();
+    expect(within(panel()).queryByText(FALLBACK_STUDENT.matchBasis)).not.toBeInTheDocument();
   });
 
   test("?panel=academic shows the submissions list inside the panel", async () => {

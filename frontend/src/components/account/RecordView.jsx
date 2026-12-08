@@ -7,10 +7,11 @@ import { LoadError } from "@/components/PagePanel";
 import { TicketFront } from "@/components/ticket/TicketCard";
 import { useCharacter } from "@/hooks/useCharacter";
 import { useLoad } from "@/hooks/useLoad";
+import { pathFor } from "@/lib/paths";
 import { creditsLabel, earnedCredits } from "@/lib/pastCourses";
 import { termGpa } from "@/lib/termGroups";
 import { fetchStudent } from "@/services/api";
-import { fetchCompletedCourses, fetchOnboarding } from "@/services/studentService";
+import { fetchCompletedCourses, fetchGoal, fetchOnboarding } from "@/services/studentService";
 
 /* the answers the profile step asks for, by the label it asks them under */
 const ANSWERS = [
@@ -19,16 +20,25 @@ const ANSWERS = [
   ["careerGoal", "Where do you want to end up?"],
 ];
 
-/** The transcript line: the saved courses' credits, and the GPA they give, or the profile's. */
-function transcriptLine(courses, student) {
+/**
+ * The transcript line, from the student's own saved courses only: their credits and the GPA their
+ * graded ones give. Null courses means they could not be read.
+ */
+function transcriptLine(courses) {
+  if (courses == null) return "Could not load your courses";
   const credits = earnedCredits(courses);
-  const gpa = termGpa(courses) ?? (student.gpa != null ? Number(student.gpa) : null);
-  return [credits > 0 ? creditsLabel(credits) : null, gpa != null ? `GPA ${gpa.toFixed(2)}` : null]
+  const gpa = termGpa(courses);
+  const line = [credits > 0 ? creditsLabel(credits) : null, gpa != null ? `GPA ${gpa.toFixed(2)}` : null]
     .filter(Boolean)
     .join(" · ");
+  return line || "No graded courses yet";
 }
 
-/** Everything the record shows; the answers and the courses are extras that may fail on their own. */
+/**
+ * Everything the record shows; the answers, the courses and the goal are extras that may fail on their
+ * own. The goal is GET /me/goal, the one useGoal reads for My Path, read here with the rest so the card
+ * never shows an empty path while it loads.
+ */
 const loadRecord = (profileId) =>
   Promise.all([
     fetchStudent(profileId),
@@ -38,15 +48,20 @@ const loadRecord = (profileId) =>
     Promise.resolve()
       .then(() => fetchCompletedCourses())
       .then((courses) => (Array.isArray(courses) ? courses : []))
-      .catch(() => []),
-  ]).then(([student, answers, courses]) => ({ student, answers: answers ?? null, courses }));
+      .catch(() => null),
+    Promise.resolve()
+      .then(() => fetchGoal())
+      .then((goal) => goal?.targetRole || null)
+      .catch(() => null),
+  ]).then(([student, answers, courses, role]) => ({ student, answers: answers ?? null, courses, role }));
 
 /**
  * Your record (frame 46): the student's ticket itself, the card the
- * onboarding scan printed, with their major, year, GPA and match (only their
- * own figures, no sample cohort or alumni lines); the
- * strongest path and why; Reprint your ticket, which runs onboarding again;
- * and the answers they gave it. The transcript table is not here.
+ * onboarding scan printed, with their major, graduation, GPA and the fit of
+ * the path they chose (only their own figures, no sample cohort, alumni, year
+ * or GPA); that path and why, as My Path's hero and deck show it;
+ * Reprint your ticket, which runs onboarding again; and the answers they
+ * gave it. The transcript table is not here.
  */
 export function RecordView({ onBack }) {
   const session = useContext(AuthContext)?.session;
@@ -54,6 +69,8 @@ export function RecordView({ onBack }) {
   const { data, error, reload } = useLoad(() => loadRecord(session?.profileId));
   const student = data?.student;
   const answers = data?.answers;
+  const role = data?.role ?? null;
+  const path = student && role ? pathFor(student, role) : null;
 
   return (
     <>
@@ -67,22 +84,26 @@ export function RecordView({ onBack }) {
               <p className="eyebrow mb-2.5">Your ticket</p>
               <TicketFront
                 name={session?.displayName ?? student.name}
-                program={[answers?.major ?? student.major, student.year, answers?.expectedGraduation]
-                  .filter(Boolean)
-                  .join(" · ")}
+                program={[answers?.major, answers?.expectedGraduation].filter(Boolean).join(" · ")}
                 character={character}
                 rows={[
-                  { label: "Transcript", value: transcriptLine(data.courses, student) },
-                  { label: "Path", value: `${student.targetRole} · ${student.matchPercent}%` },
+                  { label: "Transcript", value: transcriptLine(data.courses) },
+                  { label: "Path", value: path ? `${role} · ${path.percent}%` : "Not chosen yet" },
                 ]}
               />
             </section>
 
-            <section aria-label="Strongest path">
-              <p className="text-[15px] font-semibold text-ink">
-                Strongest path: {student.targetRole}, {student.matchPercent}%
-              </p>
-              <p className="mt-1 text-[13px] leading-relaxed text-ink-2">{student.matchBasis}</p>
+            <section aria-label="Your path">
+              {path ? (
+                <>
+                  <p className="text-[15px] font-semibold text-ink">
+                    Your path: {role}, {path.percent}%
+                  </p>
+                  {path.body && <p className="mt-1 text-[13px] leading-relaxed text-ink-2">{path.body}</p>}
+                </>
+              ) : (
+                <p className="text-[13.5px] text-muted-ink">You have not chosen a path yet. Pick one on My Path.</p>
+              )}
             </section>
 
             <div className="flex flex-wrap items-center gap-3">
