@@ -23,7 +23,7 @@ const renderPage = () =>
         <Route path="/student" element={<p>Student home</p>} />
         <Route path="/onboarding" element={<p>Onboarding</p>} />
         <Route path="/advisor" element={<p>Advisor console</p>} />
-        <Route path="/account" element={<p>Alumni account</p>} />
+        <Route path="/messages" element={<p>Alumni messages</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -171,7 +171,7 @@ describe("LoginPage", () => {
     ["STUDENT", true, "Student home"],
     ["STUDENT", false, "Onboarding"],
     ["ADVISOR", true, "Advisor console"],
-    ["ALUMNI", true, "Alumni account"],
+    ["ALUMNI", true, "Alumni messages"],
   ])("a %s sign-in (onboarded: %s) opens that side under the turning page", async (role, onboarded, home) => {
     // Arrange
     vi.useFakeTimers({ shouldAdvanceTime: true });

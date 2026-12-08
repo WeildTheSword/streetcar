@@ -7,32 +7,20 @@ import { sessionRole } from "@/auth/sessionRole";
 import { useAuth } from "@/auth/useAuth";
 import { ConnectionNotice } from "@/components/ConnectionNotice";
 import { AccountPage } from "@/pages/AccountPage";
-import { AdvisorAppointmentsPage } from "@/pages/AdvisorAppointmentsPage";
-import { AdvisorDashboard } from "@/pages/AdvisorDashboard";
-import { AdvisorLogsPage } from "@/pages/AdvisorLogsPage";
-import { AdvisorOutcomesPage } from "@/pages/AdvisorOutcomesPage";
-import { AdvisorPerformancePage } from "@/pages/AdvisorPerformancePage";
-import { AdvisorReportsPage } from "@/pages/AdvisorReportsPage";
-import { AdvisorStudentsPage } from "@/pages/AdvisorStudentsPage";
-import { AdvisorTrendsPage } from "@/pages/AdvisorTrendsPage";
-import { AlumniDirectoryPage } from "@/pages/AlumniDirectoryPage";
 import { AuthCallbackPage } from "@/pages/AuthCallbackPage";
 import { CharacterPage } from "@/pages/CharacterPage";
 import { CreateAccountPage } from "@/pages/CreateAccountPage";
 import { LoginPage } from "@/pages/LoginPage";
-import { MessagesPage } from "@/pages/MessagesPage";
 import { OnboardingPage } from "@/pages/OnboardingPage";
 import { StartPage } from "@/pages/StartPage";
-import { StudentAlumniPage } from "@/pages/StudentAlumniPage";
 import { StudentApplicationsPage } from "@/pages/StudentApplicationsPage";
-import { StudentAppointmentsPage } from "@/pages/StudentAppointmentsPage";
-import { StudentCoursesPage } from "@/pages/StudentCoursesPage";
 import { StudentDashboard } from "@/pages/StudentDashboard";
-import { StudentFingerprintPage } from "@/pages/StudentFingerprintPage";
 import { ResumeViewPage } from "@/pages/ResumeViewPage";
 import { StudentResumePage } from "@/pages/StudentResumePage";
-import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
-import SubmissionsPage from "@/pages/SubmissionsPage";
+import { AdvisorStudentsRoute } from "@/routes/AdvisorStudentsRoute";
+import { AdvisorTodayRoute } from "@/routes/AdvisorTodayRoute";
+import { MessagesRoute } from "@/routes/MessagesRoute";
+import { StudentCoursesRoute } from "@/routes/StudentCoursesRoute";
 
 /** Sends a signed-in user to their own side, and everyone else to the welcome. */
 function LandingRedirect() {
@@ -40,8 +28,26 @@ function LandingRedirect() {
   if (!session) return <Navigate to="/start" replace />;
   const role = sessionRole(session);
   if (role === "ADVISOR") return <Navigate to="/advisor" replace />;
-  if (role === "ALUMNI") return <Navigate to="/account" replace />;
+  if (role === "ALUMNI") return <Navigate to="/messages" replace />;
   return <Navigate to={session.onboarded ? "/student" : "/onboarding"} replace />;
+}
+
+/** /account: an alum's Me page; a student or advisor opens the account panel at home. */
+function AccountRoute() {
+  const { session } = useAuth();
+  const role = sessionRole(session);
+  if (role === "ADVISOR") return <Navigate to="/advisor?panel=account" replace />;
+  if (role === "STUDENT") return <Navigate to="/student?panel=account" replace />;
+  return <AccountPage />;
+}
+
+/** /profiles: each role's new home for the academic profiles. */
+function ProfilesRedirect() {
+  const { session } = useAuth();
+  const role = sessionRole(session);
+  if (role === "ADVISOR") return <Navigate to="/advisor/students?tab=profiles" replace />;
+  if (role === "ALUMNI") return <Navigate to="/messages" replace />;
+  return <Navigate to="/student?panel=academic" replace />;
 }
 
 function App() {
@@ -60,35 +66,38 @@ function App() {
 
           <Route element={<RequireAuth />}>
             <Route path="/character" element={<CharacterPage />} />
-            <Route path="/profiles" element={<SubmissionsPage />} />
-            <Route path="/account" element={<AccountPage />} />
-            <Route path="/messages" element={<MessagesPage />} />
-            <Route path="/messages/:conversationId" element={<MessagesPage />} />
+            <Route path="/profiles" element={<ProfilesRedirect />} />
+            <Route path="/account" element={<AccountRoute />} />
+            <Route path="/messages" element={<MessagesRoute />} />
+            <Route path="/messages/alumni" element={<MessagesRoute />} />
+            <Route path="/messages/advisors" element={<MessagesRoute />} />
+            <Route path="/messages/students" element={<MessagesRoute />} />
+            <Route path="/messages/:conversationId" element={<MessagesRoute />} />
             <Route path="/resumes/:studentId" element={<ResumeViewPage />} />
           </Route>
 
           <Route element={<RequireAuth role="STUDENT" />}>
             <Route path="/onboarding" element={<OnboardingPage />} />
             <Route path="/student" element={<StudentDashboard />} />
-            <Route path="/student/courses" element={<StudentCoursesPage />} />
-            <Route path="/student/schedule" element={<StudentSchedulePage />} />
-            <Route path="/student/alumni" element={<StudentAlumniPage />} />
-            <Route path="/student/appointments" element={<StudentAppointmentsPage />} />
+            <Route path="/student/courses" element={<StudentCoursesRoute />} />
             <Route path="/student/applications" element={<StudentApplicationsPage />} />
-            <Route path="/student/fingerprint" element={<StudentFingerprintPage />} />
             <Route path="/student/resume" element={<StudentResumePage />} />
+            <Route path="/student/schedule" element={<Navigate to="/student/courses?tab=schedule" replace />} />
+            <Route path="/student/alumni" element={<Navigate to="/messages/alumni" replace />} />
+            <Route path="/student/appointments" element={<Navigate to="/student#sessions" replace />} />
+            <Route path="/student/fingerprint" element={<Navigate to="/student?panel=record" replace />} />
           </Route>
 
           <Route element={<RequireAuth role="ADVISOR" />}>
-            <Route path="/advisor" element={<AdvisorDashboard />} />
-            <Route path="/advisor/students" element={<AdvisorStudentsPage />} />
-            <Route path="/advisor/appointments" element={<AdvisorAppointmentsPage />} />
-            <Route path="/advisor/alumni" element={<AlumniDirectoryPage />} />
-            <Route path="/advisor/trends" element={<AdvisorTrendsPage />} />
-            <Route path="/advisor/performance" element={<AdvisorPerformancePage />} />
-            <Route path="/advisor/outcomes" element={<AdvisorOutcomesPage />} />
-            <Route path="/advisor/reports" element={<AdvisorReportsPage />} />
-            <Route path="/advisor/logs" element={<AdvisorLogsPage />} />
+            <Route path="/advisor" element={<AdvisorTodayRoute />} />
+            <Route path="/advisor/students" element={<AdvisorStudentsRoute />} />
+            <Route path="/advisor/appointments" element={<Navigate to="/advisor?view=sessions" replace />} />
+            <Route path="/advisor/performance" element={<Navigate to="/advisor?view=sessions" replace />} />
+            <Route path="/advisor/logs" element={<Navigate to="/advisor?view=activity" replace />} />
+            <Route path="/advisor/trends" element={<Navigate to="/advisor/students?tab=insights" replace />} />
+            <Route path="/advisor/outcomes" element={<Navigate to="/advisor/students?tab=insights" replace />} />
+            <Route path="/advisor/reports" element={<Navigate to="/advisor/students?tab=roster" replace />} />
+            <Route path="/advisor/alumni" element={<Navigate to="/messages/alumni" replace />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

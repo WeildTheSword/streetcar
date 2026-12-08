@@ -8,7 +8,7 @@ import { EntryError, EntryField, EntrySubmit } from "./EntryParts";
 /** Where each role lands after signing in. */
 function homeFor(session) {
   if (session.role === "ADVISOR") return "/advisor";
-  if (session.role === "ALUMNI") return "/account";
+  if (session.role === "ALUMNI") return "/messages";
   return session.onboarded ? "/student" : "/onboarding";
 }
 
