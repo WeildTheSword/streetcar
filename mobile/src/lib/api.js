@@ -133,8 +133,9 @@ export const api = {
   removeWeeklyAction: (key) => request(`/me/weekly-actions/${encodeURIComponent(key)}`, { method: "DELETE" }),
   advisorDashboard: (id) => request(`/advisors/${id}/dashboard`),
   courses: () => request("/courses"),
-  catalog: (q = "", limit = 50) =>
-    request(`/catalog?q=${encodeURIComponent(q.trim())}&limit=${limit}`),
+  /* `term` is a Tulane term code; without one the server gives Fall 2026 */
+  catalog: (q = "", limit = 50, term) =>
+    request(`/catalog?q=${encodeURIComponent(q.trim())}&limit=${limit}${term ? `&term=${encodeURIComponent(term)}` : ""}`),
   submissions: () => request("/submissions"),
   submission: (id) => request(`/submissions/${id}`),
   createSubmission: (values) => request("/submissions", { method: "POST", body: values }),
@@ -206,6 +207,11 @@ export const api = {
   advisorAppointments: () => request("/advisor/appointments"),
   createAppointment: (appointment) => request("/advisor/appointments", { method: "POST", body: appointment }),
   cancelAppointment: (id) => request(`/advisor/appointments/${id}`, { method: "DELETE" }),
+  /* a huddle with anyone, student or alum, now: the Huddle, or 409 while another session is under way */
+  startHuddle: (userId) => request("/advisor/huddles", { method: "POST", body: { userId } }),
+  /* the wrap-up: {finished, next}, next being the follow-up session booked with it, or null */
+  finishAppointment: (id, { tags, notes = null, nextStartsAt = null, nextTags = null }) =>
+    request(`/advisor/appointments/${id}/finish`, { method: "POST", body: { tags, notes, nextStartsAt, nextTags } }),
   advisorAlumni: () => request("/advisor/alumni"),
   hiringTrends: () => request("/advisor/insights/hiring"),
   performance: () => request("/advisor/insights/performance"),
