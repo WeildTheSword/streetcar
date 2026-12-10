@@ -1,3 +1,6 @@
-import { AdvisorReportsPage } from "../../components/advisor/AdvisorReportsPage";
+import { Redirect } from "expo-router";
 
-export default AdvisorReportsPage;
+/* Reports became the Students roster (A23), with Download CSV */
+export default function AdvisorReports() {
+  return <Redirect href="/advisor/students?tab=roster" />;
+}
