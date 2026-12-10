@@ -1,6 +1,9 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors } from "../../theme";
 
+/* a label too wide for its segment ("Interview" in four on a 390 pt phone) shrinks this far rather than being cut off */
+const LABEL_MIN_SCALE = 0.75;
+
 /**
  * A row of options, one chosen: `options` is `[{ key, label, count, dot }]`.
  * The chosen one is black with white text; `count` follows the label and
@@ -23,7 +26,12 @@ export function Segmented({ options, value, onChange, accessibilityLabel }) {
             onPress={() => onChange(option.key)}
             style={[styles.option, selected && styles.selected]}
           >
-            <Text numberOfLines={1} style={[styles.label, selected && styles.labelSelected]}>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={LABEL_MIN_SCALE}
+              style={[styles.label, selected && styles.labelSelected]}
+            >
               {option.label}
             </Text>
             {option.count != null ? (
@@ -58,7 +66,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   selected: { backgroundColor: colors.ink },
-  label: { fontSize: 14, fontWeight: "600", color: colors.ink },
+  label: { flexShrink: 1, fontSize: 14, fontWeight: "600", color: colors.ink },
   labelSelected: { color: "#fff" },
   count: { fontSize: 12, fontWeight: "600", color: colors.muted, fontVariant: ["tabular-nums"] },
   countSelected: { color: "rgba(255,255,255,0.75)" },
