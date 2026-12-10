@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { STUDENT, backToRealTimers, bodiesSent, json, mockApi, renderApp } from "../testing/renderApp";
 import { SessionProvider } from "../lib/session";
-import { ChangeGoalSheet } from "../components/GoalCard";
+import { ChangeGoalSheet } from "../components/student/ChangeGoalSheet";
 import { PLANNING_TERM } from "../lib/terms";
 
 /* the student's portal, as GET /students/{id} gives it */

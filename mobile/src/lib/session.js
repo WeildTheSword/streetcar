@@ -82,7 +82,7 @@ export function SessionProvider({ children }) {
   );
 
   // Changes part of the signed-in session, such as onboarded once the
-  // fingerprint is made.
+  // onboarding is done.
   const updateSession = useCallback(
     (patch) => (session ? save({ ...session, ...patch }) : Promise.resolve()),
     [session, save],
