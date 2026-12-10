@@ -1,3 +1,6 @@
-import { AdvisorLogsPage } from "../../components/advisor/AdvisorLogsPage";
+import { Redirect } from "expo-router";
 
-export default AdvisorLogsPage;
+/** The old logs page: Activity is now a view of Today. */
+export default function AdvisorLogs() {
+  return <Redirect href="/advisor?view=activity" />;
+}

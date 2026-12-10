@@ -181,7 +181,7 @@ describe("the advisor console, now Today", () => {
     expect(screen).toHavePathname("/advisor-records/student");
   });
 
-  test("All sessions opens the appointments screen", async () => {
+  test("All sessions opens the Sessions view", async () => {
     // Arrange
     await openToday();
 
@@ -189,7 +189,8 @@ describe("the advisor console, now Today", () => {
     await fireEvent.press(within(screen.getByTestId("today-hero")).getByRole("link", { name: "All sessions" }));
 
     // Assert
-    expect(screen).toHavePathname("/advisor/appointments");
+    expect(screen).toHavePathname("/advisor");
+    expect(screen).toHaveSearchParams({ view: "sessions" });
   });
 
   test("each of the next student's concerns carries its tone dot", async () => {

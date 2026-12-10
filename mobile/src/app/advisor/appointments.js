@@ -1,3 +1,6 @@
-import { AdvisorAppointmentsPage } from "../../components/advisor/AdvisorAppointmentsPage";
+import { Redirect } from "expo-router";
 
-export default AdvisorAppointmentsPage;
+/** The old appointments page: Sessions is now a view of Today. */
+export default function AdvisorAppointments() {
+  return <Redirect href="/advisor?view=sessions" />;
+}
