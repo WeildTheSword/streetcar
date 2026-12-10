@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react-native";
+import { fireEvent, screen, within } from "@testing-library/react-native";
 import { ADVISOR, ALUMNI, STUDENT, backToRealTimers, json, mockApi, renderApp } from "../testing/renderApp";
 import { openStream } from "../lib/chatStream";
 import { partOfDay } from "../lib/greeting";
@@ -69,16 +69,22 @@ describe("the advisor's Messages", () => {
     expect(names()).toEqual(["Mia Stone, unread", "Noah Reed"]);
   });
 
-  test("opens on the segment named in the link, Alumni showing only alumni", async () => {
+  test("opens on the segment named in the link, Alumni being the Alumni Center", async () => {
     // Arrange
-    mockApi(routes());
+    mockApi({
+      ...routes(),
+      "GET /advisor/alumni": json([{ id: 4, name: "Anna Chen", initials: "AC", gradYear: 2022, school: "Freeman", currentRole: "VP", city: "New York", studentCount: 1 }]),
+      "GET /advisors/bill/dashboard": json({ alumniRadar: [] }),
+    });
 
     // Act
     await renderApp({ session: ADVISOR, url: "/advisor/messages?filter=alumni" });
 
     // Assert
-    await screen.findAllByTestId("conversation-row");
-    expect(names()).toEqual(["Anna Chen, unread"]);
+    const yours = await screen.findByTestId("alumni-section-conversations");
+    expect(within(yours).getByText("Anna Chen '22")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Alumni, 1, unread" })).toBeSelected();
+    expect(screen.queryByTestId("conversation-row")).toBeNull();
   });
 });
 

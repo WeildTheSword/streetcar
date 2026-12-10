@@ -19,6 +19,12 @@ const convo = (id, other, body, sentAt, unreadCount = 0) => ({
   updatedAt: sentAt,
 });
 
+/* the Alumni Center's rows for the two alumni above (GET /me/alumni) */
+const ALUMNI = [
+  { id: 2, name: "Anna Chen", initials: "AC", school: "Freeman", gradYear: 2022, currentRole: "VP, Investment Banking · Goldman Sachs", city: "New York, NY", status: "reply", statusLabel: "Replied", snippet: null },
+  { id: 3, name: "David Chen", initials: "DC", school: "Freeman", gradYear: 2020, currentRole: "JPMorgan M&A", city: "New York, NY", status: "sent", statusLabel: "Sent", snippet: null },
+];
+
 /* given oldest first, so the list has to sort them itself */
 const CONVERSATIONS = [
   convo(3, david, "Thanks for the modeling tips", "2026-12-05T10:00:00"),
@@ -85,9 +91,9 @@ describe("the student's Messages", () => {
     expect(names()).toEqual(["David Chen"]);
   });
 
-  test("choosing Alumni keeps only the alumni threads and puts the filter in the URL", async () => {
+  test("choosing Alumni opens the Alumni Center and puts the filter in the URL", async () => {
     // Arrange
-    mockApi({ "GET /chat/conversations": json(CONVERSATIONS), "GET /me/character": json(null, 204) });
+    mockApi({ "GET /chat/conversations": json(CONVERSATIONS), "GET /me/character": json(null, 204), "GET /me/alumni": json(ALUMNI) });
     await renderApp({ session: STUDENT, url: "/student/messages" });
     await screen.findAllByTestId("conversation-row");
 
@@ -95,20 +101,23 @@ describe("the student's Messages", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Alumni, 2, unread" }));
 
     // Assert
-    expect(names()).toEqual(["Anna Chen, unread", "David Chen"]);
+    expect(await screen.findByRole("header", { name: "Alumni Center" })).toBeOnTheScreen();
     expect(screen).toHaveSearchParams({ filter: "alumni" });
   });
 
-  test("opened with filter=alumni, it shows only the alumni threads", async () => {
+  test("opened with filter=alumni, it shows the Alumni Center with the alumni threads first", async () => {
     // Arrange
-    mockApi({ "GET /chat/conversations": json(CONVERSATIONS), "GET /me/character": json(null, 204) });
+    mockApi({ "GET /chat/conversations": json(CONVERSATIONS), "GET /me/character": json(null, 204), "GET /me/alumni": json(ALUMNI) });
 
     // Act
     await renderApp({ session: STUDENT, url: "/student/messages?filter=alumni" });
 
     // Assert
-    await screen.findAllByTestId("conversation-row");
-    expect(names()).toEqual(["Anna Chen, unread", "David Chen"]);
+    const yours = await screen.findByTestId("alumni-section-conversations");
+    expect(within(yours).getByText("Anna Chen '22")).toBeOnTheScreen();
+    expect(within(yours).getByText("David Chen '20")).toBeOnTheScreen();
+    expect(screen.queryByRole("header", { name: "MESSAGES." })).toBeNull();
+    expect(screen.queryByTestId("conversation-row")).toBeNull();
     expect(screen.getByRole("button", { name: "Alumni, 2, unread" })).toBeSelected();
   });
 
