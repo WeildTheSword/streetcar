@@ -8,6 +8,7 @@ import { Huddle } from "./Huddle";
 import { FrozenFrame } from "./crowd/FrozenFrame";
 import { TabIcon } from "./TabIcon";
 import { DawnGuide } from "./dawn/DawnGuide";
+import { CharacterTip, HeaderCharacter } from "./shell/HeaderCharacter";
 import { colors } from "../theme";
 
 /* how tall the frozen frame stands in the header, pt */
@@ -18,6 +19,11 @@ const LABEL = { fontSize: 10, fontWeight: "600" };
 
 /* a hidden tab's place in the bar: nothing */
 const NO_BUTTON = () => null;
+
+/* the roles whose header carries their character, which opens the account (S53, A01);
+   an alum's account is their Me tab, so their header has none (Decision 5) */
+const WITH_CHARACTER = ["STUDENT", "ADVISOR"];
+const headerCharacter = () => <HeaderCharacter />;
 
 /** One tab's label: its whole title on one line, scaled down to 80% before it would be cut. */
 function TabLabel({ color, children }) {
@@ -50,6 +56,7 @@ export function RoleTabs({ role, tabs, hidden = [] }) {
   /* the huddle, while there is one, is pinned above everything and takes
      the status bar's space, so the header below it does not leave that gap again */
   const top = huddle ? 0 : insets.top;
+  const withCharacter = WITH_CHARACTER.includes(role);
   return (
     <View style={styles.side}>
       {huddle ? (
@@ -67,6 +74,7 @@ export function RoleTabs({ role, tabs, hidden = [] }) {
           /* every page wears the welcome's frozen frame, centred, in place of its name */
           headerTitle: () => <FrozenFrame height={HEADER_FRAME_H} />,
           headerTitleAlign: "center",
+          headerRight: withCharacter ? headerCharacter : undefined,
           headerStyle: { backgroundColor: colors.sidebar, height: top + HEADER_FRAME_H + 16 },
           headerStatusBarHeight: top,
           headerShadowVisible: false,
@@ -94,6 +102,7 @@ export function RoleTabs({ role, tabs, hidden = [] }) {
         ))}
       </Tabs>
       <DawnGuide role={role} tabs={tabs} />
+      {withCharacter ? <CharacterTip headerBottom={top + HEADER_FRAME_H + 24} /> : null}
     </View>
   );
 }
