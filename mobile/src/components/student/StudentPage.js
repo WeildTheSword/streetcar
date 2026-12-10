@@ -1,33 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { router } from "expo-router";
-import { Body, styles as ui } from "../ui";
+import { StyleSheet, Text, View } from "react-native";
 import { colors } from "../../theme";
-
-/** "‹ Portal": back to the student portal, from a page that has no tab of its own. */
-export function BackToPortal() {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Back to the portal"
-      hitSlop={12}
-      onPress={() => router.navigate("/student")}
-      style={styles.back}
-    >
-      <Text style={styles.backText}>‹ Portal</Text>
-    </Pressable>
-  );
-}
-
-/** The top of a student page reached from the portal: a way back, the page's name and what it is for. */
-export function StudentPageHeader({ title, lede }) {
-  return (
-    <View style={styles.head}>
-      <BackToPortal />
-      <Text accessibilityRole="header" style={ui.title}>{title}</Text>
-      {lede ? <Body muted>{lede}</Body> : null}
-    </View>
-  );
-}
 
 /** A small rounded label, tinted by tone. */
 const TONES = {
@@ -81,9 +53,6 @@ export function todayIsoDate(now = new Date()) {
 }
 
 const styles = StyleSheet.create({
-  head: { gap: 6 },
-  back: { alignSelf: "flex-start", marginBottom: 4 },
-  backText: { fontSize: 17, fontWeight: "500", color: colors.ink },
   pill: { alignSelf: "flex-start", borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
   pillText: { fontSize: 11.5, fontWeight: "600" },
 });
