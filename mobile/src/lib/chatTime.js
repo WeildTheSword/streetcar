@@ -30,3 +30,10 @@ export function dayLabel(iso, now = new Date()) {
 }
 
 export const ROLE_LABEL = { STUDENT: "Student", ALUMNI: "Alum", ADVISOR: "Advisor" };
+
+/** "Alum · Analyst": the role, then the subtitle, unless the subtitle already starts with the role ("Student · Junior"). */
+export function personLine({ role, subtitle }) {
+  const label = ROLE_LABEL[role];
+  if (subtitle && label && subtitle.startsWith(label)) return subtitle;
+  return [label, subtitle].filter(Boolean).join(" · ");
+}

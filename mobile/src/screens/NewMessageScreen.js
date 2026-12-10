@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import { ChatAvatar } from "../components/chat/ChatAvatar";
 import { ErrorText } from "../components/ui";
 import { chatApi } from "../lib/chatApi";
-import { ROLE_LABEL } from "../lib/chatTime";
+import { personLine } from "../lib/chatTime";
 import { useSession } from "../lib/session";
 import { useChat } from "../lib/useChat";
 import { colors } from "../theme";
@@ -98,7 +98,7 @@ export default function NewMessageScreen() {
                 {p.name}
               </Text>
               <Text style={styles.sub} numberOfLines={2}>
-                {[ROLE_LABEL[p.role], p.subtitle].filter(Boolean).join(" · ")}
+                {personLine(p)}
               </Text>
             </View>
           </Pressable>
