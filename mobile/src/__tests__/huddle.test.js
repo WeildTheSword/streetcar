@@ -331,8 +331,8 @@ describe("the huddle above every screen", () => {
     // Assert
     expect(await screen.findByText("Waiting for Morgan")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Leave" })).toBeOnTheScreen();
-    /* Task 21 wires Finish meeting; until then no button leads nowhere */
-    expect(screen.queryByRole("button", { name: "Finish meeting" })).not.toBeOnTheScreen();
+    /* the advisor finishes the meeting from any screen: it opens the wrap-up on Today */
+    expect(screen.getByRole("button", { name: "Finish meeting" })).toBeOnTheScreen();
   });
 
   test("an alum sees the huddle an advisor started and joins only by pressing Join", async () => {
