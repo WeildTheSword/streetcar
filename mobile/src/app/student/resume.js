@@ -1,2 +1,6 @@
-/* the Resume tab: today's resume page until Task 19 gives it its own */
-export { default } from "../student-records/resume";
+import { ResumePlace } from "../../components/student/ResumePlace";
+
+/* the Resume tab (S46 to S48) */
+export default function ResumeTab() {
+  return <ResumePlace />;
+}

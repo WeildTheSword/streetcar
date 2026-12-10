@@ -1,4 +1,13 @@
-import { StyleSheet, Text, View } from "react-native";
+import { useCallback, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { Body, Button, Card, ErrorText, Eyebrow, Screen } from "../ui";
+import { HeroHeader } from "../kit";
+import { api } from "../../lib/api";
+import { useChat } from "../../lib/useChat";
+import { useLoad } from "../../lib/useLoad";
+import { useSession } from "../../lib/session";
 import { colors } from "../../theme";
 
 /** A date range with its dash shown as the word to ("Jun 2026 – Aug 2026" reads "Jun 2026 to Aug 2026"). */
@@ -96,9 +105,156 @@ export function ResumeView({ resume }) {
   );
 }
 
+/* The resume as the API answers it: the resume, none (204), or a refusal in words the person can act on. */
+async function loadResume(studentId) {
+  try {
+    const resume = await api.studentResume(studentId);
+    return resume ? { resume } : { none: true };
+  } catch (e) {
+    if (e.status === 403) return { refused: "You do not have permission to view that resume." };
+    throw e;
+  }
+}
+
+/** The line under RESUME.: whose PDF it was read from, by first name once the resume has one. */
+function heroLine(name) {
+  const first = firstName(name);
+  return `READ FROM THE PDF ${first ? first.toUpperCase() : "THE STUDENT"} UPLOADED.`;
+}
+
+const firstName = (name) => (name ?? "").trim().split(/\s+/)[0];
+
+/** Where the back button goes: the thread it was opened from, the student's own Resume tab, or the advisor's record. */
+function backFor(role, studentId, from) {
+  if (from) return { label: "Thread", href: `/messages/${from}` };
+  if (role === "STUDENT") return { label: "Resume", href: "/student/resume" };
+  if (role === "ADVISOR") return { label: "Record", href: `/advisor-records/student?id=${studentId}` };
+  return { label: "Back", href: "/alumni" };
+}
+
+function BackTo({ label, href }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Back to ${label}`}
+      hitSlop={8}
+      onPress={() => (router.canGoBack() ? router.back() : router.replace(href))}
+      style={styles.back}
+    >
+      <Ionicons name="chevron-back" size={22} color={colors.burgundy} />
+      <Text style={styles.backText}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** "Message <First>": opens the conversation with the student and goes to it. */
+function MessageStudent({ studentId, first }) {
+  const { openChat } = useChat();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  async function open() {
+    setBusy(true);
+    setError(null);
+    try {
+      const chat = await openChat({ studentId: Number(studentId) });
+      router.push(`/messages/${chat.id}`);
+    } catch {
+      setError("Could not open the chat.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const title = first ? `Message ${first}` : "Message";
+  return (
+    <View style={{ gap: 6 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={title}
+        accessibilityState={{ disabled: busy }}
+        disabled={busy}
+        onPress={() => void open()}
+        style={styles.message}
+      >
+        <Ionicons name="chatbox-outline" size={18} color="#fff" />
+        <Text style={styles.messageText}>{title}</Text>
+      </Pressable>
+      <ErrorText>{error}</ErrorText>
+    </View>
+  );
+}
+
+/** One of the page's states, as a card with its label. */
+function StateCard({ label, children }) {
+  return (
+    <Card>
+      <Eyebrow>{label}</Eyebrow>
+      {children}
+    </Card>
+  );
+}
+
+/**
+ * The read-only resume at /resumes/<studentId>, for an advisor, any alum (no conversation needed) or the
+ * student. Others get Message <First>; the back button returns to the thread (?from=), the record or Resume.
+ */
+export function ResumeFullView() {
+  const { studentId, from } = useLocalSearchParams();
+  const { session } = useSession();
+  const role = session?.role;
+  const load = useCallback(() => loadResume(studentId), [studentId]);
+  const { data, error, loading, reload } = useLoad(load);
+  const resume = data?.resume ?? null;
+  const back = backFor(role, studentId, from);
+
+  return (
+    <Screen refreshing={loading && !!data} onRefresh={reload}>
+      <BackTo {...back} />
+      <HeroHeader title="RESUME." subline={heroLine(resume?.header?.name)} />
+      {role !== "STUDENT" ? <MessageStudent studentId={studentId} first={firstName(resume?.header?.name)} /> : null}
+      <View style={styles.heroRule} />
+      {!data && !error ? (
+        <StateCard label="Loading">
+          <Body muted>Loading the resume…</Body>
+        </StateCard>
+      ) : null}
+      {data?.none ? (
+        <StateCard label="No resume on file">
+          <Body muted>No resume on file for this student.</Body>
+        </StateCard>
+      ) : null}
+      {data?.refused || (error && !data) ? (
+        <StateCard label={data?.refused ? "Refused" : "Could not load"}>
+          <Text accessibilityRole="alert" style={styles.alert}>
+            {data?.refused ?? error}
+          </Text>
+          <Button title="Try again" variant="secondary" onPress={reload} style={styles.retry} />
+        </StateCard>
+      ) : null}
+      {resume ? <ResumeView resume={resume} /> : null}
+    </Screen>
+  );
+}
+
 const shadow = { shadowColor: "#0f1011", shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 2 };
 
 const styles = StyleSheet.create({
+  back: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", minHeight: 44, marginLeft: -6 },
+  backText: { fontSize: 17, fontWeight: "500", color: colors.burgundy },
+  message: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderRadius: 14,
+    backgroundColor: colors.ink,
+  },
+  messageText: { fontSize: 16, fontWeight: "600", color: "#fff" },
+  heroRule: { height: 2, backgroundColor: colors.ink, marginHorizontal: -16, marginVertical: 4 },
+  alert: { fontSize: 15, lineHeight: 21, color: colors.rose },
+  retry: { alignSelf: "flex-start", minHeight: 44, paddingHorizontal: 18, marginTop: 12 },
   top: { flexDirection: "row", alignItems: "center", gap: 14, padding: 18, borderRadius: 22, borderWidth: 1, borderColor: "#e6e6ef", backgroundColor: "#fff" },
   avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: "#bfe8cf", alignItems: "center", justifyContent: "center" },
   avatarText: { fontSize: 19, fontWeight: "800", color: colors.ink },
