@@ -9,6 +9,7 @@ import { Button, ErrorText } from "../components/ui";
 import { useCharacter } from "../lib/useCharacter";
 import { useSession } from "../lib/session";
 import { markTourDue } from "../lib/useGuide";
+import { markCharacterTipDue } from "../lib/characterTip";
 import { colors } from "../theme";
 
 /** Making your character (SCRUM-150): one of the street crowd's people, with
@@ -44,6 +45,8 @@ export default function CharacterScreen() {
     }
     /* a new account: Dawn's tour is due once it reaches its side (SCRUM-162) */
     if (!editing) await markTourDue(session);
+    /* a new advisor lands on Today with the tip pointing at their character (A03) */
+    if (!editing && session.role === "ADVISOR") await markCharacterTipDue(session);
     if (editing && router.canGoBack()) router.back();
     else router.replace("/");
   }

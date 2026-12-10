@@ -34,3 +34,8 @@ beforeEach(() => {
 beforeEach(() => {
   require("../components/dawn/targets").forgetTourTargets();
 });
+
+/* and so is whether the advisor's character tip is due or seen, kept in the keychain */
+beforeEach(async () => {
+  await require("../lib/characterTip").forgetCharacterTips();
+});
