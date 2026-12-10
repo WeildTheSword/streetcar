@@ -29,3 +29,13 @@ beforeEach(async () => {
 beforeEach(() => {
   require("../lib/api").setWakeBudget(0);
 });
+
+/* and so are the boxes Dawn's tour measures for the places it points at */
+beforeEach(() => {
+  require("../components/dawn/targets").forgetTourTargets();
+});
+
+/* and so is whether the advisor's character tip is due or seen, kept in the keychain */
+beforeEach(async () => {
+  await require("../lib/characterTip").forgetCharacterTips();
+});

@@ -52,7 +52,9 @@ function Tour({ role, tabs, onFinish }) {
   const insets = useSafeAreaInsets();
   /* off screen (another screen pushed over the tabs), her frame loop rests */
   const focused = useIsFocused();
-  const steps = tourFor(role);
+  /* until the tour is rewritten for the new tabs (Task 27), a step about a tab
+     that is not in the bar is left out */
+  const steps = tourFor(role).filter((s) => !s.tab || tabs.some((t) => t.name === s.tab));
   const [index, setIndex] = useState(0);
   const step = steps[index];
   const last = index === steps.length - 1;

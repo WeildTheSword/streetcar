@@ -1,9 +1,12 @@
+import { Briefcase } from "./briefcase";
 import { BookOpen } from "./book-open";
 import { CalendarDays } from "./calendar-days";
 import { FileText } from "./file-text";
 import { House } from "./house";
 import { MessageCircle } from "./message-circle";
 import { LayoutDashboard } from "./layout-dashboard";
+import { ScrollText } from "./scroll-text";
+import { Sun } from "./sun";
 import { User } from "./user";
 import { Users } from "./users";
 
@@ -18,4 +21,7 @@ export const TAB_ICONS = {
   grid: LayoutDashboard,
   people: Users,
   chatbubble: MessageCircle,
+  sun: Sun,
+  "scroll-text": ScrollText,
+  briefcase: Briefcase,
 };
