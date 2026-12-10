@@ -88,6 +88,17 @@ describe("the advisor's student record", () => {
     expect(within(hero).getByRole("button", { name: "Open resume" })).toBeOnTheScreen();
   });
 
+  test("a standing in place of a year reads as the standing, not as a class", async () => {
+    // Arrange
+    await openRecord({ student: { ...MORGAN, classYear: "Junior" } });
+
+    // Act
+    const header = within(screen.getByTestId("record-header"));
+
+    // Assert
+    expect(header.getByText("morgan@tulane.edu · Junior")).toBeOnTheScreen();
+  });
+
   test("the header card has the email and class, the program, the goal and the next session", async () => {
     // Arrange
     await openRecord();

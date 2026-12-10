@@ -41,7 +41,7 @@ describe("advisor students: insights", () => {
     expect(screen.getByText("Student applications")).toBeOnTheScreen();
     expect(screen.getByText("Companies")).toBeOnTheScreen();
     expect(screen.getByText("Alumni on Streetcar")).toBeOnTheScreen();
-    expect(screen.getByText("2 interviews · 1 offers")).toBeOnTheScreen();
+    expect(screen.getByText("2 interviews · 1 offer")).toBeOnTheScreen();
     expect(screen.getAllByTestId("bar-fill").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText("JPMorgan")).toBeOnTheScreen();
     expect(screen.getByText("New York, NY")).toBeOnTheScreen();
@@ -78,7 +78,7 @@ describe("advisor students: insights", () => {
     expect(screen.getAllByTestId("tile-row")).toHaveLength(2);
     expect(screen.getByText("Offer rate")).toBeOnTheScreen();
     expect(screen.getByText("Goldman Sachs · Analyst")).toBeOnTheScreen();
-    expect(screen.getByText("4 applications · 2 interviews · 1 offers")).toBeOnTheScreen();
+    expect(screen.getByText("4 applications · 2 interviews · 1 offer")).toBeOnTheScreen();
   });
 
   test("an offer's name opens the student's record", async () => {
@@ -113,5 +113,17 @@ describe("advisor students: insights", () => {
     expect(await screen.findByText("Goldman Sachs")).toBeOnTheScreen();
     expect(screen).toHavePathname("/advisor/students");
     expect(screen).toHaveSearchParams({ tab: "insights" });
+  });
+
+  test("a count of one reads singular in the company rows", async () => {
+    // Arrange
+    const one = { ...HIRING, studentApplications: [{ company: "Stifel", applications: 1, interviews: 1, offers: 1 }] };
+    mockApi({ "GET /advisor/insights/hiring": json(one) });
+
+    // Act
+    await renderApp({ session: ADVISOR, url: "/advisor/students?tab=insights" });
+
+    // Assert
+    expect(await screen.findByText("1 interview · 1 offer")).toBeOnTheScreen();
   });
 });

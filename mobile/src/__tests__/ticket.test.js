@@ -1,6 +1,6 @@
 import { AccessibilityInfo, StyleSheet } from "react-native";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
-import { TicketBack, TicketCard } from "../components/ticket/TicketCard";
+import { TicketBack, TicketCard, classLine } from "../components/ticket/TicketCard";
 import { SCAN_DONE, SCAN_LABELS, SCAN_STAGES, TicketScan } from "../components/ticket/TicketScan";
 import { transcriptLine } from "../lib/ticket";
 import { backToRealTimers } from "../testing/renderApp";
@@ -17,6 +17,19 @@ const RECORD = [course("FINE 3010", "A"), course("ACCN 2010", "B"), course("CMPS
 afterEach(async () => {
   await backToRealTimers();
   jest.restoreAllMocks();
+});
+
+describe("the class line", () => {
+  test("is Class of a year or a graduation term, and a standing as it is", () => {
+    // Arrange
+    const values = ["2027", "May 2027", "Junior"];
+
+    // Act
+    const lines = values.map(classLine);
+
+    // Assert
+    expect(lines).toEqual(["Class of 2027", "Class of May 2027", "Junior"]);
+  });
 });
 
 describe("the transcript line", () => {

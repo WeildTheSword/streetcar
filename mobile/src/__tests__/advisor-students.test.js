@@ -124,7 +124,7 @@ describe("advisor students: roster", () => {
     // Assert
     expect(await screen.findByText("Finance: Investment Banking")).toBeOnTheScreen();
     expect(screen).toHavePathname("/advisor-records/student");
-    expect(screen.getByText("morgan@tulane.edu · Class of Junior")).toBeOnTheScreen();
+    expect(screen.getByText("morgan@tulane.edu · Junior")).toBeOnTheScreen();
     expect(screen.getByTestId("ticket-front")).toBeOnTheScreen();
     expect(screen.getByText("Goldman Sachs · Analyst")).toBeOnTheScreen();
     expect(screen.getByText("Interview")).toBeOnTheScreen();

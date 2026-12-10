@@ -212,7 +212,7 @@ describe("the advisor's Today", () => {
     await fireEvent.press(within(screen.getByTestId("today-hero")).getByRole("button", { name: "Open record" }));
 
     // Assert
-    expect(await screen.findByText("morgan@tulane.edu · Class of Junior")).toBeOnTheScreen();
+    expect(await screen.findByText("morgan@tulane.edu · Junior")).toBeOnTheScreen();
     expect(screen).toHavePathname("/advisor-records/student");
   });
 

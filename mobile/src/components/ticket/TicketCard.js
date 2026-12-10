@@ -56,6 +56,11 @@ function Photo({ character, name, printing }) {
   );
 }
 
+/** "Class of 2027" for a year or a graduation term such as "May 2027"; a standing such as "Junior" as it is. */
+export function classLine(value) {
+  return /\b\d{4}\b/.test(value) ? `Class of ${value}` : String(value);
+}
+
 /**
  * The front of the ticket. `rows` are `{ label, value }`, a value being text or any node. `classOf`
  * adds `Class of <classOf>` under the program. `printing` prints the portrait in. `children` lie over
@@ -85,7 +90,7 @@ export function TicketCard({ name, program, classOf, character, rows = [], print
                 {program}
               </Text>
             ) : null}
-            {classOf ? <Text style={styles.program}>{`Class of ${classOf}`}</Text> : null}
+            {classOf ? <Text style={styles.program}>{classLine(classOf)}</Text> : null}
           </View>
         </View>
         <View style={styles.rows}>

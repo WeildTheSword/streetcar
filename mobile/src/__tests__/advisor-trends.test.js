@@ -25,7 +25,7 @@ describe("advisor hiring trends (legacy route)", () => {
     expect(await screen.findByText("Goldman Sachs")).toBeOnTheScreen();
     expect(screen).toHavePathname("/advisor/students");
     expect(screen).toHaveSearchParams({ tab: "insights" });
-    expect(screen.getByText("2 interviews · 1 offers")).toBeOnTheScreen();
+    expect(screen.getByText("2 interviews · 1 offer")).toBeOnTheScreen();
     expect(screen.getByText("JPMorgan")).toBeOnTheScreen();
     expect(screen.getByText("No alumni cities on file.")).toBeOnTheScreen();
     expect(screen.getByText("Alumni on Streetcar")).toBeOnTheScreen();

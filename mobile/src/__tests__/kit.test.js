@@ -336,4 +336,17 @@ describe("Tiles", () => {
       expect(screen.getByText(sub)).toBeOnTheScreen();
     }
   });
+
+  test("a long single-word label shrinks to fit instead of being cut off", async () => {
+    // Arrange
+    const label = "Student applications";
+
+    // Act
+    await render(<StatTile label={label} value="12" />);
+
+    // Assert
+    const text = screen.getByText(label);
+    expect(text.props.adjustsFontSizeToFit).toBe(true);
+    expect(text.props.minimumFontScale).toBe(0.7);
+  });
 });

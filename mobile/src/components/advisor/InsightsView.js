@@ -48,7 +48,7 @@ function Hiring() {
             empty="No student has tracked an application yet."
             label="company"
             value="applications"
-            detail={(row) => `${row.interviews} interviews · ${row.offers} offers`}
+            detail={(row) => `${plural(row.interviews, "interview", "interviews")} · ${plural(row.offers, "offer", "offers")}`}
           />
           <BarPanel
             title="Alumni by employer"
@@ -114,7 +114,7 @@ function Outcomes() {
                   <View style={{ flex: 1 }}>
                     <StudentLink id={row.studentId} name={row.studentName} />
                     <Text style={text.sub}>
-                      {`${row.applications} applications · ${row.interviews} interviews · ${row.offers} offers`}
+                      {`${plural(row.applications, "application", "applications")} · ${plural(row.interviews, "interview", "interviews")} · ${plural(row.offers, "offer", "offers")}`}
                     </Text>
                   </View>
                 </View>
