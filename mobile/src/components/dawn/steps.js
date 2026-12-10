@@ -1,70 +1,70 @@
-/* What Dawn says on each side's tour (SCRUM-162), one step per tab after her
-   introduction. Each step names the `tab` it is about, so she glances down at
-   it in the tab bar. Several lines are the website's walkthrough
-   (frontend/src/data/guideSteps.js) cut down to a phone's length. App copy:
-   no exclamation points and no long dashes. */
+import { clockTime, firstNameOf } from "../../lib/advisingMeeting";
+import { PLANNING_TERM } from "../../lib/terms";
 
-const INTRO = {
+/* What Dawn says on each side's tour (S26, A11): her introduction, then the
+   website's steps (`studentTour` in frontend/src/pages/StudentDashboard.jsx and
+   `todaySteps` in AdvisorDashboard.jsx). Each step names the `tab` it is on, so
+   Next switches there first, and the `target` it rings (TourTarget). The
+   counter numbers the steps only, never the introduction. App copy: no
+   exclamation points and no long dashes. */
+
+export const INTRO = {
+  intro: true,
   title: "Hi, I'm Dawn.",
-  body: "I'll show you around Streetcar, one tab at a time. It takes a minute, and you can skip me whenever you like.",
+  body: "I'll walk you through Streetcar one piece at a time and look at whatever I'm talking about. Press Next when you're ready, or close me any time.",
 };
 
-export const STUDENT_TOUR = [
-  INTRO,
+/** The student's four steps, from the fit for the goal's role (`GET /students/{id}` and the goal). */
+export const studentSteps = ({ percent, role }) => [
   {
     tab: "index",
-    title: "Your portal",
-    body: "This is home. Your best career match sits at the top, with the paths beside it, so you see a ranked set of options rather than one verdict.",
-  },
-  {
-    tab: "schedule",
-    title: "Your schedule",
-    body: "Courses you save land here as a week. If two of them clash, the time conflict is flagged before you register.",
+    target: "hero",
+    title: "The match score, and its alternatives",
+    body: `${percent}% to ${role}, but the adjacent paths sit right beside it. You see a ranked set of options, never a single verdict.`,
   },
   {
     tab: "courses",
-    title: "Courses ranked by fit, not popularity",
-    body: "Each course carries the reason it's there: the skill it gives you for the job you want. Search the whole catalogue from here too.",
+    target: "recommended",
+    title: "Courses ranked by fit",
+    body: `Recommended for you: the ${PLANNING_TERM.name} courses that move your ${percent}% most, best fit first. Heart one to put it in your plan.`,
   },
-  {
-    tab: "profiles",
-    title: "Your profiles",
-    body: "Your career profile, the one your advisor reads before you meet. Add one, edit it, and keep it current.",
-  },
-  {
-    tab: "account",
-    title: "Your account",
-    body: "What Streetcar has on file, your character, and sign out. If you ever want this tour again, it's here.",
-  },
-];
-
-export const ADVISOR_TOUR = [
-  INTRO,
   {
     tab: "index",
-    title: "Your console",
-    body: "The pre-brief for your next appointment is already put together from the student's own record. You didn't request it and they didn't prepare it.",
+    target: "sessions",
+    title: "The advisor is already in the loop",
+    body: "Your sessions with your advisor run off this same record. You walk in and the conversation starts at the real problem instead of the catch-up.",
   },
   {
-    tab: "students",
-    title: "Your students",
-    body: "Everyone you advise, with the goal they're working toward. Open one to see their full record.",
-  },
-  {
-    tab: "appointments",
-    title: "Your appointments",
-    body: "Upcoming sessions, and booking new ones. Each starts at what the student is actually worried about instead of the catch-up.",
-  },
-  {
-    tab: "profiles",
-    title: "Student profiles",
-    body: "Every student's career profile in one list. You can read, edit and remove them.",
-  },
-  {
-    tab: "account",
-    title: "Your account",
-    body: "What Streetcar has on file, your character, and sign out. If you ever want this tour again, it's here.",
+    tab: "index",
+    target: "account",
+    title: "Now switch sides",
+    body: "Open your account from your character at the top right and sign out, then sign back in as your advisor to see what the advisor gets.",
   },
 ];
 
-export const tourFor = (role) => (role === "ADVISOR" ? ADVISOR_TOUR : STUDENT_TOUR);
+/** The advisor's three steps on Today. `next` is the meeting still to come ({ startsAt, studentName }), or null. */
+export function advisorSteps({ advisorName, next }) {
+  const card = next
+    ? `the card for the ${clockTime(new Date(next.startsAt))} is ready: ${firstNameOf(next.studentName)}'s goal, fit and agenda`
+    : "the card for the next meeting is ready: the student's goal, fit and agenda";
+  return [
+    {
+      tab: "index",
+      target: "next-up",
+      title: "Whoever is next, already briefed",
+      body: `${firstNameOf(advisorName)} opens Today and ${card}. When the meeting ends, it moves on to the next student by itself.`,
+    },
+    {
+      tab: "index",
+      target: "concerns",
+      title: "What the student is actually worried about",
+      body: "On the prep sheet, in the student's own words from My Path. The session starts at the real problem instead of the catch-up.",
+    },
+    {
+      tab: "index",
+      target: "radar",
+      title: "Alumni radar",
+      body: "Recent alumni role changes matched against open student tracks, with an intro ready to draft. This is the network working without anyone remembering to check it.",
+    },
+  ];
+}
