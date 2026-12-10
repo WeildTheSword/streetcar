@@ -1,4 +1,5 @@
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Body, Button, Card, Eyebrow, Title } from "../ui";
 import { colors } from "../../theme";
 import { PROMISES } from "./data";
@@ -16,9 +17,9 @@ function visibleGroups(groups, count) {
   return out;
 }
 
-/** Phase three: the courses the student saved from their transcript streaming in, each term its own
- *  section (`groups`, from termGroups, in the order `shown` is) with its footer once its rows are all
- *  in, and what happens next. */
+/** The transcript as read (frames 7 and 8): the courses the student saved from their transcript
+ *  streaming in, each term its own section (`groups`, from termGroups, in the order `shown` is) with
+ *  its footer once its rows are all in, then what happens next and Issue my ticket (`onNext`). */
 export function TranscriptPhase({ name, groups, shown, credits, done, onNext }) {
   return (
     <>
@@ -56,18 +57,23 @@ export function TranscriptPhase({ name, groups, shown, credits, done, onNext }) 
       </Card>
       <Card style={{ marginTop: 14 }}>
         <Eyebrow>What happens next</Eyebrow>
-        <Title style={{ fontSize: 18, marginTop: 4 }}>Once your fingerprint is live, this stays current on its own.</Title>
+        <Title style={{ fontSize: 18, marginTop: 4 }}>Once your ticket is issued, this stays current on its own.</Title>
         {PROMISES.map((item) => (
-          <View key={item.title} style={{ marginTop: 12 }}>
-            <Body style={{ fontWeight: "600" }}>{item.title}</Body>
-            <Body muted>{item.body}</Body>
+          <View key={item.title} style={styles.promise}>
+            <View style={styles.promiseIcon} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Ionicons name={item.icon} size={15} color={colors.burgundy} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Body style={{ fontWeight: "600" }}>{item.title}</Body>
+              <Body muted>{item.body}</Body>
+            </View>
           </View>
         ))}
         <Button
-          title={done ? "Build my fingerprint" : "Reading your record"}
+          title={done ? "Issue my ticket" : "Reading your record"}
           onPress={onNext}
           disabled={!done}
-          style={{ marginTop: 16 }}
+          style={{ marginTop: 16, minHeight: 44 }}
         />
         <Body muted style={{ marginTop: 10 }}>You control what is shared. Nothing is read until you agree.</Body>
       </Card>
@@ -84,4 +90,15 @@ const styles = StyleSheet.create({
   small: { fontSize: 12, color: colors.muted },
   grade: { width: 30, textAlign: "right", fontSize: 14, fontWeight: "700", color: colors.ink },
   reading: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 12 },
+  promise: { flexDirection: "row", gap: 12, marginTop: 14 },
+  promiseIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: colors.hairline,
+    backgroundColor: colors.canvas,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 });

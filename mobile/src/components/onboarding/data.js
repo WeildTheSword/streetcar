@@ -1,11 +1,4 @@
 /* the choices and the copy of the onboarding, as frontend/src/pages/OnboardingPage.jsx */
-export const STAGES = [
-  { label: "Reading your transcript", detail: "48 credits, GPA 4.00" },
-  { label: "Matching cohort outcomes", detail: "Freeman '24, 73% placed" },
-  { label: "Scanning alumni graph", detail: "1,204 alumni, 38 in IB" },
-  { label: "Assembling career fingerprint", detail: "5 signals weighted" },
-];
-
 export const CAREER_GOALS = [
   "Investment Banking",
   "Private Equity",
@@ -45,9 +38,32 @@ export const GRAD_TERMS = gradTerms();
 /* the term the form opened on before SCRUM-152, while it is still ahead */
 export const DEFAULT_GRAD_TERM = GRAD_TERMS.includes("May 2027") ? "May 2027" : GRAD_TERMS[0];
 
+/* what Streetcar does with the record once the ticket is issued, as the web's */
 export const PROMISES = [
-  { title: "Tracked live", body: "Every course you add or finish updates your fingerprint automatically. You never re-enter anything." },
-  { title: "Shared with your advisor", body: "Your advisor sees an assembled pre-brief before each session, so you spend the meeting deciding rather than catching up." },
-  { title: "Matched against outcomes", body: "Your record is compared with 1,204 Tulane alumni records and Freeman placement data for your cohort." },
-  { title: "So you always know where you stand", body: "Which courses move you toward the work you want, and what to do next to get there." },
+  { icon: "flash-outline", title: "Tracked live", body: "Every course you add or finish updates your ticket automatically. You never re-enter anything." },
+  {
+    icon: "person-add-outline",
+    title: "Shared with your advisor",
+    body: "Bill Hudlow sees an assembled pre-brief before each session, so you spend the meeting deciding rather than catching him up.",
+  },
+  {
+    icon: "server-outline",
+    title: "Matched against outcomes",
+    body: "Your record is compared with the paths Tulane alumni took and where Freeman graduates were placed.",
+  },
+  { icon: "shield-checkmark-outline", title: "So you always know where you stand", body: "Which courses move you toward the work you want, and what to do next to get there." },
+];
+
+/* the walk above the slip, one line at a time: what to do on each step, as the web's */
+export const PROFILE_WALK = [
+  "Choose your major and when you graduate.",
+  "Pick where you want to end up.",
+  "Press Next to upload your unofficial transcript.",
+];
+export const RECORD_WALK = [
+  "Sign in to Tulane's student records.",
+  "Download your unofficial transcript as a PDF.",
+  "Tick the box so Streetcar may read it.",
+  "Choose the PDF below.",
+  "Check each course, then save.",
 ];
