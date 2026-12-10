@@ -62,7 +62,7 @@ describe("the next advising meeting pill", () => {
     expect(within(time).getByRole("button", { name: "All sessions" })).toHaveStyle({ minHeight: 44, flexShrink: 0 });
   });
 
-  test("All sessions opens the advising sessions", async () => {
+  test("All sessions stays on My Path, where Advising sessions is", async () => {
     // Arrange
     jest.useFakeTimers({ now: MORNING });
     mockApi({ "GET /students/morgan": json(PORTAL), "GET /me/appointments": json([meeting()]) });
@@ -73,8 +73,9 @@ describe("the next advising meeting pill", () => {
     await fireEvent.press(within(pill).getByRole("button", { name: "All sessions" }));
 
     // Assert
-    expect(await screen.findByRole("header", { name: "Appointments" })).toBeOnTheScreen();
-    expect(screen).toHavePathname("/student-records/appointments");
+    expect(screen).toHavePathname("/student");
+    expect(screen.getByTestId("tour-target-sessions")).toBeOnTheScreen();
+    expect(screen.queryByRole("header", { name: "Appointments" })).toBeNull();
   });
 
   test("Message opens the chat with the advisor's account", async () => {
@@ -89,9 +90,10 @@ describe("the next advising meeting pill", () => {
       "POST /chat/conversations/1/read": json(null, 204),
     });
     await renderApp({ session: STUDENT, url: "/student" });
+    const pill = await screen.findByTestId("meeting-pill");
 
     // Act
-    await fireEvent.press(await screen.findByRole("button", { name: "Message Bill" }));
+    await fireEvent.press(await within(pill).findByRole("button", { name: "Message Bill" }));
 
     // Assert
     await waitFor(() => expect(bodiesSent(fetch, "POST", "/chat/conversations")).toEqual([{ userId: 1 }]));

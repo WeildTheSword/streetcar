@@ -1,30 +1,22 @@
-import { useCallback } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { router } from "expo-router";
-import { Body, Card, Eyebrow, Loadable, Screen, styles as ui } from "../../components/ui";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { Loadable, styles as ui } from "../../components/ui";
+import { PastelBackground } from "../../components/PastelBackground";
 import { PathDeck, firmsByLikelihood } from "../../components/PathDeck";
 import { Effect } from "../../components/Effect";
-import { ScrollFade } from "../../components/ScrollFade";
-import { HeartButton } from "../../components/HeartButton";
+import { TourTarget } from "../../components/dawn/targets";
 import { MeetingPill } from "../../components/student/MeetingPill";
 import { PathHero } from "../../components/student/PathHero";
 import { Skyline } from "../../components/student/Skyline";
 import { PlanSection } from "../../components/student/PlanSection";
 import { PeopleSection } from "../../components/student/PeopleSection";
-import {
-  AlumniConversationsCard,
-  MoreCard,
-  TextLink,
-  TopFirmsCard,
-} from "../../components/student/PortalExtras";
-import { FitMeter } from "../../components/student/FitMeter";
-import { RmpLine } from "../../components/RmpLine";
+import { AdvisingSessions } from "../../components/student/AdvisingSessions";
+import { AlumniTeaser } from "../../components/student/AlumniTeaser";
+import { PathFooter } from "../../components/student/PathFooter";
 import { api } from "../../lib/api";
 import { useLoad } from "../../lib/useLoad";
-import { colons } from "../../lib/prose";
-import { SaveError } from "../../components/SaveError";
 import { useGoal } from "../../lib/useGoal";
-import { useSchedule } from "../../lib/useSchedule";
 import { useSession } from "../../lib/session";
 import { colors } from "../../theme";
 
@@ -43,47 +35,43 @@ function Deck({ portal, profileId, order }) {
   );
 }
 
-/** A recommended course: what it is, how well it fits, why, and a heart that puts it on your schedule. */
-function CourseRow({ course: c, first, saved, onSave }) {
-  return (
-    <View>
-      {!first && <View style={ui.divider} />}
-      <View style={ui.row}>
-        <Text style={[styles.itemTitle, { flex: 1 }]}>
-          {c.code} · {c.title}
-        </Text>
-        {/* how well it fits the target role, as a meter: the API's
-            letter (A+ best) would read as a grade */}
-        <FitMeter fit={c.fit} />
-        <HeartButton on={saved} onPress={onSave} label={`Save ${c.code} to your schedule`} />
-      </View>
-      <Body muted style={{ fontSize: 13, marginTop: 2 }}>{colons(c.why)}</Body>
-      <Text style={styles.source}>
-        {c.instructor} · {c.meeting}
-        {c.credits ? ` · ${c.credits} credits` : ""}
-      </Text>
-      {/* the professor's RateMyProfessors figures, when the API has them */}
-      {"rating" in c && <RmpLine rating={c.rating} instructor={c.instructor} />}
-    </View>
-  );
-}
-
-/** My Path: the next meeting, the hero, the roles by current fit and the skyline (S16), then
- *  Plan (S17) and People (S18); under them, until Advising sessions replaces them, the portal's
- *  older sections. */
+/** My Path: the next meeting, the hero, the roles by current fit and the skyline (S16), Plan (S17),
+ *  People (S18), Advising sessions (S22), then the Alumni Center band and the footer (S23).
+ *  `?section=sessions` (and the meeting pill's All sessions) scrolls Advising sessions to the top. */
 export default function StudentHome() {
   const { session } = useSession();
+  const { section } = useLocalSearchParams();
   const load = useCallback(() => api.student(session.profileId), [session.profileId]);
   const { data, error, loading, reload } = useLoad(load);
-  const [saved, toggleSaved, isSaved, saveError] = useSchedule(session.profileId);
-  /* the counts beside the More rows; the portal does not wait for them or report their failure */
-  const { data: counts } = useLoad(api.summary);
+  const { data: appointments, error: appointmentsError, reload: reloadAppointments } = useLoad(api.myAppointments);
+  const scroller = useRef(null);
+  /* where Advising sessions starts in the page, once laid out */
+  const [sessionsY, setSessionsY] = useState(null);
+
+  useEffect(() => {
+    if (section !== "sessions" || sessionsY == null) return;
+    scroller.current?.scrollTo({ x: 0, y: sessionsY, animated: true });
+    // taken off the URL, so the next All sessions scrolls again
+    router.setParams({ section: undefined });
+  }, [section, sessionsY]);
+
+  const refresh = useCallback(() => {
+    reload();
+    reloadAppointments();
+  }, [reload, reloadAppointments]);
 
   return (
-    <Screen refreshing={loading && !!data} onRefresh={reload}>
-      <Loadable loading={loading} error={error} data={data} onRetry={reload}>
-        {(s) => {
-          return (
+    <View style={styles.page}>
+      <PastelBackground />
+      <ScrollView
+        ref={scroller}
+        style={styles.scroll}
+        contentContainerStyle={ui.screenContent}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={<RefreshControl refreshing={loading && !!data} onRefresh={refresh} />}
+      >
+        <Loadable loading={loading} error={error} data={data} onRetry={refresh}>
+          {(s) => (
             <>
               {/* the next advising meeting leads the page, as on the website (SCRUM-204) */}
               <MeetingPill />
@@ -104,94 +92,35 @@ export default function StudentHome() {
                 <PeopleSection concerns={s.concerns ?? []} />
               </Effect>
 
-              {/* the older sections, until Advising sessions replaces them */}
-
-              {/* the likeliest firms are in the target role's card; every one is listed further down */}
-
-              {s.courses?.length > 0 && (
+              {/* Advising sessions, where the pill's All sessions lands (S22) */}
+              <View testID="sessions-place" style={styles.sessions} onLayout={(e) => setSessionsY(e.nativeEvent.layout.y)}>
                 <Effect delay={4 * STAGGER_MS}>
-                  <Card>
-                    <View style={[ui.row, { marginBottom: 6 }]}>
-                      <Eyebrow style={{ flex: 1, marginBottom: 0 }}>Recommended courses</Eyebrow>
-                      <TextLink title="See all" onPress={() => router.navigate("/student/courses")} />
-                    </View>
-                    <Body muted style={styles.fitNote}>Bars show how well each fits your target role.</Body>
-                    <SaveError message={saveError} />
-                    {/* a window onto the list, its edges fading where there is more */}
-                    <ScrollFade height={380}>
-                      {s.courses.map((c, i) => (
-                        <CourseRow
-                          key={c.code}
-                          course={c}
-                          first={i === 0}
-                          saved={isSaved(c.crn ?? c.code)}
-                          onSave={() =>
-                            toggleSaved({
-                              code: c.code,
-                              title: c.title,
-                              credits: c.credits ?? null,
-                              instructor: c.instructor ?? null,
-                              meeting: c.meeting ?? null,
-                              section: c.section ?? null,
-                              crn: c.crn ?? null,
-                              rating: c.rating ?? null,
-                            })
-                          }
-                        />
-                      ))}
-                    </ScrollFade>
-                  </Card>
+                  <TourTarget name="sessions">
+                    <AdvisingSessions appointments={appointments} error={appointmentsError} />
+                  </TourTarget>
                 </Effect>
-              )}
+              </View>
 
-              {/* what they have hearted */}
-              {saved.length > 0 && (
-                <Effect>
-                  <Card>
-                    <Eyebrow>Your schedule</Eyebrow>
-                    {saved.map((c, i) => (
-                      <View key={c.crn ?? c.code} testID="schedule-row">
-                        {i > 0 && <View style={ui.divider} />}
-                        <Text style={styles.itemTitle}>
-                          {c.code} · {c.title}
-                        </Text>
-                        <Text style={styles.source}>
-                          {[c.instructor, c.meeting].filter(Boolean).join(" · ")}
-                        </Text>
-                      </View>
-                    ))}
-                  </Card>
-                </Effect>
-              )}
-
-              {/* what the website's portal also shows, below the phone's own sections */}
-              {s.firms?.length > 0 && (
-                <Effect delay={7 * STAGGER_MS}>
-                  <TopFirmsCard firms={s.firms} />
-                </Effect>
-              )}
-              {s.conversations?.length > 0 && (
-                <Effect delay={9 * STAGGER_MS}>
-                  <AlumniConversationsCard conversations={s.conversations} />
-                </Effect>
-              )}
-              <Effect delay={10 * STAGGER_MS}>
-                <MoreCard counts={counts} />
+              {/* the Alumni Center band, then the footer (S23) */}
+              <Effect delay={5 * STAGGER_MS}>
+                <AlumniTeaser />
               </Effect>
+              <PathFooter />
             </>
-          );
-        }}
-      </Loadable>
-    </Screen>
+          )}
+        </Loadable>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: colors.canvas },
+  scroll: { flex: 1, backgroundColor: "transparent" },
   /* more room above the roles by current fit (REVISION item 4) */
   deck: { marginTop: 16 },
   /* the skyline runs the full width, past the page's 16 pt padding */
   skyline: { marginHorizontal: -16 },
-  source: { fontSize: 11.5, color: colors.muted2, marginTop: 8 },
-  fitNote: { fontSize: 13, marginTop: -4, marginBottom: 8 },
-  itemTitle: { fontSize: 14.5, fontWeight: "600", color: colors.ink },
+  /* a heavy rule above Advising sessions, as on the web */
+  sessions: { marginTop: 24, paddingTop: 20, borderTopWidth: 2, borderTopColor: colors.ink },
 });

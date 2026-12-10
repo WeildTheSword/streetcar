@@ -68,7 +68,7 @@ const LEAVES = [
 ];
 const leaf = (l) => `M0 0 C ${l * 0.35} ${-l * 0.28}, ${l * 0.75} ${-l * 0.22}, ${l} 0 C ${l * 0.75} ${l * 0.22}, ${l * 0.35} ${l * 0.28}, 0 0 Z`;
 
-function MagnoliaCorner({ size, flip }) {
+export function MagnoliaCorner({ size, flip }) {
   return (
     <View testID="magnolia-corner" style={[styles.corner, flip ? styles.cornerRight : styles.cornerLeft, { width: size, height: size }]}>
       <Svg width={size} height={size} viewBox="0 0 340 340" style={flip ? { transform: [{ scaleX: -1 }] } : undefined}>

@@ -144,13 +144,13 @@ function MessageAdvisor({ userId, first, onError }) {
   );
 }
 
-/** All sessions: to the advising sessions. Until My Path has its own section (Task 14) that is the Appointments page. */
+/** All sessions: down to Advising sessions on My Path. */
 function AllSessions() {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="All sessions"
-      onPress={() => router.push("/student-records/appointments")}
+      onPress={() => router.navigate("/student?section=sessions")}
       style={({ pressed }) => [styles.all, pressed && { opacity: 0.6 }]}
     >
       <Text style={styles.allText}>All sessions</Text>
@@ -236,7 +236,7 @@ export function MeetingPill() {
     api
       .myAppointments()
       .then((list) => alive && setAppointments(list ?? []))
-      .catch(() => {}); // a shortcut: the Appointments page reports the error
+      .catch(() => {}); // a shortcut: Advising sessions reports the error
     return () => {
       alive = false;
     };
