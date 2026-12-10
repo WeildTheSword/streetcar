@@ -7,6 +7,7 @@ import { Portrait } from "../character/Portrait";
 import { TourTarget } from "../dawn/targets";
 import { HeroHeader } from "../kit";
 import { PastelBackground } from "../PastelBackground";
+import { Skyline } from "../student/Skyline";
 import { Loadable } from "../ui";
 import { AlumniRadarCards, ALUMNI_IN_MESSAGES } from "./AlumniRadarCards";
 import { MessageStudent, NextMeetingPill } from "./NextMeetingPill";
@@ -31,7 +32,7 @@ import { colors, type } from "../../theme";
    The advisor's Today (A04 to A10, A13, A16), after the web's
    AdvisorDashboard: the next meeting as a pill (hidden while a huddle is under
    way, which pins above the screen), the strip of every session today, the
-   hero, the views, Next up and the prep sheet built from the next student's
+   hero, the views, Next up with the skyline under it and the prep sheet built from the next student's
    own records, then who needs attention, the latest messages, activity and the
    alumni radar. Every name comes from the API or the session. */
 
@@ -340,6 +341,9 @@ export function TodayView({ onOpenView, switcher = null }) {
                   />
                 ) : null}
 
+                {/* the city under Next up, edge to edge (A05) */}
+                {focus ? <Skyline style={styles.skyline} /> : null}
+
                 {focus ? (
                   <View onLayout={(event) => setBriefY(event.nativeEvent.layout.y)}>
                     <PrepSheet
@@ -392,6 +396,7 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.canvas },
   scroll: { flex: 1, backgroundColor: "transparent" },
   content: { padding: 16, paddingBottom: 40, gap: 16 },
+  skyline: { marginHorizontal: -16 },
   caseload: { fontSize: 16, lineHeight: 24, color: colors.muted },
   strong: { fontWeight: "700", color: colors.ink },
   heroActions: { flexDirection: "row", flexWrap: "wrap", gap: 10 },

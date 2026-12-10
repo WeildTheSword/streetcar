@@ -291,6 +291,17 @@ describe("the advisor's Today", () => {
     expect(screen.getByTestId("tour-target-next-up")).toBeOnTheScreen();
   });
 
+  test("the skyline is drawn under Next up", async () => {
+    // Arrange
+    await open();
+
+    // Act
+    const skyline = screen.getByTestId("skyline", { includeHiddenElements: true });
+
+    // Assert
+    expect(skyline).toBeOnTheScreen();
+  });
+
   test("the prep sheet is built from the next student's own records, in its numbered order", async () => {
     // Arrange
     await open();
