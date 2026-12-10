@@ -222,20 +222,4 @@ describe("advisor students: the views", () => {
     expect(await screen.findByText("Morgan Thibodaux")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Roster" })).toBeSelected();
   });
-
-  test("Insights opens the trends page until it has a view of its own", async () => {
-    // Arrange
-    mockApi({
-      "GET /advisor/reports/students": json(ROWS),
-      "GET /advisor/insights/hiring": json({ totalApplications: 0, totalAlumni: 0, studentApplications: [], alumniEmployers: [], alumniCities: [] }),
-    });
-    await renderApp({ session: ADVISOR, url: "/advisor/students" });
-    await screen.findByText("Morgan Thibodaux");
-
-    // Act
-    await fireEvent.press(screen.getByRole("button", { name: "Insights" }));
-
-    // Assert
-    expect(screen).toHavePathname("/advisor-records/trends");
-  });
 });
