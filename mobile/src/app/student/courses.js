@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -31,6 +31,9 @@ import { colors, radius } from "../../theme";
 /* "CMPS 1500", "cmps-1500" and "CMPS1500" are the same course */
 const normalize = (code) => (code ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 const one = (value) => (Array.isArray(value) ? value[0] : value);
+/* how much of the page stays above a section scrolled to, pt, and how long the page follows it */
+const SECTION_ROOM = 16;
+const FOLLOW_MS = 1600;
 
 const TABS = [
   { key: "catalogue", label: "Catalogue" },
@@ -68,6 +71,22 @@ function OpenedNote({ term }) {
 export default function Courses() {
   const { session } = useSession();
   const params = useLocalSearchParams();
+  /* `?section=recommended` (Dawn's courses step) scrolls Recommended for you near the top once
+     the catalogue and the strip in it are laid out, and again while the notes above it load in
+     and push it down; after a moment it is taken off the URL, so the next ask scrolls again */
+  const section = one(params.section);
+  const scroller = useRef(null);
+  const [catalogueAt, setCatalogueAt] = useState(null);
+  const [recommendedAt, setRecommendedAt] = useState(null);
+  useEffect(() => {
+    if (section !== "recommended" || catalogueAt == null || recommendedAt == null) return;
+    scroller.current?.scrollTo({ x: 0, y: Math.max(0, catalogueAt + recommendedAt - SECTION_ROOM), animated: true });
+  }, [section, catalogueAt, recommendedAt]);
+  useEffect(() => {
+    if (section !== "recommended") return;
+    const done = setTimeout(() => router.setParams({ section: undefined }), FOLLOW_MS);
+    return () => clearTimeout(done);
+  }, [section]);
   const code = one(params.term) || CURRENT_TERM.code;
   const asked = one(params.tab) === "schedule" ? "schedule" : "catalogue";
   /* the past term the picker opened from Catalogue, for its note */
@@ -136,25 +155,28 @@ export default function Courses() {
     body = (
       <>
         <ScheduleRow term={term} record={record} planned={planned} onOpen={() => chooseTab("schedule")} />
-        <CatalogueView
-          term={term}
-          profileId={session.profileId}
-          table={table}
-          tableError={tableError}
-          reloadTable={reloadTable}
-          isCompleted={(courseCode) => completed.has(normalize(courseCode))}
-          inProgress={inProgress}
-          entries={entries}
-          isSaved={isSaved}
-          toggle={toggle}
-          onChooseTerm={(next) => router.setParams({ term: next, tab: "catalogue" })}
-        />
+        <View testID="catalogue-place" onLayout={(event) => setCatalogueAt(event.nativeEvent.layout.y)}>
+          <CatalogueView
+            term={term}
+            profileId={session.profileId}
+            table={table}
+            tableError={tableError}
+            reloadTable={reloadTable}
+            isCompleted={(courseCode) => completed.has(normalize(courseCode))}
+            inProgress={inProgress}
+            entries={entries}
+            isSaved={isSaved}
+            toggle={toggle}
+            onChooseTerm={(next) => router.setParams({ term: next, tab: "catalogue" })}
+            onRecommendedAt={setRecommendedAt}
+          />
+        </View>
       </>
     );
   }
 
   return (
-    <Screen>
+    <Screen scrollRef={scroller}>
       <HeroHeader title="COURSES." subline="THE CATALOGUE, YOUR SCHEDULE AND YOUR RECORD IN ONE PLACE." />
       <Segmented options={TABS} value={tab} onChange={chooseTab} accessibilityLabel="Courses views" />
       <View style={{ marginTop: 8 }}>

@@ -179,6 +179,51 @@ describe("Dawn's student tour", () => {
     expect(within(accountCard).getByRole("button", { name: "Got it" })).toBeOnTheScreen();
   });
 
+  test("back to the hero step, My Path scrolls back to the top so the hero is on screen", async () => {
+    // Arrange
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
+    mockApi({ ...STUDENT_ROUTES, "GET /me/appointments": json([]), "GET /chat/conversations": json([]), "GET /me/alumni": json([]) });
+    await markTourDue(STUDENT);
+    await renderApp({ session: STUDENT, url: "/student" });
+    await next();
+    await next();
+    await waitFor(() => expect(screen).toHavePathname("/student/courses"));
+    scrollTo.mockClear();
+
+    // Act
+    await back();
+
+    // Assert
+    await waitFor(() => expect(screen).toHavePathname("/student"));
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ y: 0 })));
+    expect(title(await guide())).toBe("The match score, and its alternatives");
+  });
+
+  test("the courses step opens Courses on Spring 2027 and scrolls Recommended for you on screen (S26)", async () => {
+    // Arrange
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
+    scrollTo.mockClear();
+    mockApi(STUDENT_ROUTES);
+    await markTourDue(STUDENT);
+    await renderApp({ session: STUDENT, url: "/student" });
+    await next();
+
+    // Act
+    await next();
+    await waitFor(() => expect(screen).toHavePathname("/student/courses"));
+    await fireEvent(await screen.findByTestId("catalogue-place"), "layout", {
+      nativeEvent: { layout: { x: 0, y: 520, width: 358, height: 2400 } },
+    });
+    await fireEvent(await screen.findByTestId("recommended-place"), "layout", {
+      nativeEvent: { layout: { x: 0, y: 260, width: 358, height: 240 } },
+    });
+
+    // Assert
+    expect(screen).toHaveSearchParams(expect.objectContaining({ term: "202710", tab: "catalogue" }));
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ y: 764 })));
+    expect(title(await guide())).toBe("Courses ranked by fit");
+  });
+
   test("the sessions step scrolls Advising sessions on screen and rings it, coming from Courses or back from the last step", async () => {
     // Arrange
     const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
@@ -195,7 +240,7 @@ describe("Dawn's student tour", () => {
     await next();
     await next();
     await waitFor(() => expect(screen).toHavePathname("/student/courses"));
-    expect(scrollTo).not.toHaveBeenCalled();
+    expect(scrollTo).not.toHaveBeenCalledWith(expect.objectContaining({ y: 1240 }));
 
     // Act
     await next();

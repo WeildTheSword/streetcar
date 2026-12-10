@@ -14,11 +14,13 @@ import { usePress } from "./motion";
 import { PastelBackground } from "./PastelBackground";
 
 /** A scrolling page with pull-to-refresh. */
-export function Screen({ children, refreshing = false, onRefresh }) {
+/** A page that scrolls. `scrollRef`, when given, reaches its ScrollView, so a page can scroll to a section. */
+export function Screen({ children, refreshing = false, onRefresh, scrollRef }) {
   return (
     <View style={{ flex: 1, backgroundColor: colors.canvas }}>
       <PastelBackground />
       <ScrollView
+        ref={scrollRef}
         style={[styles.screen, { backgroundColor: "transparent" }]}
         contentContainerStyle={styles.screenContent}
         keyboardShouldPersistTaps="handled"

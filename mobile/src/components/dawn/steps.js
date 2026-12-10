@@ -19,12 +19,17 @@ export const INTRO = {
 export const studentSteps = ({ percent, role }) => [
   {
     tab: "index",
+    /* back here from further down My Path, the page goes back to the top */
+    params: { section: "top" },
     target: "hero",
     title: "The match score, and its alternatives",
     body: `${percent}% to ${role}, but the adjacent paths sit right beside it. You see a ranked set of options, never a single verdict.`,
   },
   {
     tab: "courses",
+    /* Recommended for you leads only the planning term's catalogue, below the fold: Courses
+       opens that term and scrolls the strip to the top for this, then forgets it */
+    params: { term: PLANNING_TERM.code, tab: "catalogue", section: "recommended" },
     target: "recommended",
     title: "Courses ranked by fit",
     body: `Recommended for you: the ${PLANNING_TERM.name} courses that move your ${percent}% most, best fit first. Heart one to put it in your plan.`,
