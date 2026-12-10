@@ -41,7 +41,8 @@ export function HeroHeader({ eyebrow, title, subline, lede, art = "sun", right }
 
 const styles = StyleSheet.create({
   wrap: { position: "relative", paddingTop: 8, marginBottom: 16 },
-  art: { position: "absolute", top: -12, right: -8 },
+  /* behind the words: a long subline runs under the lower cloud and stays readable */
+  art: { position: "absolute", top: -12, right: -8, zIndex: -1 },
   eyebrow: { ...type.eyebrow, marginBottom: 6 },
   titleRow: { flexDirection: "row", alignItems: "flex-end", gap: 12 },
   title: { ...type.hero, flexShrink: 1 },

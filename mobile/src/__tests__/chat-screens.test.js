@@ -137,6 +137,18 @@ describe("Thread screen", () => {
     expect(screen.getByRole("button", { name: "Send" })).toBeOnTheScreen();
   });
 
+  test("the header does not repeat a role the subtitle already names", async () => {
+    // Arrange
+    const alex = { userId: 6, name: "Alex Park", role: "STUDENT", subtitle: "Student · Junior", character: null };
+    mockApi(routes(alex));
+
+    // Act
+    await renderApp({ session: ALUMNI, url: "/messages/1" });
+
+    // Assert
+    expect(await screen.findByText("Student · Junior")).toBeOnTheScreen();
+  });
+
   test("Back goes to the Messages tab when the thread was opened on its own", async () => {
     // Arrange
     mockApi(routes(sarah));
@@ -298,6 +310,22 @@ describe("New message", () => {
     // Assert
     await waitFor(() => expect(bodiesSent(fetch, "POST", "/chat/conversations")).toEqual([{ userId: 2 }]));
     expect(await screen.findByText("No messages yet. Say hello below.")).toBeOnTheScreen();
+  });
+
+  test("a person whose subtitle already names their role is not given the role twice", async () => {
+    // Arrange
+    const alex = { userId: 5, name: "Alex Park", role: "STUDENT", subtitle: "Student · Junior", character: null };
+    mockApi({
+      "GET /chat/conversations": json([]),
+      "GET /chat/contacts?q=": json([alex, sarah]),
+    });
+
+    // Act
+    await renderApp({ session: ADVISOR, url: "/messages/new" });
+
+    // Assert
+    expect(await screen.findByText("Student · Junior")).toBeOnTheScreen();
+    expect(screen.getByText("Alum · Analyst")).toBeOnTheScreen();
   });
 
   test("is a sheet with its title and a close button, and says when no one matches", async () => {

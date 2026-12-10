@@ -10,7 +10,7 @@ import { StartHuddleButton } from "../components/huddle/StartHuddleButton";
 import { ErrorText } from "../components/ui";
 import { api } from "../lib/api";
 import { chatApi, MAX_BODY } from "../lib/chatApi";
-import { clock, dayLabel, ROLE_LABEL } from "../lib/chatTime";
+import { clock, dayLabel, personLine } from "../lib/chatTime";
 import { useSession } from "../lib/session";
 import { POLL_MS, useChat } from "../lib/useChat";
 import { colors } from "../theme";
@@ -78,7 +78,7 @@ function WhoRow({ person }) {
         <Text style={styles.whoName} numberOfLines={1}>
           {person.name}
         </Text>
-        <Text style={styles.whoSub}>{[ROLE_LABEL[person.role], person.subtitle].filter(Boolean).join(" · ")}</Text>
+        <Text style={styles.whoSub}>{personLine(person)}</Text>
       </View>
     </View>
   );

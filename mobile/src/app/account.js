@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
+import { Redirect, useCanGoBack, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { AcademicView } from "../components/account/AcademicView";
@@ -47,6 +47,8 @@ export default function AccountRoute() {
   const params = useLocalSearchParams();
   const [character] = useCharacter();
   const insets = useSafeAreaInsets();
+  /* read as a hook: router.canGoBack() during render can be stale */
+  const underneath = useCanGoBack();
   const [asking, setAsking] = useState(false);
 
   /* back to the tab below; opened with nothing below (a link), to the person's side */
@@ -73,7 +75,7 @@ export default function AccountRoute() {
   /* on iOS the modal is a card below the status bar; elsewhere it fills the screen. Opened
      first, with nothing under it (from a link, or the app coming back on it), expo-router
      shows it as a full-screen card on iOS too, so it clears the status bar itself */
-  const top = Platform.OS === "ios" && router.canGoBack() ? 0 : insets.top;
+  const top = Platform.OS === "ios" && underneath ? 0 : insets.top;
 
   let body = null;
   if (view === "profile") body = <ProfileView session={session} />;

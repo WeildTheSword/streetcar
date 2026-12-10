@@ -14,7 +14,9 @@ export default function MessagesLayout() {
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas, paddingTop: top } }}>
       <Stack.Screen name="[id]" />
-      <Stack.Screen name="new" options={{ presentation: "modal", contentStyle: { backgroundColor: colors.surface } }} />
+      {/* opened from a tab it is the first screen of this stack, so iOS shows it full screen, not as a
+          sheet: it keeps the top inset to clear the status bar */}
+      <Stack.Screen name="new" options={{ presentation: "modal", contentStyle: { backgroundColor: colors.surface, paddingTop: top } }} />
     </Stack>
   );
 }
