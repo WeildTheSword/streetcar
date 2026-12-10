@@ -29,7 +29,7 @@ export default function Index() {
   if (session.role === "ADVISOR") return <Redirect href="/advisor" />;
   /* an alum reaches My Account only, as on the website */
   if (session.role === "ALUMNI") return <Redirect href="/alumni" />;
-  /* a new student makes their fingerprint first, as on the website */
+  /* a new student makes their onboarding first, as on the website */
   if (session.role === "STUDENT" && session.onboarded === false) return <Redirect href="/onboarding" />;
   if (session.role === "STUDENT") return <Redirect href="/student" />;
   return <NoMobileSideScreen />;
