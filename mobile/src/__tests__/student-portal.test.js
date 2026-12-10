@@ -506,7 +506,7 @@ describe("the website's sections on the portal", () => {
     expect(await screen.findByText("5")).toBeOnTheScreen();
   });
 
-  test("the More card opens a page, and Back returns to the portal", async () => {
+  test("the More card's Resume opens the Resume tab, which has no Back to the portal", async () => {
     // Arrange
     mockApi({ "GET /students/morgan": json(FULL), "GET /me/resume/structured": json(null, 204), "GET /me/resume": json({ headline: "", summary: "", experience: "", skills: "", updatedAt: null }) });
     await renderApp({ session: STUDENT, url: "/student" });
@@ -519,9 +519,7 @@ describe("the website's sections on the portal", () => {
     // Assert
     expect(await screen.findByText("Not saved yet")).toBeOnTheScreen();
     expect(screen).toHavePathname("/student/resume");
-    await fireEvent.press(screen.getByRole("button", { name: "Back to the portal" }));
-    expect(await screen.findByText("Welcome back, Morgan.")).toBeOnTheScreen();
-    expect(screen).toHavePathname("/student");
+    expect(screen.queryByRole("button", { name: "Back to the portal" })).toBeNull();
   });
 });
 
