@@ -8,6 +8,11 @@ import { HuddleProvider } from "../lib/useHuddle";
 import { SessionProvider } from "../lib/session";
 import { colors } from "../theme";
 
+/* the screen under everything: a modal such as the account opened first (from a link, or when
+   the app comes back on it) would otherwise be the stack's only screen and show as a full-screen
+   card, its close buttons under the status bar */
+export const unstable_settings = { anchor: "index" };
+
 export default function RootLayout() {
   return (
     <SessionProvider>
