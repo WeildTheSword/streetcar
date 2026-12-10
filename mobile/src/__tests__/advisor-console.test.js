@@ -96,7 +96,7 @@ describe("the advisor console, now Today", () => {
     await fireEvent.press(within(screen.getByTestId("prep-sheet")).getByRole("button", { name: "Open record" }));
 
     // Assert
-    expect(await screen.findByText("student3@tulane.edu · Class of Junior")).toBeOnTheScreen();
+    expect(await screen.findByText("student3@tulane.edu · Junior")).toBeOnTheScreen();
     expect(screen).toHavePathname("/advisor-records/student");
   });
 
@@ -177,7 +177,7 @@ describe("the advisor console, now Today", () => {
     await fireEvent.press(screen.getByRole("link", { name: "Open Riley Boudreaux" }));
 
     // Assert
-    expect(await screen.findByText("student4@tulane.edu · Class of Junior")).toBeOnTheScreen();
+    expect(await screen.findByText("student4@tulane.edu · Junior")).toBeOnTheScreen();
     expect(screen).toHavePathname("/advisor-records/student");
   });
 

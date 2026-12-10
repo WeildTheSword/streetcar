@@ -22,7 +22,7 @@ describe("advisor outcomes", () => {
     expect(screen).toHaveSearchParams({ tab: "insights" });
     await fireEvent.press(screen.getByRole("button", { name: "Outcomes" }));
     expect(await screen.findByText("14%")).toBeOnTheScreen();
-    expect(screen.getByText("4 applications · 2 interviews · 1 offers")).toBeOnTheScreen();
+    expect(screen.getByText("4 applications · 2 interviews · 1 offer")).toBeOnTheScreen();
 
     // Act
     await fireEvent.press(screen.getAllByRole("link", { name: "Open Morgan Thibodaux" })[0]);

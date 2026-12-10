@@ -2,11 +2,14 @@ import { Children } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { colors, radius } from "../../theme";
 
+/* A long single word in a third-width tile shrinks to this fraction of its size rather than being cut off. */
+const MIN_LABEL_SCALE = 0.7;
+
 /** One figure on a white hairline card: its label, the value, and a muted line under it. */
 export function StatTile({ label, value, sub }) {
   return (
     <View testID="stat-tile" style={styles.tile}>
-      <Text numberOfLines={2} style={styles.label}>
+      <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={MIN_LABEL_SCALE} style={styles.label}>
         {label}
       </Text>
       <Text style={styles.value}>{value}</Text>

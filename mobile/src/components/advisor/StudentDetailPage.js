@@ -5,7 +5,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { AlumniIcon } from "../character/AlumniIcon";
 import { Portrait } from "../character/Portrait";
 import { StartHuddleButton } from "../huddle/StartHuddleButton";
-import { TicketCard } from "../ticket/TicketCard";
+import { TicketCard, classLine } from "../ticket/TicketCard";
 import { Card, ErrorText, Loadable, Screen } from "../ui";
 import { BookSessionSheet } from "./BookSessionSheet";
 import { Pill } from "./parts";
@@ -139,7 +139,7 @@ function RecordHeader({ student, latest, next }) {
           <Portrait testID="record-portrait" name={student.name} character={student.character ?? null} size={56} />
           <View style={styles.grow}>
             <Text style={styles.headerName}>{student.name}</Text>
-            <Text style={styles.sub}>{student.classYear ? `${student.email} · Class of ${student.classYear}` : student.email}</Text>
+            <Text style={styles.sub}>{student.classYear ? `${student.email} · ${classLine(student.classYear)}` : student.email}</Text>
             {latest ? <Text style={styles.sub}>{latest.major}</Text> : null}
           </View>
         </View>
