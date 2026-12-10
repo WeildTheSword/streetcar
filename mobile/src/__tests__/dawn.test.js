@@ -236,7 +236,8 @@ describe("Dawn's tour", () => {
       "GET /students/morgan": json({ targetRole: "Banker" }),
       "GET /account": json({ role: "STUDENT", email: "morgan@tulane.edu", submissionCount: 0, appointments: [], conversations: [] }),
     });
-    await renderApp({ session: STUDENT, url: "/student/account" });
+    await renderApp({ session: STUDENT, url: "/student" });
+    await fireEvent.press(await screen.findByRole("button", { name: "Your account" }));
     await screen.findByText("morgan@tulane.edu");
 
     // Act

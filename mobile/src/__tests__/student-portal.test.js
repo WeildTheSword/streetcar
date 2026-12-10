@@ -757,7 +757,8 @@ describe("the portal's head and its shortcuts", () => {
   test.each([
     ["Log a move", { "GET /me/applications": json([]) }, "Applications", "/student-records/applications"],
     ["Book with Bill", { "GET /me/appointments": json([]) }, "Appointments", "/student-records/appointments"],
-    ["View fingerprint", {}, "Fingerprint", "/student-records/fingerprint"],
+    /* the fingerprint page is now Your record in the account sheet */
+    ["View fingerprint", { "GET /me/onboarding": json(null, 204), "GET /me/completed-courses": json([]) }, "YOUR RECORD.", "/account"],
   ])("%s opens its page", async (name, routes, title, path) => {
     // Arrange
     mockApi({ "GET /students/morgan": json(FULL), ...routes });
