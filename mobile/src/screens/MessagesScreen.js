@@ -3,14 +3,13 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import { AdvisorCard } from "../components/chat/AdvisorCard";
-import { ChatAvatar } from "../components/chat/ChatAvatar";
 import { ConversationRow } from "../components/chat/ConversationRow";
 import { MessagesHero } from "../components/chat/MessagesHero";
 import { Segmented } from "../components/kit";
-import { Body, Button, Card, Screen, Title, styles as ui } from "../components/ui";
+import { Body, Card, Screen, styles as ui } from "../components/ui";
 import { api } from "../lib/api";
 import { firstNameOf, nextMeeting } from "../lib/advisingMeeting";
-import { listTime, ROLE_LABEL } from "../lib/chatTime";
+import { partOfDay } from "../lib/greeting";
 import { useSession } from "../lib/session";
 import { useChat } from "../lib/useChat";
 import { colors } from "../theme";
@@ -203,42 +202,54 @@ function StudentMessages() {
   );
 }
 
-/* ── the advisor's and the alum's inbox, as it was, until their own lists replace it (Task 17) ── */
+/* ── the advisor's and the alum's lists (A38, M01) ── */
 
-/** One row: who, what was last said, when, and a dot while there is something unread. */
-function Row({ chat }) {
-  const { other, lastMessage, unreadCount } = chat;
-  const preview = lastMessage ? `${lastMessage.mine ? "You: " : ""}${lastMessage.body}` : "No messages yet.";
+const ADVISOR_ROLE_OF = { students: "STUDENT", alumni: "ALUMNI" };
+
+/** The advisor's line under MESSAGES.: what the segment shows, and who is new (the web's advisorLine). */
+function advisorLine(conversations, filter) {
+  if (filter === "all") return "STUDENTS AND ALUMNI, NEWEST FIRST.";
+  const waiting = conversations.filter((c) => c.unreadCount > 0);
+  const label = filter.toUpperCase();
+  if (waiting.length === 0) return `${label}. NEWEST FIRST.`;
+  if (waiting.length === 1) return `${label}. ONE NEW, FROM ${firstName(waiting[0].other).toUpperCase()}.`;
+  return `${label}. ${(SENTENCE_WORDS[waiting.length] ?? waiting.length).toString().toUpperCase()} NEW.`;
+}
+
+/** The alum's line under the greeting: how many students are waiting on a reply. */
+function waitingLine(conversations) {
+  const count = conversations.filter((c) => c.unreadCount > 0 && c.other?.role === "STUDENT").length;
+  if (count === 0) return "NO ONE IS WAITING ON A REPLY.";
+  if (count === 1) return "ONE STUDENT IS WAITING ON A REPLY.";
+  return `${(SENTENCE_WORDS[count] ?? count).toString().toUpperCase()} STUDENTS ARE WAITING ON A REPLY.`;
+}
+
+/** The full-width New message button under the hero. */
+function NewMessageButton({ icon }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${other.name}${unreadCount ? ", unread" : ""}`}
-      onPress={() => router.push(`/messages/${chat.id}`)}
-      style={ui.row}
+      accessibilityLabel="New message"
+      onPress={() => router.push("/messages/new")}
+      style={({ pressed }) => [styles.newWide, pressed && styles.pressed]}
     >
-      <ChatAvatar person={other} />
-      <View style={{ flex: 1 }}>
-        <View style={ui.row}>
-          <Text style={[styles.name, unreadCount > 0 && styles.bold]} numberOfLines={1}>
-            {other.name}
-          </Text>
-          <Text style={styles.role}>{ROLE_LABEL[other.role] ?? ""}</Text>
-        </View>
-        <Text style={[styles.preview, unreadCount > 0 && styles.previewUnread]} numberOfLines={1}>
-          {preview}
-        </Text>
-      </View>
-      <View style={styles.side}>
-        <Text style={styles.time}>{lastMessage ? listTime(lastMessage.sentAt) : ""}</Text>
-        {unreadCount > 0 ? <View testID="unread-dot" style={styles.dot} /> : <View style={styles.dotSpace} />}
-      </View>
+      <Ionicons name={icon} size={20} color="#fff" />
+      <Text style={styles.newText}>New message</Text>
     </Pressable>
   );
 }
 
-/** Every conversation of the signed-in advisor or alum, newest first. */
-function Inbox() {
+/**
+ * The advisor's Messages (A38): MESSAGES. with All, Students and Alumni
+ * (`?filter=`), New message, and the threads newest first. The alum's (M01):
+ * a greeting by part of the day, how many students are waiting, New message,
+ * and the threads as their own list.
+ */
+function RoleMessages({ role, displayName }) {
   const { conversations, refresh } = useChat();
+  const params = useLocalSearchParams();
+  const isAdvisor = role === "ADVISOR";
+  const filter = isAdvisor && ADVISOR_ROLE_OF[params.filter] ? params.filter : "all";
   const [refreshing, setRefreshing] = useState(false);
 
   async function reload() {
@@ -247,37 +258,45 @@ function Inbox() {
     setRefreshing(false);
   }
 
+  const all = useMemo(() => (conversations ? newestFirst(conversations) : null), [conversations]);
+  const byRole = (r) => (all ?? []).filter((c) => c.other?.role === r);
+  const unreadIn = (list) => list.some((c) => c.unreadCount > 0);
+  const students = byRole("STUDENT");
+  const alumni = byRole("ALUMNI");
+  const options = [
+    { key: "all", label: "All", dot: unreadIn(all ?? []) },
+    { key: "students", label: "Students", count: students.length, dot: unreadIn(students) },
+    { key: "alumni", label: "Alumni", count: alumni.length, dot: unreadIn(alumni) },
+  ];
+  const shown = all === null ? null : filter === "all" ? all : filter === "students" ? students : alumni;
+
+  const title = isAdvisor ? "MESSAGES." : `${partOfDay()}, ${firstName({ name: displayName }).toUpperCase()}.`;
+  const line = isAdvisor ? advisorLine(shown ?? [], filter) : waitingLine(all ?? []);
+
   return (
     <Screen refreshing={refreshing} onRefresh={reload}>
-      <Title>Messages</Title>
-      <Body muted>Talk with students, alumni and advisors on Streetcar.</Body>
-      <Button title="New message" onPress={() => router.push("/messages/new")} />
-      {conversations === null ? (
+      <MessagesHero title={title} line={line} />
+      {isAdvisor ? (
+        <Segmented accessibilityLabel="Show" options={options} value={filter} onChange={(key) => router.setParams({ filter: key })} />
+      ) : null}
+      <NewMessageButton icon={isAdvisor ? "create-outline" : "add"} />
+      {shown === null ? (
         <View style={{ paddingVertical: 30 }}>
           <ActivityIndicator color={colors.ink} />
         </View>
-      ) : conversations.length === 0 ? (
-        <Card>
-          <Body muted>No messages yet. Choose New message to start one.</Body>
-        </Card>
+      ) : shown.length === 0 ? (
+        <Body muted>No messages yet. Choose New message to start one.</Body>
       ) : (
-        <Card>
-          {conversations.map((chat, i) => (
-            <View key={chat.id}>
-              {i > 0 && <View style={ui.divider} />}
-              <Row chat={chat} />
-            </View>
-          ))}
-        </Card>
+        <ConversationCard conversations={shown} />
       )}
     </Screen>
   );
 }
 
-/** Messages: the student's segmented tab; the advisor and the alum keep their inbox until Task 17. */
+/** Messages: the student's segmented tab, the advisor's and the alum's own lists. */
 export default function MessagesScreen() {
   const { session } = useSession();
-  return session?.role === "STUDENT" ? <StudentMessages /> : <Inbox />;
+  return session?.role === "STUDENT" ? <StudentMessages /> : <RoleMessages role={session?.role} displayName={session?.displayName} />;
 }
 
 const styles = StyleSheet.create({
@@ -313,13 +332,13 @@ const styles = StyleSheet.create({
   advisor: { gap: 12 },
   note: { fontSize: 14, lineHeight: 20, color: colors.muted, paddingHorizontal: 2 },
   noteBold: { fontWeight: "700", color: colors.ink2 },
-  name: { fontSize: 15, fontWeight: "500", color: colors.ink, flexShrink: 1 },
-  bold: { fontWeight: "700" },
-  role: { fontSize: 11, color: colors.muted2, textTransform: "uppercase", letterSpacing: 1 },
-  preview: { fontSize: 13, color: colors.muted, marginTop: 2 },
-  previewUnread: { color: colors.ink, fontWeight: "600" },
-  side: { alignItems: "flex-end", gap: 6 },
-  time: { fontSize: 11.5, color: colors.muted2 },
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.burgundy },
-  dotSpace: { width: 10, height: 10 },
+  newWide: {
+    minHeight: 52,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderRadius: 14,
+    backgroundColor: colors.ink,
+  },
 });

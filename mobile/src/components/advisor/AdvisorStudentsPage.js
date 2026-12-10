@@ -8,6 +8,7 @@ import { ProfilesScreen } from "../../screens/ProfilesScreen";
 import { api } from "../../lib/api";
 import { useLoad } from "../../lib/useLoad";
 import { colors, radius } from "../../theme";
+import { InsightsView } from "./InsightsView";
 import { ROSTER_COLUMNS, toCsv } from "./csv";
 import { todayIsoDate } from "./format";
 import { RosterCards } from "./RosterCards";
@@ -21,14 +22,22 @@ const VIEWS = [
   { key: "insights", label: "Insights" },
 ];
 
-/** `?tab=`: profiles is the profiles; anything else is the roster. */
-const viewOf = (tab) => (tab === "profiles" ? "profiles" : "roster");
+/** `?tab=`: profiles or insights; anything else is the roster. */
+const viewOf = (tab) => (tab === "profiles" || tab === "insights" ? tab : "roster");
 
-/** Roster and Profiles stay on this tab, written to `?tab=`; Insights still lives on its own page. */
+/** Each view stays on this tab, written to `?tab=`. */
 function choose(key) {
-  if (key === "insights") router.push("/advisor-records/trends");
-  else router.setParams({ tab: key });
+  router.setParams({ tab: key });
 }
+
+const INSIGHT_VIEWS = [
+  { key: "hiring", label: "Hiring" },
+  { key: "outcomes", label: "Outcomes" },
+];
+const INSIGHT_SUBLINES = {
+  hiring: "WHERE STUDENTS APPLY, WHERE ALUMNI LAND.",
+  outcomes: "HOW APPLICATIONS ARE CONVERTING.",
+};
 
 /** Download CSV: every student's row, whatever the search shows, handed to the share sheet. */
 function DownloadCsv({ rows, onError }) {
@@ -138,12 +147,27 @@ function Profiles() {
   );
 }
 
+/** Insights (A34 to A37): Hiring or Outcomes, chosen under the hero. */
+function Insights() {
+  const [sub, setSub] = useState("hiring");
+  return (
+    <Screen>
+      <Header view="insights" title="INSIGHTS." subline={INSIGHT_SUBLINES[sub]}>
+        <Segmented accessibilityLabel="Insights views" options={INSIGHT_VIEWS} value={sub} onChange={setSub} />
+      </Header>
+      <InsightsView view={sub} />
+    </Screen>
+  );
+}
+
 /**
- * The advisor's Students tab: `tab` (from `?tab=`) picks Roster or Profiles;
- * an unknown one is the Roster. Insights opens its own page for now.
+ * The advisor's Students tab: `tab` (from `?tab=`) picks Roster, Profiles or
+ * Insights; an unknown one is the Roster.
  */
 export function AdvisorStudentsPage({ tab }) {
-  return viewOf(tab) === "profiles" ? <Profiles /> : <Roster />;
+  const view = viewOf(tab);
+  if (view === "profiles") return <Profiles />;
+  return view === "insights" ? <Insights /> : <Roster />;
 }
 
 const styles = StyleSheet.create({
