@@ -1,211 +1,75 @@
 import { useEffect, useState } from "react";
-import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { FaceFigure } from "./character/FaceFigure";
+import { Portrait } from "./character/Portrait";
+import { clockTime, firstNameOf } from "../lib/advisingMeeting";
 import { colors } from "../theme";
 
 /* ══ Huddle ════════════════════════════════════════════════
-   A voice room with two people in it. Join and your orb pops in
-   beside theirs, the others shuffle up to make room, and a sound
-   wave plays in the middle of whoever is talking; leave and the room closes up
-   again.
+   The live card of a session under way, the web's meeting pill
+   (frontend/src/components/Huddle.jsx, variant "pill") drawn for every
+   role on the phone (Decision 4; S24, S25, A12, A18, M10, M11): who is
+   here or who you are waiting for, a LIVE timer counted from the start,
+   the time it began, then Join huddle, or Mute, More options and Leave
+   once you are in. An advisor given `onFinish` also gets Finish meeting.
+   There is no audio: Mute only marks you as muted. */
 
-   The phone's port of Bencho's Huddle (MIT, bencho.dev/licence), the
-   website's components/Huddle.jsx, for SCRUM-163. framer-motion,
-   phosphor and the web avatar library do not run here, so the pop is an
-   Animated spring at the source's numbers, the icons are Ionicons, and
-   each orb is the person's character (FaceFigure), or their
-   initials on the source's peach. There is no audio: "talking" is
-   whoever has joined, in turn, and Mute only keeps the wave off you.
-   Under Reduce Motion nobody pops and the wave holds still.
+const FACE = 40;
+const pad = (n) => String(n).padStart(2, "0");
 
-   ── THE ROOM MAKES ROOM ───────────────────────────────────
-   Who is talking only shows while you are in the room; before that
-   nobody is marked as talking and nothing runs. */
-
-/* the source's spring for an orb arriving or leaving */
-const POP = { stiffness: 500, damping: 18, mass: 1 };
-/* how long an orb takes to go, ms, as the source's exit */
-const EXIT_MS = 160;
-/* the wave moves to someone else this often, ms */
-const TURN_MS = 1700;
-/* one beat of the wave, there and back, ms: the source's 1300 each way */
-const BEAT_MS = 2600;
-const ORB = 52;
-
-/* the source's colours, worked out from its color-mix of ink on the card */
-const MUTE = "#828283"; /* ink 52% */
-const FAINT = "#b2b2b2"; /* ink 32% */
-const W6 = "#f1f1f1"; /* ink 6% */
-/* leaving is the one place colour means something */
-const LEAVE = "#e5484d";
-/* family(22)'s first stop, the peach you join as in the source */
-const PEACH = "#f48e52";
-
-/** The next person the wave lands on, as the source picks: one or two along, never on you while muted. */
-export function nextTalker(t, count, me, muted) {
-  if (count === 0) return -1;
-  let n = (t + 1 + Math.floor(Math.random() * 2)) % count;
-  if (muted && n === me) n = count > 1 ? 0 : -1;
-  return n;
+/** How long the session has run, "HH:MM:SS", never below zero. */
+function elapsed(startsAt, now) {
+  const seconds = Math.max(0, Math.floor((now - new Date(startsAt).getTime()) / 1000));
+  return `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor((seconds % 3600) / 60))}:${pad(seconds % 60)}`;
 }
 
-function useStill() {
-  const [still, setStill] = useState(true);
+/* the time now, again every second, for the timer */
+function useNow() {
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    let alive = true;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((on) => alive && setStill(on))
-      .catch(() => alive && setStill(false));
-    return () => {
-      alive = false;
-    };
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
   }, []);
-  return still;
+  return now;
 }
 
-/* a small sound wave in the middle of whoever is talking: four white bars,
-   mirrored, the inner pair taller and half a beat behind the outer */
-function Wave({ still }) {
-  const [phase] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    if (still) return undefined;
-    const loop = Animated.loop(
-      Animated.timing(phase, { toValue: 1, duration: BEAT_MS, easing: Easing.linear, useNativeDriver: true }),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [still, phase]);
-  const outer = phase.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.62, 1, 0.62] });
-  const inner = phase.interpolate({ inputRange: [0, 0.25, 0.75, 1], outputRange: [0.81, 1, 0.62, 0.81] });
-  return (
-    <View testID="huddle-wave" style={styles.wave} pointerEvents="none">
-      {[outer, inner, inner, outer].map((scaleY, i) => (
-        <Animated.View
-          key={i}
-          style={[styles.bar, i === 1 || i === 2 ? styles.barTall : null, still ? null : { transform: [{ scaleY }] }]}
-        />
-      ))}
-    </View>
-  );
-}
-
-function Face({ person }) {
-  const c = person.character;
-  if (c && typeof c.peepId === "number") {
-    return (
-      <FaceFigure
-        peepId={c.peepId}
-        skin={c.skin ?? null}
-        clothes={c.clothes ?? null}
-        size={ORB}
-        testID={`huddle-character-${person.id}`}
-      />
-    );
-  }
-  return (
-    <View style={[StyleSheet.absoluteFill, styles.initialsOrb]}>
-      <Text style={styles.initials}>{person.initials}</Text>
-    </View>
-  );
-}
-
-/* one orb and its name, popping in on arrival and out on leaving */
-function Person({ person, label, talking, muted, live, leaving, still, onGone }) {
-  const [pop] = useState(() => new Animated.Value(still ? 1 : 0.4));
-  useEffect(() => {
-    if (still) {
-      pop.setValue(1);
-      if (leaving) onGone(person.id);
-      return undefined;
-    }
-    const anim = leaving
-      ? Animated.timing(pop, { toValue: 0.4, duration: EXIT_MS, useNativeDriver: true })
-      : Animated.spring(pop, { toValue: 1, ...POP, useNativeDriver: true });
-    anim.start(({ finished }) => finished && leaving && onGone(person.id));
-    return () => anim.stop();
-  }, [leaving, still, pop, onGone, person.id]);
-  const opacity = pop.interpolate({ inputRange: [0.4, 1], outputRange: [0, 1], extrapolate: "clamp" });
-  return (
-    <Animated.View
-      testID="huddle-person"
-      style={[styles.person, { opacity, transform: [{ scale: pop }] }]}
-    >
-      <View style={[styles.orb, muted ? styles.orbMuted : null]}>
-        <Face person={person} />
-        {live && talking ? <Wave still={still} /> : null}
-      </View>
-      <Text style={[styles.name, live && talking ? styles.nameTalking : null]} numberOfLines={1}>
-        {label}
-      </Text>
-    </Animated.View>
-  );
-}
-
-/** The huddle card: `huddle` is GET /me/huddle's answer, `onToggle` joins or leaves. */
-export function Huddle({ huddle, onToggle }) {
-  const still = useStill();
-  const [talking, setTalking] = useState(0);
+/** The huddle card: `huddle` is GET /me/huddle's answer, `onToggle` joins or leaves,
+ *  `onFinish` (an advisor's only) is handed the huddle by Finish meeting. */
+export function Huddle({ huddle, onToggle, onFinish }) {
+  const now = useNow();
   const [muted, setMuted] = useState(false);
 
   const joined = huddle.you.joined;
-  /* the other person first, if they are in; you last, once you are */
-  const people = [huddle.with, huddle.you].filter((p) => p.joined);
-  const me = joined ? people.length - 1 : -1;
-  const roster = people.map((p) => p.id).join(",");
-
-  /* those who just left stay a moment, shrinking away, where they stood */
-  const [room, setRoom] = useState({ roster, people, leaving: [] });
-  if (room.roster !== roster) {
-    const gone = room.people
-      .map((p, i) => ({ p, i }))
-      .filter(({ p }) => !people.some((q) => q.id === p.id));
-    setRoom({ roster, people, leaving: still ? [] : [...room.leaving.filter((l) => !people.some((q) => q.id === l.p.id)), ...gone] });
-  }
-  const [forget] = useState(() => (id) =>
-    setRoom((r) => ({ ...r, leaving: r.leaving.filter((l) => l.p.id !== id) })));
-
-  /* while you are muted the wave never lands on you */
-  useEffect(() => {
-    if (!joined) return undefined;
-    const count = people.length;
-    const id = setInterval(() => setTalking((t) => nextTalker(t, count, me, muted)), TURN_MS);
-    return () => clearInterval(id);
-  }, [joined, people.length, me, muted]);
-  const speaking = muted && talking === me ? (me > 0 ? 0 : -1) : talking;
-
-  const shown = people.map((p, i) => ({ p, i, leaving: false }));
-  room.leaving.forEach((l) => shown.splice(Math.min(l.i, shown.length), 0, { p: l.p, i: -1, leaving: true }));
+  const first = firstNameOf(huddle.with.name);
+  const finish = onFinish && huddle.you.role === "ADVISOR";
 
   const toggle = () => {
-    if (joined) setMuted(false);
-    setTalking(0);
+    setMuted(false);
     onToggle();
   };
 
   return (
     <View style={styles.card} accessibilityLabel="Huddle" testID="huddle">
-      <Text style={styles.title} accessibilityRole="header">
-        Huddle
-      </Text>
-      <Text style={styles.with}>Your session with {huddle.with.name}</Text>
-      <View style={styles.room}>
-        {shown.map(({ p, i, leaving }) => (
-          <Person
-            key={p.id}
-            person={p}
-            label={p.id === huddle.you.id ? "You" : p.name}
-            talking={!leaving && i === speaking}
-            muted={!leaving && i === me && muted}
-            live={joined}
-            leaving={leaving}
-            still={still}
-            onGone={forget}
-          />
-        ))}
-        {shown.length === 0 ? <Text style={styles.empty}>Nobody has joined yet</Text> : null}
+      <View style={styles.top}>
+        <View style={styles.faces}>
+          <Portrait character={huddle.with.character} name={huddle.with.name} size={FACE} testID="huddle-with" />
+          {joined ? (
+            <View style={[styles.you, muted ? styles.youMuted : null]}>
+              <Portrait character={huddle.you.character} name="You" size={FACE} testID="huddle-you" />
+            </View>
+          ) : null}
+        </View>
+        <View style={styles.words}>
+          <View style={styles.nameRow}>
+            <Text style={styles.name} accessibilityRole="header">
+              {huddle.with.joined ? `${first} is here` : `Waiting for ${first}`}
+            </Text>
+            <Text style={styles.timer} accessibilityRole="timer">{`LIVE ${elapsed(huddle.startsAt, now)}`}</Text>
+          </View>
+          <Text style={styles.since}>{`Session under way since ${clockTime(new Date(huddle.startsAt))}`}</Text>
+        </View>
       </View>
-      {/* once you are in, a round mute key and a round more key sit beside Leave */}
+
       <View style={styles.keys}>
         {joined ? (
           <Pressable
@@ -213,9 +77,9 @@ export function Huddle({ huddle, onToggle }) {
             accessibilityLabel={muted ? "Unmute" : "Mute"}
             accessibilityState={{ selected: muted }}
             onPress={() => setMuted(!muted)}
-            style={({ pressed }) => [styles.go, styles.round, muted ? styles.roundOn : null, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.key, styles.round, muted ? styles.roundOn : null, pressed && styles.pressed]}
           >
-            <Ionicons name={muted ? "mic-off" : "mic"} size={18} color={muted ? colors.surface : colors.ink} />
+            <Ionicons name={muted ? "mic-off" : "mic"} size={18} color={muted ? colors.surface : colors.live.ink} />
           </Pressable>
         ) : null}
         {joined ? (
@@ -223,19 +87,30 @@ export function Huddle({ huddle, onToggle }) {
             accessibilityRole="button"
             accessibilityLabel="More options"
             onPress={() => {}}
-            style={({ pressed }) => [styles.go, styles.round, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.key, styles.round, pressed && styles.pressed]}
           >
-            <Ionicons name="ellipsis-horizontal" size={20} color={colors.ink} />
+            <Ionicons name="ellipsis-horizontal" size={20} color={colors.live.ink} />
           </Pressable>
         ) : null}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={joined ? "Leave" : "Join huddle"}
           onPress={toggle}
-          style={({ pressed }) => [styles.go, styles.wide, joined ? styles.leave : null, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.key, styles.wide, pressed && styles.pressed]}
         >
-          <Text style={[styles.goText, joined ? styles.leaveText : null]}>{joined ? "Leave" : "Join huddle"}</Text>
+          <Text style={styles.wideText}>{joined ? "Leave" : "Join huddle"}</Text>
         </Pressable>
+        {finish ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Finish meeting"
+            onPress={() => onFinish(huddle)}
+            style={({ pressed }) => [styles.key, styles.finish, pressed && styles.pressed]}
+          >
+            <Ionicons name="checkmark" size={16} color={colors.surface} />
+            <Text style={styles.wideText}>Finish meeting</Text>
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
@@ -243,46 +118,37 @@ export function Huddle({ huddle, onToggle }) {
 
 const styles = StyleSheet.create({
   card: {
-    alignSelf: "center",
-    width: 300,
-    maxWidth: "100%",
-    padding: 16,
-    borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: colors.hairline,
-    backgroundColor: colors.surface,
+    padding: 14,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.live.line,
+    backgroundColor: colors.live.wash,
   },
-  title: { fontSize: 16, lineHeight: 22, fontWeight: "500", letterSpacing: -0.16, color: colors.ink },
-  with: { marginTop: 2, fontSize: 13, lineHeight: 18, color: MUTE },
-  room: { flexDirection: "row", justifyContent: "center", gap: 16, marginTop: 16, minHeight: 76 },
-  person: { alignItems: "center", gap: 8 },
-  orb: { width: ORB, height: ORB, borderRadius: ORB / 2, overflow: "hidden", backgroundColor: W6 },
-  /* your orb dims while you are muted */
-  orbMuted: { opacity: 0.45 },
-  initialsOrb: { alignItems: "center", justifyContent: "center", backgroundColor: PEACH },
-  initials: { fontSize: 16, fontWeight: "600", color: colors.ink },
-  /* over a face the white bars need a soft dark wash behind them */
-  wave: {
-    ...StyleSheet.absoluteFillObject,
-    flexDirection: "row",
+  top: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
+  faces: { flexDirection: "row", flexShrink: 0 },
+  /* your face tucks in beside theirs once you are in */
+  you: { marginLeft: -8, borderRadius: FACE / 2, borderWidth: 2, borderColor: colors.live.wash },
+  youMuted: { opacity: 0.45 },
+  words: { flex: 1, minWidth: 0 },
+  /* the name and the timer share one row; the name wraps rather than being cut */
+  nameRow: { flexDirection: "row", alignItems: "baseline", gap: 8 },
+  name: { flex: 1, flexShrink: 1, fontSize: 19, lineHeight: 24, fontWeight: "800", color: colors.live.ink },
+  timer: { flexShrink: 0, fontSize: 12.5, fontWeight: "700", letterSpacing: 1.5, color: colors.live.go, fontVariant: ["tabular-nums"] },
+  since: { marginTop: 2, fontSize: 14, lineHeight: 19, color: colors.live.text },
+  /* the buttons have their own row, and wrap before any would shrink under 44 pt */
+  keys: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
+  key: {
+    minWidth: 44,
+    minHeight: 44,
+    flexShrink: 0,
+    borderRadius: 999,
     alignItems: "center",
     justifyContent: "center",
-    gap: 2.5,
-    borderRadius: ORB / 2,
-    backgroundColor: "rgba(0, 0, 0, 0.32)",
   },
-  bar: { width: 2.5, height: 7, borderRadius: 999, backgroundColor: "#fff" },
-  barTall: { height: 12 },
-  name: { fontSize: 12, lineHeight: 16, color: MUTE, maxWidth: 110 },
-  nameTalking: { color: colors.ink, fontWeight: "500" },
-  empty: { alignSelf: "center", fontSize: 13, color: FAINT },
-  keys: { flexDirection: "row", gap: 8, marginTop: 16 },
-  go: { height: 40, borderRadius: 999, alignItems: "center", justifyContent: "center" },
-  wide: { flex: 1, backgroundColor: colors.ink },
-  round: { width: 40, backgroundColor: W6 },
-  roundOn: { backgroundColor: colors.ink },
-  leave: { backgroundColor: LEAVE },
-  goText: { fontSize: 14, fontWeight: "500", letterSpacing: -0.14, color: colors.surface },
-  leaveText: { color: "#fff" },
+  round: { width: 44, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.live.line },
+  roundOn: { backgroundColor: colors.live.ink, borderColor: colors.live.ink },
+  wide: { flexGrow: 1, paddingHorizontal: 16, backgroundColor: colors.live.deep },
+  finish: { flexDirection: "row", gap: 6, paddingHorizontal: 16, backgroundColor: colors.ink },
+  wideText: { fontSize: 15, fontWeight: "600", color: colors.surface },
   pressed: { transform: [{ scale: 0.96 }] },
 });

@@ -1,7 +1,10 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { StyleSheet, View } from "react-native";
 import { ConnectionNotice } from "../components/ConnectionNotice";
+import { HuddleBar } from "../components/huddle/HuddleBar";
 import { ChatProvider } from "../lib/useChat";
+import { HuddleProvider } from "../lib/useHuddle";
 import { SessionProvider } from "../lib/session";
 import { colors } from "../theme";
 
@@ -9,7 +12,11 @@ export default function RootLayout() {
   return (
     <SessionProvider>
       <ChatProvider>
+      <HuddleProvider>
       <StatusBar style="dark" />
+      {/* the huddle under way sits above every screen, tabs and pushed pages alike (S24, A18) */}
+      <View style={styles.app}>
+      <HuddleBar />
       <Stack
         screenOptions={{
           headerShown: false,
@@ -44,8 +51,15 @@ export default function RootLayout() {
           }}
         />
       </Stack>
+      </View>
+      {/* drawn last, so the connection notice lies over the huddle and every screen (S27) */}
       <ConnectionNotice />
+      </HuddleProvider>
       </ChatProvider>
     </SessionProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  app: { flex: 1, backgroundColor: colors.sidebar },
+});
