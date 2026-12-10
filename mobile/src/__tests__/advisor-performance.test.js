@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react-native";
+import { screen } from "@testing-library/react-native";
 import { ADVISOR, backToRealTimers, json, mockApi, renderApp } from "../testing/renderApp";
 import { todayIsoDate } from "../components/advisor/format";
 
