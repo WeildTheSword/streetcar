@@ -1,3 +1,3 @@
-import { AccountScreen } from "../../screens/AccountScreen";
+import MessagesScreen from "../../screens/MessagesScreen";
 
-export default AccountScreen;
+export default MessagesScreen;
