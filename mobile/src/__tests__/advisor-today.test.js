@@ -192,6 +192,20 @@ describe("the advisor's Today", () => {
     expect(within(hero).getByRole("link", { name: "All sessions" })).toBeOnTheScreen();
   });
 
+  test("the hero's Message button shrinks a name that does not fit rather than cutting it off", async () => {
+    // Arrange
+    await open();
+
+    // Act
+    const hero = await screen.findByTestId("today-hero");
+
+    // Assert
+    const label = within(hero).getByText("Message Morgan");
+    expect(label.props.numberOfLines).toBe(1);
+    expect(label.props.adjustsFontSizeToFit).toBe(true);
+    expect(label.props.minimumFontScale).toBeLessThan(1);
+  });
+
   test("one session today is counted in the singular", async () => {
     // Arrange
     const one = { ...DASHBOARD, schedule: [DASHBOARD.schedule[1]] };
