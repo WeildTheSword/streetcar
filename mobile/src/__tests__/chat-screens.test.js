@@ -1,6 +1,7 @@
-import { fireEvent, screen, waitFor, act } from "@testing-library/react-native";
-import { ADVISOR, STUDENT, backToRealTimers, bodiesSent, json, mockApi, renderApp } from "../testing/renderApp";
+import { fireEvent, screen, waitFor, act, within } from "@testing-library/react-native";
+import { ADVISOR, ALUMNI, STUDENT, backToRealTimers, bodiesSent, json, mockApi, renderApp } from "../testing/renderApp";
 import { openStream } from "../lib/chatStream";
+import { dayLabel } from "../lib/chatTime";
 
 jest.unmock("../lib/chatApi");
 jest.mock("../lib/chatStream", () => ({ openStream: jest.fn() }));
@@ -82,7 +83,7 @@ describe("Thread", () => {
     expect(send).toBeDisabled();
 
     // Act
-    await fireEvent.changeText(screen.getByLabelText("Message"), "  Thursday works ");
+    await fireEvent.changeText(screen.getByLabelText("Message Sarah Kim"), "  Thursday works ");
     await fireEvent.press(screen.getByRole("button", { name: "Send" }));
 
     // Assert
@@ -103,6 +104,156 @@ describe("Thread", () => {
 
     // Assert
     expect(await screen.findByText("Bring your resume")).toBeOnTheScreen();
+  });
+});
+
+describe("Thread screen", () => {
+  const michael = { userId: 5, name: "Michael Weild", role: "STUDENT", subtitle: "Finance + CS · Junior", character: null };
+  const bill = { userId: 1, name: "Bill Hudlow", role: "ADVISOR", subtitle: "Career advisor", character: null };
+  const routes = (other, extra = {}) => ({
+    "GET /chat/conversations": json([summary({ other })]),
+    "GET /chat/conversations/1/messages": json([msg(3, "See you Thursday")]),
+    "POST /chat/conversations/1/read": json(null, 204),
+    "GET /me/huddle": json(null, 204),
+    "GET /me/character": json(null, 204),
+    ...extra,
+  });
+
+  test("is pushed without the tab bar, with a way back to Messages, day groups and the composer", async () => {
+    // Arrange
+    mockApi(routes(sarah));
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/messages/1" });
+
+    // Assert
+    expect(await screen.findByText("See you Thursday")).toBeOnTheScreen();
+    expect(screen.queryAllByTestId("tab-label")).toHaveLength(0);
+    expect(screen.getByRole("button", { name: "Back to Messages" })).toBeOnTheScreen();
+    expect(screen.getByText(dayLabel("2026-12-07T15:07:00"))).toBeOnTheScreen();
+    expect(screen.getByPlaceholderText("Message Sarah Kim")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Send" })).toBeOnTheScreen();
+  });
+
+  test("Back goes to the Messages tab when the thread was opened on its own", async () => {
+    // Arrange
+    mockApi(routes(sarah));
+    await renderApp({ session: STUDENT, url: "/messages/1" });
+
+    // Act
+    await fireEvent.press(await screen.findByRole("button", { name: "Back to Messages" }));
+
+    // Assert
+    expect(screen).toHavePathname("/student/messages");
+  });
+
+  test("an alum's card heads a thread with an alum", async () => {
+    // Arrange
+    mockApi(routes(sarah));
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/messages/1" });
+
+    // Assert
+    const card = await screen.findByTestId("alum-card");
+    expect(within(card).getByText("Sarah Kim")).toBeOnTheScreen();
+    expect(within(card).getByText("Analyst")).toBeOnTheScreen();
+  });
+
+  test("a student gets no actions, in a thread with an alum or with the advisor", async () => {
+    // Arrange
+    mockApi(routes(bill, { "GET /me/appointments": json([]) }));
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/messages/1" });
+
+    // Assert
+    await screen.findByText("See you Thursday");
+    expect(screen.queryByTestId("thread-actions")).toBeNull();
+    expect(screen.queryByRole("button", { name: "View resume" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Start huddle" })).toBeNull();
+  });
+
+  test("an advisor with a student gets View resume, Open record and Start huddle in one padded row", async () => {
+    // Arrange
+    mockApi(routes(michael));
+
+    // Act
+    await renderApp({ session: ADVISOR, url: "/messages/1" });
+
+    // Assert
+    const row = await screen.findByTestId("thread-actions");
+    expect(row).toHaveStyle({ flexDirection: "row", paddingHorizontal: 16 });
+    for (const name of ["View resume", "Open record"]) {
+      expect(within(row).getByRole("button", { name })).toHaveStyle({ flexShrink: 1, minHeight: 44 });
+    }
+    expect(await within(row).findByRole("button", { name: "Start huddle" })).toBeOnTheScreen();
+  });
+
+  test("View resume opens the student's resume, back to this thread", async () => {
+    // Arrange
+    mockApi(routes(michael, { "GET /resumes/5": json(null, 404) }));
+    await renderApp({ session: ADVISOR, url: "/messages/1" });
+
+    // Act
+    await fireEvent.press(await screen.findByRole("button", { name: "View resume" }));
+
+    // Assert
+    expect(screen).toHavePathname("/resumes/5");
+    expect(screen).toHaveSearchParams({ studentId: "5", from: "1" });
+  });
+
+  test("Open record opens the student's record", async () => {
+    // Arrange
+    mockApi(routes(michael, { "GET /advisor/students/5": json(null, 404) }));
+    await renderApp({ session: ADVISOR, url: "/messages/1" });
+
+    // Act
+    await fireEvent.press(await screen.findByRole("button", { name: "Open record" }));
+
+    // Assert
+    expect(screen).toHavePathname("/advisor-records/student");
+    expect(screen).toHaveSearchParams({ id: "5" });
+  });
+
+  test("an alum with a student gets View resume only", async () => {
+    // Arrange
+    mockApi(routes(michael));
+
+    // Act
+    await renderApp({ session: ALUMNI, url: "/messages/1" });
+
+    // Assert
+    const row = await screen.findByTestId("thread-actions");
+    expect(within(row).getByRole("button", { name: "View resume" })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Open record" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Start huddle" })).toBeNull();
+  });
+
+  test("an advisor with an alum gets Start huddle only", async () => {
+    // Arrange
+    mockApi(routes(sarah));
+
+    // Act
+    await renderApp({ session: ADVISOR, url: "/messages/1" });
+
+    // Assert
+    const row = await screen.findByTestId("thread-actions");
+    expect(await within(row).findByRole("button", { name: "Start huddle" })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "View resume" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Open record" })).toBeNull();
+  });
+
+  test("an advisor with another advisor gets no actions", async () => {
+    // Arrange
+    mockApi(routes(bill));
+
+    // Act
+    await renderApp({ session: ADVISOR, url: "/messages/1" });
+
+    // Assert
+    await screen.findByText("See you Thursday");
+    expect(screen.queryByTestId("thread-actions")).toBeNull();
   });
 });
 
@@ -145,5 +296,23 @@ describe("New message", () => {
     // Assert
     await waitFor(() => expect(bodiesSent(fetch, "POST", "/chat/conversations")).toEqual([{ userId: 2 }]));
     expect(await screen.findByText("No messages yet. Say hello below.")).toBeOnTheScreen();
+  });
+
+  test("is a sheet with its title and a close button, and says when no one matches", async () => {
+    // Arrange
+    mockApi({
+      "GET /chat/conversations": json([]),
+      "GET /chat/contacts?q=": json([sarah]),
+      "GET /chat/contacts?q=zzz": json([]),
+    });
+    await renderApp({ session: STUDENT, url: "/messages/new" });
+    expect(await screen.findByRole("header", { name: "New message" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Close" })).toBeOnTheScreen();
+
+    // Act
+    await fireEvent.changeText(screen.getByPlaceholderText("Search people"), "zzz");
+
+    // Assert
+    expect(await screen.findByText("No one by that name or school.")).toBeOnTheScreen();
   });
 });

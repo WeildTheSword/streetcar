@@ -10,7 +10,9 @@ const STORAGE_KEY = "streetcar.session";
 const PROVIDER_NAMES = { google: "Google", apple: "Apple" };
 const SessionContext = createContext(null);
 
-/** Holds the signed-in session and keeps it in the device keychain across launches. */
+/** Holds the signed-in session and keeps it in the device keychain across launches. The session
+ *  carries `signInMethod`, "password", "google" or "apple", once signIn or signInWithProvider made
+ *  it; a session saved before then has none. */
 export function SessionProvider({ children }) {
   const [session, setSession] = useState(null);
   const [restoring, setRestoring] = useState(true);
@@ -52,7 +54,7 @@ export function SessionProvider({ children }) {
   const signIn = useCallback(
     async (email, password) => {
       try {
-        await save(await api.signIn(email, password));
+        await save({ ...(await api.signIn(email, password)), signInMethod: "password" });
       } catch (error) {
         if (error instanceof ApiError && error.status === 401) {
           throw new ApiError(401, "That email and password do not match.");
@@ -119,7 +121,7 @@ export function SessionProvider({ children }) {
       await save(null);
       throw new Error(failure.message || "Sign-in did not go through. Please try again.");
     }
-    await save({ ...me, token: accessToken });
+    await save({ ...me, token: accessToken, signInMethod: provider });
     return true;
   }, [save]);
 
