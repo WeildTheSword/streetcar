@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
-import { ROW_MS, STAGE_MS } from "../components/onboarding/useTranscriptReveal";
+import { ROW_MS } from "../components/onboarding/useTranscriptReveal";
 import { TRANSCRIPT_STEPS } from "../components/audit/auditSteps";
 import { termGpa } from "../components/audit/termGroups";
 import { forgetCompletedCourses } from "../lib/useCompletedCourses";
@@ -83,7 +83,7 @@ async function openUpload(routes = {}) {
   const fetchMock = mockApi({ "GET /students/morgan": json(MORGAN), ...routes });
   await renderApp({ session: NEW_STUDENT });
   await fireEvent.press(await screen.findByRole("button", { name: "Next: upload your transcript" }));
-  await screen.findByRole("header", { name: "Upload your unofficial transcript" });
+  await screen.findByRole("header", { name: "Show us your transcript." });
   return fetchMock;
 }
 const agree = () => fireEvent.press(screen.getByRole("checkbox", { name: /I authorize Streetcar to read my unofficial transcript/ }));
@@ -147,10 +147,11 @@ describe("a new student's onboarding", () => {
     await openUpload();
 
     // Assert
-    for (const step of TRANSCRIPT_STEPS) expect(screen.getByText(step)).toBeOnTheScreen();
+    const slip = screen.getByTestId("transfer-slip");
+    for (const step of TRANSCRIPT_STEPS) expect(within(slip).getByText(step)).toBeOnTheScreen();
     expect(TRANSCRIPT_STEPS.join(" ")).not.toMatch(/https?:|www\.|\.edu|\.com/i);
     expect(TRANSCRIPT_STEPS.join(" ")).not.toMatch(/[\u2013\u2014!]/);
-    expect(screen.getByText(/Streetcar does not store the\s+PDF/)).toBeOnTheScreen();
+    expect(within(slip).getByText(/Streetcar does not store the\s+PDF/)).toBeOnTheScreen();
   });
 
   test("the PDF cannot be chosen until the student consents", async () => {
@@ -278,7 +279,7 @@ describe("a new student's onboarding", () => {
     expect(screen.getByText("Your unofficial transcript")).toBeOnTheScreen();
     expect(screen.getAllByTestId("transcript-row")).toHaveLength(3);
     expect(screen.getByText("You control what is shared. Nothing is read until you agree.")).toBeOnTheScreen();
-    expect(screen.queryByText(/Revoke access any time/)).toBeNull();
+    expect(screen.queryByText(/Revoke\s+access any time/)).toBeNull();
     expect(screen.getByText("CMPS 2200")).toBeOnTheScreen();
     expect(screen.getByText("FINE 3010")).toBeOnTheScreen();
     expect(screen.queryByText("FIXT 1000")).toBeNull();
@@ -290,8 +291,8 @@ describe("a new student's onboarding", () => {
     expect(within(fall).getByText("Cumulative: 12 credits · GPA 3.756")).toBeOnTheScreen();
 
     // Act
-    await fireEvent.press(screen.getByRole("button", { name: "Build my fingerprint" }));
-    await advance(STAGE_MS * 5);
+    await fireEvent.press(screen.getByRole("button", { name: "Issue my ticket" }));
+    await advance(0);
     await fireEvent.press(screen.getByRole("button", { name: "Continue to my path" }));
     await advance(0);
 
@@ -323,11 +324,11 @@ describe("a new student's onboarding", () => {
     await advance(ROW_MS * 6);
 
     // Act
-    await fireEvent.press(screen.getByRole("button", { name: "Build my fingerprint" }));
-    await advance(STAGE_MS * 5);
+    await fireEvent.press(screen.getByRole("button", { name: "Issue my ticket" }));
+    await advance(0);
 
     // Assert
-    expect(screen.getByLabelText(/^Your strongest path is Software Engineer/)).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Software Engineer." })).toBeOnTheScreen();
     expect(screen.queryByText("Investment Banking Analyst")).toBeNull();
   });
 
@@ -428,6 +429,202 @@ describe("a new student's onboarding", () => {
     expect(screen.getByRole("button", { name: "Choose your transcript PDF" })).toBeEnabled();
     expect(callTo(fetchMock, "POST", "/me/transcript")).toBeUndefined();
   });
+});
+
+const HIDDEN = { includeHiddenElements: true };
+const stepState = (n, name) => screen.getByLabelText(`Step ${n}: ${name}`).props.accessibilityState;
+
+/** Walks from the profile form to the transcript as read, the checked courses saved. */
+async function toTranscript(routes = {}) {
+  picked();
+  const fetchMock = await openUpload({
+    "POST /me/transcript": json({ courses: READ, terms: TERMS }),
+    "PUT /me/completed-courses": json(READ.map((c) => ({ ...c, inCatalogue: true }))),
+    ...routes,
+  });
+  await agree();
+  await choose();
+  await fireEvent.press(await screen.findByRole("button", { name: "Save 4 courses" }));
+  await advance(0);
+  await advance(ROW_MS * 6);
+  return fetchMock;
+}
+
+describe("the ALL ABOARD frame (Option B)", () => {
+  test("step one stands in the pastel frame: the strip across the top, only the current walk line, no slip number", async () => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json(MORGAN) });
+
+    // Act
+    await renderApp({ session: NEW_STUDENT });
+    await screen.findByRole("header", { name: "Load your student profile" });
+
+    // Assert
+    expect(screen.getByTestId("pastel-background", HIDDEN)).toBeOnTheScreen();
+    expect(screen.getByLabelText("All aboard.")).toBeOnTheScreen();
+    expect(screen.getByRole("image", { name: "Streetcar" })).toBeOnTheScreen();
+    expect(stepState(1, "Profile")).toEqual({ selected: true, checked: false });
+    expect(stepState(2, "Transcript")).toEqual({ selected: false, checked: false });
+    expect(stepState(3, "Ticket")).toEqual({ selected: false, checked: false });
+    expect(screen.getAllByTestId(/^walk-\d$/)).toHaveLength(1);
+    expect(screen.getByLabelText("Choose your major and when you graduate., now")).toBeOnTheScreen();
+    expect(screen.getByText("Transfer")).toBeOnTheScreen();
+    expect(screen.queryByText(/No\. ?\d/)).toBeNull();
+    expect(screen.queryByText(/fingerprint/i)).toBeNull();
+  });
+
+  test("step one asks for the major, graduation and goal only, and Next is the way on", async () => {
+    // Arrange
+    mockApi({ "GET /students/morgan": json(MORGAN) });
+
+    // Act
+    await renderApp({ session: NEW_STUDENT });
+    await screen.findByRole("header", { name: "Load your student profile" });
+
+    // Assert
+    expect(screen.getByText("Step one")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: /^Major \/ program: / })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: /^Expected graduation: / })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: /^Where do you want to end up\?: / })).toBeOnTheScreen();
+    expect(screen.queryByText(/Anything Streetcar should weigh/)).toBeNull();
+    expect(screen.getByText("Nothing is read until you agree on the next step.")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Next: upload your transcript" })).toBeOnTheScreen();
+  });
+
+  test("step two checks Profile in the strip and marks Transcript, in the same frame", async () => {
+    // Act
+    await openUpload();
+
+    // Assert
+    expect(screen.getByTestId("pastel-background", HIDDEN)).toBeOnTheScreen();
+    expect(stepState(1, "Profile")).toEqual({ selected: false, checked: true });
+    expect(stepState(2, "Transcript")).toEqual({ selected: true, checked: false });
+    expect(screen.getByText("Step two")).toBeOnTheScreen();
+    expect(screen.getAllByTestId(/^walk-\d$/)).toHaveLength(1);
+    expect(screen.getByLabelText("Sign in to Tulane's student records., now")).toBeOnTheScreen();
+    expect(screen.getByRole("link", { name: "What is FERPA?" })).toBeOnTheScreen();
+    expect(screen.queryByText(/fingerprint/i)).toBeNull();
+  });
+
+  test("What is FERPA? is a full-height sheet whose first control is the new consent line", async () => {
+    // Arrange
+    await openUpload();
+
+    // Act
+    await fireEvent.press(screen.getByRole("link", { name: "What is FERPA?" }));
+
+    // Assert
+    expect(await screen.findByText("FERPA, briefly")).toBeOnTheScreen();
+    expect(screen.getByTestId("sheet").props.presentationStyle).toBe("pageSheet");
+    const controls = screen.getAllByTestId("ferpa-control");
+    expect(controls[0]).toHaveTextContent(/^\W*You control what is shared\. Nothing is read until you agree\.$/);
+    expect(controls[1]).toHaveTextContent(/^\W*Every lookup is written to an audit trail you can read: who opened your record, when, and why\.$/);
+    expect(controls).toHaveLength(4);
+    expect(screen.queryByText(/Revoke\s+access/)).toBeNull();
+  });
+
+  test("checking the courses, Save stays pinned below the slip while the list scrolls", async () => {
+    // Arrange
+    picked();
+    await openUpload({ "POST /me/transcript": json({ courses: READ, terms: TERMS }) });
+    await agree();
+
+    // Act
+    await choose();
+    await screen.findByRole("header", { name: "Check your courses" });
+
+    // Assert
+    expect(screen.getByRole("button", { name: "Save 4 courses" })).toBeOnTheScreen();
+    expect(within(screen.getByTestId("transfer-slip")).queryByRole("button", { name: "Save 4 courses" })).toBeNull();
+    expect(within(screen.getByTestId("transfer-slip")).getAllByRole("button", { name: /^Remove / })).toHaveLength(4);
+    expect(screen.getByLabelText("Check each course, then save., now")).toBeOnTheScreen();
+  });
+
+  test("the transcript as read comes first, then what happens next, with Issue my ticket and no sample figure", async () => {
+    // Act
+    await toTranscript();
+
+    // Assert
+    expect(screen.getByText("Your unofficial transcript")).toBeOnTheScreen();
+    expect(screen.getByText("Once your ticket is issued, this stays current on its own.")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Issue my ticket" })).toBeEnabled();
+    expect(screen.getByText("You control what is shared. Nothing is read until you agree.")).toBeOnTheScreen();
+    expect(screen.queryByText(/1,204/)).toBeNull();
+    expect(screen.queryByText(/Revoke\s+access/)).toBeNull();
+    expect(screen.queryByText(/fingerprint/i)).toBeNull();
+  });
+
+  test("Issue my ticket opens the pastel scan, its card on the student's own record, the strip all checked", async () => {
+    // Arrange
+    await toTranscript();
+
+    // Act
+    await fireEvent.press(screen.getByRole("button", { name: "Issue my ticket" }));
+    await advance(0);
+
+    // Assert
+    expect(screen.getByTestId("pastel-background", HIDDEN)).toBeOnTheScreen();
+    expect(screen.getByText("Your ticket is ready")).toBeOnTheScreen();
+    expect(stepState(3, "Ticket")).toEqual({ selected: false, checked: true });
+    /* 10 credits earned (the course in progress left out) and a 3.57 over the courses read: the student's own, not the fixture's */
+    expect(screen.getByLabelText("Reading your transcript, done. 10 credits · GPA 3.57")).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Investment Banking Analyst." })).toBeOnTheScreen();
+    expect(screen.queryByText(/fingerprint/i)).toBeNull();
+  });
+});
+
+describe("transcript only (Update past courses)", () => {
+  const RETURN = "/student/courses?term=202510&tab=schedule";
+
+  test("an onboarded student opens on step two, saves the courses, and goes back with no scan", async () => {
+    // Arrange
+    picked();
+    const fetchMock = mockApi({
+      "GET /students/morgan": json(MORGAN),
+      "POST /me/transcript": json({ courses: READ, terms: TERMS }),
+      "PUT /me/completed-courses": json(READ.map((c) => ({ ...c, inCatalogue: true }))),
+    });
+    await renderApp({ session: STUDENT, url: `/onboarding?step=transcript&return=${encodeURIComponent(RETURN)}` });
+    await screen.findByRole("header", { name: "Show us your transcript." });
+    expect(screen.queryByRole("header", { name: "Load your student profile" })).toBeNull();
+    await agree();
+    await choose();
+
+    // Act
+    await fireEvent.press(await screen.findByRole("button", { name: "Save 4 courses" }));
+    await advance(0);
+
+    // Assert
+    expect(callTo(fetchMock, "PUT", "/me/completed-courses")).toBeDefined();
+    expect(screen).toHavePathname("/student/courses");
+    expect(screen).toHaveSearchParams({ term: "202510", tab: "schedule" });
+    expect(screen.queryByText("Hold still, Morgan.")).toBeNull();
+    expect(callTo(fetchMock, "POST", "/students/morgan/fingerprint")).toBeUndefined();
+  });
+
+  test.each([["//evil.example/path"], ["https://evil.example"], ["student"]])(
+    "a return of %s is not followed: the student goes to /student",
+    async (target) => {
+      // Arrange
+      picked();
+      mockApi({
+        "GET /students/morgan": json(MORGAN),
+        "POST /me/transcript": json({ courses: READ, terms: TERMS }),
+        "PUT /me/completed-courses": json(READ.map((c) => ({ ...c, inCatalogue: true }))),
+      });
+      await renderApp({ session: STUDENT, url: `/onboarding?step=transcript&return=${encodeURIComponent(target)}` });
+      await screen.findByRole("header", { name: "Show us your transcript." });
+      await agree();
+      await choose();
+
+      // Act
+      await fireEvent.press(await screen.findByRole("button", { name: "Save 4 courses" }));
+      await advance(0);
+
+      // Assert
+      expect(screen).toHavePathname("/student");
+    },
+  );
 });
 
 describe("a term's GPA", () => {

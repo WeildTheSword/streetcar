@@ -21,27 +21,26 @@ async function openForm(routes = {}) {
 }
 
 describe("saving the onboarding answers to the account (SCRUM-159)", () => {
-  test("Next saves the major, graduation, goal and focus, and moves on to the upload", async () => {
+  test("Next saves the major, graduation and goal, no focus, and moves on to the upload", async () => {
     // Arrange
     const fetchMock = await openForm({
       "GET /me/onboarding": json(null, 204),
       "PUT /me/onboarding": (init) => json(JSON.parse(init.body)),
     });
-    await fireEvent.changeText(screen.getByPlaceholderText("e.g. NYC only"), "  NYC only ");
 
     // Act
     await fireEvent.press(screen.getByRole("button", { name: NEXT }));
 
     // Assert
-    expect(await screen.findByRole("header", { name: "Upload your unofficial transcript" })).toBeOnTheScreen();
+    expect(await screen.findByRole("header", { name: "Show us your transcript." })).toBeOnTheScreen();
     await waitFor(() =>
       expect(bodiesSent(fetchMock, "PUT", "/me/onboarding")).toEqual([
-        { major: MAJORS[0], expectedGraduation: DEFAULT_GRAD_TERM, careerGoal: CAREER_GOALS[0], focus: "NYC only" },
+        { major: MAJORS[0], expectedGraduation: DEFAULT_GRAD_TERM, careerGoal: CAREER_GOALS[0] },
       ]),
     );
   });
 
-  test("a major typed in that is not listed is saved as typed, and a blank focus as null", async () => {
+  test("a major typed in that is not listed is saved as typed", async () => {
     // Arrange
     const fetchMock = await openForm({
       "GET /me/onboarding": json(null, 204),
@@ -60,7 +59,6 @@ describe("saving the onboarding answers to the account (SCRUM-159)", () => {
       major: "Marine Biology",
       expectedGraduation: DEFAULT_GRAD_TERM,
       careerGoal: CAREER_GOALS[0],
-      focus: null,
     });
   });
 
@@ -72,7 +70,8 @@ describe("saving the onboarding answers to the account (SCRUM-159)", () => {
     expect(await screen.findByRole("button", { name: "Major / program: Linguistics" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Expected graduation: December 2029" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Where do you want to end up?: Museum curator" })).toBeOnTheScreen();
-    expect(screen.getByPlaceholderText("e.g. NYC only")).toHaveDisplayValue("New Orleans only");
+    expect(screen.queryByPlaceholderText("e.g. NYC only")).toBeNull();
+    expect(screen.queryByText(/Anything Streetcar should weigh/)).toBeNull();
   });
 
   test("a save that does not get through is tried once more, and the upload opens with no error shown", async () => {
@@ -86,7 +85,7 @@ describe("saving the onboarding answers to the account (SCRUM-159)", () => {
     await fireEvent.press(screen.getByRole("button", { name: NEXT }));
 
     // Assert
-    expect(await screen.findByRole("header", { name: "Upload your unofficial transcript" })).toBeOnTheScreen();
+    expect(await screen.findByRole("header", { name: "Show us your transcript." })).toBeOnTheScreen();
     await waitFor(() => expect(bodiesSent(fetchMock, "PUT", "/me/onboarding")).toHaveLength(2));
     expect(screen.queryByText("Down for a moment.")).toBeNull();
   });
@@ -102,7 +101,7 @@ describe("saving the onboarding answers to the account (SCRUM-159)", () => {
     await fireEvent.press(screen.getByRole("button", { name: NEXT }));
 
     // Assert
-    expect(await screen.findByRole("header", { name: "Upload your unofficial transcript" })).toBeOnTheScreen();
+    expect(await screen.findByRole("header", { name: "Show us your transcript." })).toBeOnTheScreen();
     await waitFor(() => expect(bodiesSent(fetchMock, "PUT", "/me/onboarding")).toHaveLength(1));
     expect(screen.queryByText("Major is required.")).toBeNull();
   });
