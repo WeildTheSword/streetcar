@@ -124,7 +124,7 @@ export function FerpaDialog() {
             <h3 className="text-[13px] font-semibold text-ink">What you keep control of</h3>
             <ul className="mt-2 flex flex-col gap-1.5">
               {[
-                "Revoke access at any time in Settings. Reading stops immediately.",
+                "You control what is shared. Nothing is read until you agree.",
                 "Every lookup is written to an audit trail you can read: who opened your record, when, and why.",
                 "Nothing goes to an employer unless you send it.",
                 "Your data is never sold, and never shared outside the university's authorization.",
