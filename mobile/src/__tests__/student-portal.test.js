@@ -513,7 +513,8 @@ describe("the website's sections on the portal", () => {
     await screen.findByText("More");
 
     // Act
-    await fireEvent.press(screen.getByRole("button", { name: "Resume" }));
+    /* by its label: the Resume tab in the bar has the same name, but no label of its own */
+    await fireEvent.press(screen.getByLabelText("Resume"));
 
     // Assert
     expect(await screen.findByText("Not saved yet")).toBeOnTheScreen();

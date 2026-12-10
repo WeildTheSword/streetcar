@@ -11,13 +11,29 @@ describe("TabIcon", () => {
 
   test("every tab icon the layouts name has an animated icon, with or without -outline", () => {
     // Arrange
-    const names = ["home", "calendar", "book", "document-text", "person", "grid"];
+    const names = ["home", "book", "chatbubble", "scroll-text", "briefcase", "sun", "people"];
 
     // Act
     const found = names.flatMap((n) => [TAB_ICONS[n], TAB_ICONS[n.replace(/-outline$/, "")]]);
 
     // Assert
     expect(found.every(Boolean)).toBe(true);
+  });
+
+  test.each(["sun", "scroll-text", "briefcase"])("the %s icon plays once, for 0.6 s, when its tab is focused", async (name) => {
+    // Arrange
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+    const timing = jest.spyOn(Animated, "timing");
+    await render(view(false, name));
+    await act(async () => {});
+    timing.mockClear();
+
+    // Act
+    await screen.rerender(view(true, name));
+
+    // Assert
+    expect(timing).toHaveBeenCalledTimes(1);
+    expect(timing.mock.calls[0][1]).toEqual(expect.objectContaining({ duration: 600 }));
   });
 
   test("renders its glyph, which screen readers skip", async () => {

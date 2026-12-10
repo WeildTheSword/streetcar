@@ -21,7 +21,7 @@ const READ = {
   fileName: "resume.pdf",
   updatedAt: "2026-12-07T15:00:00Z",
 };
-describe("an alum's account", () => {
+describe("an alum's account, in the Me tab", () => {
   test("an alum's conversations link only to students who have a resume", async () => {
     // Arrange
     const account = {
@@ -36,8 +36,8 @@ describe("an alum's account", () => {
         { id: 2, withId: 4, withName: "Chris Boudreaux", statusLabel: "Replied", snippet: "Hi.", hasResume: false },
       ],
     };
-    mockApi({ "GET /account": json(account), "GET /resumes/3": json(READ) });
-    await renderApp({ session: ALUMNI, url: "/alumni" });
+    mockApi({ "GET /account": json(account), "GET /me/character": json(null, 204), "GET /resumes/3": json(READ) });
+    await renderApp({ session: ALUMNI, url: "/alumni/me" });
 
     // Act
     const links = await screen.findAllByRole("button", { name: "View resume" });

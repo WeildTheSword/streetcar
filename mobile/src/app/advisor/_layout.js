@@ -1,14 +1,13 @@
 import { RoleTabs } from "../../components/RoleTabs";
 
+/* the web sidebar's three places (A01) */
 const TABS = [
-  { name: "index", title: "Console", icon: "grid-outline" },
+  { name: "index", title: "Today", icon: "sun" },
   { name: "students", title: "Students", icon: "people-outline" },
-  { name: "appointments", title: "Appointments", icon: "calendar-outline" },
   { name: "messages", title: "Messages", icon: "chatbubble-outline" },
-  { name: "profiles", title: "Profiles", icon: "document-text-outline" },
-  { name: "account", title: "Account", icon: "person-outline" },
 ];
+const HIDDEN = ["appointments", "profiles", "account"];
 
 export default function AdvisorLayout() {
-  return <RoleTabs role="ADVISOR" tabs={TABS} />;
+  return <RoleTabs role="ADVISOR" tabs={TABS} hidden={HIDDEN} />;
 }
