@@ -44,7 +44,8 @@ export function MessageStudent({ userId, first, tone = "outline" }) {
         style={({ pressed }) => [styles.message, green ? styles.messageGreen : styles.messageOutline, pressed && styles.pressed]}
       >
         <Ionicons name="chatbubble-outline" size={18} color={green ? "#fff" : colors.ink} />
-        <Text numberOfLines={1} style={[styles.messageText, green && { color: "#fff" }]}>
+        {/* "Message Morgan" in half of a 390 pt row: a name that does not fit shrinks a little first */}
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.messageText, green && { color: "#fff" }]}>
           {green ? "Message" : `Message ${first}`}
         </Text>
       </Pressable>
