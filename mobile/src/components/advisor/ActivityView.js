@@ -12,7 +12,7 @@ import { useNow } from "../../lib/useNow";
 import { colors, type } from "../../theme";
 
 /* ══ Activity ═══════════════════════════════════════════
-   Today > Activity (A22), after the web's AdvisorLogsPage: the last 50
+   Today > Activity (A22), after the web's activity log page: the last 50
    things that happened on Streetcar, newest first, each with its kind, how
    long ago and when; the kind filters scroll sideways. */
 

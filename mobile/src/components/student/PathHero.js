@@ -4,7 +4,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { HeroHeader } from "../kit";
 import { TourTarget } from "../dawn/targets";
-import { ChangeGoalSheet, usePortalGoal } from "../GoalCard";
+import { ChangeGoalSheet, usePortalGoal } from "./ChangeGoalSheet";
 import { fitFor } from "../PathDeck";
 import { partOfDay } from "../../lib/greeting";
 import { PLANNING_TERM } from "../../lib/terms";
