@@ -14,7 +14,7 @@ import { usePortalGoal } from "../student/ChangeGoalSheet";
 import { Dawn } from "./Dawn";
 import { keyDelay } from "./eyes";
 import { INTRO, advisorSteps, studentSteps } from "./steps";
-import { useTourTarget } from "./targets";
+import { measureTourTargets, useTourTarget } from "./targets";
 
 /* the standard tab bar's height above the home indicator, pt */
 const TAB_BAR_H = 49;
@@ -56,6 +56,8 @@ function useTyping(text) {
 
 /* how far the ring stands off the place it rings, pt */
 const RING_PAD = 6;
+/* how long a page's animated scroll to a step's place takes to settle, ms */
+const SETTLE_MS = 450;
 /* the dimmed screen around the ring */
 const DIM = "rgba(15, 16, 17, 0.32)";
 /* the sides that have a tour (as on the web, an alum has none) */
@@ -120,11 +122,21 @@ function Tour({ base, steps, tabs, onFinish }) {
 
   const go = (to) => {
     setIndex(to);
-    const tab = all[to].tab;
+    const { tab, params } = all[to];
     if (!tab) return;
     const href = hrefOf(base, tab);
-    if (pathname !== href) router.navigate(href);
+    /* a step with params asks its page for something (scroll to a section) even when already there */
+    if (params) router.navigate({ pathname: href, params });
+    else if (pathname !== href) router.navigate(href);
   };
+
+  /* each step measures its places again, now and once a scroll to it has settled:
+     a scroll moves a place without laying it out again */
+  useEffect(() => {
+    measureTourTargets();
+    const settled = setTimeout(measureTourTargets, SETTLE_MS);
+    return () => clearTimeout(settled);
+  }, [index]);
 
   /* a glance at the ring, or down at the step's tab in the tab bar */
   const cardBottom = insets.bottom + TAB_BAR_H + 10;

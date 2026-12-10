@@ -1,4 +1,4 @@
-import { View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import * as SecureStore from "expo-secure-store";
 import { clockTime } from "../lib/advisingMeeting";
@@ -148,7 +148,7 @@ describe("Dawn's student tour", () => {
     expect(countOf(screen.getByTestId("dawn-guide"))).toBe("1 of 4");
   });
 
-  test("a measured target is ringed and the rest dimmed; a step whose place is not on screen shows only the card", async () => {
+  test("a measured target is ringed and the rest dimmed; a step whose place is not measured shows only the card", async () => {
     // Arrange
     boxes["tour-target-hero"] = [16, 120, 358, 210];
     mockApi(STUDENT_ROUTES);
@@ -165,17 +165,53 @@ describe("Dawn's student tour", () => {
     const dims = screen.getAllByTestId("tour-dim");
     await next();
     await next();
-    const sessionsCard = await guide();
+    await next();
+    const accountCard = await guide();
 
     // Assert
     expect(ringOnIntro).toBeNull();
     expect(ring).toHaveStyle({ left: 10, top: 114, width: 370, height: 222 });
     expect(dims).toHaveLength(4);
-    expect(title(sessionsCard)).toBe("The advisor is already in the loop");
-    expect(countOf(sessionsCard)).toBe("3 of 4");
+    expect(title(accountCard)).toBe("Now switch sides");
+    expect(countOf(accountCard)).toBe("4 of 4");
     expect(screen.queryByTestId("tour-ring")).toBeNull();
-    expect(within(sessionsCard).getByRole("button", { name: "Back" })).toBeOnTheScreen();
-    expect(within(sessionsCard).getByRole("button", { name: "Next" })).toBeOnTheScreen();
+    expect(within(accountCard).getByRole("button", { name: "Back" })).toBeOnTheScreen();
+    expect(within(accountCard).getByRole("button", { name: "Got it" })).toBeOnTheScreen();
+  });
+
+  test("the sessions step scrolls Advising sessions on screen and rings it, coming from Courses or back from the last step", async () => {
+    // Arrange
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
+    scrollTo.mockClear();
+    /* where the section sits in the window once the page has scrolled to it */
+    boxes["tour-target-sessions"] = [16, 140, 358, 300];
+    mockApi({ ...STUDENT_ROUTES, "GET /me/appointments": json([]), "GET /chat/conversations": json([]), "GET /me/alumni": json([]) });
+    await markTourDue(STUDENT);
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByTestId("tour-target-sessions");
+    await fireEvent(screen.getByTestId("sessions-place"), "layout", {
+      nativeEvent: { layout: { x: 0, y: 1240, width: 358, height: 640 } },
+    });
+    await next();
+    await next();
+    await waitFor(() => expect(screen).toHavePathname("/student/courses"));
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    // Act
+    await next();
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ y: 1240 })));
+    const forward = { title: title(await guide()), ring: StyleSheet.flatten((await screen.findByTestId("tour-ring")).props.style) };
+    await next();
+    scrollTo.mockClear();
+    await back();
+
+    // Assert
+    expect(screen).toHavePathname("/student");
+    expect(forward.title).toBe("The advisor is already in the loop");
+    expect(forward.ring).toEqual(expect.objectContaining({ left: 10, top: 134, width: 370, height: 312 }));
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ y: 1240 })));
+    expect(title(await guide())).toBe("The advisor is already in the loop");
+    expect(await screen.findByTestId("tour-ring")).toHaveStyle({ left: 10, top: 134, width: 370, height: 312 });
   });
 
   test("when the portal cannot be read, the tour waits for the next launch", async () => {

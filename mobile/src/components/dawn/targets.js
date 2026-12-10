@@ -19,6 +19,13 @@ export function forgetTourTargets() {
   publish({});
 }
 
+// Every mounted target's measure, so the tour can measure them again after a scroll moved them.
+const measures = new Set();
+
+export function measureTourTargets() {
+  measures.forEach((measure) => measure());
+}
+
 // The box of the named target, or null while it is not on screen.
 export function useTourTarget(name) {
   return useSyncExternalStore(subscribe, () => boxes[name] ?? null);
@@ -35,6 +42,11 @@ export function TourTarget({ name, children, style }) {
       publish({ ...boxes, [name]: { x, y, width, height } });
     });
   }, [name]);
+
+  useEffect(() => {
+    measures.add(measure);
+    return () => measures.delete(measure);
+  }, [measure]);
 
   useEffect(
     () => () => {

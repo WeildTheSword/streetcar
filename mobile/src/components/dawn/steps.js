@@ -4,7 +4,8 @@ import { PLANNING_TERM } from "../../lib/terms";
 /* What Dawn says on each side's tour (S26, A11): her introduction, then the
    website's steps (`studentTour` in frontend/src/pages/StudentDashboard.jsx and
    `todaySteps` in AdvisorDashboard.jsx). Each step names the `tab` it is on, so
-   Next switches there first, and the `target` it rings (TourTarget). The
+   Next switches there first (with its `params`, every time, when it has some),
+   and the `target` it rings (TourTarget). The
    counter numbers the steps only, never the introduction. App copy: no
    exclamation points and no long dashes. */
 
@@ -30,6 +31,8 @@ export const studentSteps = ({ percent, role }) => [
   },
   {
     tab: "index",
+    /* My Path scrolls Advising sessions to the top for this, then forgets it */
+    params: { section: "sessions" },
     target: "sessions",
     title: "The advisor is already in the loop",
     body: "Your sessions with your advisor run off this same record. You walk in and the conversation starts at the real problem instead of the catch-up.",
