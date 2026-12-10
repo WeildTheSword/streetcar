@@ -29,3 +29,8 @@ beforeEach(async () => {
 beforeEach(() => {
   require("../lib/api").setWakeBudget(0);
 });
+
+/* and so are the boxes Dawn's tour measures for the places it points at */
+beforeEach(() => {
+  require("../components/dawn/targets").forgetTourTargets();
+});
