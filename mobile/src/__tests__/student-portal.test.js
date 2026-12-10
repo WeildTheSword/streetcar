@@ -781,7 +781,7 @@ describe("the portal's head and its shortcuts", () => {
     await fireEvent.press(screen.getByRole("button", { name: "See all" }));
 
     // Assert
-    expect(await screen.findByText("Course catalogue")).toBeOnTheScreen();
+    expect(await screen.findByRole("header", { name: "COURSES." })).toBeOnTheScreen();
     expect(screen).toHavePathname("/student/courses");
   });
 

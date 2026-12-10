@@ -37,7 +37,7 @@ const savedCourse = (code, crn) => ({
   rating: null,
 });
 
-describe("classmates on the Courses and Schedule tabs", () => {
+describe("classmates on Catalogue and My schedule", () => {
   afterEach(async () => {
     await backToRealTimers();
   });
@@ -45,13 +45,15 @@ describe("classmates on the Courses and Schedule tabs", () => {
   test("a section someone else has saved shows their avatars, labelled with every name", async () => {
     // Arrange
     mockApi({
-      "GET /catalog?q=&limit=50": json(CATALOG),
+      "GET /catalog?q=&limit=50&term=202630": json(CATALOG),
       "GET /me/schedule": json([]),
       "GET /me/classmates?keys=12345,12346": json({ 12345: { total: 3, people: [SAM, ANA, JO] } }),
     });
 
-    // Act
     await renderApp({ session: STUDENT, url: "/student/courses" });
+
+    // Act
+    await fireEvent.press(await screen.findByRole("button", { name: "FINE 4170 · Financial Modeling" }));
 
     // Assert
     const group = await screen.findByLabelText("3 classmates: Sam R., Ana P. and Jo K.");
@@ -64,14 +66,14 @@ describe("classmates on the Courses and Schedule tabs", () => {
   test("all the sections on screen are asked about in one request", async () => {
     // Arrange
     const fetchMock = mockApi({
-      "GET /catalog?q=&limit=50": json(CATALOG),
+      "GET /catalog?q=&limit=50&term=202630": json(CATALOG),
       "GET /me/schedule": json([]),
       "GET /me/classmates?keys=12345,12346": json({}),
     });
 
     // Act
     await renderApp({ session: STUDENT, url: "/student/courses" });
-    await screen.findByText("FINE 4170");
+    await screen.findByText("FINE 4170 · Financial Modeling");
 
     // Assert
     await waitFor(() =>
@@ -84,14 +86,14 @@ describe("classmates on the Courses and Schedule tabs", () => {
   test("with nobody else in a section, no group is drawn", async () => {
     // Arrange
     mockApi({
-      "GET /catalog?q=&limit=50": json(CATALOG),
+      "GET /catalog?q=&limit=50&term=202630": json(CATALOG),
       "GET /me/schedule": json([]),
       "GET /me/classmates?keys=12345,12346": json({}),
     });
 
     // Act
     await renderApp({ session: STUDENT, url: "/student/courses" });
-    await screen.findByText("FINE 4170");
+    await screen.findByText("FINE 4170 · Financial Modeling");
     await act(async () => {});
 
     // Assert
@@ -106,7 +108,7 @@ describe("classmates on the Courses and Schedule tabs", () => {
       "GET /me/classmates?keys=ECON%203000": json({ "ECON 3000": { total: 2, people: [ANA, JO] } }),
       "DELETE /me/schedule/12345": json(null, 204),
     });
-    await renderApp({ session: STUDENT, url: "/student/schedule" });
+    await renderApp({ session: STUDENT, url: "/student/courses?term=202710&tab=schedule" });
     expect(await screen.findByLabelText("1 classmate: Ana P.")).toBeOnTheScreen();
 
     // Act
