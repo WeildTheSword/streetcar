@@ -212,7 +212,7 @@ describe("the resume viewer", () => {
 
     // Assert
     expect(await screen.findByRole("button", { name: "Message" })).toBeOnTheScreen();
-    expect(screen.queryByRole("button", { name: "View resume" })).not.toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Open resume" })).not.toBeOnTheScreen();
   });
 
   test("the advisor's student record links to it when there is a resume", async () => {
@@ -221,7 +221,7 @@ describe("the resume viewer", () => {
     await renderApp({ session: ADVISOR, url: "/advisor-records/student?id=3" });
 
     // Act
-    fireEvent.press(await screen.findByRole("button", { name: "View resume" }));
+    fireEvent.press((await screen.findAllByRole("button", { name: "Open resume" }))[0]);
 
     // Assert
     expect(await screen.findByText("Freeman Finance")).toBeOnTheScreen();
