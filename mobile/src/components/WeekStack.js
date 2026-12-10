@@ -1,18 +1,20 @@
 import { useState } from "react";
-import { Animated, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { colors } from "../theme";
+import { colors, radius } from "../theme";
 import { colons } from "../lib/prose";
 import { api } from "../lib/api";
 import { usePress } from "./motion";
 import { SaveError } from "./SaveError";
 import { Button, Field } from "./ui";
+import { DateField } from "./kit";
 
 /* ══ WeekStack ═══════════════════════════════════════════
    This week's tasks as a stack, after Watermelon's ListStack: folded,
    the first task sits in front and the rest tuck in behind it, each a
    little higher and smaller; "Show all" springs them apart into a list,
-   "Show less" folds them back. */
+   "Show less" folds them back. Add an action opens a form under them (S20):
+   a title, details and a due day picked on the date wheel. */
 
 /* tall enough for the title, the detail and the meta line under them */
 const ROW_H = 84;
@@ -24,7 +26,19 @@ const SHRINK = 0.05;
 const BEHIND = 2;
 const SPRING = { stiffness: 200, damping: 23, mass: 1, useNativeDriver: false };
 
+/* `due` is the picked day, "YYYY-MM-DD", or "" */
 const EMPTY_FORM = { title: "", detail: "", due: "" };
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** The due day as the action's meta reads it, "Fri, Dec 11", from "2026-12-11"; "" when none is picked. */
+export function dueLabel(day) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day ?? "");
+  if (!match) return "";
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return `${WEEKDAYS[date.getDay()]}, ${MONTHS[date.getMonth()]} ${date.getDate()}`;
+}
 
 /** An action the student added themselves; only these can be removed. */
 const isOwn = (action) => action.key?.startsWith("c-");
@@ -67,7 +81,7 @@ export function WeekStack({ actions: given }) {
   const tick = (a) => save((list) => list.map((x) => (x.key === a.key ? { ...x, done: !a.done } : x)), () => api.setWeeklyAction(a.key, !a.done));
   const remove = (a) => save((list) => list.filter((x) => x.key !== a.key), () => api.removeWeeklyAction(a.key));
 
-  const closeSheet = () => {
+  const closeForm = () => {
     setAdding(false);
     setForm(EMPTY_FORM);
     setFormError("");
@@ -76,8 +90,8 @@ export function WeekStack({ actions: given }) {
     setSaving(true);
     setFormError("");
     try {
-      setActions(await api.addWeeklyAction({ title: form.title, detail: form.detail, due: form.due }));
-      closeSheet();
+      setActions(await api.addWeeklyAction({ title: form.title, detail: form.detail, due: dueLabel(form.due) }));
+      closeForm();
     } catch (failure) {
       setFormError(failure.message);
     } finally {
@@ -147,7 +161,7 @@ export function WeekStack({ actions: given }) {
                   ) : null}
                 </View>
                 {isOwn(a) && (
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${a.title}`} hitSlop={8} onPress={() => remove(a)}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${a.title}`} onPress={() => remove(a)} style={styles.remove}>
                     <Ionicons name="close" size={18} color={colors.muted2} />
                   </Pressable>
                 )}
@@ -171,27 +185,28 @@ export function WeekStack({ actions: given }) {
             </Pressable>
           </Animated.View>
         )}
-        <Pressable accessibilityRole="button" accessibilityLabel="Add an action" onPress={() => setAdding(true)} style={styles.toggle}>
-          <Ionicons name="add" size={16} color={colors.ink} />
-          <Text style={styles.toggleText}>Add an action</Text>
-        </Pressable>
+        {/* the form takes its place while it is open, as on the web */}
+        {!adding && (
+          <Pressable accessibilityRole="button" accessibilityLabel="Add an action" onPress={() => setAdding(true)} style={styles.toggle}>
+            <Ionicons name="add" size={16} color={colors.ink} />
+            <Text style={styles.toggleText}>Add an action</Text>
+          </Pressable>
+        )}
       </View>
       <SaveError message={error} />
-      <Modal visible={adding} transparent animationType="slide" onRequestClose={closeSheet}>
-        <View style={styles.scrim}>
-          <View style={styles.sheet}>
-            <Text style={styles.sheetTitle}>Add an action</Text>
-            <Field label="Title" accessibilityLabel="Title" value={form.title} maxLength={120} onChangeText={(v) => setForm((f) => ({ ...f, title: v }))} />
-            <Field label="Details" accessibilityLabel="Details" value={form.detail} maxLength={300} onChangeText={(v) => setForm((f) => ({ ...f, detail: v }))} />
-            <Field label="Due" accessibilityLabel="Due" placeholder="Fri" value={form.due} maxLength={60} onChangeText={(v) => setForm((f) => ({ ...f, due: v }))} />
-            <SaveError message={formError} />
-            <View style={styles.sheetButtons}>
-              <Button title="Cancel" variant="secondary" onPress={closeSheet} style={{ flex: 1 }} />
-              <Button title="Save" onPress={submit} busy={saving} style={{ flex: 1 }} />
-            </View>
+      {adding && (
+        <View testID="week-form" style={styles.form}>
+          <Text style={styles.eyebrow}>ADD AN ACTION</Text>
+          <Field label="Title" accessibilityLabel="Title" value={form.title} maxLength={120} onChangeText={(v) => setForm((f) => ({ ...f, title: v }))} />
+          <Field label="Details" accessibilityLabel="Details" value={form.detail} maxLength={300} multiline onChangeText={(v) => setForm((f) => ({ ...f, detail: v }))} />
+          <DateField label="Due" value={form.due || null} onChange={(day) => setForm((f) => ({ ...f, due: day }))} />
+          <SaveError message={formError} />
+          <View style={styles.formButtons}>
+            <Button title="Cancel" variant="secondary" onPress={closeForm} style={styles.formButton} />
+            <Button title="Save" onPress={submit} busy={saving} style={styles.formButton} />
           </View>
         </View>
-      </Modal>
+      )}
     </View>
   );
 }
@@ -227,10 +242,10 @@ const styles = StyleSheet.create({
   detail: { marginTop: 2, fontSize: 13, color: colors.muted },
   meta: { marginTop: 2, fontSize: 11.5, color: colors.muted2 },
   actions: { flexDirection: "row", justifyContent: "center", flexWrap: "wrap", gap: 10, marginTop: 12 },
-  scrim: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.35)" },
-  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 20, paddingBottom: 32 },
-  sheetTitle: { fontSize: 17, fontWeight: "700", color: colors.ink, marginBottom: 14 },
-  sheetButtons: { flexDirection: "row", gap: 10, marginTop: 8 },
+  remove: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", marginRight: -8 },
+  form: { marginTop: 12, padding: 16, gap: 4, borderRadius: radius, borderWidth: 1.2, borderColor: "#e6e6ef", backgroundColor: colors.sidebar },
+  formButtons: { flexDirection: "row", justifyContent: "flex-end", gap: 10, marginTop: 14 },
+  formButton: { minHeight: 44, minWidth: 96, flexShrink: 0 },
   toggle: {
     flexDirection: "row",
     alignItems: "center",
