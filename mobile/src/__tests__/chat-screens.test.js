@@ -40,7 +40,7 @@ describe("Messages list", () => {
     expect(screen.getAllByTestId("unread-dot")).toHaveLength(1);
   });
 
-  test("an advisor has the same Messages tab", async () => {
+  test("an advisor has the Students and Alumni Messages tab", async () => {
     // Arrange
     mockApi({ "GET /chat/conversations": json([]), "GET /me/character": json(null, 204) });
 
@@ -50,6 +50,8 @@ describe("Messages list", () => {
     // Assert
     expect(await screen.findByText("No messages yet. Choose New message to start one.")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "New message" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Students, 0" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Alumni, 0" })).toBeOnTheScreen();
   });
 });
 
