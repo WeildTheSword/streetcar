@@ -50,21 +50,38 @@ describe("the student's tabs", () => {
     expect(await labels()).toEqual(["My Path", "Courses", "Messages", "Resume", "Applications"]);
   });
 
-  test("each label shows its whole title, shrinking to fit rather than cutting off", async () => {
+  test("every label shows its whole title at the same 10 pt, none shrunk on its own (S15)", async () => {
     // Arrange
     mockApi(STUDENT_ROUTES);
 
     // Act
     await renderApp({ session: STUDENT, url: "/student" });
-    const label = (await screen.findAllByTestId("tab-label"))[4];
+    const all = await screen.findAllByTestId("tab-label");
 
     // Assert
-    expect(label.props.children).toBe("Applications");
-    expect(label.props.numberOfLines).toBe(1);
-    expect(label.props.adjustsFontSizeToFit).toBe(true);
-    expect(label.props.minimumFontScale).toBe(0.8);
-    expect(label.props.ellipsizeMode).toBeUndefined();
-    expect(StyleSheet.flatten(label.props.style)).toEqual(expect.objectContaining({ fontSize: 10, fontWeight: "600" }));
+    expect(all[4].props.children).toBe("Applications");
+    for (const label of all) {
+      expect(label.props.numberOfLines).toBe(1);
+      expect(label.props.adjustsFontSizeToFit).toBeFalsy();
+      expect(label.props.ellipsizeMode).toBeUndefined();
+      expect(StyleSheet.flatten(label.props.style)).toEqual(expect.objectContaining({ fontSize: 10, fontWeight: "600" }));
+    }
+  });
+
+  test("hidden pages take no room in the bar, so the five tabs share its whole width (S15)", async () => {
+    // Arrange
+    mockApi(STUDENT_ROUTES);
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student" });
+    let row = (await screen.findAllByTestId("tab-label"))[0];
+    while (row && !(Array.isArray(row.children) && row.children.length >= 8)) row = row.parent;
+    const items = row.children.filter((item) => typeof item !== "string");
+    const shown = items.filter((item) => StyleSheet.flatten(item.props.style)?.display !== "none");
+
+    // Assert
+    expect(items.length).toBe(8);
+    expect(shown).toHaveLength(5);
   });
 
   test("the bar keeps 12 pt clear at both screen edges", async () => {

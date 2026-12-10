@@ -69,7 +69,7 @@ function Chip({ label, on, onPress }) {
  * heart; the current term is being taken, so it is browse only. Until Tulane
  * publishes the planning term, its catalogue is the current one, marked so.
  */
-export function CatalogueView({ term, profileId, table, tableError, reloadTable, isCompleted, inProgress, entries, isSaved, toggle, onChooseTerm }) {
+export function CatalogueView({ term, profileId, table, tableError, reloadTable, isCompleted, inProgress, entries, isSaved, toggle, onChooseTerm, onRecommendedAt }) {
   const planning = term.kind === "planning";
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
@@ -190,7 +190,11 @@ export function CatalogueView({ term, profileId, table, tableError, reloadTable,
       ) : null}
       {fallback ? <Note tone="amber">{`${term.name} courses are not in yet. ${shown.name} is shown until they are.`}</Note> : null}
 
-      {planning ? <RecommendedStrip profileId={profileId} term={term} isSaved={isSaved} onToggle={toggle} /> : null}
+      {planning ? (
+        <View testID="recommended-place" onLayout={(event) => onRecommendedAt?.(event.nativeEvent.layout.y)}>
+          <RecommendedStrip profileId={profileId} term={term} isSaved={isSaved} onToggle={toggle} />
+        </View>
+      ) : null}
 
       <View>
         <View style={styles.listHead}>

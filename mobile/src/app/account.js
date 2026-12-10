@@ -70,8 +70,10 @@ export default function AccountRoute() {
     close();
   };
   const onboarding = () => router.push("/onboarding");
-  /* on iOS the modal is a card below the status bar; elsewhere it fills the screen */
-  const top = Platform.OS === "ios" ? 0 : insets.top;
+  /* on iOS the modal is a card below the status bar; elsewhere it fills the screen. Opened
+     first, with nothing under it (from a link, or the app coming back on it), expo-router
+     shows it as a full-screen card on iOS too, so it clears the status bar itself */
+  const top = Platform.OS === "ios" && router.canGoBack() ? 0 : insets.top;
 
   let body = null;
   if (view === "profile") body = <ProfileView session={session} />;

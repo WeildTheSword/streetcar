@@ -133,8 +133,9 @@ export default function Start() {
   const headShow = beat(HEAD_IN, [0, 1], Easing.linear);
   const headFromLeft = beat(HEAD_IN, [-screenWidth, 0], Easing.out(Easing.quad));
   const headFromRight = beat(HEAD_IN, [screenWidth, 0], Easing.out(Easing.quad));
-  /* one size for both lines: the designed 39 pt on a 390 pt screen, smaller on a narrower one */
-  const headSize = Math.min(39, (39 * screenWidth) / 390);
+  /* one size for both lines, sized to the width inside the 24 pt sides: 36 pt on a 390 pt screen,
+     where 39 cut TO THE RIGHT JOB. short, and smaller on a narrower one */
+  const headSize = Math.min(36, (36 * screenWidth) / 390);
   /* the name with the people, then the two ways on */
   const brandShow = beat(BRAND_IN, [0, 1]);
   const crowdMove = beat(BRAND_IN, [CROWD_FROM, 0]);

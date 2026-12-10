@@ -12,21 +12,24 @@ import { colors } from "../theme";
 /* how tall the frozen frame stands in the header, pt */
 const HEADER_FRAME_H = 58;
 
-/* the tab labels: the web's names in full, shrunk to fit a narrow screen rather than cut (S15) */
+/* the tab labels: the web's names in full, all at one size (S15); at 10 pt "Applications" fits a fifth of a 375 pt screen */
 const LABEL = { fontSize: 10, fontWeight: "600" };
 
-/* a hidden tab's place in the bar: nothing */
+/* a hidden tab's place in the bar: nothing. The button alone is not enough: its wrapper keeps a
+   flex share, so three hidden tabs squeezed the five real ones into 5/8 of the bar */
 const NO_BUTTON = () => null;
+const NO_ROOM = { display: "none" };
 
 /* the roles whose header carries their character, which opens the account (S53, A01);
    an alum's account is their Me tab, so their header has none (Decision 5) */
 const WITH_CHARACTER = ["STUDENT", "ADVISOR"];
 const headerCharacter = () => <HeaderCharacter />;
 
-/** One tab's label: its whole title on one line, scaled down to 80% before it would be cut. */
+/** One tab's label: its whole title on one line, the same size as the others. iOS shrank
+ *  labels one by one under adjustsFontSizeToFit even where they fit, so the five came out uneven. */
 function TabLabel({ color, children }) {
   return (
-    <Text testID="tab-label" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[LABEL, { color }]}>
+    <Text testID="tab-label" numberOfLines={1} style={[LABEL, { color }]}>
       {children}
     </Text>
   );
@@ -87,7 +90,7 @@ export function RoleTabs({ role, tabs, hidden = [] }) {
             expo-router a hidden tab sends anyone who opens it back to the first tab,
             and these pages stay reachable until their own tasks redirect them */}
         {hidden.map((name) => (
-          <Tabs.Screen key={name} name={name} options={{ tabBarButton: NO_BUTTON }} />
+          <Tabs.Screen key={name} name={name} options={{ tabBarButton: NO_BUTTON, tabBarItemStyle: NO_ROOM }} />
         ))}
       </Tabs>
       <DawnGuide role={role} tabs={tabs} />

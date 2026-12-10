@@ -35,6 +35,26 @@ export function SessionProvider({ children }) {
           const restored = JSON.parse(raw);
           setAuthToken(restored.token);
           setSession(restored);
+          /* the saved copy can be behind the server, as after onboarding on the website:
+             ask once, quietly, and keep the session as saved if the server is not there */
+          api
+            .me()
+            .then((me) => {
+              const news = {};
+              if (typeof me?.onboarded === "boolean" && me.onboarded !== restored.onboarded) news.onboarded = me.onboarded;
+              if (typeof me?.hasCharacter === "boolean" && me.hasCharacter !== restored.hasCharacter) news.hasCharacter = me.hasCharacter;
+              if (Object.keys(news).length === 0) return;
+              /* only onto the session still in use: a sign-out or another account meanwhile wins */
+              const onto = (current) => (current?.token === restored.token ? { ...current, ...news } : current);
+              setSession(onto);
+              SecureStore.getItemAsync(STORAGE_KEY)
+                .then((now) => {
+                  const saved = now ? JSON.parse(now) : null;
+                  if (saved?.token === restored.token) return SecureStore.setItemAsync(STORAGE_KEY, JSON.stringify(onto(saved)));
+                })
+                .catch(() => {});
+            })
+            .catch(() => {});
         }
       })
       .catch(() => {})

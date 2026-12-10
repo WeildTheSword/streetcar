@@ -22,6 +22,8 @@ import { colors } from "../../theme";
 
 /* the portal's sections come in one after another, this far apart */
 const STAGGER_MS = 90;
+/* how long after the ask a section scroll starts, ms (see the effect) */
+const SCROLL_AFTER_MS = 120;
 
 /** The roles by current fit, with the goal's role marked. */
 function Deck({ portal, profileId, order }) {
@@ -45,15 +47,22 @@ export default function StudentHome() {
   const { data, error, loading, reload } = useLoad(load);
   const { data: appointments, error: appointmentsError, reload: reloadAppointments } = useLoad(api.myAppointments);
   const scroller = useRef(null);
+  const pendingScroll = useRef(null);
   /* where Advising sessions starts in the page, once laid out */
   const [sessionsY, setSessionsY] = useState(null);
 
   useEffect(() => {
-    if (section !== "sessions" || sessionsY == null) return;
-    scroller.current?.scrollTo({ x: 0, y: sessionsY, animated: true });
+    /* `?section=top` (Dawn's hero step, reached back from further down) goes back to the top */
+    const y = section === "top" ? 0 : section === "sessions" ? sessionsY : null;
+    if (y == null) return;
+    /* a beat later: coming from another tab, a scroll started while the page is still
+       switching in is cut short */
+    clearTimeout(pendingScroll.current);
+    pendingScroll.current = setTimeout(() => scroller.current?.scrollTo({ x: 0, y, animated: true }), SCROLL_AFTER_MS);
     // taken off the URL, so the next All sessions scrolls again
     router.setParams({ section: undefined });
   }, [section, sessionsY]);
+  useEffect(() => () => clearTimeout(pendingScroll.current), []);
 
   const refresh = useCallback(() => {
     reload();

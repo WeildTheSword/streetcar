@@ -56,8 +56,9 @@ function useTyping(text) {
 
 /* how far the ring stands off the place it rings, pt */
 const RING_PAD = 6;
-/* how long a page's animated scroll to a step's place takes to settle, ms */
-const SETTLE_MS = 450;
+/* how long a page's animated scroll to a step's place takes to settle, ms; measured at each,
+   since a page whose sections load late (Courses) scrolls again as they arrive */
+const SETTLE_MS = [450, 1200, 2000];
 /* the dimmed screen around the ring */
 const DIM = "rgba(15, 16, 17, 0.32)";
 /* the sides that have a tour (as on the web, an alum has none) */
@@ -134,8 +135,8 @@ function Tour({ base, steps, tabs, onFinish }) {
      a scroll moves a place without laying it out again */
   useEffect(() => {
     measureTourTargets();
-    const settled = setTimeout(measureTourTargets, SETTLE_MS);
-    return () => clearTimeout(settled);
+    const settled = SETTLE_MS.map((ms) => setTimeout(measureTourTargets, ms));
+    return () => settled.forEach(clearTimeout);
   }, [index]);
 
   /* a glance at the ring, or down at the step's tab in the tab bar */
