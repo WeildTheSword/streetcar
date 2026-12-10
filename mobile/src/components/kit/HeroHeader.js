@@ -2,6 +2,10 @@ import { StyleSheet, Text, View } from "react-native";
 import { colors, type } from "../../theme";
 import { SunArt } from "./SunArt";
 
+/* how far a title too wide for the screen may shrink (52 pt to 26): "APPLICATIONS." or a long first
+   name on a 390 pt phone shrinks to fit its line rather than breaking a word */
+const TITLE_MIN_SCALE = 0.5;
+
 /**
  * The top of a redesigned screen: the eyebrow, the heavy caps title (the
  * caller passes its trailing period, "COURSES."), an optional caps subline and
@@ -18,7 +22,13 @@ export function HeroHeader({ eyebrow, title, subline, lede, art = "sun", right }
       ) : null}
       {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
       <View style={styles.titleRow}>
-        <Text accessibilityRole="header" style={styles.title}>
+        <Text
+          accessibilityRole="header"
+          numberOfLines={String(title).split("\n").length}
+          adjustsFontSizeToFit
+          minimumFontScale={TITLE_MIN_SCALE}
+          style={styles.title}
+        >
           {title}
         </Text>
         {right ? <View style={styles.right}>{right}</View> : null}

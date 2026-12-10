@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { ChatAvatar } from "../chat/ChatAvatar";
 import { Portrait } from "../character/Portrait";
-import { TourTarget } from "../dawn/targets";
+import { placeOfTourTarget, TourTarget } from "../dawn/targets";
 import { HeroHeader } from "../kit";
 import { PastelBackground } from "../PastelBackground";
 import { Skyline } from "../student/Skyline";
@@ -196,9 +196,15 @@ function LatestActivity({ entries, error, now }) {
   );
 }
 
+/* a place Dawn's tour scrolls to sits this far under the top of the page */
+const PLACE_ROOM = 16;
+/* how long after the ask the scroll starts, ms: a scroll started while the page is still switching in is cut short */
+const SCROLL_AFTER_MS = 120;
+
 /**
  * Today. `onOpenView(key)` goes to another view ("sessions" or "activity");
- * `switcher` is the row of views, drawn under the hero.
+ * `switcher` is the row of views, drawn under the hero. `?section=<tour target>` (Dawn's steps:
+ * next-up, concerns, radar) scrolls that place on screen, or back to the top when it is not on the page.
  */
 export function TodayView({ onOpenView, switcher = null }) {
   const { session } = useSession();
@@ -206,6 +212,9 @@ export function TodayView({ onOpenView, switcher = null }) {
   const { huddle } = useHuddleState();
   const { conversations } = useChat();
   const scroller = useRef(null);
+  const page = useRef(null);
+  const scrolledY = useRef(0);
+  const { section } = useLocalSearchParams();
   const [briefY, setBriefY] = useState(0);
   const [round, setRound] = useState(0);
   const [record, setRecord] = useState({ studentId: null, account: null, error: null });
@@ -271,16 +280,39 @@ export function TodayView({ onOpenView, switcher = null }) {
     setRound((n) => n + 1);
   };
 
+  /* Dawn's step names a place: once the day is on the page, bring it on screen and take the ask off the URL
+     (taking it off runs this again, so the timer is cleared only by the next ask or on unmount) */
+  const dayShown = Boolean(day.data);
+  const pendingScroll = useRef(null);
+  useEffect(() => {
+    if (!section || !dayShown) return;
+    const name = String(section);
+    clearTimeout(pendingScroll.current);
+    pendingScroll.current = setTimeout(
+      () =>
+        placeOfTourTarget(name, page.current, scrolledY.current, (y) =>
+          scroller.current?.scrollTo({ x: 0, y: y == null ? 0 : Math.max(0, y - PLACE_ROOM), animated: true }),
+        ),
+      SCROLL_AFTER_MS,
+    );
+    router.setParams({ section: undefined });
+  }, [section, dayShown]);
+  useEffect(() => () => clearTimeout(pendingScroll.current), []);
+
   const unread = (conversations ?? []).reduce((n, c) => n + (c.unreadCount || 0), 0);
   const ticketless = (students.data ?? []).filter(needsTicket).length;
 
   return (
-    <View style={styles.page}>
+    <View ref={page} collapsable={false} testID="today-page" style={styles.page}>
       <PastelBackground />
       <ScrollView
         ref={scroller}
         style={styles.scroll}
         contentContainerStyle={styles.content}
+        onScroll={(event) => {
+          scrolledY.current = event.nativeEvent.contentOffset.y;
+        }}
+        scrollEventThrottle={32}
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={day.loading && !!day.data} onRefresh={reload} />}
       >

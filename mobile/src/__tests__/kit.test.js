@@ -77,6 +77,25 @@ describe("HeroHeader", () => {
     expect(screen.getByText("New")).toBeOnTheScreen();
   });
 
+  test("a title too wide for a 390 pt phone shrinks to fit, one line per line it was given, instead of breaking a word", async () => {
+    // Arrange + Act
+    await render(<HeroHeader title={"AFTERNOON,\nCHRISTOPHER."} />);
+
+    // Assert
+    const title = screen.getByRole("header");
+    expect(title.props.numberOfLines).toBe(2);
+    expect(title.props.adjustsFontSizeToFit).toBe(true);
+    expect(title.props.minimumFontScale).toBeLessThan(1);
+  });
+
+  test("a one-line title stays on one line", async () => {
+    // Arrange + Act
+    await render(<HeroHeader title="APPLICATIONS." />);
+
+    // Assert
+    expect(screen.getByRole("header").props.numberOfLines).toBe(1);
+  });
+
   test("SunArt alone is hidden from accessibility", async () => {
     // Arrange + Act
     await render(<SunArt size={60} />);
