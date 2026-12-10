@@ -31,6 +31,8 @@ export default function RootLayout() {
         />
         <Stack.Screen name="student" />
         <Stack.Screen name="advisor" />
+        {/* the account, raised over the tabs by the header character */}
+        <Stack.Screen name="account" options={{ presentation: "modal" }} />
         <Stack.Screen
           name="profile/[id]"
           options={{
