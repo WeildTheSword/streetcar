@@ -186,7 +186,7 @@ describe("making a character", () => {
 });
 
 describe("showing and changing the character", () => {
-  test("the Account screen shows the character, and changing it from there opens on it and goes back once saved", async () => {
+  test("the account sheet shows the character, and changing it from there opens on it and goes back once saved", async () => {
     // Arrange
     const fetch = mockApi({
       "GET /me/character": json(SAVED),
@@ -194,9 +194,9 @@ describe("showing and changing the character", () => {
       "GET /account": json(ACCOUNT),
       "GET /students/morgan": json(PORTAL),
     });
-    await renderApp({ session: STUDENT, url: "/student/account" });
-    expect((await screen.findByTestId("account-character")).props.nativeID).toBe("23");
-    await fireEvent.press(screen.getByRole("button", { name: "Change your character" }));
+    await renderApp({ session: STUDENT, url: "/account" });
+    expect((await screen.findByTestId("account-tile-figure")).props.nativeID).toBe("23");
+    await fireEvent.press(screen.getByRole("button", { name: "Change character" }));
     await screen.findByRole("header", { name: "Change your character" });
     expect(preview().props.nativeID).toBe("23");
     expect(tint("skin")).toBe("#cf9a7a");
@@ -209,7 +209,7 @@ describe("showing and changing the character", () => {
     expect(await screen.findByText("morgan@tulane.edu")).toBeOnTheScreen();
     expect(screen.queryByRole("header", { name: "Change your character" })).toBeNull();
     expect(bodiesSent(fetch, "PUT", "/me/character")).toEqual([{ peepId: 48, skin: "#cf9a7a", clothes: "#c9cff5" }]);
-    expect(screen.getByTestId("account-character").props.nativeID).toBe("48");
+    expect(screen.getByTestId("account-tile-figure").props.nativeID).toBe("48");
   });
 
   test("the student portal shows the character beside the greeting", async () => {
@@ -224,16 +224,16 @@ describe("showing and changing the character", () => {
     expect((await screen.findByTestId("portal-character")).props.nativeID).toBe("23");
   });
 
-  test("with no character the portal and Account keep what they showed before", async () => {
+  test("with no character the account sheet shows the initials instead", async () => {
     // Arrange
     mockApi({ "GET /me/character": json(null, 204), "GET /students/morgan": json(PORTAL), "GET /account": json(ACCOUNT) });
 
     // Act
-    await renderApp({ session: STUDENT, url: "/student/account" });
+    await renderApp({ session: STUDENT, url: "/account" });
 
     // Assert
     expect(await screen.findByText("morgan@tulane.edu")).toBeOnTheScreen();
     expect(screen.getByText("ML")).toBeOnTheScreen();
-    expect(screen.queryByTestId("account-character")).toBeNull();
+    expect(screen.queryByTestId("account-tile-figure")).toBeNull();
   });
 });
