@@ -1,3 +1,6 @@
-import { AccountScreen } from "../../screens/AccountScreen";
+import { Redirect } from "expo-router";
 
-export default AccountScreen;
+/* the old Account tab: the account is now the sheet the header character raises (SCRUM-254) */
+export default function AdvisorAccount() {
+  return <Redirect href="/account" />;
+}

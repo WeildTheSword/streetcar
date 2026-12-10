@@ -200,7 +200,7 @@ describe("your record, beside the catalogue", () => {
     expect(screen.queryByText("Not in the catalogue")).toBeNull();
   });
 
-  test("Submit a profile opens the Profiles tab", async () => {
+  test("Submit a profile opens Academic profile in the account sheet", async () => {
     // Arrange
     mockApi({ "GET /catalog?q=&limit=50": json(CATALOG), "GET /courses": json(TABLE), "GET /submissions": json([]) });
     await renderApp({ session: STUDENT, url: "/student/courses" });
@@ -209,7 +209,9 @@ describe("your record, beside the catalogue", () => {
     await fireEvent.press(await screen.findByRole("button", { name: "Submit a profile" }));
 
     // Assert
-    await waitFor(() => expect(screen).toHavePathname("/student/profiles"));
+    /* the old Profiles tab is now Academic profile in the account sheet */
+    expect(await screen.findByRole("header", { name: "ACADEMIC PROFILE." })).toBeOnTheScreen();
+    await waitFor(() => expect(screen).toHavePathname("/account"));
   });
 
   test("lists the completed courses of the latest profile that the catalogue does not have", async () => {

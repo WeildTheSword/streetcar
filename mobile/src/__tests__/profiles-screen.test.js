@@ -19,11 +19,11 @@ describe("ProfilesScreen as a student", () => {
 
   test("lists the student's own submissions with no Delete", async () => {
     // Arrange and Act
-    await renderApp({ session: STUDENT, url: "/student/profiles" });
+    await renderApp({ session: STUDENT, url: "/account?view=academic" });
 
     // Assert
     expect(await screen.findByText("Finance + CS: Investment Banking")).toBeOnTheScreen();
-    expect(screen.getByText("My profiles")).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "ACADEMIC PROFILE." })).toBeOnTheScreen();
     expect(screen.getByText("GPA 3.50 · 2 completed courses")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Edit profile 7" })).toBeOnTheScreen();
     expect(screen.queryByText("Delete")).not.toBeOnTheScreen();
@@ -40,7 +40,7 @@ describe("ProfilesScreen as a student", () => {
 
   test("New profile opens a blank form", async () => {
     // Arrange
-    await renderApp({ session: STUDENT, url: "/student/profiles" });
+    await renderApp({ session: STUDENT, url: "/account?view=academic" });
     await screen.findByText("Finance + CS: Investment Banking");
 
     // Act
@@ -53,7 +53,7 @@ describe("ProfilesScreen as a student", () => {
 
   test("Edit opens the profile for editing", async () => {
     // Arrange
-    await renderApp({ session: STUDENT, url: "/student/profiles" });
+    await renderApp({ session: STUDENT, url: "/account?view=academic" });
 
     // Act
     await fireEvent.press(await screen.findByRole("button", { name: "Edit profile 7" }));
@@ -135,7 +135,7 @@ describe("ProfilesScreen submitted dates", () => {
     mockApi({ "GET /submissions": json([DATED]) });
 
     // Act
-    await renderApp({ session: STUDENT, url: "/student/profiles" });
+    await renderApp({ session: STUDENT, url: "/account?view=academic" });
 
     // Assert
     expect(await screen.findByText("Submitted Tue, Nov 17, 2:30 PM")).toBeOnTheScreen();
@@ -158,7 +158,7 @@ describe("ProfilesScreen submitted dates", () => {
     mockApi({ "GET /submissions": json([MINE]) });
 
     // Act
-    await renderApp({ session: STUDENT, url: "/student/profiles" });
+    await renderApp({ session: STUDENT, url: "/account?view=academic" });
 
     // Assert
     expect(await screen.findByText("Finance + CS: Investment Banking")).toBeOnTheScreen();

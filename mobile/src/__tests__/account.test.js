@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react-native";
+import { screen, waitFor } from "@testing-library/react-native";
 import { ADVISOR, STUDENT, json, mockApi, renderApp } from "../testing/renderApp";
 
 const ACCOUNT = {
@@ -7,65 +7,44 @@ const ACCOUNT = {
   email: "morgan@tulane.edu",
   classYear: 2027,
   submissionCount: 2,
-  appointments: [{ id: 1, withName: "Bill Hudlow", startsAt: "2026-12-10T15:00:00Z", tags: ["Resume"] }],
-  conversations: [{ id: 7, withName: "Dana Cole", statusLabel: "Replied", snippet: "Happy to talk." }],
+  appointments: [],
+  conversations: [],
 };
 const STUDENT_ROUTES = { "GET /students/morgan": json({ targetRole: "Banker" }), "GET /account": json(ACCOUNT) };
+const ADVISOR_ROUTES = {
+  "GET /account": json({ ...ACCOUNT, role: "ADVISOR", email: "bill@tulane.edu" }),
+  "GET /advisors/bill/dashboard": json({}),
+};
 
-describe("the account screen", () => {
-  test("shows what is on file: email, class year, appointments and conversations", async () => {
+/* the account's old pages are now the account sheet (SCRUM-254) */
+describe("the account's old addresses", () => {
+  test.each([
+    ["a student's", STUDENT, STUDENT_ROUTES, "/student/account", "morgan@tulane.edu"],
+    ["an advisor's", ADVISOR, ADVISOR_ROUTES, "/advisor/account", "bill@tulane.edu"],
+  ])("%s old Account tab opens the account sheet", async (_who, session, routes, url, email) => {
     // Arrange
-    mockApi(STUDENT_ROUTES);
+    mockApi(routes);
 
     // Act
-    await renderApp({ session: STUDENT, url: "/student/account" });
+    await renderApp({ session, url });
 
     // Assert
-    expect(await screen.findByText("morgan@tulane.edu")).toBeOnTheScreen();
-    expect(screen.getByText("2027")).toBeOnTheScreen();
-    expect(screen.getByText("Bill Hudlow")).toBeOnTheScreen();
-    expect(screen.getByText("Happy to talk.")).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "Retake fingerprint" })).toBeOnTheScreen();
+    expect(await screen.findByText(email)).toBeOnTheScreen();
+    expect(screen.getByText("YOUR ACCOUNT")).toBeOnTheScreen();
+    await waitFor(() => expect(screen).toHavePathname("/account"));
   });
 
-  test("a student sees the major and expected graduation saved from their onboarding", async () => {
+  test("the old Profiles tab opens the sheet on Academic profile", async () => {
     // Arrange
-    mockApi({
-      ...STUDENT_ROUTES,
-      "GET /me/onboarding": json({ major: "Linguistics", expectedGraduation: "May 2028", careerGoal: "Still exploring", focus: null }),
-    });
+    mockApi({ ...STUDENT_ROUTES, "GET /submissions": json([]) });
 
     // Act
-    await renderApp({ session: STUDENT, url: "/student/account" });
+    await renderApp({ session: STUDENT, url: "/student/profiles" });
 
     // Assert
-    expect(await screen.findByText("Linguistics")).toBeOnTheScreen();
-    expect(screen.getByText("May 2028")).toBeOnTheScreen();
-    expect(screen.getByText("Expected graduation")).toBeOnTheScreen();
-  });
-
-  test("an advisor has no fingerprint to retake", async () => {
-    // Arrange
-    mockApi({ "GET /account": json({ ...ACCOUNT, role: "ADVISOR" }), "GET /advisors/bill/dashboard": json({}) });
-
-    // Act
-    await renderApp({ session: ADVISOR, url: "/advisor/account" });
-
-    // Assert
-    expect(await screen.findByText("morgan@tulane.edu")).toBeOnTheScreen();
-    expect(screen.queryByRole("button", { name: "Retake fingerprint" })).not.toBeOnTheScreen();
-  });
-
-  test("Retake fingerprint opens the onboarding", async () => {
-    // Arrange
-    mockApi({ ...STUDENT_ROUTES });
-    await renderApp({ session: STUDENT, url: "/student/account" });
-
-    // Act
-    await fireEvent.press(await screen.findByRole("button", { name: "Retake fingerprint" }));
-
-    // Assert
-    expect(await screen.findByRole("header", { name: "Load your student profile" })).toBeOnTheScreen();
+    expect(await screen.findByRole("header", { name: "ACADEMIC PROFILE." })).toBeOnTheScreen();
+    await waitFor(() => expect(screen).toHavePathname("/account"));
+    expect(screen).toHaveSearchParams({ view: "academic" });
   });
 
   test("there is no Restart demo: Streetcar is live, not a demo", async () => {
@@ -73,7 +52,7 @@ describe("the account screen", () => {
     mockApi(STUDENT_ROUTES);
 
     // Act
-    await renderApp({ session: STUDENT, url: "/student/account" });
+    await renderApp({ session: STUDENT, url: "/account" });
     await screen.findByRole("button", { name: "Sign out" });
 
     // Assert

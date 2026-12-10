@@ -25,7 +25,7 @@ async function fill(values = {}) {
 
 /** Opens the form the way a student does, from the list, so saving has somewhere to return to. */
 async function openNewForm() {
-  await renderApp({ session: STUDENT, url: "/student/profiles" });
+  await renderApp({ session: STUDENT, url: "/account?view=academic" });
   await fireEvent.press(await screen.findByRole("button", { name: "New profile" }));
   await screen.findByRole("button", { name: "Save profile" });
 }
@@ -73,8 +73,8 @@ describe("Profile form", () => {
       careerGoal: "Data analyst",
     });
     expect(await screen.findByText("Academic profile saved.")).toBeOnTheScreen();
-    expect(await screen.findByText("My profiles")).toBeOnTheScreen();
-    expect(screen).toHavePathname("/student/profiles");
+    expect(await screen.findByRole("header", { name: "ACADEMIC PROFILE." })).toBeOnTheScreen();
+    expect(screen).toHavePathname("/account");
   });
 
   test("a blank field shows the fill-in message and sends nothing", async () => {
@@ -99,7 +99,7 @@ describe("Profile form", () => {
       "GET /submissions/7": json(mine),
       "PUT /submissions/7": json(mine),
     });
-    await renderApp({ session: STUDENT, url: "/student/profiles" });
+    await renderApp({ session: STUDENT, url: "/account?view=academic" });
     await fireEvent.press(await screen.findByRole("button", { name: "Edit profile 7" }));
     await screen.findByRole("button", { name: "Save changes" });
     await fireEvent.changeText(screen.getByDisplayValue("Banker"), "Analyst");
