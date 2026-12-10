@@ -1,4 +1,3 @@
-import { Alert } from "react-native";
 import { fireEvent, screen } from "@testing-library/react-native";
 import { ALUMNI, STUDENT, backToRealTimers, json, mockApi, renderApp, savedSession } from "../testing/renderApp";
 
@@ -46,7 +45,7 @@ describe("the alumni side", () => {
     expect(screen.getByText("Rachel Stone")).toBeOnTheScreen();
     expect(screen.getByText("Alumni")).toBeOnTheScreen();
     expect(screen.getByText("Analyst")).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "Change your character" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Change character" })).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Retake fingerprint" })).not.toBeOnTheScreen();
   });
 
@@ -89,13 +88,13 @@ describe("the alumni side", () => {
   test("Sign out clears the saved session and opens the welcome", async () => {
     // Arrange
     mockApi(ALUM_ROUTES);
-    jest.spyOn(Alert, "alert").mockImplementation((_title, _message, buttons) =>
-      buttons.find((button) => button.text === "Sign out").onPress(),
-    );
     await renderApp({ session: ALUMNI, url: "/alumni/me" });
+    await fireEvent.press(await screen.findByRole("button", { name: "Sign out" }));
+    await screen.findByText("Sign out of Streetcar?");
 
     // Act
-    await fireEvent.press(await screen.findByRole("button", { name: "Sign out" }));
+    const buttons = screen.getAllByRole("button", { name: "Sign out" });
+    await fireEvent.press(buttons[buttons.length - 1]);
 
     // Assert
     expect(await screen.findByRole("button", { name: "I already have an account" })).toBeOnTheScreen();

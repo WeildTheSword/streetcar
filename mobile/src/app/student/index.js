@@ -2,18 +2,17 @@ import { useCallback } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { Body, Card, Eyebrow, Loadable, Screen, styles as ui } from "../../components/ui";
-import { GoalCard } from "../../components/GoalCard";
-import { PathDeck, dealPaths, firmsByLikelihood } from "../../components/PathDeck";
-import { WeekStack } from "../../components/WeekStack";
+import { PathDeck, firmsByLikelihood } from "../../components/PathDeck";
 import { Effect } from "../../components/Effect";
 import { ScrollFade } from "../../components/ScrollFade";
 import { HeartButton } from "../../components/HeartButton";
 import { MeetingPill } from "../../components/student/MeetingPill";
 import { PathHero } from "../../components/student/PathHero";
 import { Skyline } from "../../components/student/Skyline";
+import { PlanSection } from "../../components/student/PlanSection";
+import { PeopleSection } from "../../components/student/PeopleSection";
 import {
   AlumniConversationsCard,
-  ConcernsCard,
   MoreCard,
   TextLink,
   TopFirmsCard,
@@ -31,23 +30,6 @@ import { colors } from "../../theme";
 
 /* the portal's sections come in one after another, this far apart */
 const STAGGER_MS = 90;
-
-/** The old goal card, kept under the skyline until Plan replaces it (Task 13). */
-function Goal({ portal, profileId, order }) {
-  const firms = firmsByLikelihood(portal.firms);
-  const [goal, setGoal, goalError] = useGoal(profileId, { role: portal.targetRole, company: firms[0]?.name ?? "" });
-  return (
-    <Effect delay={order * STAGGER_MS}>
-      <GoalCard
-        goal={goal}
-        roles={dealPaths(portal).map((c) => c.title)}
-        companies={firms.map((f) => f.name)}
-        onChange={setGoal}
-        error={goalError}
-      />
-    </Effect>
-  );
-}
 
 /** The roles by current fit, with the goal's role marked. */
 function Deck({ portal, profileId, order }) {
@@ -86,8 +68,9 @@ function CourseRow({ course: c, first, saved, onSave }) {
   );
 }
 
-/** My Path: the next meeting, the hero, the roles by current fit and the skyline (S16); under
- *  them, until Plan, People and Advising sessions replace them, the portal's older sections. */
+/** My Path: the next meeting, the hero, the roles by current fit and the skyline (S16), then
+ *  Plan (S17) and People (S18); under them, until Advising sessions replaces them, the portal's
+ *  older sections. */
 export default function StudentHome() {
   const { session } = useSession();
   const load = useCallback(() => api.student(session.profileId), [session.profileId]);
@@ -113,15 +96,15 @@ export default function StudentHome() {
               <Deck portal={s} profileId={session.profileId} order={1} />
               <Skyline style={styles.skyline} />
 
-              {/* the older sections, until Plan and People replace them */}
-              <Goal portal={s} profileId={session.profileId} order={2} />
+              {/* Plan, then People, the web's two columns stacked (S17, S18) */}
+              <Effect delay={2 * STAGGER_MS}>
+                <PlanSection portal={s} />
+              </Effect>
+              <Effect delay={3 * STAGGER_MS}>
+                <PeopleSection concerns={s.concerns ?? []} />
+              </Effect>
 
-              {/* this week's tasks, folded into a stack that opens into a list */}
-              {s.weeklyActions?.length > 0 && (
-                <Effect delay={3 * STAGGER_MS}>
-                  <WeekStack actions={s.weeklyActions} />
-                </Effect>
-              )}
+              {/* the older sections, until Advising sessions replaces them */}
 
               {/* the likeliest firms are in the target role's card; every one is listed further down */}
 
@@ -182,9 +165,6 @@ export default function StudentHome() {
               )}
 
               {/* what the website's portal also shows, below the phone's own sections */}
-              <Effect delay={6 * STAGGER_MS}>
-                <ConcernsCard concerns={s.concerns ?? []} />
-              </Effect>
               {s.firms?.length > 0 && (
                 <Effect delay={7 * STAGGER_MS}>
                   <TopFirmsCard firms={s.firms} />

@@ -334,7 +334,7 @@ describe("saving a recommended course to your schedule", () => {
   });
 });
 
-describe("your goal, at the top of the portal", () => {
+describe("your goal, in Plan", () => {
   const SET = (role, company) => ({ targetRole: role, targetCompany: company });
 
   afterEach(async () => {
@@ -390,7 +390,7 @@ describe("your goal, at the top of the portal", () => {
 
     // Act
     await fireEvent.press(screen.getByRole("button", { name: "Target role: Investment Banking Analyst. Change" }));
-    await fireEvent.press(screen.getByRole("button", { name: "Equity Research" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Equity Research, 74% fit" }));
     await fireEvent.press(screen.getByRole("button", { name: "Target company: Evercore. Change" }));
     await fireEvent.press(screen.getByRole("button", { name: "Evercore" }));
 
@@ -413,7 +413,7 @@ describe("your goal, at the top of the portal", () => {
 
     // Act
     await fireEvent.press(screen.getByRole("button", { name: "Target role: Equity Research. Change" }));
-    await fireEvent.press(screen.getByRole("button", { name: "Investment Banking Analyst" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Investment Banking Analyst, 82% fit" }));
 
     // Assert
     expect(await screen.findByText("Could not save that. Check your connection and try again.")).toBeOnTheScreen();
@@ -612,8 +612,9 @@ describe("this week's meta line and done count", () => {
     expect(screen.getByRole("checkbox", { name: "Mark Submit 4 more IB applications done" })).toBeOnTheScreen();
   });
 
-  test("Add an action opens a sheet, saves the new task and counts it", async () => {
+  test("Add an action opens a form, saves the new task and counts it", async () => {
     // Arrange
+    jest.useFakeTimers({ now: new Date(2026, 11, 7, 9, 0) });
     const mine = { key: "c-7", title: "Call the career center", detail: "Ask about Superday", meta: "Due Fri", done: false };
     const fetch = mockApi({
       "GET /students/morgan": json(WEEK),
@@ -626,18 +627,20 @@ describe("this week's meta line and done count", () => {
     // Act
     await fireEvent.changeText(screen.getByLabelText("Title"), "Call the career center");
     await fireEvent.changeText(screen.getByLabelText("Details"), "Ask about Superday");
-    await fireEvent.changeText(screen.getByLabelText("Due"), "Fri");
+    await fireEvent.press(screen.getByRole("button", { name: "Due, Not set" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Fri, Dec 11" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Done" }));
     await fireEvent.press(screen.getByRole("button", { name: "Save" }));
 
     // Assert
     expect(bodiesSent(fetch, "POST", "/me/weekly-actions")).toEqual([
-      { title: "Call the career center", detail: "Ask about Superday", due: "Fri" },
+      { title: "Call the career center", detail: "Ask about Superday", due: "Fri, Dec 11" },
     ]);
     await waitFor(() => expect(screen.getByTestId("week-done")).toHaveTextContent("1 of 4 done"));
     expect(screen.getByRole("button", { name: "Remove Call the career center", includeHiddenElements: true })).toBeOnTheScreen();
   });
 
-  test("a refused add shows the server's message and keeps the sheet", async () => {
+  test("a refused add shows the server's message and keeps the form", async () => {
     // Arrange
     mockApi({
       "GET /students/morgan": json(WEEK),

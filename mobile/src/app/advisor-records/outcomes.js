@@ -1,3 +1,6 @@
-import { AdvisorOutcomesPage } from "../../components/advisor/AdvisorOutcomesPage";
+import { Redirect } from "expo-router";
 
-export default AdvisorOutcomesPage;
+/** The old Outcomes page now lives under Students > Insights. */
+export default function Outcomes() {
+  return <Redirect href="/advisor/students?tab=insights" />;
+}
