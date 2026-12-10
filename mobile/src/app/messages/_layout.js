@@ -1,5 +1,5 @@
 import { Redirect, Stack } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTopInset } from "../../components/huddle/HuddleBar";
 import { useSession } from "../../lib/session";
 import { colors } from "../../theme";
 
@@ -7,8 +7,8 @@ import { colors } from "../../theme";
    Back. For any signed-in role; the API checks who may read which thread. */
 export default function MessagesLayout() {
   const { session, restoring } = useSession();
-  const insets = useSafeAreaInsets();
+  const top = useTopInset();
   if (restoring) return null;
   if (!session) return <Redirect href="/start" />;
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas, paddingTop: insets.top } }} />;
+  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas, paddingTop: top } }} />;
 }

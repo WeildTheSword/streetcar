@@ -1,10 +1,8 @@
 import { Redirect, Tabs } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "../lib/session";
 import { useChat } from "../lib/useChat";
-import { useHuddle } from "../lib/useHuddle";
-import { Huddle } from "./Huddle";
+import { useTopInset } from "./huddle/HuddleBar";
 import { FrozenFrame } from "./crowd/FrozenFrame";
 import { TabIcon } from "./TabIcon";
 import { DawnGuide } from "./dawn/DawnGuide";
@@ -42,28 +40,19 @@ function TabLabel({ color, children }) {
  */
 export function RoleTabs({ role, tabs, hidden = [] }) {
   const { session, restoring } = useSession();
-  const insets = useSafeAreaInsets();
   const { unread } = useChat();
-  /* an appointment under way (SCRUM-163): read only for someone allowed on this side */
-  const allowed = session && session.role === role && session.hasCharacter !== false;
-  const [huddle, toggleHuddle] = useHuddle(allowed ? session.token : null);
+  /* the huddle under way is pinned above everything by the root layout (HuddleBar);
+     while it shows it takes the status bar's space, so the header does not leave that gap again */
+  const top = useTopInset();
   if (restoring) return null;
   if (!session) return <Redirect href="/start" />;
   if (session.role !== role) return <Redirect href="/" />;
   /* no character yet: that comes first (SCRUM-150) */
   if (session.hasCharacter === false) return <Redirect href="/character" />;
 
-  /* the huddle, while there is one, is pinned above everything and takes
-     the status bar's space, so the header below it does not leave that gap again */
-  const top = huddle ? 0 : insets.top;
   const withCharacter = WITH_CHARACTER.includes(role);
   return (
     <View style={styles.side}>
-      {huddle ? (
-        <View style={[styles.huddle, { paddingTop: insets.top + 8 }]}>
-          <Huddle huddle={huddle} onToggle={toggleHuddle} />
-        </View>
-      ) : null}
       <Tabs
         screenOptions={{
           tabBarActiveTintColor: colors.burgundy,
@@ -109,5 +98,4 @@ export function RoleTabs({ role, tabs, hidden = [] }) {
 
 const styles = StyleSheet.create({
   side: { flex: 1, backgroundColor: colors.sidebar },
-  huddle: { paddingHorizontal: 16, paddingBottom: 8, backgroundColor: colors.sidebar },
 });

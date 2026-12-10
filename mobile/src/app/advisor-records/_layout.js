@@ -1,5 +1,5 @@
 import { Redirect, Stack } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTopInset } from "../../components/huddle/HuddleBar";
 import { useSession } from "../../lib/session";
 import { colors } from "../../theme";
 
@@ -9,10 +9,10 @@ import { colors } from "../../theme";
    RoleTabs guards the tabs. */
 export default function AdvisorRecordsLayout() {
   const { session, restoring } = useSession();
-  /* no header here, so the pages start below the status bar themselves */
-  const insets = useSafeAreaInsets();
+  /* no header here, so the pages start below the status bar themselves, or below the huddle while one shows */
+  const top = useTopInset();
   if (restoring) return null;
   if (!session) return <Redirect href="/start" />;
   if (session.role !== "ADVISOR") return <Redirect href="/" />;
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas, paddingTop: insets.top } }} />;
+  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas, paddingTop: top } }} />;
 }
