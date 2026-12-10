@@ -127,6 +127,28 @@ describe("Segmented", () => {
     expect(screen.getByTestId("segmented-dot-alumni", hidden)).toBeOnTheScreen();
   });
 
+  test("a label too wide for its segment shrinks to fit on one line instead of being cut off", async () => {
+    // Arrange + Act
+    await render(
+      <Segmented
+        options={[
+          { key: "applied", label: "Applied" },
+          { key: "interview", label: "Interview" },
+          { key: "offer", label: "Offer" },
+          { key: "rejected", label: "Rejected" },
+        ]}
+        value="applied"
+        onChange={() => {}}
+      />,
+    );
+
+    // Assert
+    const label = screen.getByText("Interview");
+    expect(label.props.numberOfLines).toBe(1);
+    expect(label.props.adjustsFontSizeToFit).toBe(true);
+    expect(label.props.minimumFontScale).toBeLessThan(1);
+  });
+
   test("pressing another option calls onChange with its key", async () => {
     // Arrange
     const onChange = jest.fn();
