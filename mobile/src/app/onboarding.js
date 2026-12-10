@@ -1,33 +1,44 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet } from "react-native";
-import { Redirect, useRouter } from "expo-router";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ProfilePhase } from "../components/onboarding/ProfilePhase";
 import { RecordPhase } from "../components/onboarding/RecordPhase";
 import { inTermOrder, termGroups } from "../components/audit/termGroups";
 import { ScanPhase } from "../components/onboarding/ScanPhase";
-import { STAGES } from "../components/onboarding/data";
 import { TranscriptPhase } from "../components/onboarding/TranscriptPhase";
 import { useTranscriptReveal } from "../components/onboarding/useTranscriptReveal";
 import { ApiError, api } from "../lib/api";
+import { transcriptLine } from "../lib/ticket";
 import { refreshGoal, useGoal } from "../lib/useGoal";
 import { useSession } from "../lib/session";
 import { colors } from "../theme";
 
-/** A student's first session, as the website's /onboarding: the profile
- *  form, the unofficial transcript uploaded as a PDF and its courses checked
- *  and saved (SCRUM-153), those saved courses read in row by row, then the
- *  fingerprint scan.
- *  Continuing makes the fingerprint (POST /students/{id}/fingerprint) and
- *  opens the student's side. Also where "Retake fingerprint" leads.
- *  The profile form's answers are saved to the account as the student moves
- *  on (SCRUM-159), and fill the form in again when they come back. Its career
- *  goal is the goal on My Path (SCRUM-173): once saved, the goal is read again,
- *  and the scan names its role. */
+/** A path inside the app: one leading `/`, never `//` or `/\`, which would name another host. */
+const isLocalPath = (path) => typeof path === "string" && path.startsWith("/") && !path.startsWith("//") && !path.startsWith("/\\");
+
+/** Where the transcript only mode goes back to: `raw` when it is a path inside the app, else /student. */
+const safeReturn = (raw) => (isLocalPath(raw) ? raw : "/student");
+
+/** A student's first session, as the website's /onboarding, in the ALL ABOARD frame: the profile
+ *  form, the unofficial transcript uploaded as a PDF and its courses checked and saved (SCRUM-153),
+ *  those saved courses read in row by row, then the pastel Ticket scan. Continuing makes the ticket
+ *  (POST /students/{id}/fingerprint) and opens the student's side. Also where "Reprint your ticket"
+ *  leads. The profile form's answers are saved to the account as the student moves on (SCRUM-159),
+ *  and fill the form in again when they come back. Its career goal is the goal on My Path
+ *  (SCRUM-173): once saved, the goal is read again, and the ticket names its role.
+ *
+ *  `?step=transcript&return=<path>` is the transcript only mode (Update past courses): an onboarded
+ *  student reads, checks and saves their transcript, then goes back to `return`. No profile, no scan. */
 export default function Onboarding() {
-  const { session, updateSession } = useSession();
+  const { session, restoring, updateSession } = useSession();
   const router = useRouter();
-  const [phase, setPhase] = useState("profile");
+  const params = useLocalSearchParams();
+  const transcriptOnly = session?.onboarded === true && params.step === "transcript";
+  const returnTo = safeReturn(params.return);
+  const [chosen, setPhase] = useState("profile");
+  /* transcript only never shows the profile form; the session may still be restoring on the first render */
+  const phase = transcriptOnly && chosen === "profile" ? "record" : chosen;
   const [student, setStudent] = useState(null);
   /* what they answered on the profile form last time, to fill it in again */
   const [answers, setAnswers] = useState(null);
@@ -40,6 +51,7 @@ export default function Onboarding() {
   const profileId = session?.profileId;
   /* the goal on My Path, which the career goal sets; the fixture's role until there is one */
   const [goal] = useGoal(profileId, { role: student?.targetRole ?? "Investment Banker", company: "" });
+  const line = useMemo(() => transcriptLine(record, student), [record, student]);
 
   useEffect(() => {
     if (!profileId) return undefined;
@@ -66,13 +78,14 @@ export default function Onboarding() {
     };
   }, [isStudent]);
 
-  const { shown, credits, transcriptDone, stage, scanComplete } = useTranscriptReveal({
+  const { shown, credits, transcriptDone } = useTranscriptReveal({
     transcript: record,
     streaming: phase === "transcript",
-    scanning: phase === "scan",
-    stageCount: STAGES.length,
+    scanning: false,
+    stageCount: 0,
   });
 
+  if (restoring) return null;
   if (!session) return <Redirect href="/" />;
   if (session.role !== "STUDENT") return <Redirect href="/" />;
   /* the character comes first (SCRUM-150) */
@@ -92,61 +105,66 @@ export default function Onboarding() {
     }
   }
 
-  const firstName = session.displayName?.split(" ")[0] ?? "there";
+  const name = session.displayName ?? student?.name;
+
+  if (phase === "profile") {
+    return (
+      <ProfilePhase
+        saved={answers}
+        onSubmit={(given) => {
+          saveAnswers(given).then((saved) => saved && refreshGoal(profileId));
+          setAnswers(given);
+          setPhase("record");
+        }}
+      />
+    );
+  }
+
+  if (phase === "record") {
+    return (
+      <RecordPhase
+        profileId={profileId}
+        onSaved={(saved, printed) => {
+          if (transcriptOnly) {
+            router.replace(returnTo);
+            return;
+          }
+          /* in term order, so each term's rows stream in together under its heading */
+          setRecord(inTermOrder(saved));
+          setTerms(printed);
+          setPhase("transcript");
+        }}
+      />
+    );
+  }
 
   if (phase === "scan") {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.canvas }}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
-          <ScanPhase
-            firstName={firstName}
-            targetRole={goal.role}
-            matchPercent={student?.matchPercent}
-            stage={stage}
-            complete={scanComplete}
-            busy={busy}
-            error={error}
-            onContinue={finish}
-          />
-        </ScrollView>
-      </SafeAreaView>
+      <ScanPhase
+        name={name}
+        program={answers?.major}
+        classOf={answers?.expectedGraduation}
+        transcriptLine={line}
+        path={goal.role}
+        percent={student?.matchPercent}
+        busy={busy}
+        error={error}
+        onContinue={finish}
+      />
     );
   }
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.canvas }}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {phase === "profile" && (
-          <ProfilePhase
-            saved={answers}
-            onSubmit={(given) => {
-              saveAnswers(given).then((saved) => saved && refreshGoal(profileId));
-              setAnswers(given);
-              setPhase("record");
-            }}
-          />
-        )}
-        {phase === "record" && (
-          <RecordPhase
-            profileId={profileId}
-            onSaved={(saved, printed) => {
-              /* in term order, so each term's rows stream in together under its heading */
-              setRecord(inTermOrder(saved));
-              setTerms(printed);
-              setPhase("transcript");
-            }}
-          />
-        )}
-        {phase === "transcript" && (
-          <TranscriptPhase
-            name={student?.name ?? session.displayName}
-            groups={termGroups(record, terms)}
-            shown={shown}
-            credits={credits}
-            done={transcriptDone}
-            onNext={() => setPhase("scan")}
-          />
-        )}
+      <ScrollView contentContainerStyle={styles.content}>
+        <TranscriptPhase
+          name={student?.name ?? session.displayName}
+          groups={termGroups(record, terms)}
+          shown={shown}
+          credits={credits}
+          done={transcriptDone}
+          onNext={() => setPhase("scan")}
+        />
       </ScrollView>
     </SafeAreaView>
   );

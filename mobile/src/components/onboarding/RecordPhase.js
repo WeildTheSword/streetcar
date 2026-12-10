@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
-import { Body, Button, Card, ErrorText, Eyebrow } from "../ui";
+import { Body, Button, ErrorText } from "../ui";
 import { AuditReview } from "../audit/AuditReview";
 import { TRANSCRIPT_STEPS } from "../audit/auditSteps";
 import { api } from "../../lib/api";
 import { saveCompletedCourses } from "../../lib/useCompletedCourses";
-import { colors } from "../../theme";
+import { colors, type } from "../../theme";
+import { RECORD_WALK } from "./data";
 import { FerpaSheet } from "./FerpaSheet";
+import { BoardingFrame } from "./ScanStep";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
@@ -25,16 +27,28 @@ const plain = (e) =>
 const isPdf = (file) =>
   !file.mimeType || file.mimeType === "application/pdf" || /\.pdf$/i.test(file.name ?? "");
 
-/** Phase two: the student uploads their unofficial transcript as a PDF, agrees first, checks the
- *  courses read from it by term, and saves them (PUT /me/completed-courses). `onSaved(saved, terms)`
- *  moves on with the list the server kept and the reading's per-term notes and totals. The PDF itself
- *  is never stored. */
+/* where the walk stands: its first two lines happen away from Streetcar, so it dwells on each, then
+   the tick box, the PDF, and the check; as the web's RECORD_AT and WALK_MS */
+const WALK_MS = 2600;
+const walkAt = (step, consent, intro) =>
+  step === "review" || step === "saving" ? 4 : consent || step === "reading" ? 3 : Math.min(intro, 2);
+
+/** Step two, in the ALL ABOARD frame: the student uploads their unofficial transcript as a PDF,
+ *  agrees first, checks the courses read from it by term, and saves them (PUT /me/completed-courses).
+ *  `onSaved(saved, terms)` moves on with the list the server kept and the reading's per-term notes and
+ *  totals. The PDF itself is never stored. Save stays pinned below the slip while the list scrolls. */
 export function RecordPhase({ profileId, onSaved }) {
   const [step, setStep] = useState("choose"); // choose, reading, review, saving
   const [consent, setConsent] = useState(false);
   const [courses, setCourses] = useState([]);
   const [terms, setTerms] = useState([]);
   const [error, setError] = useState(null);
+  const [intro, setIntro] = useState(0);
+
+  useEffect(() => {
+    const timers = [1, 2].map((line) => setTimeout(() => setIntro(line), WALK_MS * line));
+    return () => timers.forEach(clearTimeout);
+  }, []);
 
   const pick = async () => {
     setError(null);
@@ -79,57 +93,59 @@ export function RecordPhase({ profileId, onSaved }) {
   };
 
   const remove = (course) => setCourses((list) => list.filter((c) => c !== course));
+  const at = walkAt(step, consent, intro);
 
   if (step === "review" || step === "saving") {
+    const saveButton = (
+      <Button
+        title={courses.length === 1 ? "Save 1 course" : `Save ${courses.length} courses`}
+        onPress={() => void save()}
+        busy={step === "saving"}
+        disabled={courses.length === 0}
+        style={styles.big}
+      />
+    );
     return (
-      <>
-        <Eyebrow>Your record</Eyebrow>
+      <BoardingFrame step={1} lines={RECORD_WALK} at={at} footer={saveButton}>
+        <Text style={type.eyebrow}>Step two</Text>
         <Text accessibilityRole="header" style={styles.title}>Check your courses</Text>
-        <Body muted style={{ marginTop: 6, marginBottom: 14 }}>
+        <Body muted style={styles.lede}>
           {courses.length === 0
             ? "Nothing is left to save. Upload a different PDF to start again."
             : "This is what was read from your transcript. Remove anything that is not right, then save."}
         </Body>
-        <Card>
-          <AuditReview courses={courses} onRemove={remove} terms={terms} />
-          <ErrorText>{error}</ErrorText>
-          <Button
-            title={courses.length === 1 ? "Save 1 course" : `Save ${courses.length} courses`}
-            onPress={() => void save()}
-            busy={step === "saving"}
-            disabled={courses.length === 0}
-            style={{ marginTop: 14 }}
-          />
-          <Button
-            title="Upload a different PDF"
-            variant="secondary"
-            onPress={() => {
-              setError(null);
-              setStep("choose");
-            }}
-            disabled={step === "saving"}
-            style={{ marginTop: 10 }}
-          />
-        </Card>
-      </>
+        <AuditReview courses={courses} onRemove={remove} terms={terms} />
+        <ErrorText>{error}</ErrorText>
+        <Button
+          title="Upload a different PDF"
+          variant="secondary"
+          onPress={() => {
+            setError(null);
+            setStep("choose");
+          }}
+          disabled={step === "saving"}
+          style={[styles.big, { marginTop: 14 }]}
+        />
+      </BoardingFrame>
     );
   }
 
   const reading = step === "reading";
   return (
-    <>
-      <Eyebrow>Your record</Eyebrow>
-      <Text accessibilityRole="header" style={styles.title}>Upload your unofficial transcript</Text>
-      <Body muted style={{ marginTop: 6, marginBottom: 14 }}>
-        Streetcar reads your courses from your unofficial transcript. You need it as a PDF.
+    <BoardingFrame step={1} lines={RECORD_WALK} at={at}>
+      <Text style={type.eyebrow}>Step two</Text>
+      <Text accessibilityRole="header" style={styles.title}>Show us your transcript.</Text>
+      <Body muted style={styles.lede}>
+        We need your unofficial transcript, as a PDF. Streetcar reads the courses on it, and you check every one before
+        anything is saved.
       </Body>
-      <Card>
-        {TRANSCRIPT_STEPS.map((text, i) => (
-          <View key={text} style={styles.step}>
-            <Text style={styles.number}>{i + 1}</Text>
-            <Body style={{ flex: 1 }}>{text}</Body>
-          </View>
-        ))}
+      {TRANSCRIPT_STEPS.map((text, i) => (
+        <View key={text} style={styles.step}>
+          <Text style={styles.number}>{i + 1}</Text>
+          <Body style={{ flex: 1 }}>{text}</Body>
+        </View>
+      ))}
+      <View style={styles.consentBox}>
         <Pressable
           accessibilityRole="checkbox"
           accessibilityState={{ checked: consent, disabled: reading }}
@@ -142,34 +158,37 @@ export function RecordPhase({ profileId, onSaved }) {
             <Body style={{ fontWeight: "600" }}>
               I authorize Streetcar to read my unofficial transcript under the FERPA School-Official Authorization.
             </Body>
-            <Body muted style={{ marginTop: 2 }}>
-              Your PDF is sent to Anthropic&apos;s Claude to read the courses on it. Streetcar does not store the
-              PDF, and only the courses you confirm are saved. Every view is attributable.
+            <Body muted style={{ marginTop: 4 }}>
+              Your PDF is sent to Anthropic&apos;s Claude to read the courses on it. Streetcar does not store the PDF, and only the
+              courses you confirm are saved. Every view is attributable.
             </Body>
           </View>
         </Pressable>
-        <FerpaSheet />
-        <ErrorText>{error}</ErrorText>
-        {reading ? (
-          <View style={styles.reading} accessibilityRole="progressbar">
-            <ActivityIndicator color={colors.ink} />
-            <Body muted style={{ textAlign: "center" }}>Reading your transcript. This can take up to a minute.</Body>
-          </View>
-        ) : (
-          <Button
-            title={error ? "Try again" : "Choose your transcript PDF"}
-            onPress={() => void pick()}
-            disabled={!consent}
-            style={{ marginTop: 14 }}
-          />
-        )}
-      </Card>
-    </>
+        <View style={styles.ferpa}>
+          <FerpaSheet />
+        </View>
+      </View>
+      <ErrorText>{error}</ErrorText>
+      {reading ? (
+        <View style={styles.reading} accessibilityRole="progressbar">
+          <ActivityIndicator color={colors.ink} />
+          <Body muted style={{ textAlign: "center" }}>Reading your transcript. This can take up to a minute.</Body>
+        </View>
+      ) : (
+        <Button
+          title={error ? "Try again" : "Choose your transcript PDF"}
+          onPress={() => void pick()}
+          disabled={!consent}
+          style={[styles.big, { marginTop: 16 }]}
+        />
+      )}
+    </BoardingFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { marginTop: 4, fontSize: 24, fontWeight: "800", letterSpacing: -0.6, color: colors.ink },
+  title: { marginTop: 6, fontSize: 30, lineHeight: 32, fontWeight: "900", letterSpacing: -1, color: colors.ink },
+  lede: { marginTop: 8, marginBottom: 16 },
   step: { flexDirection: "row", gap: 12, alignItems: "flex-start", marginBottom: 12 },
   number: {
     width: 26,
@@ -183,9 +202,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.ink,
     overflow: "hidden",
   },
-  consent: { flexDirection: "row", gap: 12, marginTop: 4, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.hairline, backgroundColor: "#fafafa" },
-  box: { width: 18, height: 18, marginTop: 2, borderRadius: 4, borderWidth: 1, borderColor: colors.hairlineStrong, alignItems: "center", justifyContent: "center" },
+  consentBox: { marginTop: 4, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: colors.hairline, backgroundColor: "#fafafa" },
+  consent: { flexDirection: "row", gap: 12 },
+  ferpa: { marginLeft: 30, marginTop: 4 },
+  box: { width: 22, height: 22, marginTop: 1, borderRadius: 5, borderWidth: 1.5, borderColor: colors.hairlineStrong, alignItems: "center", justifyContent: "center" },
   boxOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   tick: { color: "#fff", fontSize: 12, fontWeight: "700" },
   reading: { alignItems: "center", gap: 10, paddingVertical: 20 },
+  big: { minHeight: 44 },
 });
