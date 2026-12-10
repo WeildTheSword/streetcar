@@ -1,3 +1,6 @@
-import { AlumniDirectoryPage } from "../../components/advisor/AlumniDirectoryPage";
+import { Redirect } from "expo-router";
 
-export default AlumniDirectoryPage;
+/* the old Alumni Database: the Alumni Center is now the Alumni segment of Messages (SCRUM-265) */
+export default function AdvisorAlumni() {
+  return <Redirect href="/advisor/messages?filter=alumni" />;
+}

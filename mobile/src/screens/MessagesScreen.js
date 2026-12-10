@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import { AdvisorCard } from "../components/chat/AdvisorCard";
+import { AlumniCenter } from "../components/chat/AlumniCenter";
 import { ConversationRow } from "../components/chat/ConversationRow";
 import { MessagesHero } from "../components/chat/MessagesHero";
 import { Segmented } from "../components/kit";
@@ -91,7 +92,8 @@ function AdvisorsView({ advisors, appointments, loaded }) {
 /**
  * The student's Messages tab (S38, S42): MESSAGES. with New, a line on what is
  * new, All, Alumni and Advisors (`?filter=`), a search, and the conversations
- * newest first. Advisors shows each advisor's card above the thread with them.
+ * newest first. Advisors shows each advisor's card above the thread with them;
+ * Alumni is the Alumni Center (S39 to S41).
  */
 function StudentMessages() {
   const { conversations, refresh } = useChat();
@@ -156,7 +158,7 @@ function StudentMessages() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={reload}>
-      <MessagesHero title="MESSAGES." line={line} right={newButton} />
+      {filter === "alumni" ? null : <MessagesHero title="MESSAGES." line={line} right={newButton} />}
       <Segmented
         accessibilityLabel="Show"
         options={options}
@@ -166,7 +168,9 @@ function StudentMessages() {
           router.setParams({ filter: key });
         }}
       />
-      {filter === "advisors" ? (
+      {filter === "alumni" ? (
+        <AlumniCenter role="STUDENT" />
+      ) : filter === "advisors" ? (
         <AdvisorsView advisors={advisors} appointments={appointments} loaded={all !== null && appointments !== null} />
       ) : (
         <>
@@ -241,7 +245,8 @@ function NewMessageButton({ icon }) {
 
 /**
  * The advisor's Messages (A38): MESSAGES. with All, Students and Alumni
- * (`?filter=`), New message, and the threads newest first. The alum's (M01):
+ * (`?filter=`), New message, and the threads newest first; Alumni is the
+ * Alumni Center with Introduce a student (A41 to A44). The alum's (M01):
  * a greeting by part of the day, how many students are waiting, New message,
  * and the threads as their own list.
  */
@@ -275,11 +280,20 @@ function RoleMessages({ role, displayName }) {
 
   return (
     <Screen refreshing={refreshing} onRefresh={reload}>
-      <MessagesHero title={title} line={line} />
+      {filter === "alumni" ? null : <MessagesHero title={title} line={line} />}
       {isAdvisor ? (
         <Segmented accessibilityLabel="Show" options={options} value={filter} onChange={(key) => router.setParams({ filter: key })} />
       ) : null}
-      <NewMessageButton icon={isAdvisor ? "create-outline" : "add"} />
+      {filter === "alumni" ? <AlumniCenter role="ADVISOR" /> : <RoleList shown={shown} icon={isAdvisor ? "create-outline" : "add"} />}
+    </Screen>
+  );
+}
+
+/** New message, then the threads (or a spinner, or a word on there being none). */
+function RoleList({ shown, icon }) {
+  return (
+    <>
+      <NewMessageButton icon={icon} />
       {shown === null ? (
         <View style={{ paddingVertical: 30 }}>
           <ActivityIndicator color={colors.ink} />
@@ -289,7 +303,7 @@ function RoleMessages({ role, displayName }) {
       ) : (
         <ConversationCard conversations={shown} />
       )}
-    </Screen>
+    </>
   );
 }
 
