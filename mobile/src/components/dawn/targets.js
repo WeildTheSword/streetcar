@@ -21,6 +21,20 @@ export function forgetTourTargets() {
 
 // Every mounted target's measure, so the tour can measure them again after a scroll moved them.
 const measures = new Set();
+// Every mounted target's view by name, so a page can work out where one sits in its own scroll.
+const views = new Map();
+
+/** Where the named target sits in a scrolling page: its window top less the page's (`page`, a view at
+ *  the scroll's top), plus how far the page is scrolled. Calls back with that y, or with null when
+ *  the target is not mounted. */
+export function placeOfTourTarget(name, page, scrolledY, done) {
+  const view = views.get(name)?.current;
+  if (!view || !page) {
+    done(null);
+    return;
+  }
+  page.measureInWindow((_px, pageTop) => view.measureInWindow((_x, y) => done(scrolledY + y - pageTop)));
+}
 
 export function measureTourTargets() {
   measures.forEach((measure) => measure());
@@ -45,8 +59,12 @@ export function TourTarget({ name, children, style }) {
 
   useEffect(() => {
     measures.add(measure);
-    return () => measures.delete(measure);
-  }, [measure]);
+    views.set(name, ref);
+    return () => {
+      measures.delete(measure);
+      if (views.get(name) === ref) views.delete(name);
+    };
+  }, [measure, name]);
 
   useEffect(
     () => () => {

@@ -59,18 +59,21 @@ export function advisorSteps({ advisorName, next }) {
     {
       tab: "index",
       target: "next-up",
+      params: { section: "next-up" },
       title: "Whoever is next, already briefed",
       body: `${firstNameOf(advisorName)} opens Today and ${card}. When the meeting ends, it moves on to the next student by itself.`,
     },
     {
       tab: "index",
       target: "concerns",
+      params: { section: "concerns" },
       title: "What the student is actually worried about",
       body: "On the prep sheet, in the student's own words from My Path. The session starts at the real problem instead of the catch-up.",
     },
     {
       tab: "index",
       target: "radar",
+      params: { section: "radar" },
       title: "Alumni radar",
       body: "Recent alumni role changes matched against open student tracks, with an intro ready to draft. This is the network working without anyone remembering to check it.",
     },

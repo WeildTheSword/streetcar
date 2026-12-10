@@ -348,6 +348,58 @@ describe("Dawn's advisor tour", () => {
     expect(countOf(card)).toBe("1 of 3");
   });
 
+  test("each step scrolls its place on Today on screen: the next-up card, the concerns, then the radar", async () => {
+    // Arrange: Today's page starts 100 pt down the window; the places sit lower in it
+    const { routes } = advisorRoutes();
+    const record = {
+      id: 12, name: "Michael Weild", email: "michael@tulane.edu", classYear: null,
+      submissions: [], conversations: [], appointments: [], applications: [], resume: null, hasResume: false, concerns: [],
+    };
+    mockApi({ ...routes, "GET /advisor/students/12": json(record) });
+    Object.assign(boxes, {
+      "today-page": [0, 100, 390, 744],
+      "tour-target-next-up": [16, 700, 358, 300],
+      "tour-target-concerns": [16, 1400, 358, 200],
+      "tour-target-radar": [16, 2300, 358, 260],
+    });
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
+    await markTourDue(BILL);
+    await renderApp({ session: BILL, url: "/advisor" });
+    await screen.findByTestId("tour-target-concerns");
+    await guide();
+    scrollTo.mockClear();
+    const ys = [];
+
+    // Act
+    for (let step = 0; step < 3; step += 1) {
+      await next();
+      await waitFor(() => expect(scrollTo).toHaveBeenCalled());
+      ys.push(scrollTo.mock.calls.at(-1)[0].y);
+      scrollTo.mockClear();
+    }
+
+    // Assert: each place 16 pt under the top of the page
+    expect(ys).toEqual([700 - 100 - 16, 1400 - 100 - 16, 2300 - 100 - 16]);
+  });
+
+  test("with no meeting left today, the first step scrolls Today back to the top", async () => {
+    // Arrange
+    const { routes } = advisorRoutes({ sessions: false });
+    mockApi(routes);
+    Object.assign(boxes, { "today-page": [0, 100, 390, 744] });
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
+    await markTourDue(BILL);
+    await renderApp({ session: BILL, url: "/advisor" });
+    await guide();
+    scrollTo.mockClear();
+
+    // Act
+    await next();
+
+    // Assert
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ y: 0 })));
+  });
+
   test("Got it on the last step puts her away and marks the tour seen", async () => {
     // Arrange
     const { routes } = advisorRoutes();
