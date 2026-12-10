@@ -67,6 +67,20 @@ describe("RecordPhase", () => {
     expect(fileInput()).toHaveAttribute("accept", "application/pdf,.pdf");
   });
 
+  test("the FERPA dialog's first control bullet says nothing is read until the student agrees", async () => {
+    // Arrange
+    render(<RecordPhase onSaved={vi.fn()} />);
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "What is FERPA?" }));
+
+    // Assert
+    expect(
+      await screen.findByText("You control what is shared. Nothing is read until you agree."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Revoke access/)).toBeNull();
+  });
+
   test("consenting unlocks the picker, and a chosen PDF is read and listed under its terms", async () => {
     // Arrange
     render(<RecordPhase onSaved={vi.fn()} />);
