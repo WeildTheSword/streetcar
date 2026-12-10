@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Card, Eyebrow } from "../ui";
-import { ChangeGoalSheet, usePortalGoal } from "../GoalCard";
+import { ChangeGoalSheet, usePortalGoal } from "./ChangeGoalSheet";
 import { FIRM_LOGOS } from "../firmLogos";
 import { SaveError } from "../SaveError";
 import { WeekStack } from "../WeekStack";
