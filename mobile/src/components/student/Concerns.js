@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from "expo-audio";
 import { Body, Button, Card, Eyebrow } from "../ui";
@@ -15,7 +14,8 @@ export const MAX_TITLE = 60;
 export const MAX_DETAIL = 300;
 
 const EMPTY = "Nothing yet. Talk it through or type it out.";
-const CONSENT = "Your recording is sent to a transcription service to be written down, and it is not kept.";
+const CONSENT = "Your recording is sent to a transcription service to be written out and summarized. It is not kept.";
+const EMPTY_ROW = { title: "", detail: "" };
 const DENIED = "The microphone is turned off for Streetcar. Turn it on in your phone's settings to talk it through, or type it out.";
 
 /** One concern as the card and the API carry it: only a title and a detail. */
@@ -102,7 +102,7 @@ function VoiceRecorder({ onProposed, onError }) {
       <View style={styles.listening}>
         <View style={styles.dot} />
         <Text accessibilityLabel={`Recording, ${timeLabel(seconds)}`} style={styles.timer}>
-          {timeLabel(seconds)}
+          {`Recording ${timeLabel(seconds)} of ${timeLabel(MAX_SECONDS)}`}
         </Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Stop recording" onPress={() => void finish()} style={styles.stop}>
           <Ionicons name="stop" size={14} color="#fff" />
@@ -119,97 +119,51 @@ function VoiceRecorder({ onProposed, onError }) {
   );
 }
 
-/** The sheet to add, edit and remove concerns, then save them all. */
-function Editor({ initial, proposed, onClose, onSaved }) {
-  const [rows, setRows] = useState(initial);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-
-  const change = (i, key, value) => setRows((r) => r.map((row, j) => (j === i ? { ...row, [key]: value } : row)));
-
-  const save = async () => {
-    const kept = rows.map((r) => ({ title: r.title.trim(), detail: r.detail.trim() })).filter((r) => r.title || r.detail);
-    if (kept.some((r) => !r.title || !r.detail)) {
-      setError("Give each concern a title and some detail, or remove it.");
-      return;
-    }
-    setBusy(true);
-    setError("");
-    try {
-      onSaved(await api.saveConcerns(kept));
-    } catch (e) {
-      setError(e.message || "Your concerns could not be saved. Try again.");
-      setBusy(false);
-    }
-  };
-
+/** One concern being edited: its title with a way to remove it, then its detail. */
+function ConcernRow({ index, row, onChange, onRemove }) {
+  const n = index + 1;
   return (
-    <SafeAreaView accessibilityViewIsModal accessibilityLabel="What is on your mind" style={styles.sheet}>
-      <View style={styles.bar}>
-        <Text accessibilityRole="header" style={styles.sheetTitle}>What is on your mind</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Cancel" onPress={onClose} hitSlop={8}>
-          <Text style={styles.link}>Cancel</Text>
+    <View style={styles.row}>
+      <View style={styles.rowHead}>
+        <TextInput
+          accessibilityLabel={`Concern ${n} title`}
+          value={row.title}
+          onChangeText={(title) => onChange({ ...row, title })}
+          placeholder="A few words"
+          placeholderTextColor={colors.muted2}
+          maxLength={MAX_TITLE}
+          style={[styles.input, styles.title]}
+        />
+        <Pressable accessibilityRole="button" accessibilityLabel={`Remove concern ${n}`} onPress={onRemove} style={styles.remove}>
+          <Ionicons name="close" size={20} color={colors.muted2} />
         </Pressable>
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={styles.sheetBody}>
-        {proposed ? (
-          <Body muted>Here is what we heard. Change anything that is off, then save. Nothing is saved until you do.</Body>
-        ) : null}
-        {rows.length === 0 ? <Body muted>{EMPTY}</Body> : null}
-        {rows.map((row, i) => (
-          <View key={i} style={styles.row}>
-            <View style={styles.rowHead}>
-              <Text style={styles.count}>{`Concern ${i + 1}`}</Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Remove concern ${i + 1}`}
-                onPress={() => setRows((r) => r.filter((_, j) => j !== i))}
-                hitSlop={8}
-              >
-                <Text style={[styles.link, { color: colors.danger }]}>Remove</Text>
-              </Pressable>
-            </View>
-            <TextInput
-              accessibilityLabel={`Title ${i + 1}`}
-              value={row.title}
-              onChangeText={(v) => change(i, "title", v)}
-              placeholder="Title"
-              placeholderTextColor={colors.muted2}
-              maxLength={MAX_TITLE}
-              style={styles.input}
-            />
-            <TextInput
-              accessibilityLabel={`Detail ${i + 1}`}
-              value={row.detail}
-              onChangeText={(v) => change(i, "detail", v)}
-              placeholder="What about it?"
-              placeholderTextColor={colors.muted2}
-              maxLength={MAX_DETAIL}
-              multiline
-              style={[styles.input, styles.detail]}
-            />
-          </View>
-        ))}
-        <Button
-          title={rows.length >= MAX_CONCERNS ? `Up to ${MAX_CONCERNS} concerns` : "Add a concern"}
-          variant="secondary"
-          disabled={rows.length >= MAX_CONCERNS}
-          onPress={() => setRows((r) => [...r, { title: "", detail: "" }])}
-        />
-        <SaveError message={error} />
-        <Button title="Save" busy={busy} onPress={save} />
-      </ScrollView>
-    </SafeAreaView>
+      <TextInput
+        accessibilityLabel={`Concern ${n} detail`}
+        value={row.detail}
+        onChangeText={(detail) => onChange({ ...row, detail })}
+        placeholder="What is on your mind about it"
+        placeholderTextColor={colors.muted2}
+        maxLength={MAX_DETAIL}
+        multiline
+        style={[styles.input, styles.detail]}
+      />
+    </View>
   );
 }
 
-/** What the student has raised ahead of the meeting: their own saved concerns (GET /me/concerns), an
- *  editor for them and, when the server can transcribe, a microphone that proposes them from speech.
- *  `concerns` is what the portal already holds, shown until the student's own arrive. */
+/** On your mind (S18, S21), after the web's ConcernsCard: what the student has raised ahead of the
+ *  meeting (GET /me/concerns), edited in the card itself, and, when the server can transcribe, a
+ *  microphone that proposes them from speech. `concerns` is what the portal already holds, shown until
+ *  the student's own arrive. */
 export function ConcernsCard({ concerns: fromPortal = [] }) {
   const [saved, setSaved] = useState(fromPortal.map(plain));
   const [voice, setVoice] = useState(false);
-  const [editor, setEditor] = useState(null); // null, or { rows, proposed }
+  /* the rows being edited, or null while the card only shows them */
+  const [draft, setDraft] = useState(null);
+  const [heard, setHeard] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
@@ -223,25 +177,94 @@ export function ConcernsCard({ concerns: fromPortal = [] }) {
 
   const proposed = useCallback((list) => {
     setNotice("");
-    setEditor({ rows: list, proposed: true });
+    setError("");
+    setDraft(list.slice(0, MAX_CONCERNS));
+    setHeard(true);
   }, []);
+
+  const edit = () => {
+    setError("");
+    setHeard(false);
+    setDraft(saved.length > 0 ? saved.map(plain) : [EMPTY_ROW]);
+  };
+
+  const cancel = () => {
+    setDraft(null);
+    setHeard(false);
+    setError("");
+  };
+
+  const save = async () => {
+    const rows = draft.map((r) => ({ title: r.title.trim(), detail: r.detail.trim() })).filter((r) => r.title || r.detail);
+    if (rows.some((r) => !r.title || !r.detail)) {
+      setError("Each concern needs a title and a detail.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      const stored = await api.saveConcerns(rows);
+      setSaved((Array.isArray(stored) ? stored : rows).map(plain));
+      setDraft(null);
+      setHeard(false);
+    } catch (e) {
+      setError(e?.message || "Unable to save your concerns. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <Card>
       <View style={styles.head}>
-        <Eyebrow style={{ flex: 1, marginBottom: 0 }}>What is on your mind</Eyebrow>
-        <Pressable accessibilityRole="button" accessibilityLabel="Edit" hitSlop={8} onPress={() => setEditor({ rows: saved, proposed: false })}>
-          <Text style={styles.link}>Edit</Text>
-        </Pressable>
+        <Eyebrow style={{ flex: 1, marginBottom: 0 }}>On your mind</Eyebrow>
+        {draft === null ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={saved.length > 0 ? "Edit" : "Type it out"} onPress={edit} style={styles.headButton}>
+            <Text style={styles.link}>{saved.length > 0 ? "Edit" : "Type it out"}</Text>
+          </Pressable>
+        ) : null}
       </View>
-      {saved.length === 0 ? <Body muted>{EMPTY}</Body> : null}
-      {saved.map((c, i) => (
-        <View key={`${i}-${c.title}`} testID="concern" style={i > 0 && { marginTop: 8 }}>
-          <Body style={{ fontSize: 13 }}>
-            <Text style={styles.name}>{colons(c.title)}.</Text> {colons(c.detail)}
-          </Body>
+      {draft === null ? (
+        <>
+          {saved.length === 0 ? <Body muted>{EMPTY}</Body> : null}
+          {saved.map((c, i) => (
+            <View key={`${i}-${c.title}`} testID="concern" style={i > 0 && styles.divided}>
+              <Body style={{ fontSize: 14 }}>
+                <Text style={styles.name}>{colons(c.title)}.</Text> {colons(c.detail)}
+              </Body>
+            </View>
+          ))}
+        </>
+      ) : (
+        <View accessibilityLabel="Edit your concerns" style={styles.editor}>
+          {heard ? <Body muted>Here is what we heard. Change anything, then save.</Body> : null}
+          {draft.map((row, i) => (
+            <ConcernRow
+              key={i}
+              index={i}
+              row={row}
+              onChange={(next) => setDraft((rows) => rows.map((r, k) => (k === i ? next : r)))}
+              onRemove={() => setDraft((rows) => rows.filter((_, k) => k !== i))}
+            />
+          ))}
+          <View style={styles.editorButtons}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={draft.length >= MAX_CONCERNS ? `${MAX_CONCERNS} is the most` : "Add a concern"}
+              accessibilityState={{ disabled: draft.length >= MAX_CONCERNS }}
+              disabled={draft.length >= MAX_CONCERNS}
+              onPress={() => setDraft((rows) => [...rows, EMPTY_ROW])}
+              style={[styles.add, draft.length >= MAX_CONCERNS && { opacity: 0.5 }]}
+            >
+              <Ionicons name="add" size={16} color={colors.burgundy} />
+              <Text style={styles.link}>{draft.length >= MAX_CONCERNS ? `${MAX_CONCERNS} is the most` : "Add a concern"}</Text>
+            </Pressable>
+            <Button title="Cancel" variant="secondary" disabled={saving} onPress={cancel} style={styles.formButton} />
+            <Button title="Save" busy={saving} onPress={save} style={styles.formButton} />
+          </View>
+          <SaveError message={error} />
         </View>
-      ))}
+      )}
       {voice ? (
         <View style={{ marginTop: 12, gap: 6 }}>
           <VoiceRecorder onProposed={proposed} onError={setNotice} />
@@ -249,33 +272,23 @@ export function ConcernsCard({ concerns: fromPortal = [] }) {
         </View>
       ) : null}
       <SaveError message={notice} />
-      <Modal visible={editor !== null} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setEditor(null)}>
-        {editor ? (
-          <Editor
-            initial={editor.rows}
-            proposed={editor.proposed}
-            onClose={() => setEditor(null)}
-            onSaved={(list) => {
-              setSaved(list.map(plain));
-              setEditor(null);
-            }}
-          />
-        ) : null}
-      </Modal>
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", marginBottom: 6 },
-  name: { fontSize: 14, fontWeight: "600", color: colors.ink },
-  link: { fontSize: 13, fontWeight: "600", color: colors.burgundy },
+  headButton: { minHeight: 44, minWidth: 44, alignItems: "flex-end", justifyContent: "center" },
+  name: { fontSize: 15, fontWeight: "600", color: colors.ink },
+  divided: { marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.hairline },
+  link: { fontSize: 14, fontWeight: "600", color: colors.burgundy },
   consent: { fontSize: 11.5, lineHeight: 16, color: colors.muted2 },
   mic: {
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "flex-start",
     gap: 6,
+    minHeight: 44,
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 10,
@@ -284,34 +297,25 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   micText: { fontSize: 13, fontWeight: "600", color: colors.ink },
-  listening: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 36 },
+  listening: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 },
   dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.danger },
-  timer: { fontSize: 15, fontWeight: "600", color: colors.ink, fontVariant: ["tabular-nums"] },
+  timer: { flexShrink: 1, fontSize: 15, fontWeight: "600", color: colors.ink, fontVariant: ["tabular-nums"] },
   stop: {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
     marginLeft: "auto",
+    minHeight: 44,
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 10,
     backgroundColor: colors.ink,
   },
   stopText: { fontSize: 13, fontWeight: "600", color: "#fff" },
-  sheet: { flex: 1, backgroundColor: colors.canvas },
-  bar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.hairline,
-  },
-  sheetTitle: { fontSize: 17, fontWeight: "700", color: colors.ink },
-  sheetBody: { padding: 16, gap: 12 },
-  row: { gap: 8, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.hairline, backgroundColor: colors.surface },
-  rowHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  count: { fontSize: 11, fontWeight: "600", letterSpacing: 1.2, textTransform: "uppercase", color: colors.muted2 },
+  editor: { gap: 12, marginTop: 4 },
+  row: { gap: 8 },
+  rowHead: { flexDirection: "row", alignItems: "center", gap: 4 },
+  remove: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
   input: {
     borderWidth: 1,
     borderColor: colors.hairlineStrong,
@@ -322,5 +326,9 @@ const styles = StyleSheet.create({
     color: colors.ink,
     backgroundColor: colors.surface,
   },
-  detail: { minHeight: 80, textAlignVertical: "top" },
+  title: { flex: 1, fontWeight: "600" },
+  detail: { minHeight: 72, textAlignVertical: "top" },
+  editorButtons: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: 10 },
+  add: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 44, marginRight: "auto" },
+  formButton: { minHeight: 44, minWidth: 88, flexShrink: 0 },
 });

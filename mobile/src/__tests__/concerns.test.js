@@ -40,12 +40,14 @@ async function open(routes) {
   return fetchMock;
 }
 
-describe("What is on your mind", () => {
-  test("shows the student's saved concerns", async () => {
+describe("On your mind", () => {
+  test("shows the student's saved concerns under On your mind, with Edit", async () => {
     // Arrange, Act
     await open({});
 
     // Assert
+    expect(screen.getByText("On your mind")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Edit" })).toBeOnTheScreen();
     expect(screen.getByText("Goldman Round 2.")).toBeOnTheScreen();
     expect(screen.getByText("Modeling test.")).toBeOnTheScreen();
     expect(screen.getAllByTestId("concern")).toHaveLength(2);
@@ -60,6 +62,38 @@ describe("What is on your mind", () => {
 
     // Assert
     expect(await screen.findByText("Nothing yet. Talk it through or type it out.")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Type it out" })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+  });
+
+  test("Type it out opens the editor in the card on one empty concern", async () => {
+    // Arrange
+    mockApi({ "GET /me/concerns": json([]), "GET /me/voice": json({ available: false }) });
+    await render(<ConcernsCard concerns={[]} />);
+
+    // Act
+    await fireEvent.press(await screen.findByRole("button", { name: "Type it out" }));
+
+    // Assert
+    expect(screen.getByLabelText("Concern 1 title")).toHaveProp("value", "");
+    expect(screen.getByLabelText("Concern 1 detail")).toHaveProp("value", "");
+    expect(screen.queryByLabelText("Concern 2 title")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Type it out" })).toBeNull();
+  });
+
+  test("Cancel closes the editor and keeps what was saved", async () => {
+    // Arrange
+    const fetchMock = await open({});
+    await fireEvent.press(screen.getByRole("button", { name: "Edit" }));
+    await fireEvent.changeText(screen.getByLabelText("Concern 1 title"), "Something else");
+
+    // Act
+    await fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
+
+    // Assert
+    expect(screen.queryByLabelText("Concern 1 title")).toBeNull();
+    expect(screen.getByText("Goldman Round 2.")).toBeOnTheScreen();
+    expect(calls(fetchMock, "PUT", "/me/concerns")).toHaveLength(0);
   });
 
   test("editing a concern and saving puts all of them and shows the answer", async () => {
@@ -70,11 +104,11 @@ describe("What is on your mind", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Edit" }));
 
     // Act
-    await fireEvent.changeText(await screen.findByLabelText("Title 1"), "Goldman Round 3");
+    await fireEvent.changeText(await screen.findByLabelText("Concern 1 title"), "Goldman Round 3");
     await fireEvent.press(screen.getByRole("button", { name: "Remove concern 2" }));
     await fireEvent.press(screen.getByRole("button", { name: "Add a concern" }));
-    await fireEvent.changeText(screen.getByLabelText("Title 2"), "Visa");
-    await fireEvent.changeText(screen.getByLabelText("Detail 2"), "Do I need sponsorship?");
+    await fireEvent.changeText(screen.getByLabelText("Concern 2 title"), "Visa");
+    await fireEvent.changeText(screen.getByLabelText("Concern 2 detail"), "Do I need sponsorship?");
     await fireEvent.press(screen.getByRole("button", { name: "Save" }));
 
     // Assert
@@ -86,7 +120,7 @@ describe("What is on your mind", () => {
       ],
     });
     expect(screen.queryByText("Modeling test.")).toBeNull();
-    expect(screen.queryByLabelText("Title 1")).toBeNull();
+    expect(screen.queryByLabelText("Concern 1 title")).toBeNull();
   });
 
   test("a concern with a title and no detail is not sent", async () => {
@@ -94,13 +128,13 @@ describe("What is on your mind", () => {
     const fetchMock = await open({});
     await fireEvent.press(screen.getByRole("button", { name: "Edit" }));
     await fireEvent.press(await screen.findByRole("button", { name: "Add a concern" }));
-    await fireEvent.changeText(screen.getByLabelText("Title 3"), "Half done");
+    await fireEvent.changeText(screen.getByLabelText("Concern 3 title"), "Half done");
 
     // Act
     await fireEvent.press(screen.getByRole("button", { name: "Save" }));
 
     // Assert
-    expect(await screen.findByText("Give each concern a title and some detail, or remove it.")).toBeOnTheScreen();
+    expect(await screen.findByText("Each concern needs a title and a detail.")).toBeOnTheScreen();
     expect(calls(fetchMock, "PUT", "/me/concerns")).toHaveLength(0);
   });
 
@@ -117,12 +151,12 @@ describe("What is on your mind", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Edit" }));
 
     // Assert
-    expect(await screen.findByRole("button", { name: "Up to 6 concerns" })).toBeDisabled();
-    expect(screen.getByLabelText("Title 1").props.maxLength).toBe(60);
-    expect(screen.getByLabelText("Detail 1").props.maxLength).toBe(300);
+    expect(await screen.findByRole("button", { name: "6 is the most" })).toBeDisabled();
+    expect(screen.getByLabelText("Concern 1 title").props.maxLength).toBe(60);
+    expect(screen.getByLabelText("Concern 1 detail").props.maxLength).toBe(300);
   });
 
-  test("a failed save keeps the sheet open and says so", async () => {
+  test("a failed save keeps the editor open and says so", async () => {
     // Arrange
     await open({ "PUT /me/concerns": json({ message: "Titles can be 60 characters at most." }, 400) });
     await fireEvent.press(screen.getByRole("button", { name: "Edit" }));
@@ -132,7 +166,7 @@ describe("What is on your mind", () => {
 
     // Assert
     expect(await screen.findByText("Titles can be 60 characters at most.")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Title 1")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Concern 1 title")).toBeOnTheScreen();
   });
 });
 
@@ -170,11 +204,11 @@ describe("talking it through", () => {
       "POST /me/voice/concerns": () => new Promise((resolve) => (finish = resolve)),
       "PUT /me/concerns": (init) => json(body(init).concerns),
     });
-    expect(screen.getByText(/sent to a transcription service/)).toBeOnTheScreen();
+    expect(screen.getByText("Your recording is sent to a transcription service to be written out and summarized. It is not kept.")).toBeOnTheScreen();
 
     // Act
     await fireEvent.press(await screen.findByRole("button", { name: "Talk it through" }));
-    expect(await screen.findByLabelText("Recording, 0:00")).toBeOnTheScreen();
+    expect(await screen.findByLabelText("Recording, 0:00")).toHaveTextContent("Recording 0:00 of 5:00");
     await fireEvent.press(screen.getByRole("button", { name: "Stop recording" }));
 
     // Assert: it waits for the summary, and sends the recording as an expo-file-system File
@@ -190,7 +224,7 @@ describe("talking it through", () => {
     // Act: the summary arrives and opens the editor, unsaved
     await act(async () => finish(json({ transcript: "I do not know who to email.", concerns: PROPOSED })));
     expect(await screen.findByDisplayValue("Networking")).toBeOnTheScreen();
-    expect(screen.getByText(/Nothing is saved until you do/)).toBeOnTheScreen();
+    expect(screen.getByText("Here is what we heard. Change anything, then save.")).toBeOnTheScreen();
     expect(calls(fetchMock, "PUT", "/me/concerns")).toHaveLength(0);
     await fireEvent.press(screen.getByRole("button", { name: "Save" }));
 
