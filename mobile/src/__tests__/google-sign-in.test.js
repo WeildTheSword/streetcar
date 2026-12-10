@@ -169,8 +169,8 @@ describe("signing in with Google", () => {
     expect(signedIn).toBe(true);
     const me = fetch.mock.calls.find(([url]) => url.endsWith("/auth/me"));
     expect(me[1].headers.Authorization).toBe("Bearer google-token");
-    expect(await savedSession()).toEqual({ ...ME, token: "google-token" });
-    expect(session.session).toEqual({ ...ME, token: "google-token" });
+    expect(await savedSession()).toEqual({ ...ME, token: "google-token", signInMethod: "google" });
+    expect(session.session).toEqual({ ...ME, token: "google-token", signInMethod: "google" });
     const [authorize, redirect] = WebBrowser.openAuthSessionAsync.mock.calls[0];
     expect(authorize).toContain("provider=google");
     expect(authorize).toContain(encodeURIComponent(redirect));
@@ -289,8 +289,8 @@ describe("signing in with Google", () => {
     expect(preflight[1].redirect).toBe("manual");
     expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalledTimes(1);
     expect(signedIn).toBe(true);
-    expect(session.session).toEqual({ ...ME, token: "google-token" });
-    expect(await savedSession()).toEqual({ ...ME, token: "google-token" });
+    expect(session.session).toEqual({ ...ME, token: "google-token", signInMethod: "google" });
+    expect(await savedSession()).toEqual({ ...ME, token: "google-token", signInMethod: "google" });
   });
 
   test("a preflight that never answers is dropped and the browser opens anyway", async () => {
@@ -331,7 +331,7 @@ describe("signing in with Google", () => {
     expect(preflightSignal.aborted).toBe(true);
     expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalledTimes(1);
     expect(signedIn).toBe(true);
-    expect(await savedSession()).toEqual({ ...ME, token: "google-token" });
+    expect(await savedSession()).toEqual({ ...ME, token: "google-token", signInMethod: "google" });
   });
 });
 

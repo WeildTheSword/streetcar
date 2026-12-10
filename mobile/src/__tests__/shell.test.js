@@ -247,7 +247,7 @@ describe("the advisor's character tip", () => {
     mockApi({ ...ADVISOR_ROUTES, "PUT /me/character": (init) => json(JSON.parse(init.body)) });
     await renderApp({ session: ADVISOR, url: "/advisor" });
     await fireEvent.press(await screen.findByRole("button", { name: "Your account" }));
-    await fireEvent.press(await screen.findByRole("button", { name: "Change your character" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Change character" }));
     await screen.findByRole("header", { name: "Change your character" });
 
     // Act

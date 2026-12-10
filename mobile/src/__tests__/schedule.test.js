@@ -3,6 +3,8 @@ import * as SecureStore from "expo-secure-store";
 import { STUDENT, backToRealTimers, bodiesSent, json, mockApi, renderApp } from "../testing/renderApp";
 
 const KEY = "streetcar.schedule.morgan";
+/* My schedule for the planning term, where hearted courses are planned */
+const PLANNING = "/student/courses?term=202710&tab=schedule";
 const SAVE_ERROR = "Could not save that. Check your connection and try again.";
 const entry = (code, meeting, extra = {}) => ({
   code,
@@ -16,7 +18,7 @@ const entry = (code, meeting, extra = {}) => ({
   ...extra,
 });
 
-describe("the schedule planner", () => {
+describe("My schedule, planning Spring 2027", () => {
   afterEach(async () => {
     await backToRealTimers();
     await SecureStore.deleteItemAsync(KEY);
@@ -27,11 +29,11 @@ describe("the schedule planner", () => {
     mockApi({ "GET /me/schedule": json([]) });
 
     // Act
-    await renderApp({ session: STUDENT, url: "/student/schedule" });
+    await renderApp({ session: STUDENT, url: PLANNING });
 
     // Assert
-    expect(await screen.findByText("Nothing saved yet. Heart a recommended course on the portal to plan it here.")).toBeOnTheScreen();
-    expect(screen.getByText("Fall 2026")).toBeOnTheScreen();
+    expect(await screen.findByText("Heart a course to plan it.")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Semester: Spring 2027, PLANNING" })).toBeOnTheScreen();
   });
 
   test("a saved course is a block on the grid, labelled by day and time, with the credits total", async () => {
@@ -39,13 +41,13 @@ describe("the schedule planner", () => {
     mockApi({ "GET /me/schedule": json([entry("FINE 4170", "MW 3:30-4:45 pm", { credits: 3 })]) });
 
     // Act
-    await renderApp({ session: STUDENT, url: "/student/schedule" });
+    await renderApp({ session: STUDENT, url: PLANNING });
     await screen.findByTestId("week-grid");
 
     // Assert
     expect(screen.getByLabelText("FINE 4170, Monday, 3:30 pm to 4:45 pm")).toBeOnTheScreen();
     expect(screen.getByLabelText("FINE 4170, Wednesday, 3:30 pm to 4:45 pm")).toBeOnTheScreen();
-    expect(screen.getByText("Fall 2026 · 3 credits")).toBeOnTheScreen();
+    expect(screen.getByText("1 course, 3 credits")).toBeOnTheScreen();
     expect(screen.queryByText("Time conflict")).toBeNull();
   });
 
@@ -54,7 +56,7 @@ describe("the schedule planner", () => {
     mockApi({ "GET /me/schedule": json([entry("FINE 4170", "MW 3:30-4:45 pm"), entry("ECON 3000", "MW 4:00-5:15 pm")]) });
 
     // Act
-    await renderApp({ session: STUDENT, url: "/student/schedule" });
+    await renderApp({ session: STUDENT, url: PLANNING });
     await screen.findByTestId("week-grid");
 
     // Assert
@@ -67,7 +69,7 @@ describe("the schedule planner", () => {
     mockApi({ "GET /me/schedule": json([entry("FINE 4999", "Arranged")]) });
 
     // Act
-    await renderApp({ session: STUDENT, url: "/student/schedule" });
+    await renderApp({ session: STUDENT, url: PLANNING });
     await screen.findByTestId("week-grid");
 
     // Assert
@@ -81,14 +83,14 @@ describe("the schedule planner", () => {
       "GET /me/schedule": json([entry("FINE 4170", "MW 3:30-4:45 pm")]),
       "DELETE /me/schedule/FINE%204170": json(null, 204),
     });
-    await renderApp({ session: STUDENT, url: "/student/schedule" });
+    await renderApp({ session: STUDENT, url: PLANNING });
     const heart = await screen.findByRole("togglebutton", { name: "Remove FINE 4170 from your schedule" });
 
     // Act
     await fireEvent.press(heart);
 
     // Assert
-    expect(screen.getByText(/^Nothing saved yet/)).toBeOnTheScreen();
+    expect(screen.getByText("Heart a course to plan it.")).toBeOnTheScreen();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("http://api.test/me/schedule/FINE%204170", expect.objectContaining({ method: "DELETE" })));
     expect(screen.queryByText(SAVE_ERROR)).toBeNull();
   });
@@ -99,7 +101,7 @@ describe("the schedule planner", () => {
       "GET /me/schedule": json([entry("FINE 4170", "MW 3:30-4:45 pm"), entry("ECON 3000", "TR 9:00-10:15 am")]),
       "DELETE /me/schedule/FINE%204170": json({ message: "No" }, 500),
     });
-    await renderApp({ session: STUDENT, url: "/student/schedule" });
+    await renderApp({ session: STUDENT, url: PLANNING });
     const heart = await screen.findByRole("togglebutton", { name: "Remove FINE 4170 from your schedule" });
 
     // Act
@@ -122,7 +124,7 @@ describe("the schedule planner", () => {
     });
 
     // Act
-    await renderApp({ session: STUDENT, url: "/student/schedule" });
+    await renderApp({ session: STUDENT, url: PLANNING });
 
     // Assert
     expect(await screen.findByLabelText("FINE 4170, Monday, 3:30 pm to 4:45 pm")).toBeOnTheScreen();
@@ -140,7 +142,7 @@ describe("the schedule planner", () => {
     const fetchMock = mockApi({ "GET /me/schedule": json([entry("FINE 4170", "MW 3:30-4:45 pm")]) });
 
     // Act
-    await renderApp({ session: STUDENT, url: "/student/schedule" });
+    await renderApp({ session: STUDENT, url: PLANNING });
     await screen.findByTestId("week-grid");
 
     // Assert
@@ -155,7 +157,7 @@ describe("the schedule planner", () => {
     const fetchMock = mockApi({ "GET /me/schedule": json([]), "POST /me/schedule": json({ message: "Down" }, 503) });
 
     // Act
-    await renderApp({ session: STUDENT, url: "/student/schedule" });
+    await renderApp({ session: STUDENT, url: PLANNING });
     await waitFor(() => expect(bodiesSent(fetchMock, "POST", "/me/schedule")).toHaveLength(1));
 
     // Assert
@@ -167,7 +169,7 @@ describe("the schedule planner", () => {
     mockApi({ "GET /me/schedule": json([entry("FINE 4170", "MW 3:30-4:45 pm")]) });
 
     // Act
-    await renderApp({ session: STUDENT, url: "/student/schedule" });
+    await renderApp({ session: STUDENT, url: PLANNING });
 
     await screen.findByTestId("week-grid");
 
@@ -176,25 +178,23 @@ describe("the schedule planner", () => {
     expect(await SecureStore.getItemAsync(KEY)).toBeNull();
   });
 
-  test("past courses leave out what is in progress this term and keep every other course", async () => {
+  test("a course the record says is being taken this term is left off the plan", async () => {
     // Arrange
     mockApi({
-      "GET /me/schedule": json([entry("FINE 4170", "MW 3:30-4:45 pm")]),
+      "GET /me/schedule": json([entry("FINE 4170", "MW 3:30-4:45 pm"), entry("ECON 1010", "TR 9:00-10:15 am")]),
       "GET /me/completed-courses": json([
-        { code: "CMPS 3300", title: "Software Studio", term: "2026 Fall", credits: 3, grade: null, status: "IN_PROGRESS", inCatalogue: true },
-        { code: "ACCN 2010", title: "Financial Accounting", term: "2026 Fall", credits: 3, grade: "A", status: "COMPLETED", inCatalogue: true },
-        { code: "ECON 1010", title: "Economics", term: "Spring 2026", credits: 3, grade: null, status: "IN_PROGRESS", inCatalogue: true },
+        { code: "FINE 4170", title: "Financial Modeling", term: "2026 Fall", credits: 3, grade: null, status: "IN_PROGRESS", inCatalogue: true },
+        { code: "ACCN 2010", title: "Financial Accounting", term: "Spring 2025", credits: 3, grade: "A", status: "COMPLETED", inCatalogue: true },
       ]),
     });
 
     // Act
-    await renderApp({ session: STUDENT, url: "/student/schedule" });
+    await renderApp({ session: STUDENT, url: PLANNING });
 
     // Assert
-    expect(await screen.findByText("ACCN 2010 · Financial Accounting")).toBeOnTheScreen();
-    expect(screen.getByText("ECON 1010 · Economics")).toBeOnTheScreen();
-    expect(screen.queryByText("CMPS 3300 · Software Studio")).toBeNull();
-    expect(screen.getByText("Past courses · 3 credits earned")).toBeOnTheScreen();
+    expect(await screen.findByText("ECON 1010 · ECON 1010 title")).toBeOnTheScreen();
+    expect(screen.getAllByTestId("schedule-item")).toHaveLength(1);
+    expect(screen.queryByText("FINE 4170 · FINE 4170 title")).toBeNull();
   });
 
   describe("choosing a section", () => {
@@ -216,11 +216,11 @@ describe("the schedule planner", () => {
       // Arrange
       const fetchMock = mockApi({
         "GET /me/schedule": json([EBIO]),
-        "GET /catalog?q=EBIO%201010&limit=10": json(CATALOG),
+        "GET /catalog?q=EBIO%201010&limit=10&term=202710": json(CATALOG),
         "POST /me/schedule": (init) => json(JSON.parse(init.body), 201),
         "DELETE /me/schedule/EBIO%201010": json(null, 204),
       });
-      await renderApp({ session: STUDENT, url: "/student/schedule" });
+      await renderApp({ session: STUDENT, url: PLANNING });
       await fireEvent.press(await screen.findByRole("button", { name: "Choose your section" }));
 
       // Act
@@ -242,11 +242,11 @@ describe("the schedule planner", () => {
       // Arrange
       mockApi({
         "GET /me/schedule": json([EBIO]),
-        "GET /catalog?q=EBIO%201010&limit=10": json([{ ...CATALOG[1], sections: [CATALOG[1].sections[0]] }]),
+        "GET /catalog?q=EBIO%201010&limit=10&term=202710": json([{ ...CATALOG[1], sections: [CATALOG[1].sections[0]] }]),
       });
 
       // Act
-      await renderApp({ session: STUDENT, url: "/student/schedule" });
+      await renderApp({ session: STUDENT, url: PLANNING });
 
       // Assert
       await screen.findByTestId("schedule-item");
