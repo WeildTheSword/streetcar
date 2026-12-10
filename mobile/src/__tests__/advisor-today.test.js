@@ -247,7 +247,7 @@ describe("the advisor's Today", () => {
     expect(within(views).getByRole("button", { name: "Activity" })).not.toBeSelected();
   });
 
-  test("choosing Sessions opens today's sessions page", async () => {
+  test("choosing Sessions shows Sessions under the views, on Today's own route", async () => {
     // Arrange
     await open();
 
@@ -255,10 +255,12 @@ describe("the advisor's Today", () => {
     await fireEvent.press(within(screen.getByTestId("today-views")).getByRole("button", { name: "Sessions" }));
 
     // Assert
-    expect(screen).toHavePathname("/advisor/appointments");
+    expect(screen).toHavePathname("/advisor");
+    expect(screen).toHaveSearchParams({ view: "sessions" });
+    expect(await screen.findByText("SESSIONS.")).toBeOnTheScreen();
   });
 
-  test("choosing Activity opens the activity page", async () => {
+  test("choosing Activity shows Activity under the views, on Today's own route", async () => {
     // Arrange
     await open();
 
@@ -266,7 +268,9 @@ describe("the advisor's Today", () => {
     await fireEvent.press(within(screen.getByTestId("today-views")).getByRole("button", { name: "Activity" }));
 
     // Assert
-    expect(screen).toHavePathname("/advisor-records/logs");
+    expect(screen).toHavePathname("/advisor");
+    expect(screen).toHaveSearchParams({ view: "activity" });
+    expect(await screen.findByText("ACTIVITY.")).toBeOnTheScreen();
   });
 
   test("Next up names the place in the day and the next student's card", async () => {
@@ -382,7 +386,7 @@ describe("the advisor's Today", () => {
     expect(within(radar).queryByRole("link", { name: "Draft intro to Ada Fontenot" })).toBeNull();
   });
 
-  test("See all under Activity opens the activity page", async () => {
+  test("See all under Activity opens the Activity view", async () => {
     // Arrange
     await open();
 
@@ -390,7 +394,8 @@ describe("the advisor's Today", () => {
     await fireEvent.press(screen.getByRole("link", { name: "See all activity" }));
 
     // Assert
-    expect(screen).toHavePathname("/advisor-records/logs");
+    expect(screen).toHaveSearchParams({ view: "activity" });
+    expect(await screen.findByText("ACTIVITY.")).toBeOnTheScreen();
   });
 
   test("Draft intro opens the alumni in Messages", async () => {
