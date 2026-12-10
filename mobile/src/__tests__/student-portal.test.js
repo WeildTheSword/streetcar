@@ -779,7 +779,7 @@ describe("the portal's head and its shortcuts", () => {
     expect(screen.queryByText("SK")).toBeNull();
   });
 
-  test("Inbox on the alumni conversations opens the alumni page", async () => {
+  test("Inbox on the alumni conversations opens the Alumni Center in Messages", async () => {
     // Arrange
     mockApi({ "GET /students/morgan": json(FULL), "GET /me/alumni": json([]) });
     await renderApp({ session: STUDENT, url: "/student" });
@@ -789,7 +789,7 @@ describe("the portal's head and its shortcuts", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Inbox" }));
 
     // Assert
-    expect(await screen.findByRole("header", { name: "Alumni" })).toBeOnTheScreen();
-    expect(screen).toHavePathname("/student-records/alumni");
+    expect(await screen.findByRole("header", { name: "Alumni Center" })).toBeOnTheScreen();
+    expect(screen).toHavePathname("/student/messages");
   });
 });
