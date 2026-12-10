@@ -1,47 +1,30 @@
-import { fireEvent, screen } from "@testing-library/react-native";
+import { screen, within } from "@testing-library/react-native";
 import { STUDENT, json, mockApi, renderApp } from "../testing/renderApp";
 
+const PORTAL = { id: "morgan", targetRole: "Investment Banking Analyst", matchPercent: 82, adjacentPaths: [], weeklyActions: [], firms: [], courses: [] };
 const at = (days) => new Date(Date.now() + days * 86_400_000).toISOString();
 
-describe("student appointments page", () => {
-  test("splits the sessions into upcoming and past", async () => {
+describe("the old student appointments page", () => {
+  test("opens My Path at Advising sessions, where the sessions now are", async () => {
     // Arrange
     mockApi({
+      "GET /students/morgan": json(PORTAL),
       "GET /me/appointments": json([
-        { id: 1, withName: "Bill Hudlow", startsAt: at(3), tags: ["Interview Thursday"] },
-        { id: 2, withName: "Dana Roux", startsAt: at(-5), tags: [] },
+        { id: 1, withId: 1, withName: "Bill Hudlow", startsAt: at(3), tags: ["Interview Thursday"] },
+        { id: 2, withId: 1, withName: "Bill Hudlow", startsAt: at(-5), tags: [] },
       ]),
+      "GET /me/alumni": json([]),
     });
 
     // Act
     await renderApp({ session: STUDENT, url: "/student-records/appointments" });
 
     // Assert
-    expect(await screen.findByText("Bill Hudlow")).toBeOnTheScreen();
-    expect(screen.getByText("Interview Thursday")).toBeOnTheScreen();
-    expect(screen.getByText("Upcoming · 1 booked")).toBeOnTheScreen();
-    expect(screen.getByText("Past · 1 sessions")).toBeOnTheScreen();
-    expect(screen.getByText("Dana Roux")).toBeOnTheScreen();
-  });
-
-  test("says so when nothing is booked, and Try again recovers from a failed load", async () => {
-    // Arrange
-    let up = false;
-    mockApi({
-      "GET /me/appointments": () => {
-        if (!up) throw new TypeError("Network request failed");
-        return json([]);
-      },
-    });
-    await renderApp({ session: STUDENT, url: "/student-records/appointments" });
-    const retry = await screen.findByRole("button", { name: "Try again" });
-    up = true;
-
-    // Act
-    await fireEvent.press(retry);
-
-    // Assert
-    expect(await screen.findByText("No past sessions yet.")).toBeOnTheScreen();
-    expect(screen.getByText("Nothing booked. Your advisor schedules sessions from their console.")).toBeOnTheScreen();
+    const sessions = await screen.findByTestId("tour-target-sessions");
+    expect(screen).toHavePathname("/student");
+    expect(screen).toHaveSearchParams({ section: "sessions" });
+    expect(screen.queryByRole("header", { name: "Appointments" })).toBeNull();
+    expect(await within(sessions).findByText("1 booked · 1 past")).toBeOnTheScreen();
+    expect(within(sessions).getByText("Interview Thursday")).toBeOnTheScreen();
   });
 });
