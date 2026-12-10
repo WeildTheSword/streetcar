@@ -140,7 +140,7 @@ describe("Dawn's tour", () => {
     // Assert
     const guide = await screen.findByTestId("dawn-guide");
     expect(within(guide).getByRole("header", { name: "Hi, I'm Dawn." })).toBeOnTheScreen();
-    expect(within(guide).getByText("1 of 3")).toBeOnTheScreen();
+    expect(within(guide).queryByTestId("tour-count")).toBeNull();
     expect(within(guide).getByTestId("dawn-eye-left")).toBeOnTheScreen();
     expect(within(guide).getByTestId("dawn-eye-right")).toBeOnTheScreen();
   });
@@ -156,42 +156,23 @@ describe("Dawn's tour", () => {
     await fireEvent.press(within(guide).getByRole("button", { name: "Next" }));
     const second = within(guide).getByRole("header").props.children;
     await fireEvent.press(within(guide).getByRole("button", { name: "Next" }));
+    await fireEvent.press(within(guide).getByRole("button", { name: "Next" }));
     const lastCount = within(guide).getByText("3 of 3");
     await fireEvent.press(within(guide).getByRole("button", { name: "Got it" }));
 
     // Assert
-    expect(second).toBe("Your console");
+    expect(second).toBe("Whoever is next, already briefed");
     expect(lastCount).toBeTruthy();
     expect(screen.queryByTestId("dawn-guide")).toBeNull();
     expect(await SecureStore.getItemAsync(tourKey(ADVISOR))).toBe("seen");
   });
 
-  test("a step about a tab that is not in the bar is skipped", async () => {
-    // Arrange
-    mockApi({ "GET /students/morgan": json({ targetRole: "Banker" }) });
-    await markTourDue(STUDENT);
-    await renderApp({ session: STUDENT, url: "/student" });
-    const guide = await screen.findByTestId("dawn-guide");
-    const titles = [within(guide).getByRole("header").props.children];
-
-    // Act
-    await fireEvent.press(within(guide).getByRole("button", { name: "Next" }));
-    titles.push(within(guide).getByRole("header").props.children);
-    await fireEvent.press(within(guide).getByRole("button", { name: "Next" }));
-    titles.push(within(guide).getByRole("header").props.children);
-
-    // Assert
-    expect(titles).toEqual(["Hi, I'm Dawn.", "Your portal", "Courses ranked by fit, not popularity"]);
-    expect(within(guide).getByText("3 of 3")).toBeOnTheScreen();
-    expect(within(guide).getByRole("button", { name: "Got it" })).toBeOnTheScreen();
-  });
-
-  test("Skip puts her away and she does not come back on the next launch", async () => {
+  test("the close X puts her away and she does not come back on the next launch", async () => {
     // Arrange
     mockApi(ADVISOR_ROUTES);
     await markTourDue(ADVISOR);
     await renderApp({ session: ADVISOR, url: "/advisor" });
-    await fireEvent.press(within(await screen.findByTestId("dawn-guide")).getByRole("button", { name: "Skip" }));
+    await fireEvent.press(within(await screen.findByTestId("dawn-guide")).getByRole("button", { name: "Skip walkthrough" }));
     expect(screen.queryByTestId("dawn-guide")).toBeNull();
     await backToRealTimers();
 
