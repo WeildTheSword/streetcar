@@ -37,8 +37,8 @@ describe("Student portal", () => {
 
     // Assert
     expect(await screen.findByRole("header", { name: "Investment Banking Analyst" })).toBeOnTheScreen();
-    expect(screen.getByText("Welcome back, Morgan.")).toBeOnTheScreen();
-    expect(screen.getByText("82%")).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: /^(MORNING|AFTERNOON|EVENING),\s+MORGAN\.$/ })).toBeOnTheScreen();
+    expect(within(screen.getByTestId("path-card-top")).getByText("82%")).toBeOnTheScreen();
     expect(screen.getByText("Equity Research")).toBeOnTheScreen();
     expect(screen.getByText("Email an alum")).toBeOnTheScreen();
     expect(screen.getAllByText("Evercore").length).toBeGreaterThan(0);
@@ -736,39 +736,20 @@ describe("the portal's head and its shortcuts", () => {
     await backToRealTimers();
   });
 
-  test("shows the weeks to graduation over the welcome, with the three shortcuts", async () => {
+  test("the hero stands in for the old welcome and its three shortcuts", async () => {
     // Arrange
     mockApi({ "GET /students/morgan": json(FULL) });
 
     // Act
     await renderApp({ session: STUDENT, url: "/student" });
-    const head = await screen.findByTestId("portal-header");
+    await screen.findByTestId("tour-target-hero");
 
     // Assert
-    expect(within(head).getByText("November 18 · 26 weeks to graduation")).toBeOnTheScreen();
-    expect(within(head).getByText("Welcome back, Morgan.")).toBeOnTheScreen();
-    expect(within(head).getByRole("button", { name: "Log a move" })).toBeOnTheScreen();
-    expect(within(head).getByRole("button", { name: "Book with Bill" })).toBeOnTheScreen();
-    expect(within(head).getByRole("button", { name: "View fingerprint" })).toBeOnTheScreen();
-  });
-
-  test.each([
-    ["Log a move", { "GET /me/applications": json([]) }, "APPLICATIONS.", "/student/applications"],
-    ["Book with Bill", { "GET /me/appointments": json([]) }, "Appointments", "/student-records/appointments"],
-    /* the fingerprint page is now Your record in the account sheet */
-    ["View fingerprint", { "GET /me/onboarding": json(null, 204), "GET /me/completed-courses": json([]) }, "YOUR RECORD.", "/account"],
-  ])("%s opens its page", async (name, routes, title, path) => {
-    // Arrange
-    mockApi({ "GET /students/morgan": json(FULL), ...routes });
-    await renderApp({ session: STUDENT, url: "/student" });
-    const head = await screen.findByTestId("portal-header");
-
-    // Act
-    await fireEvent.press(within(head).getByRole("button", { name }));
-
-    // Assert
-    expect(await screen.findByRole("header", { name: title })).toBeOnTheScreen();
-    expect(screen).toHavePathname(path);
+    expect(screen.queryByTestId("portal-header")).toBeNull();
+    expect(screen.queryByText("Welcome back, Morgan.")).toBeNull();
+    for (const name of ["Log a move", "Book with Bill", "View fingerprint"]) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
   });
 
   test("See all on the recommended courses opens the Courses tab", async () => {
