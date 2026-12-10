@@ -124,10 +124,10 @@ describe("advisor students: roster", () => {
     // Assert
     expect(await screen.findByText("Finance: Investment Banking")).toBeOnTheScreen();
     expect(screen).toHavePathname("/advisor-records/student");
-    expect(screen.getByText("morgan@tulane.edu · Junior")).toBeOnTheScreen();
+    expect(screen.getByText("morgan@tulane.edu · Class of Junior")).toBeOnTheScreen();
+    expect(screen.getByTestId("ticket-front")).toBeOnTheScreen();
     expect(screen.getByText("Goldman Sachs · Analyst")).toBeOnTheScreen();
     expect(screen.getByText("Interview")).toBeOnTheScreen();
-    expect(screen.getByText("Finance and CS junior")).toBeOnTheScreen();
     expect(screen.getByText("Jules Landry")).toBeOnTheScreen();
     expect(screen.getByText("First session")).toBeOnTheScreen();
   });
@@ -169,9 +169,9 @@ describe("advisor students: roster", () => {
     // Assert
     expect(await screen.findByText("No profiles submitted yet.")).toBeOnTheScreen();
     expect(screen.getByText("No applications tracked yet.")).toBeOnTheScreen();
-    expect(screen.getByText("No resume on file.")).toBeOnTheScreen();
+    expect(screen.getByText("No resume read from a PDF yet.")).toBeOnTheScreen();
     expect(screen.getByText("No alumni conversations yet.")).toBeOnTheScreen();
-    expect(screen.getByText("No appointments booked.")).toBeOnTheScreen();
+    expect(screen.getByText("No sessions yet.")).toBeOnTheScreen();
   });
 });
 
