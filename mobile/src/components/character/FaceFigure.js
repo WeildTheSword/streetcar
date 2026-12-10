@@ -27,9 +27,27 @@ export function faceCrop(peepId) {
   return { x, y, size: FACE_SIDE };
 }
 
+const PICTURE_W = 240;
+const BUST_ZOOM = 1.3;
+const BUST_HEAD_AT = 0.42;
+
+/** Where to put a drawing inside a round face frame of `size`: its scale, width and offsets. */
+export function faceLayout(peepId, size) {
+  const { x, y } = faceCrop(peepId);
+  const k = size / FACE_SIDE;
+  return { k, width: PICTURE_W * k, left: -x * k, top: -y * k };
+}
+
+/** Where to put a drawing inside a width by height bust frame: the head centred across, its middle at 0.42 of the height. */
+export function bustLayout(peepId, width, height) {
+  const { x, y } = faceCrop(peepId);
+  const k = (width * BUST_ZOOM) / PICTURE_W;
+  const c = FACE_SIDE / 2;
+  return { k, width: PICTURE_W * k, left: width / 2 - (x + c) * k, top: height * BUST_HEAD_AT - (y + c) * k };
+}
+
 export function FaceFigure({ peepId, skin = null, clothes = null, size, testID = "face-figure" }) {
-  const face = faceCrop(peepId);
-  const k = size / face.size;
+  const { k, left, top } = faceLayout(peepId, size);
   return (
     <CharacterFigure
       testID={testID}
@@ -37,7 +55,7 @@ export function FaceFigure({ peepId, skin = null, clothes = null, size, testID =
       skin={skin}
       clothes={clothes}
       size={PICTURE_H * k}
-      style={{ position: "absolute", left: -face.x * k, top: -face.y * k }}
+      style={{ position: "absolute", left, top }}
     />
   );
 }
