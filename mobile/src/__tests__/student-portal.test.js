@@ -518,7 +518,7 @@ describe("the website's sections on the portal", () => {
 
     // Assert
     expect(await screen.findByText("Not saved yet")).toBeOnTheScreen();
-    expect(screen).toHavePathname("/student-records/resume");
+    expect(screen).toHavePathname("/student/resume");
     await fireEvent.press(screen.getByRole("button", { name: "Back to the portal" }));
     expect(await screen.findByText("Welcome back, Morgan.")).toBeOnTheScreen();
     expect(screen).toHavePathname("/student");
@@ -721,8 +721,8 @@ describe("my top firms, every one listed", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Refine your target list" }));
 
     // Assert
-    expect(await screen.findByRole("header", { name: "Applications" })).toBeOnTheScreen();
-    expect(screen).toHavePathname("/student-records/applications");
+    expect(await screen.findByRole("header", { name: "APPLICATIONS." })).toBeOnTheScreen();
+    expect(screen).toHavePathname("/student/applications");
   });
 });
 
@@ -755,7 +755,7 @@ describe("the portal's head and its shortcuts", () => {
   });
 
   test.each([
-    ["Log a move", { "GET /me/applications": json([]) }, "Applications", "/student-records/applications"],
+    ["Log a move", { "GET /me/applications": json([]) }, "APPLICATIONS.", "/student/applications"],
     ["Book with Bill", { "GET /me/appointments": json([]) }, "Appointments", "/student-records/appointments"],
     ["View fingerprint", {}, "Fingerprint", "/student-records/fingerprint"],
   ])("%s opens its page", async (name, routes, title, path) => {
