@@ -1,4 +1,5 @@
-import { fireEvent, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen } from "@testing-library/react-native";
+import { router } from "expo-router";
 import { ADVISOR, backToRealTimers, json, mockApi, renderApp } from "../testing/renderApp";
 
 describe("advisor hiring trends", () => {
@@ -36,7 +37,11 @@ describe("advisor hiring trends", () => {
       "GET /advisor/insights/hiring": json({ totalApplications: 0, totalAlumni: 0, studentApplications: [], alumniEmployers: [], alumniCities: [] }),
     });
     await renderApp({ session: ADVISOR, url: "/advisor" });
-    await fireEvent.press(await screen.findByRole("link", { name: "Hiring trends" }));
+    /* Today no longer links here (SCRUM-257); Insights moves to the Students tab */
+    await screen.findByRole("button", { name: "Your account" });
+    await act(async () => {
+      router.push("/advisor-records/trends");
+    });
     expect(await screen.findByText("No student has tracked an application yet.")).toBeOnTheScreen();
 
     // Act
