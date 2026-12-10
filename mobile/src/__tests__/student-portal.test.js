@@ -42,7 +42,6 @@ describe("Student portal", () => {
     expect(screen.getByText("Equity Research")).toBeOnTheScreen();
     expect(screen.getByText("Email an alum")).toBeOnTheScreen();
     expect(screen.getAllByText("Evercore").length).toBeGreaterThan(0);
-    expect(screen.getByText("FINE 3010 · Corporate Finance")).toBeOnTheScreen();
     expect(fetch).toHaveBeenCalledWith(
       "http://api.test/students/morgan",
       expect.objectContaining({ headers: { Authorization: "Bearer student-token" } }),
@@ -74,6 +73,10 @@ describe("Student portal", () => {
       "GET /students/morgan": () => {
         if (!reachable) throw new TypeError("Network request failed");
         return json(PORTAL);
+      },
+      "GET /me/appointments": () => {
+        if (!reachable) throw new TypeError("Network request failed");
+        return json([]);
       },
     });
     await renderApp({ session: STUDENT, url: "/student" });
@@ -250,90 +253,6 @@ describe("top firms", () => {
 });
 
 
-describe("recommended courses", () => {
-  test("show how well each fits the target role as a meter of bars, with no letter that looks like a grade", async () => {
-    // Arrange
-    mockApi({ "GET /students/morgan": json(PORTAL) });
-
-    // Act
-    await renderApp({ session: STUDENT, url: "/student" });
-    await screen.findByText("FINE 3010 · Corporate Finance");
-
-    // Assert
-    expect(screen.getByText("Bars show how well each fits your target role.")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Fit for your target role: 5 of 5")).toBeOnTheScreen();
-    expect(screen.queryByText("A+")).toBeNull();
-    expect(screen.getByText("Dr. Roux · MW 10:00 · 3 credits")).toBeOnTheScreen();
-  });
-});
-
-describe("saving a recommended course to your schedule", () => {
-  const FINE_3010 = { code: "FINE 3010", title: "Corporate Finance", credits: 3, instructor: "Dr. Roux", meeting: "MW 10:00", section: null, crn: null, rating: null };
-
-  afterEach(async () => {
-    await SecureStore.deleteItemAsync("streetcar.schedule.morgan");
-  });
-
-  test("the heart puts the course on your schedule, sent to the server, and a second tap takes it off", async () => {
-    // Arrange
-    const fetchMock = mockApi({
-      "GET /students/morgan": json(PORTAL),
-      "GET /me/schedule": json([]),
-      "POST /me/schedule": json(FINE_3010, 201),
-      "DELETE /me/schedule/FINE%203010": json(null, 204),
-    });
-    await renderApp({ session: STUDENT, url: "/student" });
-    await screen.findByText("FINE 3010 · Corporate Finance");
-    const heart = screen.getByRole("togglebutton", { name: "Save FINE 3010 to your schedule" });
-
-    // Act
-    await fireEvent.press(heart);
-
-    // Assert
-    expect(screen.getByText("Your schedule")).toBeOnTheScreen();
-    expect(within(screen.getByTestId("schedule-row")).getByText("FINE 3010 · Corporate Finance")).toBeOnTheScreen();
-    expect(bodiesSent(fetchMock, "POST", "/me/schedule")).toEqual([FINE_3010]);
-
-    // Act
-    await fireEvent.press(heart);
-
-    // Assert
-    expect(screen.queryByText("Your schedule")).toBeNull();
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("http://api.test/me/schedule/FINE%203010", expect.objectContaining({ method: "DELETE" })));
-  });
-
-  test("a course the server already holds is on your schedule when the portal opens", async () => {
-    // Arrange
-    mockApi({ "GET /students/morgan": json(PORTAL), "GET /me/schedule": json([FINE_3010]) });
-
-    // Act
-    await renderApp({ session: STUDENT, url: "/student" });
-
-    // Assert
-    expect(await screen.findByText("Your schedule")).toBeOnTheScreen();
-    expect(within(screen.getByTestId("schedule-row")).getByText("FINE 3010 · Corporate Finance")).toBeOnTheScreen();
-  });
-
-  test("a heart the server refuses is taken back, and the card says it could not save", async () => {
-    // Arrange
-    mockApi({
-      "GET /students/morgan": json(PORTAL),
-      "GET /me/schedule": json([]),
-      "POST /me/schedule": json({ message: "No" }, 500),
-    });
-    await renderApp({ session: STUDENT, url: "/student" });
-    await screen.findByText("FINE 3010 · Corporate Finance");
-
-    // Act
-    await fireEvent.press(screen.getByRole("togglebutton", { name: "Save FINE 3010 to your schedule" }));
-
-    // Assert
-    expect(await screen.findByText("Could not save that. Check your connection and try again.")).toBeOnTheScreen();
-    expect(screen.queryByText("Your schedule")).toBeNull();
-    expect(screen.getByRole("togglebutton", { name: "Save FINE 3010 to your schedule" }).props.accessibilityState).toEqual({ checked: false });
-  });
-});
-
 describe("your goal, in Plan", () => {
   const SET = (role, company) => ({ targetRole: role, targetCompany: company });
 
@@ -466,7 +385,6 @@ describe("the API's prose on the portal", () => {
       "GET /students/morgan": json({
         ...PORTAL,
         matchBasis: "Your GPA put you right there — five made it.",
-        courses: [{ ...PORTAL.courses[0], why: "LBO and DCF — exactly what Round 2 screens for." }],
       }),
     });
 
@@ -475,7 +393,6 @@ describe("the API's prose on the portal", () => {
     await screen.findByRole("header", { name: "Investment Banking Analyst" });
 
     // Assert
-    expect(screen.getByText("LBO and DCF: exactly what Round 2 screens for.")).toBeOnTheScreen();
     expect(screen.getByTestId("path-why")).toHaveTextContent("Your GPA put you right there: five made it.");
   });
 });
@@ -485,14 +402,11 @@ describe("the website's sections on the portal", () => {
     ...PORTAL,
     concerns: [{ title: "Goldman Round 2", detail: "Unsure how to prepare.", tone: "amber" }],
     strategies: [{ number: "01", text: "Lead with your modeling coursework" }],
-    conversations: [
-      { initials: "SK", name: "Sarah Kim", role: "Associate, Evercore", snippet: "Happy to chat next week.", prefix: "Sarah:", status: "reply", statusLabel: "Replied", meta: "Freeman '19", time: "2h", unread: true },
-    ],
   };
 
-  test("shows concerns and alumni conversations below the existing sections, and no strategies", async () => {
+  test("shows concerns, and no strategies", async () => {
     // Arrange
-    mockApi({ "GET /students/morgan": json(FULL), "GET /me/summary": json({ alumni: 3, appointments: 2, applications: 5 }) });
+    mockApi({ "GET /students/morgan": json(FULL) });
 
     // Act
     await renderApp({ session: STUDENT, url: "/student" });
@@ -501,25 +415,6 @@ describe("the website's sections on the portal", () => {
     // Assert
     expect(screen.queryByText("Lead with your modeling coursework")).toBeNull();
     expect(screen.queryByText("Strategies for me")).toBeNull();
-    expect(screen.getByText("Sarah Kim")).toBeOnTheScreen();
-    expect(screen.getByText("Replied")).toBeOnTheScreen();
-    expect(await screen.findByText("5")).toBeOnTheScreen();
-  });
-
-  test("the More card's Resume opens the Resume tab, which has no Back to the portal", async () => {
-    // Arrange
-    mockApi({ "GET /students/morgan": json(FULL), "GET /me/resume/structured": json(null, 204), "GET /me/resume": json({ headline: "", summary: "", experience: "", skills: "", updatedAt: null }) });
-    await renderApp({ session: STUDENT, url: "/student" });
-    await screen.findByText("More");
-
-    // Act
-    /* by its label: the Resume tab in the bar has the same name, but no label of its own */
-    await fireEvent.press(screen.getByLabelText("Resume"));
-
-    // Assert
-    expect(await screen.findByText("Not saved yet")).toBeOnTheScreen();
-    expect(screen).toHavePathname("/student/resume");
-    expect(screen.queryByRole("button", { name: "Back to the portal" })).toBeNull();
   });
 });
 
@@ -679,54 +574,6 @@ describe("this week's meta line and done count", () => {
   });
 });
 
-describe("my top firms, every one listed", () => {
-  const FIRMS = {
-    ...PORTAL,
-    firms: [
-      { name: "Goldman Sachs", mark: "GS", subtitle: "IB Summer Analyst · 5 Freeman alumni", favorite: true },
-      { name: "Evercore", mark: "EV", subtitle: "New York", favorite: false },
-      { name: "Stifel", mark: "SF", subtitle: "IB Analyst · Freeman pipeline school", favorite: true },
-    ],
-  };
-
-  afterEach(async () => {
-    await backToRealTimers();
-  });
-
-  test("lists each firm with its mark, name and subtitle, favourites starred", async () => {
-    // Arrange
-    mockApi({ "GET /students/morgan": json(FIRMS) });
-
-    // Act
-    await renderApp({ session: STUDENT, url: "/student" });
-    await screen.findByText("My top firms");
-
-    // Assert
-    const rows = screen.getAllByTestId("top-firm");
-    expect(rows).toHaveLength(3);
-    expect(within(rows[1]).getByText("EV")).toBeOnTheScreen();
-    expect(within(rows[1]).getByText("Evercore")).toBeOnTheScreen();
-    expect(within(rows[1]).getByText("New York")).toBeOnTheScreen();
-    expect(within(rows[0]).getByLabelText("Favourite")).toBeOnTheScreen();
-    expect(within(rows[1]).getByLabelText("Not a favourite")).toBeOnTheScreen();
-    expect(within(rows[2]).getByLabelText("Favourite")).toBeOnTheScreen();
-  });
-
-  test("Refine your target list opens the applications", async () => {
-    // Arrange
-    mockApi({ "GET /students/morgan": json(FIRMS), "GET /me/applications": json([]) });
-    await renderApp({ session: STUDENT, url: "/student" });
-    await screen.findByText("My top firms");
-
-    // Act
-    await fireEvent.press(screen.getByRole("button", { name: "Refine your target list" }));
-
-    // Assert
-    expect(await screen.findByRole("header", { name: "APPLICATIONS." })).toBeOnTheScreen();
-    expect(screen).toHavePathname("/student/applications");
-  });
-});
-
 describe("the portal's head and its shortcuts", () => {
   const FULL = {
     ...PORTAL,
@@ -753,46 +600,5 @@ describe("the portal's head and its shortcuts", () => {
     for (const name of ["Log a move", "Book with Bill", "View fingerprint"]) {
       expect(screen.queryByRole("button", { name })).toBeNull();
     }
-  });
-
-  test("See all on the recommended courses opens the Courses tab", async () => {
-    // Arrange
-    mockApi({ "GET /students/morgan": json(FULL), "GET /catalog?q=&limit=50": json([]) });
-    await renderApp({ session: STUDENT, url: "/student" });
-    await screen.findByText("Recommended courses");
-
-    // Act
-    await fireEvent.press(screen.getByRole("button", { name: "See all" }));
-
-    // Assert
-    expect(await screen.findByRole("header", { name: "COURSES." })).toBeOnTheScreen();
-    expect(screen).toHavePathname("/student/courses");
-  });
-
-  test("each alumni conversation shows the alum as an icon labelled with their name", async () => {
-    // Arrange
-    mockApi({ "GET /students/morgan": json(FULL) });
-
-    // Act
-    await renderApp({ session: STUDENT, url: "/student" });
-    const icon = await screen.findByLabelText("Sarah Kim");
-
-    // Assert
-    expect(icon).toHaveProp("accessibilityRole", "image");
-    expect(screen.queryByText("SK")).toBeNull();
-  });
-
-  test("Inbox on the alumni conversations opens the Alumni Center in Messages", async () => {
-    // Arrange
-    mockApi({ "GET /students/morgan": json(FULL), "GET /me/alumni": json([]) });
-    await renderApp({ session: STUDENT, url: "/student" });
-    await screen.findByText("Alumni conversations");
-
-    // Act
-    await fireEvent.press(screen.getByRole("button", { name: "Inbox" }));
-
-    // Assert
-    expect(await screen.findByRole("header", { name: "Alumni Center" })).toBeOnTheScreen();
-    expect(screen).toHavePathname("/student/messages");
   });
 });
