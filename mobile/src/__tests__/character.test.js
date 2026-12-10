@@ -212,16 +212,18 @@ describe("showing and changing the character", () => {
     expect(screen.getByTestId("account-tile-figure").props.nativeID).toBe("48");
   });
 
-  test("the student portal shows the character beside the greeting", async () => {
+  test("My Path greets by part of day and first name, and the character is the header's", async () => {
     // Arrange
+    jest.useFakeTimers({ now: new Date(2026, 11, 7, 19, 5) });
     mockApi({ "GET /me/character": json(SAVED), "GET /students/morgan": json(PORTAL) });
 
     // Act
     await renderApp({ session: STUDENT, url: "/student" });
 
     // Assert
-    expect(await screen.findByText("Welcome back, Morgan.")).toBeOnTheScreen();
-    expect((await screen.findByTestId("portal-character")).props.nativeID).toBe("23");
+    expect(await screen.findByRole("header", { name: /^EVENING,\s+MORGAN\.$/ })).toBeOnTheScreen();
+    expect((await screen.findByTestId("header-character-figure", { includeHiddenElements: true })).props.nativeID).toBe("23");
+    expect(screen.queryByTestId("portal-character", { includeHiddenElements: true })).toBeNull();
   });
 
   test("with no character the account sheet shows the initials instead", async () => {

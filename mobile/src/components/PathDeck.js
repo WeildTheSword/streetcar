@@ -1,6 +1,7 @@
 import { faceCrop } from "./character/FaceFigure";
 import { useMemo, useState } from "react";
-import { Animated, Image, PanResponder, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Animated, Image, PanResponder, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { colors } from "../theme";
 import { colons } from "../lib/prose";
 import { PEOPLE } from "./crowd/people";
@@ -62,6 +63,26 @@ export function dealPaths({ targetRole, matchPercent, matchBasis, matchSource, a
   ].sort((a, b) => b.percent - a.percent);
 }
 
+/** The fit for `role`: its own card's in the deck, or the target's for a role the deck does not deal
+ *  (as `fitFor` in frontend/src/lib/paths.js). */
+export function fitFor(portal, role) {
+  return dealPaths(portal).find((card) => card.title === role)?.percent ?? portal.matchPercent;
+}
+
+/** A round 44 pt button beside the deck's label, turning the deck one card. */
+function Turn({ label, icon, onPress }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [styles.turn, pressed && { opacity: 0.6 }]}
+    >
+      <Ionicons name={icon} size={18} color={colors.ink} />
+    </Pressable>
+  );
+}
+
 /** The deck. `portal` is the student's portal, as GET /students/{id} returns it. */
 export function PathDeck({ portal, goalRole }) {
   const cards = useMemo(() => dealPaths(portal).map((c, i) => ({ ...c, n: i, tint: PASTELS[i % PASTELS.length] })), [portal]);
@@ -70,6 +91,7 @@ export function PathDeck({ portal, goalRole }) {
   const [at, setAt] = useState(0);
   const [pan] = useState(() => new Animated.ValueXY());
   const next = () => setAt((i) => (i + 1) % cards.length);
+  const back = () => setAt((i) => (i - 1 + cards.length) % cards.length);
 
   const responder = useMemo(() => {
     const fling = (dir) => {
@@ -103,7 +125,12 @@ export function PathDeck({ portal, goalRole }) {
 
   return (
     <>
-    <Text style={styles.deckLabel}>Roles by current fit</Text>
+    {/* the label, with back and next to turn the deck without a swipe */}
+    <View style={styles.deckHead}>
+      <Text style={styles.deckLabel}>Roles by current fit</Text>
+      <Turn label="Previous role" icon="chevron-back" onPress={back} />
+      <Turn label="Next role" icon="chevron-forward" onPress={next} />
+    </View>
     <View
       accessible
       accessibilityRole="adjustable"
@@ -111,7 +138,7 @@ export function PathDeck({ portal, goalRole }) {
       accessibilityValue={{ text: `${top.title}, ${top.percent}% match, ${at + 1} of ${cards.length}` }}
       accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
       onAccessibilityAction={(e) =>
-        e.nativeEvent.actionName === "increment" ? next() : setAt((i) => (i - 1 + cards.length) % cards.length)
+        e.nativeEvent.actionName === "increment" ? next() : back()
       }
       style={[styles.deck, { height: CARD_H + BEHIND_Y * (SHOWN - 1) }]}
     >
@@ -291,7 +318,18 @@ const styles = StyleSheet.create({
   eyebrow: { fontSize: 13, fontWeight: "600", color: colors.muted },
   eyebrowRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   goalTag: { fontSize: 11, fontWeight: "700", color: colors.ink, backgroundColor: "#F8E7A6", paddingHorizontal: 7, paddingVertical: 2, borderRadius: 99, overflow: "hidden" },
-  deckLabel: { fontSize: 12, fontWeight: "600", letterSpacing: 1.2, color: colors.muted, textTransform: "uppercase", marginBottom: 10, marginLeft: 4 },
+  deckHead: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 10 },
+  deckLabel: { flex: 1, fontSize: 12, fontWeight: "600", letterSpacing: 1.2, color: colors.muted, textTransform: "uppercase", marginLeft: 4 },
+  turn: {
+    minWidth: 44,
+    minHeight: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: colors.hairlineStrong,
+    backgroundColor: colors.surface,
+  },
   title: { marginTop: 2, fontSize: 22, lineHeight: 26, fontWeight: "800", letterSpacing: -0.6, color: colors.ink },
   matchRow: { flexDirection: "row", alignItems: "baseline", gap: 6, marginTop: 12 },
   percent: { fontSize: 28, fontWeight: "800", letterSpacing: -0.6, color: colors.ink, fontVariant: ["tabular-nums"] },
