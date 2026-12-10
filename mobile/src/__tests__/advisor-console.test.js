@@ -1,184 +1,165 @@
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import * as Notifications from "expo-notifications";
 import { ADVISOR, backToRealTimers, json, mockApi, renderApp } from "../testing/renderApp";
-import { NOW_TICK_MS } from "../lib/useNow";
 
-const DASH = {
-  advisor: { studentCount: 3, appointmentCount: 4 },
-  nextAppointment: { time: "2:00 PM" },
-  nextStudent: {
-    name: "Morgan Thibodaux", year: "Junior", major: "Finance", gpa: 3.6, targetRole: "Analyst", matchPercent: 82, matchBasis: "Strong fit",
-    concerns: [], firms: [{ name: "Goldman Sachs" }],
-    conversations: [{ name: "Jules Landry", initials: "JL", role: "VP", statusLabel: "Replied" }],
-    strategies: [{ number: "01", text: "Rehearse the technicals" }],
-  },
-  schedule: [],
-  updates: [],
-  alumniRadar: [],
-};
+/* The old console's cases, each rewritten to the Today that replaced it (SCRUM-257).
+   The pre-brief, top firm, strategies, adjacent paths, New appointment and the insight
+   links card are gone, and their cases with them. Names are fixtures. */
 
-describe("the advisor console", () => {
+/* 9:00 AM on Dec 7, 2026, in the phone's local time: before every session on the board */
+const MORNING = new Date(2026, 11, 7, 9, 0);
+const at = (h, m) => new Date(2026, 11, 7, h, m).toISOString();
+
+/** A board entry, as GET /advisor/appointments gives it. */
+const entry = (id, studentId, studentName, startsAt, tags = []) => ({
+  id, studentId, studentName, initials: "ST", startsAt, tags, notes: null, endedAt: null,
+});
+
+const BOARD = [entry(1, 3, "Morgan Thibodaux", at(14, 0), ["First session"]), entry(2, 4, "Riley Boudreaux", at(15, 30), ["Resume review"])];
+
+/** The dashboard: its schedule names today's sessions (with the clock time the reminders read). */
+const dashboard = (board, over = {}) => ({
+  advisor: { studentCount: 3, appointmentCount: board.length },
+  schedule: board.map((a) => ({
+    id: String(a.id),
+    studentId: String(a.studentId),
+    studentName: a.studentName,
+    time: new Date(a.startsAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
+    tags: a.tags,
+  })),
+  alumniRadar: [
+    { name: "Jules Landry", initials: "JL", school: "Freeman '19", newRole: "VP, Goldman", city: "New York", matches: 2, matchLabel: "2 matching students", character: null },
+    { name: "Ada Fontenot", initials: "AF", school: "Engineering '21", newRole: "Engineer", city: "Austin", matches: 0, matchLabel: "No open match", character: null },
+  ],
+  ...over,
+});
+
+/** A student record as GET /advisor/students/{id} returns it. */
+const record = (id, name, over = {}) => ({
+  id, name, email: `student${id}@tulane.edu`, classYear: "Junior", submissions: [], conversations: [], appointments: [],
+  applications: [], resume: null, hasResume: false, concerns: [], ...over,
+});
+
+const MORGAN = record(3, "Morgan Thibodaux", {
+  conversations: [{ name: "Jules Landry", role: "VP", status: "reply", statusLabel: "Replied", snippet: "Glad to.", character: null }],
+  concerns: [
+    { title: "Networking", detail: "Few contacts on the Street", tone: "rose" },
+    { title: "Technicals", detail: "Shaky on DCF", tone: "amber" },
+  ],
+});
+
+function routes(board = BOARD, over = {}) {
+  return {
+    "GET /advisors/bill/dashboard": json(dashboard(board)),
+    "GET /advisor/appointments": json(board),
+    "GET /advisor/students/3": json(MORGAN),
+    "GET /advisor/students/4": json(record(4, "Riley Boudreaux")),
+    "GET /advisor/students": json([{ id: 4, name: "Riley Boudreaux", email: "student4@tulane.edu", submissionCount: 0 }]),
+    "GET /advisor/logs": json([]),
+    "GET /me/huddle": json(null, 204),
+    ...over,
+  };
+}
+
+async function openToday({ now = MORNING, board = BOARD, api = {} } = {}) {
+  jest.useFakeTimers({ now });
+  mockApi(routes(board, api));
+  await renderApp({ session: ADVISOR, url: "/advisor" });
+  await screen.findByTestId("prep-sheet");
+}
+
+describe("the advisor console, now Today", () => {
   afterEach(async () => {
     await backToRealTimers();
   });
 
-  test("shows the next student's conversations, top firm and strategies", async () => {
+  test("the prep sheet lists who the next student is talking to, each alum drawn as an icon", async () => {
     // Arrange
-    mockApi({ "GET /advisors/bill/dashboard": json(DASH) });
+    await openToday();
 
     // Act
-    await renderApp({ session: ADVISOR, url: "/advisor" });
+    const sheet = screen.getByTestId("prep-sheet");
 
     // Assert
-    expect(await screen.findByText("Morgan is talking to")).toBeOnTheScreen();
-    expect(screen.getByText("Jules Landry")).toBeOnTheScreen();
-    expect(screen.getByText("Goldman Sachs")).toBeOnTheScreen();
-    expect(screen.getByText("Morgan's fit")).toBeOnTheScreen();
-    expect(screen.getByText("82%")).toBeOnTheScreen();
-    expect(screen.getByText("Rehearse the technicals")).toBeOnTheScreen();
+    expect(await within(sheet).findByText("5. Talking to")).toBeOnTheScreen();
+    expect(within(sheet).getByText("1 alum")).toBeOnTheScreen();
+    expect(within(sheet).getByLabelText("Jules Landry")).toHaveProp("accessibilityRole", "image");
+    expect(within(sheet).getByText("Replied")).toBeOnTheScreen();
+    expect(within(sheet).queryByText("JL")).toBeNull();
   });
 
-  test("a card links to each insight and record page", async () => {
+  test("Open record on the prep sheet opens the next student's record", async () => {
     // Arrange
-    mockApi({ "GET /advisors/bill/dashboard": json(DASH), "GET /advisor/logs": json([]) });
-    await renderApp({ session: ADVISOR, url: "/advisor" });
-    const link = await screen.findByRole("link", { name: "Logs" });
+    await openToday();
 
     // Act
-    await fireEvent.press(link);
+    await fireEvent.press(within(screen.getByTestId("prep-sheet")).getByRole("button", { name: "Open record" }));
 
     // Assert
-    expect(await screen.findByText("No activity yet.")).toBeOnTheScreen();
-    expect(screen).toHavePathname("/advisor-records/logs");
-  });
-
-  test("the pre-brief lists the adjacent paths with their fit", async () => {
-    // Arrange
-    mockApi({ "GET /advisors/bill/dashboard": json(FULL) });
-
-    // Act
-    await renderApp({ session: ADVISOR, url: "/advisor" });
-
-    // Assert
-    expect(await screen.findByText("Adjacent paths")).toBeOnTheScreen();
-    expect(screen.getByText("Private Equity")).toBeOnTheScreen();
-    expect(screen.getByText("74%")).toBeOnTheScreen();
-    expect(screen.getByText("Corporate Development")).toBeOnTheScreen();
-    expect(screen.getByText("61%")).toBeOnTheScreen();
-  });
-
-  test("See Student View opens the next student's record", async () => {
-    // Arrange
-    mockApi({ "GET /advisors/bill/dashboard": json(FULL), "GET /advisor/students/3": json(record(3, "Morgan Thibodaux")) });
-    await renderApp({ session: ADVISOR, url: "/advisor" });
-
-    // Act
-    await fireEvent.press(await screen.findByRole("button", { name: "See Student View" }));
-
-    // Assert
-    expect(await screen.findByText("student3@tulane.edu")).toBeOnTheScreen();
+    expect(await screen.findByText("student3@tulane.edu · Junior")).toBeOnTheScreen();
     expect(screen).toHavePathname("/advisor-records/student");
   });
 
-  test("today's schedule shows the next student in full, marked, and the others on one line", async () => {
+  test("the strip marks the next session and lists every other one today", async () => {
     // Arrange
-    jest.useFakeTimers({ now: MORNING });
-    mockApi({ "GET /advisors/bill/dashboard": json(FULL) });
+    const board = [
+      ...BOARD,
+      ...[0, 1, 2, 3].map((i) => entry(10 + i, 20 + i, `Student ${i}`, at(16 + Math.floor(i / 2), (i % 2) * 30))),
+    ];
 
     // Act
-    await renderApp({ session: ADVISOR, url: "/advisor" });
+    await openToday({ board });
 
     // Assert
-    const next = await screen.findByTestId("schedule-next");
-    expect(within(next).getByText("Morgan Thibodaux")).toBeOnTheScreen();
-    expect(within(next).getByText("Next up")).toBeOnTheScreen();
-    expect(within(next).getByText("Finance · Junior · GPA 3.6")).toBeOnTheScreen();
-    expect(within(next).getByText("Track: Investment Banking")).toBeOnTheScreen();
-    expect(within(next).getByText("First session")).toBeOnTheScreen();
-    expect(within(next).getByText("in 5 hr")).toBeOnTheScreen();
-    expect(screen.getAllByText("Next up")).toHaveLength(1);
-    const [row] = screen.getAllByTestId("schedule-row");
-    expect(within(row).getByText("Riley Boudreaux")).toBeOnTheScreen();
-    expect(within(row).getByText("3:30 PM")).toBeOnTheScreen();
-    expect(within(row).getByText("in 6 hr 30 min")).toBeOnTheScreen();
-    expect(screen.queryByText("Track: Consulting")).toBeNull();
-    expect(screen.queryByText("Resume review")).toBeNull();
+    const strip = screen.getByTestId("today-strip");
+    expect(within(strip).getAllByTestId(/^strip-session-/)).toHaveLength(6);
+    expect(within(screen.getByTestId("strip-session-1")).getByText("Next")).toBeOnTheScreen();
+    expect(within(strip).getAllByText("Next")).toHaveLength(1);
+    expect(within(strip).getByText("Student 3")).toBeOnTheScreen();
+    expect(screen.getByText("6 sessions")).toBeOnTheScreen();
   });
 
-  test("past the cap, the schedule shows three rows and how many more the full schedule holds", async () => {
+  test("a session that is over is ticked, and the next one still to come takes the pill", async () => {
     // Arrange
-    jest.useFakeTimers({ now: MORNING });
-    const busy = ["9:30 AM", "10:00 AM", "10:30 AM", "11:00 AM", "11:30 AM", "1:00 PM"].map((time, i) =>
-      slot(`b${i}`, String(10 + i), `Student ${i}`, time),
-    );
-    mockApi({ "GET /advisors/bill/dashboard": json({ ...FULL, schedule: busy }), ...APPOINTMENTS });
-    await renderApp({ session: ADVISOR, url: "/advisor" });
+    const now = new Date(2026, 11, 7, 14, 40);
 
     // Act
-    const next = await screen.findByTestId("schedule-next");
+    await openToday({ now });
 
     // Assert
-    expect(within(next).getByText("Student 0")).toBeOnTheScreen();
-    expect(within(next).getByText("in 30 min")).toBeOnTheScreen();
-    expect(screen.getAllByTestId("schedule-row").map((r) => within(r).getByText(/^Student/).props.children)).toEqual([
-      "Student 1",
-      "Student 2",
-      "Student 3",
-    ]);
-    expect(screen.getByText("+2 more")).toBeOnTheScreen();
-    expect(screen.queryByText("Student 4")).toBeNull();
-    await fireEvent.press(screen.getByRole("link", { name: "See 2 more on the full schedule" }));
-    expect(await screen.findByText("0 sessions")).toBeOnTheScreen();
-    expect(screen).toHavePathname("/advisor/appointments");
-  });
-
-  test("a session that is over leaves the card, and the next one still to come is marked", async () => {
-    // Arrange
-    jest.useFakeTimers({ now: new Date(2026, 11, 7, 14, 40) });
-    mockApi({ "GET /advisors/bill/dashboard": json(FULL) });
-
-    // Act
-    await renderApp({ session: ADVISOR, url: "/advisor" });
-
-    // Assert
-    const next = await screen.findByTestId("schedule-next");
-    expect(within(next).getByText("Riley Boudreaux")).toBeOnTheScreen();
-    expect(within(next).getByText("in 50 min")).toBeOnTheScreen();
-    expect(screen.queryByRole("link", { name: "Open Morgan Thibodaux" })).toBeNull();
-    expect(screen.queryAllByTestId("schedule-row")).toHaveLength(0);
+    const who = await screen.findByTestId("pill-who");
+    expect(within(who).getByText("Meet Riley at 3:30 PM")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("pill-time")).getByLabelText("Starts in 00:50:00")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("strip-session-1")).getByLabelText("Done")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("strip-session-2")).getByText("Next")).toBeOnTheScreen();
   });
 
   test("the countdown moves on as time passes, and reads Now once the session starts", async () => {
     // Arrange
-    jest.useFakeTimers({ now: new Date(2026, 11, 7, 13, 18) });
-    mockApi({ "GET /advisors/bill/dashboard": json(FULL) });
-    await renderApp({ session: ADVISOR, url: "/advisor" });
-    const next = await screen.findByTestId("schedule-next");
-    expect(within(next).getByText("in 42 min")).toBeOnTheScreen();
+    await openToday({ now: new Date(2026, 11, 7, 13, 18) });
+    expect(within(screen.getByTestId("pill-time")).getByLabelText("Starts in 00:42:00")).toBeOnTheScreen();
 
     // Act
     await act(async () => {
-      jest.advanceTimersByTime(2 * NOW_TICK_MS);
+      jest.advanceTimersByTime(60_000);
     });
-    const afterAMinute = within(screen.getByTestId("schedule-next")).getByTestId("schedule-next-countdown").props.children;
+    const afterAMinute = within(screen.getByTestId("pill-time")).queryByLabelText("Starts in 00:41:00");
     await act(async () => {
       jest.advanceTimersByTime(41 * 60_000);
     });
 
     // Assert
-    expect(afterAMinute).toBe("in 41 min");
-    expect(within(screen.getByTestId("schedule-next")).getByText("Now")).toBeOnTheScreen();
+    expect(afterAMinute).toBeOnTheScreen();
+    expect(within(screen.getByTestId("pill-time")).getByText("Now")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("prep-sheet")).getByText("Started at 2:00 PM")).toBeOnTheScreen();
   });
 
-  test("loading the console schedules a reminder 10 minutes before each session to come", async () => {
+  test("loading Today schedules a reminder 10 minutes before each session to come", async () => {
     // Arrange
-    jest.useFakeTimers({ now: MORNING });
     const scheduled = jest.spyOn(Notifications, "scheduleNotificationAsync");
-    mockApi({ "GET /advisors/bill/dashboard": json(FULL) });
 
     // Act
-    await renderApp({ session: ADVISOR, url: "/advisor" });
-    await screen.findByTestId("schedule-next");
+    await openToday();
     await act(async () => {});
 
     // Assert
@@ -188,181 +169,65 @@ describe("the advisor console", () => {
     ]);
   });
 
-  test("tapping a schedule row opens that student's record", async () => {
+  test("Open beside a student who needs attention opens their record", async () => {
     // Arrange
-    jest.useFakeTimers({ now: MORNING });
-    mockApi({ "GET /advisors/bill/dashboard": json(FULL), "GET /advisor/students/4": json(record(4, "Riley Boudreaux")) });
-    await renderApp({ session: ADVISOR, url: "/advisor" });
+    await openToday();
 
     // Act
-    await fireEvent.press(await screen.findByRole("link", { name: "Open Riley Boudreaux" }));
+    await fireEvent.press(screen.getByRole("link", { name: "Open Riley Boudreaux" }));
 
     // Assert
-    expect(await screen.findByText("student4@tulane.edu")).toBeOnTheScreen();
+    expect(await screen.findByText("student4@tulane.edu · Junior")).toBeOnTheScreen();
     expect(screen).toHavePathname("/advisor-records/student");
   });
 
-  test("New appointment opens the appointments screen with the booking form first", async () => {
+  test("All sessions opens the appointments screen", async () => {
     // Arrange
-    mockApi({ "GET /advisors/bill/dashboard": json(FULL), ...APPOINTMENTS });
-    await renderApp({ session: ADVISOR, url: "/advisor" });
+    await openToday();
 
     // Act
-    await fireEvent.press(await screen.findByRole("button", { name: "New appointment" }));
+    await fireEvent.press(within(screen.getByTestId("today-hero")).getByRole("link", { name: "All sessions" }));
 
     // Assert
-    expect(await screen.findByRole("button", { name: "Book appointment" })).toBeOnTheScreen();
     expect(screen).toHavePathname("/advisor/appointments");
-    expect(headings()).toEqual(["Book a session", "Booked"]);
   });
 
-  test("View full schedule opens the appointments screen with the bookings first", async () => {
+  test("each of the next student's concerns carries its tone dot", async () => {
     // Arrange
-    mockApi({ "GET /advisors/bill/dashboard": json(FULL), ...APPOINTMENTS });
-    await renderApp({ session: ADVISOR, url: "/advisor" });
+    await openToday();
 
     // Act
-    await fireEvent.press(await screen.findByRole("link", { name: "View full schedule" }));
+    const sheet = screen.getByTestId("prep-sheet");
 
     // Assert
-    expect(await screen.findByText("0 sessions")).toBeOnTheScreen();
-    expect(screen).toHavePathname("/advisor/appointments");
-    expect(headings()).toEqual(["Booked", "Book a session"]);
+    expect(await within(sheet).findByText("Few contacts on the Street")).toBeOnTheScreen();
+    expect(within(sheet).getByTestId("tone-dot-Networking")).toHaveStyle({ backgroundColor: "#e11d48" });
+    expect(within(sheet).getByTestId("tone-dot-Technicals")).toHaveStyle({ backgroundColor: "#f59e0b" });
   });
 
-  test("the top firm card shows the placement, fit and hiring figures", async () => {
+  test("the alumni radar draws each alum as a card with an icon labelled with their name", async () => {
     // Arrange
-    mockApi({ "GET /advisors/bill/dashboard": json(FULL) });
+    await openToday();
 
     // Act
-    await renderApp({ session: ADVISOR, url: "/advisor" });
+    const radar = screen.getByTestId("tour-target-radar");
 
     // Assert
-    expect(await screen.findByText("Morgan's top firm pick")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Goldman Sachs logo")).toBeOnTheScreen();
-    expect(screen.queryByText("GS")).toBeNull();
-    expect(screen.getByText("IB Summer Analyst · NYC")).toBeOnTheScreen();
-    expect(screen.getByText("Freeman placement")).toBeOnTheScreen();
-    expect(screen.getByText("73%")).toBeOnTheScreen();
-    expect(screen.getByText("Morgan's fit")).toBeOnTheScreen();
-    expect(screen.getByText("82%")).toBeOnTheScreen();
-    expect(screen.getByText("Hired from Tulane '24")).toBeOnTheScreen();
-    expect(screen.getByText("5 in IBD role")).toBeOnTheScreen();
+    expect(within(radar).getAllByTestId("radar-card")).toHaveLength(2);
+    expect(within(radar).getByLabelText("Ada Fontenot")).toHaveProp("accessibilityRole", "image");
+    expect(within(radar).getByText("2 matching students")).toBeOnTheScreen();
+    expect(within(radar).getByText("Freeman '19 · New York")).toBeOnTheScreen();
   });
 
-  test("each concern carries its tone dot, and each strategy is its own card", async () => {
+  test("the alumni radar offers Draft intro only where an alum matches, and it opens the alumni in Messages", async () => {
     // Arrange
-    mockApi({ "GET /advisors/bill/dashboard": json(FULL) });
-
-    // Act
-    await renderApp({ session: ADVISOR, url: "/advisor" });
-
-    // Assert
-    expect(await screen.findByText("Morgan is concerned about")).toBeOnTheScreen();
-    expect(screen.getByText("Networking: Few contacts on the Street")).toBeOnTheScreen();
-    expect(screen.getByTestId("tone-dot-Networking")).toHaveStyle({ backgroundColor: "#e11d48" });
-    expect(screen.getByTestId("tone-dot-Technicals")).toHaveStyle({ backgroundColor: "#f59e0b" });
-    const cards = screen.getAllByTestId("strategy-card");
-    expect(cards).toHaveLength(2);
-    expect(within(cards[1]).getByText("Book a mock interview")).toBeOnTheScreen();
-  });
-
-  test("the alumni radar draws each alum as an icon labelled with their name", async () => {
-    // Arrange
-    mockApi({ "GET /advisors/bill/dashboard": json(FULL) });
-
-    // Act
-    await renderApp({ session: ADVISOR, url: "/advisor" });
-
-    // Assert
-    expect(await screen.findAllByLabelText("Jules Landry")).not.toHaveLength(0);
-    expect(screen.getByLabelText("Ada Fontenot")).toHaveProp("accessibilityRole", "image");
-  });
-
-  test("the next student's alumni conversations draw each alum as an icon", async () => {
-    // Arrange
-    mockApi({ "GET /advisors/bill/dashboard": json(DASH) });
-
-    // Act
-    await renderApp({ session: ADVISOR, url: "/advisor" });
-
-    // Assert
-    expect(await screen.findByLabelText("Jules Landry")).toHaveProp("accessibilityRole", "image");
-    expect(screen.queryByText("JL")).toBeNull();
-  });
-
-  test("the alumni radar offers Draft intro only where an alum matches a student", async () => {
-    // Arrange
-    mockApi({ "GET /advisors/bill/dashboard": json(FULL) });
-
-    // Act
-    await renderApp({ session: ADVISOR, url: "/advisor" });
-
-    // Assert
-    expect(await screen.findByRole("link", { name: "Draft intro to Jules Landry" })).toBeOnTheScreen();
+    await openToday();
     expect(screen.queryByRole("link", { name: "Draft intro to Ada Fontenot" })).toBeNull();
-    expect(screen.getByText("2 matching students")).toBeOnTheScreen();
-  });
-
-  test("View all and Draft intro open the alumni directory", async () => {
-    // Arrange
-    mockApi({ "GET /advisors/bill/dashboard": json(FULL), "GET /advisor/alumni": json([]) });
-    await renderApp({ session: ADVISOR, url: "/advisor" });
-    await fireEvent.press(await screen.findByRole("link", { name: "View all alumni" }));
-    expect(await screen.findByText("Alumni Database")).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole("button", { name: "Back" }));
 
     // Act
-    await fireEvent.press(await screen.findByRole("link", { name: "Draft intro to Jules Landry" }));
+    await fireEvent.press(screen.getByRole("link", { name: "Draft intro to Jules Landry" }));
 
     // Assert
-    expect(await screen.findByText("Alumni Database")).toBeOnTheScreen();
-    expect(screen).toHavePathname("/advisor-records/alumni");
+    expect(screen).toHavePathname("/advisor/messages");
   });
 });
-
-/* A whole console: a next student with a booked appointment, two on today's schedule. */
-const FULL = {
-  ...DASH,
-  nextAppointment: { time: "2:00 PM", studentId: "3" },
-  nextStudent: {
-    ...DASH.nextStudent,
-    adjacentPaths: [
-      { title: "Private Equity", fitPercent: 74 },
-      { title: "Corporate Development", fitPercent: 61 },
-    ],
-    concerns: [
-      { title: "Networking", detail: "Few contacts on the Street", tone: "rose" },
-      { title: "Technicals", detail: "Shaky on DCF", tone: "amber" },
-    ],
-    firms: [{ mark: "GS", name: "Goldman Sachs" }],
-    strategies: [
-      { number: "01", text: "Rehearse the technicals" },
-      { number: "02", text: "Book a mock interview" },
-    ],
-  },
-  schedule: [
-    { id: "a1", studentId: "3", studentName: "Morgan Thibodaux", initials: "MT", time: "2:00 PM", major: "Finance", year: "Junior", gpa: 3.6, track: "Investment Banking", tags: ["First session"] },
-    { id: "a2", studentId: "4", studentName: "Riley Boudreaux", initials: "RB", time: "3:30 PM", major: "Finance", year: "Senior", gpa: 3.2, track: "Consulting", tags: ["Resume review"] },
-  ],
-  alumniRadar: [
-    { name: "Jules Landry", initials: "JL", school: "Freeman '19", newRole: "VP, Goldman", city: "New York", matches: 2, matchLabel: "2 matching students" },
-    { name: "Ada Fontenot", initials: "AF", school: "Engineering '21", newRole: "Engineer", city: "Austin", matches: 0, matchLabel: "No open match" },
-  ],
-};
-
-/* 9:00 AM on Dec 7, 2026, in the phone's local time: before every session on FULL's schedule */
-const MORNING = new Date(2026, 11, 7, 9, 0);
-
-/** A row of the dashboard's schedule. */
-const slot = (id, studentId, studentName, time) => ({
-  id, studentId, studentName, initials: "ST", time, major: "Finance", year: "Junior", gpa: 3.5, track: "Consulting", tags: [],
-});
-
-const APPOINTMENTS = { "GET /advisor/appointments": json([]), "GET /advisor/students": json([]) };
-
-/** A student record as GET /advisor/students/{id} returns it. */
-const record = (id, name) => ({ id, name, email: `student${id}@tulane.edu`, submissions: [], conversations: [], appointments: [] });
-
-/** The booking form's and the bookings' headings, in the order they are drawn. */
-const headings = () => screen.getAllByText(/^(Book a session|Booked)$/).map((el) => el.props.children);
