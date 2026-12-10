@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Stack, router, useLocalSearchParams } from "expo-router";
-import { Body, Button, ErrorText, Field, Screen } from "../../components/ui";
+import { Body, Button, ErrorText, Eyebrow, Field, Screen } from "../../components/ui";
 import { api } from "../../lib/api";
+import { colors } from "../../theme";
 
 const BLANK = { gpa: "", completedCourses: "", major: "", careerGoal: "" };
 
@@ -25,6 +27,10 @@ export default function ProfileForm() {
   const [loading, setLoading] = useState(!isNew);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [saved, setSaved] = useState(false);
+  const backTimer = useRef(null);
+
+  useEffect(() => () => clearTimeout(backTimer.current), []);
 
   useEffect(() => {
     if (isNew) return;
@@ -61,7 +67,9 @@ export default function ProfileForm() {
     try {
       if (isNew) await api.createSubmission(body);
       else await api.updateSubmission(id, body);
-      router.back();
+      setSaved(true);
+      setBusy(false);
+      backTimer.current = setTimeout(() => router.back(), 500);
     } catch (e) {
       setError(e.message);
       setBusy(false);
@@ -76,15 +84,19 @@ export default function ProfileForm() {
           <Body muted>Loading the profile.</Body>
         ) : (
           <>
+            <View style={styles.head}>
+              <Eyebrow>{isNew ? "Create" : "Edit"}</Eyebrow>
+              <Text style={styles.required}>All fields are required</Text>
+            </View>
             <Field
-              label="GPA"
+              label="GPA (0-4)"
               value={values.gpa}
               onChangeText={set("gpa")}
               placeholder="3.50"
               keyboardType="decimal-pad"
             />
             <Field
-              label="Completed courses"
+              label="Completed courses (or None)"
               value={values.completedCourses}
               onChangeText={set("completedCourses")}
               placeholder="CMPS 1500, FINE 3010"
@@ -98,17 +110,41 @@ export default function ProfileForm() {
               onChangeText={set("careerGoal")}
               placeholder="Investment Banking"
             />
+            <View style={styles.buttons}>
+              <Button
+                title="Cancel"
+                variant="secondary"
+                onPress={() => router.back()}
+                disabled={busy || saved}
+                style={styles.half}
+              />
+              <Button
+                title={isNew ? "Save profile" : "Save changes"}
+                onPress={save}
+                busy={busy}
+                disabled={saved}
+                style={styles.half}
+              />
+            </View>
             <ErrorText>{error}</ErrorText>
-            <Button
-              title={isNew ? "Create profile" : "Save changes"}
-              onPress={save}
-              busy={busy}
-              style={{ marginTop: 8 }}
-            />
-            <Button title="Cancel" variant="secondary" onPress={() => router.back()} disabled={busy} />
+            {saved && (
+              <View style={styles.savedRow}>
+                <Ionicons name="checkmark" size={18} color={colors.green} />
+                <Text style={styles.saved}>Academic profile saved.</Text>
+              </View>
+            )}
           </>
         )}
       </Screen>
     </KeyboardAvoidingView>
   );
 }
+
+const styles = StyleSheet.create({
+  head: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
+  required: { fontSize: 13, color: colors.muted },
+  buttons: { flexDirection: "row", gap: 10, marginTop: 8 },
+  half: { flex: 1, minHeight: 44 },
+  savedRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 12 },
+  saved: { fontSize: 15, fontWeight: "600", color: colors.green },
+});

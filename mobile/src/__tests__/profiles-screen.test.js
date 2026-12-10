@@ -1,4 +1,7 @@
+import { renderRouter } from "expo-router/testing-library";
 import { fireEvent, screen } from "@testing-library/react-native";
+import { ProfilesScreen } from "../screens/ProfilesScreen";
+import * as session from "../lib/session";
 import { ADVISOR, STUDENT, backToRealTimers, json, mockApi, renderApp } from "../testing/renderApp";
 
 const MINE = {
@@ -19,12 +22,10 @@ describe("ProfilesScreen as a student", () => {
     await renderApp({ session: STUDENT, url: "/student/profiles" });
 
     // Assert
-    expect(await screen.findByText("Profile #7")).toBeOnTheScreen();
+    expect(await screen.findByText("Finance + CS: Investment Banking")).toBeOnTheScreen();
     expect(screen.getByText("My profiles")).toBeOnTheScreen();
-    expect(screen.getByText("Investment Banking")).toBeOnTheScreen();
-    expect(screen.getByText("Finance + CS")).toBeOnTheScreen();
-    expect(screen.getByText("3.50")).toBeOnTheScreen();
-    expect(screen.getByText("CMPS 1500, FINE 3010")).toBeOnTheScreen();
+    expect(screen.getByText("GPA 3.50 · 2 completed courses")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Edit profile 7" })).toBeOnTheScreen();
     expect(screen.queryByText("Delete")).not.toBeOnTheScreen();
   });
 
@@ -40,26 +41,84 @@ describe("ProfilesScreen as a student", () => {
   test("New profile opens a blank form", async () => {
     // Arrange
     await renderApp({ session: STUDENT, url: "/student/profiles" });
-    await screen.findByText("Profile #7");
+    await screen.findByText("Finance + CS: Investment Banking");
 
     // Act
     await fireEvent.press(screen.getByRole("button", { name: "New profile" }));
 
     // Assert
-    expect(await screen.findByRole("button", { name: "Create profile" })).toBeOnTheScreen();
+    expect(await screen.findByRole("button", { name: "Save profile" })).toBeOnTheScreen();
     expect(screen).toHavePathname("/profile/new");
   });
 
-  test("tapping a submission opens it for editing", async () => {
+  test("Edit opens the profile for editing", async () => {
     // Arrange
     await renderApp({ session: STUDENT, url: "/student/profiles" });
 
     // Act
-    await fireEvent.press(await screen.findByText("Profile #7"));
+    await fireEvent.press(await screen.findByRole("button", { name: "Edit profile 7" }));
 
     // Assert
     expect(await screen.findByRole("button", { name: "Save changes" })).toBeOnTheScreen();
     expect(screen).toHavePathname("/profile/7");
+  });
+});
+
+describe("ProfilesScreen delete", () => {
+  const deletes = (fetch) => fetch.mock.calls.filter(([, options]) => options.method === "DELETE");
+
+  test("an advisor's Delete asks in the app first, and Keep it deletes nothing", async () => {
+    // Arrange
+    const fetch = mockApi({ "GET /submissions": json([MINE]) });
+    await renderApp({ session: ADVISOR, url: "/advisor/profiles" });
+
+    // Act
+    await fireEvent.press(await screen.findByRole("button", { name: "Delete profile 7" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Keep it" }));
+
+    // Assert
+    expect(deletes(fetch)).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: "Keep it" })).toBeNull();
+  });
+
+  test("confirming Delete profile calls DELETE /submissions/7 and removes the row", async () => {
+    // Arrange
+    let gone = false;
+    const fetch = mockApi({
+      "GET /submissions": () => json(gone ? [] : [MINE]),
+      "DELETE /submissions/7": () => {
+        gone = true;
+        return json({}, 204);
+      },
+    });
+    await renderApp({ session: ADVISOR, url: "/advisor/profiles" });
+    await fireEvent.press(await screen.findByRole("button", { name: "Delete profile 7" }));
+    expect(screen.getByText("Delete this profile?")).toBeOnTheScreen();
+
+    // Act
+    await fireEvent.press(screen.getByRole("button", { name: "Delete profile" }));
+
+    // Assert
+    expect(await screen.findByText(/No profiles yet/)).toBeOnTheScreen();
+    expect(deletes(fetch)).toHaveLength(1);
+    expect(deletes(fetch)[0][0]).toBe("http://api.test/submissions/7");
+  });
+});
+
+describe("ProfilesScreen embedded", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  test("renders its list with no scroll wrapper of its own", async () => {
+    // Arrange
+    mockApi({ "GET /submissions": json([MINE]) });
+    jest.spyOn(session, "useSession").mockReturnValue({ session: STUDENT });
+
+    // Act
+    await renderRouter({ index: () => <ProfilesScreen embedded /> });
+
+    // Assert
+    expect(await screen.findByText("Finance + CS: Investment Banking")).toBeOnTheScreen();
+    expect(JSON.stringify(screen.toJSON())).not.toContain("RCTScrollView");
   });
 });
 
@@ -102,7 +161,7 @@ describe("ProfilesScreen submitted dates", () => {
     await renderApp({ session: STUDENT, url: "/student/profiles" });
 
     // Assert
-    expect(await screen.findByText("Profile #7")).toBeOnTheScreen();
+    expect(await screen.findByText("Finance + CS: Investment Banking")).toBeOnTheScreen();
     expect(screen.queryByText(/^Submitted/)).toBeNull();
   });
 });
