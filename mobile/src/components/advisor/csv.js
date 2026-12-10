@@ -17,3 +17,16 @@ export function toCsv(columns, rows) {
   }
   return `${lines.join("\r\n")}\r\n`;
 }
+
+/** The roster's CSV columns, as the website's Download CSV writes them (RosterTable.jsx). */
+export const ROSTER_COLUMNS = [
+  { header: "Name", value: (row) => row.name },
+  { header: "Email", value: (row) => row.email },
+  { header: "Class year", value: (row) => row.classYear ?? "" },
+  { header: "Profiles", value: (row) => row.submissions },
+  { header: "Applications", value: (row) => row.applications },
+  { header: "Offers", value: (row) => row.offers },
+  { header: "Sessions", value: (row) => row.appointments },
+  { header: "Conversations", value: (row) => row.conversations },
+  { header: "Resume", value: (row) => (row.resume ? "Yes" : "No") },
+];
