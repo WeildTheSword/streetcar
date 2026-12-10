@@ -9,11 +9,12 @@ import { Effect } from "../../components/Effect";
 import { ScrollFade } from "../../components/ScrollFade";
 import { HeartButton } from "../../components/HeartButton";
 import { MeetingPill } from "../../components/student/MeetingPill";
+import { PathHero } from "../../components/student/PathHero";
+import { Skyline } from "../../components/student/Skyline";
 import {
   AlumniConversationsCard,
   ConcernsCard,
   MoreCard,
-  PortalHeader,
   TextLink,
   TopFirmsCard,
 } from "../../components/student/PortalExtras";
@@ -26,33 +27,37 @@ import { SaveError } from "../../components/SaveError";
 import { useGoal } from "../../lib/useGoal";
 import { useSchedule } from "../../lib/useSchedule";
 import { useSession } from "../../lib/session";
-import { useCharacter } from "../../lib/useCharacter";
-import { FaceFigure } from "../../components/character/FaceFigure";
 import { colors } from "../../theme";
 
 /* the portal's sections come in one after another, this far apart */
 const STAGGER_MS = 90;
 
-/** The goal card, then the roles by current fit with the goal's role marked. */
+/** The old goal card, kept under the skyline until Plan replaces it (Task 13). */
 function Goal({ portal, profileId, order }) {
   const firms = firmsByLikelihood(portal.firms);
   const [goal, setGoal, goalError] = useGoal(profileId, { role: portal.targetRole, company: firms[0]?.name ?? "" });
   return (
-    <>
-      <Effect delay={order * STAGGER_MS}>
-        <GoalCard
-          goal={goal}
-          roles={dealPaths(portal).map((c) => c.title)}
-          companies={firms.map((f) => f.name)}
-          onChange={setGoal}
-          error={goalError}
-        />
-      </Effect>
-      {/* the target role and the paths next to it, one card at a time */}
-      <Effect delay={(order + 1) * STAGGER_MS}>
+    <Effect delay={order * STAGGER_MS}>
+      <GoalCard
+        goal={goal}
+        roles={dealPaths(portal).map((c) => c.title)}
+        companies={firms.map((f) => f.name)}
+        onChange={setGoal}
+        error={goalError}
+      />
+    </Effect>
+  );
+}
+
+/** The roles by current fit, with the goal's role marked. */
+function Deck({ portal, profileId, order }) {
+  const [goal] = useGoal(profileId, { role: portal.targetRole, company: firmsByLikelihood(portal.firms)[0]?.name ?? "" });
+  return (
+    <Effect delay={order * STAGGER_MS}>
+      <View style={styles.deck}>
         <PathDeck portal={portal} goalRole={goal.role} />
-      </Effect>
-    </>
+      </View>
+    </Effect>
   );
 }
 
@@ -81,8 +86,8 @@ function CourseRow({ course: c, first, saved, onSave }) {
   );
 }
 
-/** The student portal: your goal, the deck of paths (with the firms likeliest to take you),
- *  this week's actions, recommended courses and the ones you have saved to your schedule. */
+/** My Path: the next meeting, the hero, the roles by current fit and the skyline (S16); under
+ *  them, until Plan, People and Advising sessions replace them, the portal's older sections. */
 export default function StudentHome() {
   const { session } = useSession();
   const load = useCallback(() => api.student(session.profileId), [session.profileId]);
@@ -90,7 +95,6 @@ export default function StudentHome() {
   const [saved, toggleSaved, isSaved, saveError] = useSchedule(session.profileId);
   /* the counts beside the More rows; the portal does not wait for them or report their failure */
   const { data: counts } = useLoad(api.summary);
-  const [character] = useCharacter();
 
   return (
     <Screen refreshing={loading && !!data} onRefresh={reload}>
@@ -98,25 +102,19 @@ export default function StudentHome() {
         {(s) => {
           return (
             <>
-              {/* the next advising meeting leads the portal, above the welcome, as on the website (SCRUM-204) */}
+              {/* the next advising meeting leads the page, as on the website (SCRUM-204) */}
               <MeetingPill />
 
               <Effect>
-                {/* their character beside the greeting, once it has loaded */}
-                <PortalHeader
-                  firstName={session.displayName.split(" ")[0]}
-                  figure={
-                    character && (
-                      <View style={styles.me}>
-                        <FaceFigure testID="portal-character" peepId={character.peepId} skin={character.skin} clothes={character.clothes} size={44} />
-                      </View>
-                    )
-                  }
-                />
+                <PathHero portal={s} firstName={session.displayName.split(" ")[0]} />
               </Effect>
 
-              {/* first, what they are aiming for, theirs to set */}
-              <Goal portal={s} profileId={session.profileId} order={1} />
+              {/* the roles by current fit under the hero's buttons, then the city at their foot */}
+              <Deck portal={s} profileId={session.profileId} order={1} />
+              <Skyline style={styles.skyline} />
+
+              {/* the older sections, until Plan and People replace them */}
+              <Goal portal={s} profileId={session.profileId} order={2} />
 
               {/* this week's tasks, folded into a stack that opens into a list */}
               {s.weeklyActions?.length > 0 && (
@@ -209,8 +207,10 @@ export default function StudentHome() {
 }
 
 const styles = StyleSheet.create({
-  /* a round frame for the character, cut at the waist */
-  me: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#efece6", overflow: "hidden" },
+  /* more room above the roles by current fit (REVISION item 4) */
+  deck: { marginTop: 16 },
+  /* the skyline runs the full width, past the page's 16 pt padding */
+  skyline: { marginHorizontal: -16 },
   source: { fontSize: 11.5, color: colors.muted2, marginTop: 8 },
   fitNote: { fontSize: 13, marginTop: -4, marginBottom: 8 },
   itemTitle: { fontSize: 14.5, fontWeight: "600", color: colors.ink },

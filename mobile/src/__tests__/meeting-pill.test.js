@@ -39,7 +39,42 @@ describe("the next advising meeting pill", () => {
     expect(within(pill).getAllByTestId("flip-digit").map((d) => within(d).getByText(/\d/).props.children).join("")).toBe("021507");
     // the advisor has no character: the initials stand in
     expect(within(pill).getByTestId("chat-initials")).toBeOnTheScreen();
-    expect(screen.getByText("Welcome back, Morgan.")).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: /^MORNING,\s+MORGAN\.$/ })).toBeOnTheScreen();
+  });
+
+  test("is two rows: who, when and where beside Message, then the time left beside All sessions", async () => {
+    // Arrange
+    jest.useFakeTimers({ now: MORNING });
+    mockApi({ "GET /students/morgan": json(PORTAL), "GET /me/appointments": json([meeting()]) });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByTestId("meeting-pill");
+
+    // Assert
+    const who = screen.getByTestId("pill-who");
+    expect(within(who).getByText("Meet Bill at 11:30 AM")).not.toHaveProp("numberOfLines");
+    expect(within(who).getByText("today in Goldring-Woldenberg 340")).not.toHaveProp("numberOfLines");
+    expect(within(who).getByRole("button", { name: "Message Bill" })).toHaveStyle({ minHeight: 44, flexShrink: 0 });
+    const time = screen.getByTestId("pill-time");
+    expect(within(time).getByText("STARTS IN")).toBeOnTheScreen();
+    expect(within(time).getAllByTestId("flip-digit")).toHaveLength(6);
+    expect(within(time).getByRole("button", { name: "All sessions" })).toHaveStyle({ minHeight: 44, flexShrink: 0 });
+  });
+
+  test("All sessions opens the advising sessions", async () => {
+    // Arrange
+    jest.useFakeTimers({ now: MORNING });
+    mockApi({ "GET /students/morgan": json(PORTAL), "GET /me/appointments": json([meeting()]) });
+    await renderApp({ session: STUDENT, url: "/student" });
+    const pill = await screen.findByTestId("meeting-pill");
+
+    // Act
+    await fireEvent.press(within(pill).getByRole("button", { name: "All sessions" }));
+
+    // Assert
+    expect(await screen.findByRole("header", { name: "Appointments" })).toBeOnTheScreen();
+    expect(screen).toHavePathname("/student-records/appointments");
   });
 
   test("Message opens the chat with the advisor's account", async () => {
@@ -73,7 +108,8 @@ describe("the next advising meeting pill", () => {
 
     // Assert
     const pill = await screen.findByTestId("meeting-pill");
-    expect(within(pill).getByLabelText("Under way now")).toBeOnTheScreen();
+    expect(within(within(pill).getByTestId("pill-time")).getByLabelText("Under way now")).toBeOnTheScreen();
+    expect(within(pill).getByText("Now")).toBeOnTheScreen();
     expect(within(pill).queryByTestId("flip-digit")).toBeNull();
     expect(nextMeeting([meeting({ startsAt: at(8, 0) })], MORNING.getTime())).toBeNull();
   });
@@ -86,7 +122,7 @@ describe("the next advising meeting pill", () => {
     await renderApp({ session: STUDENT, url: "/student" });
 
     // Assert
-    expect(await screen.findByText("Welcome back, Morgan.")).toBeOnTheScreen();
+    expect(await screen.findByTestId("tour-target-hero")).toBeOnTheScreen();
     expect(screen.queryByTestId("meeting-pill")).toBeNull();
   });
 
