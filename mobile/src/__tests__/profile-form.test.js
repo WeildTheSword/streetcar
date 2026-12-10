@@ -27,10 +27,10 @@ async function fill(values = {}) {
 async function openNewForm() {
   await renderApp({ session: STUDENT, url: "/student/profiles" });
   await fireEvent.press(await screen.findByRole("button", { name: "New profile" }));
-  await screen.findByRole("button", { name: "Create profile" });
+  await screen.findByRole("button", { name: "Save profile" });
 }
 
-const create = () => fireEvent.press(screen.getByRole("button", { name: "Create profile" }));
+const create = () => fireEvent.press(screen.getByRole("button", { name: "Save profile" }));
 const posts = (fetch) => fetch.mock.calls.filter(([, options]) => options.method === "POST");
 
 describe("Profile form", () => {
@@ -39,8 +39,8 @@ describe("Profile form", () => {
     await renderApp({ session: STUDENT, url: "/profile/new" });
 
     // Assert
-    expect(await screen.findByRole("button", { name: "Create profile" })).toBeOnTheScreen();
-    for (const label of ["GPA", "Completed courses", "Major", "Career goal"]) {
+    expect(await screen.findByRole("button", { name: "Save profile" })).toBeOnTheScreen();
+    for (const label of ["GPA (0-4)", "Completed courses (or None)", "Major", "Career goal"]) {
       expect(screen.getByText(label)).toBeOnTheScreen();
     }
     for (const field of Object.values(fields)) expect(field()).toHaveDisplayValue("");
@@ -72,8 +72,46 @@ describe("Profile form", () => {
       major: "Computer Science",
       careerGoal: "Data analyst",
     });
+    expect(await screen.findByText("Academic profile saved.")).toBeOnTheScreen();
     expect(await screen.findByText("My profiles")).toBeOnTheScreen();
     expect(screen).toHavePathname("/student/profiles");
+  });
+
+  test("a blank field shows the fill-in message and sends nothing", async () => {
+    // Arrange
+    const fetch = mockApi({ "GET /submissions": json([]) });
+    await openNewForm();
+    await fill({ major: "" });
+
+    // Act
+    await create();
+
+    // Assert
+    expect(screen.getByText("Please fill in every field. Enter None if no courses are completed.")).toBeOnTheScreen();
+    expect(posts(fetch)).toHaveLength(0);
+  });
+
+  test("editing fills the form and Save changes sends PUT /submissions/7", async () => {
+    // Arrange
+    const mine = { id: 7, gpa: 3.5, completedCourses: "CMPS 1500", major: "Finance", careerGoal: "Banker" };
+    const fetch = mockApi({
+      "GET /submissions": json([mine]),
+      "GET /submissions/7": json(mine),
+      "PUT /submissions/7": json(mine),
+    });
+    await renderApp({ session: STUDENT, url: "/student/profiles" });
+    await fireEvent.press(await screen.findByRole("button", { name: "Edit profile 7" }));
+    await screen.findByRole("button", { name: "Save changes" });
+    await fireEvent.changeText(screen.getByDisplayValue("Banker"), "Analyst");
+
+    // Act
+    await fireEvent.press(screen.getByRole("button", { name: "Save changes" }));
+
+    // Assert
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeOnTheScreen();
+    const puts = fetch.mock.calls.filter(([, o]) => o.method === "PUT");
+    expect(puts).toHaveLength(1);
+    expect(JSON.parse(puts[0][1].body)).toEqual({ gpa: 3.5, completedCourses: "CMPS 1500", major: "Finance", careerGoal: "Analyst" });
   });
 
   test.each(["4.5", "-1", "3.555", "four", ""])("a GPA of '%s' shows a message and sends nothing", async (gpa) => {
