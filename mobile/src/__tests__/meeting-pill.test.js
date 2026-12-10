@@ -42,6 +42,39 @@ describe("the next advising meeting pill", () => {
     expect(screen.getByRole("header", { name: /^MORNING,\s+MORGAN\.$/ })).toBeOnTheScreen();
   });
 
+  test("a session booked after the page opened shows once My Path is pulled to refresh", async () => {
+    // Arrange: nothing booked at first, then the advisor books one
+    jest.useFakeTimers({ now: MORNING });
+    let booked = [];
+    mockApi({ "GET /students/morgan": json(PORTAL), "GET /me/appointments": () => json(booked) });
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByText("0 booked · 0 past");
+    expect(screen.queryByTestId("meeting-pill")).toBeNull();
+    booked = [meeting()];
+
+    // Act
+    await act(async () => screen.getByTestId("my-path").props.refreshControl.props.onRefresh());
+
+    // Assert
+    expect(await screen.findByTestId("meeting-pill")).toBeOnTheScreen();
+  });
+
+  test("on a narrow phone STARTS IN gives way, so the time left never runs under All sessions", async () => {
+    // Arrange
+    jest.useFakeTimers({ now: MORNING });
+    mockApi({ "GET /students/morgan": json(PORTAL), "GET /me/appointments": json([meeting()]) });
+
+    // Act
+    await renderApp({ session: STUDENT, url: "/student" });
+    await screen.findByTestId("meeting-pill");
+
+    // Assert
+    const label = within(screen.getByTestId("pill-time")).getByText("STARTS IN");
+    expect(label.props.numberOfLines).toBe(1);
+    expect(label.props.adjustsFontSizeToFit).toBe(true);
+    expect(label).toHaveStyle({ flexShrink: 1 });
+  });
+
   test("is two rows: who, when and where beside Message, then the time left beside All sessions", async () => {
     // Arrange
     jest.useFakeTimers({ now: MORNING });

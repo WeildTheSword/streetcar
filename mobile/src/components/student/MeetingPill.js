@@ -5,7 +5,6 @@ import { router } from "expo-router";
 import { ChatAvatar } from "../chat/ChatAvatar";
 import { Shine } from "../Shine";
 import { ErrorText } from "../ui";
-import { api } from "../../lib/api";
 import { useChat } from "../../lib/useChat";
 import { useNow } from "../../lib/useNow";
 import {
@@ -212,7 +211,10 @@ function Pill({ appointments }) {
         <View testID="pill-time" style={styles.time}>
           {digits ? (
             <View accessible accessibilityRole="timer" accessibilityLabel={`Starts in ${digits}`} style={styles.left}>
-              <Text style={styles.label}>STARTS IN</Text>
+              {/* the one part of the row that can give: at 390 pt the digits and All sessions leave it too little room */}
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={styles.label}>
+                STARTS IN
+              </Text>
               <FlipDigits text={digits} still={still} />
             </View>
           ) : (
@@ -228,19 +230,10 @@ function Pill({ appointments }) {
   );
 }
 
-/** The next advising meeting, or nothing while it loads, when none is to come or when it cannot be read. */
-export function MeetingPill() {
-  const [appointments, setAppointments] = useState(null);
-  useEffect(() => {
-    let alive = true;
-    api
-      .myAppointments()
-      .then((list) => alive && setAppointments(list ?? []))
-      .catch(() => {}); // a shortcut: Advising sessions reports the error
-    return () => {
-      alive = false;
-    };
-  }, []);
+/** The next advising meeting from `appointments` (GET /me/appointments, read by My Path, so a
+ *  refresh there brings a new booking here), or nothing while they load, when none is to come or
+ *  when they cannot be read. */
+export function MeetingPill({ appointments }) {
   if (!appointments?.length) return null;
   return <Pill appointments={appointments} />;
 }
@@ -257,8 +250,8 @@ const styles = StyleSheet.create({
   rule: { height: 1, backgroundColor: "#cfe3d5", marginTop: 12 },
   time: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, minHeight: 52 },
   left: { flexDirection: "row", alignItems: "center", gap: 10, flexShrink: 1 },
-  label: { fontSize: 11, fontWeight: "700", letterSpacing: 1.6, color: "#3f6b55" },
-  digits: { flexDirection: "row", alignItems: "center", gap: 3 },
+  label: { flexShrink: 1, fontSize: 11, fontWeight: "700", letterSpacing: 1.6, color: "#3f6b55" },
+  digits: { flexDirection: "row", alignItems: "center", gap: 3, flexShrink: 0 },
   tile: { width: 19, height: 27, borderRadius: 6, borderWidth: 1, borderColor: "#cfe3d5", backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
   tileText: { fontSize: 15, fontWeight: "800", color: "#1e3d2f", fontVariant: ["tabular-nums"] },
   colon: { fontSize: 15, fontWeight: "700", color: "#3f6b55" },

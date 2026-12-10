@@ -73,6 +73,7 @@ export default function StudentHome() {
     <View style={styles.page}>
       <PastelBackground />
       <ScrollView
+        testID="my-path"
         ref={scroller}
         style={styles.scroll}
         contentContainerStyle={ui.screenContent}
@@ -83,7 +84,7 @@ export default function StudentHome() {
           {(s) => (
             <>
               {/* the next advising meeting leads the page, as on the website (SCRUM-204) */}
-              <MeetingPill />
+              <MeetingPill appointments={appointments} />
 
               <Effect>
                 <PathHero portal={s} firstName={session.displayName.split(" ")[0]} />
